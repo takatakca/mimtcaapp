@@ -2,6 +2,7 @@ import {
   aggregatePortInStatus,
   generateLoaText,
   loaCanonicalText,
+  numberKindOf,
   PORT_IN_OPEN_NUMBER_STATUSES,
   QUARANTINE_DAYS,
   type NumberPortIn,
@@ -142,7 +143,7 @@ export async function holdNumbers(deps: AppDeps, p: PortInWithNumbers) {
     const existing = await deps.repo.getNumberByE164(n.e164);
     const fields = { telecomAccountId: p.request.telecomAccountId, state: "porting_in" as const, stateChangedAt: now, lastActivityAt: now };
     if (existing) await deps.repo.updateNumber(existing.id, { ...fields, twilioSid: null, quarantineUntil: null, warningsSent: [] });
-    else await deps.repo.createNumber({ e164: n.e164, twilioSid: null, kind: "local", ...fields });
+    else await deps.repo.createNumber({ e164: n.e164, twilioSid: null, kind: numberKindOf(n.e164), ...fields });
   }
 }
 
@@ -167,7 +168,7 @@ async function activate(deps: AppDeps, r: PortInRow, e164: string, log: Log) {
   const fields = {
     twilioSid: sid,
     telecomAccountId: r.telecomAccountId,
-    kind: "local" as const,
+    kind: numberKindOf(e164),
     state: "active" as const,
     lastActivityAt: now,
     stateChangedAt: now,

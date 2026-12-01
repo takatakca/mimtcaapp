@@ -90,8 +90,8 @@ export async function twilioVoiceWebhooks(app: FastifyInstance, deps: AppDeps) {
     }
   }
 
-  async function callerNumberFor(accountId: string, requested?: string): Promise<PhoneNumber | null> {
-    const numbers = (await repo.listNumbersByAccount(accountId)).filter((n) => HELD_STATES.has(n.state));
+  async function callerNumberFor(accountId: string, requested?: string, opts: { localOnly?: boolean } = {}): Promise<PhoneNumber | null> {
+    const numbers = (await repo.listNumbersByAccount(accountId)).filter((n) => HELD_STATES.has(n.state) && !(opts.localOnly && n.kind === "toll_free"));
     return numbers.find((n) => n.e164 === requested) ?? numbers[0] ?? null;
   }
 
@@ -109,7 +109,8 @@ export async function twilioVoiceWebhooks(app: FastifyInstance, deps: AppDeps) {
     try {
       const user = identity ? await repo.getUser(identity) : null;
       account = user ? await repo.getAccountByOwner(user.id) : null;
-      const n = account ? await callerNumberFor(account.id, requestedCallerId) : null;
+      // A toll-free number cannot carry a 9-1-1 address and a PSAP cannot always call it back: local lines only.
+      const n = account ? await callerNumberFor(account.id, requestedCallerId, { localOnly: true }) : null;
       if (n) callerId = n.e164;
     } catch (err) {
       app.log.error({ err }, "9-1-1 caller lookup failed; dialing with fallback caller ID");

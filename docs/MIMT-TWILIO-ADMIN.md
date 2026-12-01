@@ -11,7 +11,7 @@ Rien n'est modifié chez Twilio. Le rapport indique :
 - les alertes de dépenses (usage triggers) ;
 - les numéros du compte et s'ils pointent vers MIMT.
 
-## Import d'un numéro existant — `POST /v1/admin/numbers/import { e164, ownerUserId? }`
+## Import d'un numéro existant — `POST /v1/admin/numbers/import { e164, ownerUserId? | businessId? }`
 - Exige une confirmation récente (clé d'accès ou code texto de moins de 10 minutes).
 - Le numéro doit être **dans le compte Twilio utilisé par l'API**. Sinon : `409 not_in_mimt_twilio_account`. Twilio
   signe chaque webhook avec le jeton du compte propriétaire du numéro, alors un numéro d'un autre compte serait refusé
@@ -22,6 +22,38 @@ Rien n'est modifié chez Twilio. Le rapport indique :
   la date de création chez Twilio avant toute libération.
 - La réponse liste les écarts avec la configuration MIMT (adresse voix, SMS, statut) et prévient si le forfait du compte
   envoie les appels directement à la messagerie (aucune minute entrante).
+- `businessId` (au lieu de `ownerUserId`) : le numéro va au compte de l'entreprise MIMT Affaires (par exemple un
+  partenaire MIMT Connect), pour que son groupe de chasse (`did`) ou une route de numéro puisse l'utiliser. Avertissement
+  `not_routed_yet` tant qu'aucune route ne l'utilise (les appels sonneraient seulement les applications du propriétaire).
+- Le type est déduit du numéro : indicatif 800, 833, 844, 855, 866, 877 ou 888 → `toll_free`, sinon `local`.
+  **Un numéro sans frais n'est jamais recyclé** par la tâche de cycle de vie (il est toujours payé ou transféré par son
+  propriétaire) et **n'est jamais l'afficheur d'un appel 9-1-1** (pas d'adresse 9-1-1 possible sur un sans-frais : le
+  9-1-1 montre une ligne locale du compte, ou le numéro de secours). Avertissement `recycled_if_idle_on_this_plan` pour
+  une ligne locale récente sur un forfait qui récupère les lignes inactives (forfait gratuit : 30 jours).
+- Le portage par l'app (`porting/service.ts`) enregistre aussi `toll_free` pour un 8XX.
+
+## 2 décembre 2026, 11 h 30 – 13 h (heure de l'Est) : (855) 328-6228 pour besoinavocat
+Le numéro arrive par portage chez Twilio. À faire, dans l'ordre (personnel MIMT, avec une confirmation récente) :
+1. **Avant** : cette branche (`claude/tollfree-855`) fusionnée et l'API redéployée; `PARTNERS=on` sur l'API;
+   l'entreprise de besoinavocat au forfait MIMT Affaires Pro, partenaire créé, conditions acceptées, crédits rechargés
+   (`docs/MIMT-CONNECT.md`, « Mise en place »).
+2. **Le portage doit arriver dans le compte Twilio de l'API** (`GET /v1/admin/twilio/diagnostics` montre la fin du SID).
+   Sinon chaque appel serait refusé (signature) : transférer le numéro dans ce compte.
+3. Dans Twilio, sur le numéro : Voice `POST https://api.mimt.ca/webhooks/twilio/voice/inbound`, statut
+   `https://api.mimt.ca/webhooks/twilio/voice/status`, SMS `https://api.mimt.ca/webhooks/twilio/sms/inbound`
+   (l'import signale chaque écart sans rien changer chez Twilio).
+4. `POST /v1/admin/numbers/import {"e164":"+18553286228","businessId":"<id de l'entreprise besoinavocat>"}` → attendre
+   `kind: "toll_free"`, `warnings: ["not_routed_yet"]` (plus `sms_url_differs` etc. si l'étape 3 n'est pas faite).
+5. besoinavocat (ou nous avec sa clé) : `PUT /v1/partner/hunt-groups/trouver-un-avocat` avec `"did":"+18553286228"`.
+6. Appel test depuis un cellulaire : les avocats du groupe sonnent (« appuyez sur 1 »), le webhook `call.ringing` part
+   vers le portail avec `to` = le 855.
+7. Textos : un numéro sans frais doit être **vérifié chez Twilio (toll-free verification)** avant d'envoyer des textos.
+   Les appels n'en dépendent pas.
+
+**Si cette branche n'est pas déployée à temps** : l'import actuel marche avec `ownerUserId` = l'utilisateur propriétaire
+de l'entreprise besoinavocat (même compte que l'entreprise), puis l'étape 5. Le numéro serait noté `local` : sans
+danger tant que le compte reste à un forfait payant (aucun recyclage), et le 9-1-1 garde la ligne demandée par l'app.
+Corriger après le déploiement (réimporter n'est pas possible : `number_exists`; le type se corrige en base).
 
 ## Ce soir (2026-10-29) : la ligne de test de Matt, +1 579 999 6789
 1. Matt se connecte à app.mimt.ca, puis va dans Compte › Administration MIMT et importe `+15799996789`.

@@ -54,3 +54,15 @@ export function isEmergencyNumber(dialed: string): boolean {
   const d = dialed.replace(/[^\d+]/g, "");
   return d === "911" || d === "+1911" || d === "1911";
 }
+
+/** NANP toll-free area codes (800, 833, 844, 855, 866, 877, 888). */
+export const TOLL_FREE_AREA_CODES = ["800", "833", "844", "855", "866", "877", "888"] as const;
+
+export function isTollFreeNumber(e164: string): boolean {
+  return NANP_E164.test(e164) && (TOLL_FREE_AREA_CODES as readonly string[]).includes(e164.slice(2, 5));
+}
+
+/** `phone_numbers.kind` for a NANP number: "toll_free" for 8XX area codes, "local" otherwise. */
+export function numberKindOf(e164: string): "local" | "toll_free" {
+  return isTollFreeNumber(e164) ? "toll_free" : "local";
+}
