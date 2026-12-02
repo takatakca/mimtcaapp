@@ -17,15 +17,16 @@ export const PARTNER_SCOPES = [
   "porting.read",
   "availability.manage",
   "recordings.read",
+  "video.host",
 ] as const;
 export type PartnerScope = (typeof PARTNER_SCOPES)[number];
 
 export const isPartnerScope = (v: unknown): v is PartnerScope => typeof v === "string" && (PARTNER_SCOPES as readonly string[]).includes(v);
 
 /** Version of the consent wording (scope texts + PARTNER_CONSENT_COMMON). Recorded on every receipt. */
-export const PARTNER_CONSENT_TEXT_VERSION = "2026-10-31";
+export const PARTNER_CONSENT_TEXT_VERSION = "2026-12-02";
 /** Version of the set of scopes and their meaning. Recorded on every receipt. */
-export const PARTNER_SCOPE_SET_VERSION = 1;
+export const PARTNER_SCOPE_SET_VERSION = 2;
 /** Version of the MIMT Connect partner terms and DPA a partner must accept before asking for any scope. */
 export const PARTNER_TERMS_VERSION = "2026-10-31";
 
@@ -138,6 +139,18 @@ export const PARTNER_SCOPE_TEXT: Record<PartnerScope, { fr: PartnerScopeText; en
       never: "Recordings of your other calls, your voicemails, or any transcript.",
     },
   },
+  "video.host": {
+    fr: {
+      label: "Planifier des consultations vidéo avec ses clients",
+      sees: "Créer, en votre nom, une réunion vidéo MIMT avec un de ses clients (titre, heure, référence du dossier); elle paraît dans vos Réunions et vous l'animez. Il voit seulement si la réunion est prévue, en cours ou terminée.",
+      never: "Entrer dans la réunion, voir ou entendre ce qui s'y dit, l'enregistrer ou la faire résumer par l'IA, ni voir vos autres réunions.",
+    },
+    en: {
+      label: "Book video consultations with its clients",
+      sees: "Create, on your behalf, a MIMT video meeting with one of its clients (title, time, file reference); it shows in your Meetings and you host it. It only sees whether the meeting is scheduled, live or over.",
+      never: "Join the meeting, see or hear what is said in it, record it or have AI summarize it, or see your other meetings.",
+    },
+  },
 };
 
 /** The rest of the consent wording on /lier, French first. Covered by PARTNER_CONSENT_TEXT_VERSION. */
@@ -171,6 +184,7 @@ export const PARTNER_EVENT_SCOPES: Readonly<Record<string, PartnerScope>> = {
   "member.subscription_changed": "subscription.read",
   "member.port_in_updated": "porting.read",
   "member.availability_changed": "availability.manage",
+  "consultation.ended": "video.host",
 };
 
 /** One scope in a link request: the partner's purpose for it, and whether its service cannot work without it. */

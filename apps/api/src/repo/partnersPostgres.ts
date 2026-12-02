@@ -4,6 +4,7 @@ import type {
   PartnerApiKeyRow,
   PartnerAvailabilityPatch,
   PartnerAccessLogRow,
+  PartnerConsultationRow,
   PartnerAvailabilityRow,
   PartnerCallPatch,
   PartnerCallRow,
@@ -47,6 +48,7 @@ const TERMS_COLS =
 const RECEIPT_COLS =
   "id, link_id, partner_id, member_id, user_id, action, actor, scopes, changed, required_scopes, purposes::text as purposes_text, consent_version, scope_set_version, terms_version, device, network, created_at";
 const ACCESS_COLS = "id, partner_id, link_id, scope, route, outcome, at";
+const CONSULTATION_COLS = "id, partner_id, member_id, link_id, meeting_id, reference, created_at";
 // Weekly windows are read back as text too (same camelCase transform concern, and it keeps the exact shape).
 const AVAILABILITY_COLS = "member_id, partner_id, status, weekly::text as weekly_text, until, user_status, created_at, updated_at";
 // The payload is read back as text: the client's camelCase transform would otherwise rename the snake_case keys
@@ -499,6 +501,30 @@ export class PostgresPartnerRepository implements PartnerRepository {
       linkId,
       limit,
     ])) as unknown as ReceiptRowText[]).map(receiptRow);
+  }
+
+  async createConsultation(c: Omit<PartnerConsultationRow, "id" | "createdAt"> & { at: Date }) {
+    return first<PartnerConsultationRow>(
+      await this.sql.unsafe(
+        `insert into partner_consultations (partner_id, member_id, link_id, meeting_id, reference, created_at) values ($1, $2, $3, $4, $5, $6) returning ${CONSULTATION_COLS}`,
+        [c.partnerId, c.memberId, c.linkId, c.meetingId, c.reference, c.at],
+      ),
+    )!;
+  }
+
+  async getConsultation(partnerId: string, id: string) {
+    return first<PartnerConsultationRow>(await this.sql.unsafe(`select ${CONSULTATION_COLS} from partner_consultations where id = $1 and partner_id = $2`, [id, partnerId]));
+  }
+
+  async getConsultationByMeeting(meetingId: string) {
+    return first<PartnerConsultationRow>(await this.sql.unsafe(`select ${CONSULTATION_COLS} from partner_consultations where meeting_id = $1`, [meetingId]));
+  }
+
+  async listConsultations(partnerId: string, opts: { memberId?: string; limit: number }) {
+    return (await this.sql.unsafe(
+      `select ${CONSULTATION_COLS} from partner_consultations where partner_id = $1 and ($2::uuid is null or member_id = $2) order by created_at desc, id desc limit $3`,
+      [partnerId, opts.memberId ?? null, opts.limit],
+    )) as unknown as PartnerConsultationRow[];
   }
 
   async logAccess(e: Omit<PartnerAccessLogRow, "id">) {

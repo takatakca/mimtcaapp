@@ -122,7 +122,7 @@ describe("lot A: account-link consent", () => {
     const preview = await call("POST", "/v1/me/partner-links/preview", lawyer.auth, { code: r.code.toLowerCase().replace(/(.{4})/, "$1-") });
     expect(preview.statusCode).toBe(200);
     expect(preview.json()).toMatchObject({ kind: "link", partnerName: "BesoinAvocat", partnerLegalName: "BesoinAvocat inc.", externalId: "avocat-42", memberName: "Me Tremblay", currentScopes: [] });
-    expect(preview.json().scopes.map((x: { scope: string }) => x.scope)).toEqual(["calls.read", "calls.place", "line.manage", "subscription.read", "porting.read", "availability.manage", "recordings.read"]);
+    expect(preview.json().scopes.map((x: { scope: string }) => x.scope)).toEqual(["calls.read", "calls.place", "line.manage", "subscription.read", "porting.read", "availability.manage", "recordings.read", "video.host"]);
 
     const ok = await approve(lawyer.auth, { code: r.code, requestId: r.requestId });
     expect(ok.statusCode).toBe(201);

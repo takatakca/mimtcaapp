@@ -228,6 +228,17 @@ export interface PartnerConsentReceiptRow {
 }
 
 /** One partner API access to a linked person's data (0029). No body, no query string, no IP. */
+/** A video consultation a partner booked for a linked member (0030): the meeting itself lives in `meetings`. */
+export interface PartnerConsultationRow {
+  id: string;
+  partnerId: string;
+  memberId: string;
+  linkId: string;
+  meetingId: string;
+  reference: string | null;
+  createdAt: Date;
+}
+
 export interface PartnerAccessLogRow {
   id: string;
   partnerId: string;
@@ -351,6 +362,12 @@ export interface PartnerRepository {
   listConsentReceipts(linkId: string, limit: number): Promise<PartnerConsentReceiptRow[]>;
 
   logAccess(e: Omit<PartnerAccessLogRow, "id">): Promise<void>;
+
+  createConsultation(c: Omit<PartnerConsultationRow, "id" | "createdAt"> & { at: Date }): Promise<PartnerConsultationRow>;
+  getConsultation(partnerId: string, id: string): Promise<PartnerConsultationRow | null>;
+  getConsultationByMeeting(meetingId: string): Promise<PartnerConsultationRow | null>;
+  /** Newest first. */
+  listConsultations(partnerId: string, opts: { memberId?: string; limit: number }): Promise<PartnerConsultationRow[]>;
   /** Newest first. */
   listAccessLog(linkId: string, limit: number): Promise<PartnerAccessLogRow[]>;
   /** Deletes entries older than `before`; returns how many. */

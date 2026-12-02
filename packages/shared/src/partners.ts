@@ -1,3 +1,4 @@
+import type { MeetingStatus } from "./meetings.js";
 // « MIMT Connect » partner platform (docs/MIMT-CONNECT.md): a MIMT business account exposed to a client's own
 // system through API keys and signed webhooks. besoinavocat.ca is the first partner; nothing here is specific to it.
 
@@ -22,6 +23,8 @@ export const PARTNER_EVENTS = [
   "member.availability_changed",
   // Consent (2026-10-31): the scopes the linked person granted changed (approval, upgrade, one scope removed).
   "member.consent_updated",
+  // Video consultations (2026-12-02, scope video.host): a consultation booked by the partner ended.
+  "consultation.ended",
 ] as const;
 export type PartnerEventType = (typeof PARTNER_EVENTS)[number];
 
@@ -303,6 +306,30 @@ export interface PartnerClickToCallRequest {
 
 export interface PartnerClickToCallResponse {
   callId: string;
+}
+
+// ------------------------------------------------------------------- video consultations (scope video.host)
+
+/** A video consultation the partner booked for a linked member (a MIMT meeting the member hosts). */
+export interface PartnerConsultationDto {
+  id: string;
+  externalId: string;
+  reference: string | null;
+  title: string;
+  status: MeetingStatus;
+  scheduledStart: string | null;
+  scheduledEnd: string | null;
+  startedAt: string | null;
+  endedAt: string | null;
+  /** The member's page in the MIMT apps (sign-in required). */
+  hostUrl: string;
+  createdAt: string;
+}
+
+/** Creation (and « new guest link ») answer: the guest link is shown once; MIMT keeps only its hash. */
+export interface PartnerConsultationCreated extends PartnerConsultationDto {
+  guestUrl: string;
+  guestUrlExpiresAt: string;
 }
 
 // ------------------------------------------------------------------------------------- lot B (issue #97)
