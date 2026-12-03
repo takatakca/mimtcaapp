@@ -55,7 +55,12 @@ Ne jamais inclure des valeurs dans un commit, une URL, un journal ou une répons
 3. Le site publié doit contenir `/mimt-release.json`, par exemple `{"commit":"<sha de 40 caractères>"}`. Le contrôle HTTP compare l'identifiant servi au SHA de la CI, et vérifie la présence de la marque française MIMT et l'absence des anciennes références Fongo. Un transfert seul n'est pas une preuve de succès.
 4. Publication manuelle de l'API : GitHub → Actions → **Deploy** → Run workflow → portée `api`. Depuis le 28 octobre 2026, ce workflow ne publie plus les sites : Coolify construit `mimt.ca` et `app.mimt.ca` depuis `main`. La CI échoue si `deploy.yml` contient à nouveau un envoi FTP.
 5. Le portail (`app.mimt.ca`) est construit par Coolify (`mimt-app`, nginx) : vérifier que `https://app.mimt.ca/mimt-release.json` donne le SHA de `main`, puis le titre `MIMT Web`, `/connexion` et `/messages`. Le `.htaccess` Apache reste dans le build pour mémoire. Vérifier les assets et TLS indépendamment.
-6. L'API nécessite `GET https://api.mimt.ca/healthz` -> `ok:true` et `GET /readyz` -> `ok:true, db:up`. Cela **ne valide pas** appels, SMS, 9-1-1, billing ou conformité.
+6. **Preuve du build servi (2026-12-03)** : `GET /` et `GET /readyz` donnent `build.commit` (commit Git construit par
+   Coolify, si « Include Source Commit in Build » est coché dans Coolify › API, sinon `null`), `build.latestMigration`
+   (la dernière migration que ce code attend) et `build.startedAt` (démarrage du processus). Un redéploiement est prouvé
+   quand `build.commit` vaut la tête de `main` voulue (ou, à défaut, quand `startedAt` change). Ne jamais écrire
+   « déployé » sans cette lecture.
+7. L'API nécessite `GET https://api.mimt.ca/healthz` -> `ok:true` et `GET /readyz` -> `ok:true, db:up`. Cela **ne valide pas** appels, SMS, 9-1-1, billing ou conformité.
 7. Pour un échec : ouvrir l'étape exacte dans GitHub Actions, classifier DNS/TLS/auth/transfert/docroot/schéma/health, corriger la cause, et éviter de relancer la même erreur sans modification.
 
 **État confirmé le 14 octobre :** [CI 38622709087](https://github.com/takatakca/mimtcaapp/actions/runs/38622709087) et [publication 38622899829](https://github.com/takatakca/mimtcaapp/actions/runs/38622899829) ont réussi au SHA `024dc80ce6de9a8cee5d9bb1ea90ec08ded4ea59`. Une révision ultérieure doit être vérifiée séparément; les envois FTPS `skipped` ne changent pas la production. Les adaptateurs `LogNotifier` et `LogEmailSender` n'envoient pas de messages et ne doivent jamais écrire de contenus clients dans les logs.
