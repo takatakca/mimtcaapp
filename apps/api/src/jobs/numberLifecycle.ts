@@ -33,6 +33,9 @@ export async function runNumberLifecycle(input: {
   for (const n of await repo.listNumbersInStates(["active", "grace", "quarantine"])) {
     // Owner rule: numbers that already existed when recycling was switched on are never touched.
     if (n.createdAt < input.since) continue;
+    // Toll-free lines are never given away free: each one is paid for or ported in by its owner (for example a
+    // partner's 855 line), so inactivity never reclaims or releases it.
+    if (n.kind === "toll_free") continue;
     try {
       const account = n.telecomAccountId ? await repo.getAccount(n.telecomAccountId) : null;
       const plan = account ? (await getFeatures(repo, account.id)).plan : "free";
