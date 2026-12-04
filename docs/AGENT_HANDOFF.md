@@ -1,5 +1,9 @@
 # MIMT — Relève du développeur principal
 
+## Relève CRYPT4 — 4 décembre 2026
+
+La branche `release/crypt4-product-page` ajoute la page de présentation CRYPT4, la navigation, les métadonnées et les liens bilingues. Les portées et preuves de publication suivent [DEPLOYMENT.md](DEPLOYMENT.md). La réception privée et le portail appartiennent au [dépôt CRYPT4](https://github.com/takatakca/CRYPT4).
+
 ## Relève — 18 novembre 2026 (Claude, « apps partout »)
 
 - **Fait (branche `claude/apps-partout`) :** `docs/store/APPS-PARTOUT.md` = page d'entrée des magasins : app native (`apps/mobile`) pour les téléphones, MIMT Web (PWA, app.mimt.ca) pour Windows, Mac, Linux, Chromebook et tablettes; tableau des 11 plateformes (liens d'inscription et de dépôt, coûts, faisabilité); étapes Microsoft Store par PWABuilder; textes de fiche FR/EN. Manifeste de `apps/webphone` : `display_override` et 5 captures en mode démo (téléphone 780 × 1688, ordinateur 1440 × 900); test `src/manifest.test.ts`.
