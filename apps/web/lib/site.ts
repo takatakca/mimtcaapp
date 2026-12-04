@@ -54,6 +54,7 @@ export const ROUTES = {
   business: { fr: "/affaires/", en: "/en/business/" },
   ai: { fr: "/ia/", en: "/en/ai/" },
   webapp: { fr: "/app-web/", en: "/en/web-app/" },
+  crypt4: { fr: "/securise/", en: "/en/secure/" },
   compare: { fr: "/comparer/", en: "/en/compare/" },
   e911: { fr: "/9-1-1/", en: "/en/9-1-1/" },
   help: { fr: "/aide/", en: "/en/help/" },
@@ -95,6 +96,7 @@ export const LABELS: Record<RouteKey, { fr: string; en: string }> = {
   business: { fr: "Affaires", en: "Business" },
   ai: { fr: "IA", en: "AI" },
   webapp: { fr: "App Web", en: "Web app" },
+  crypt4: { fr: "CRYPT4", en: "CRYPT4" },
   compare: { fr: "Comparer", en: "Compare" },
   e911: { fr: "9-1-1", en: "9-1-1" },
   help: { fr: "Aide", en: "Help" },
@@ -124,9 +126,9 @@ export const LABELS: Record<RouteKey, { fr: string; en: string }> = {
   guides: { fr: "Guides", en: "Guides" },
 };
 
-export const MAIN_NAV: RouteKey[] = ["plans", "business", "ai", "guides", "help", "contact"];
+export const MAIN_NAV: RouteKey[] = ["plans", "business", "crypt4", "ai", "guides", "help", "contact"];
 /** Nav items shown on the desktop bar only on wide screens (always in the mobile menu), so the bar never wraps. */
-export const WIDE_ONLY_NAV: RouteKey[] = [];
+export const WIDE_ONLY_NAV: RouteKey[] = ["crypt4"];
 
 /** Per-page metadata with canonical, hreflang (fr-CA / en-CA) and Open Graph. */
 // The image is in French (French first); the alt text describes it as it is.

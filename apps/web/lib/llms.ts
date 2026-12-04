@@ -69,6 +69,7 @@ ${link("plans", "All plans, limits and add-ons with a comparison table.")}
 ${link("business", "MIMT Affaires: business phone system, per-line pricing, demo request.")}
 ${link("ai", "AI features and how consent works.")}
 ${link("webapp", `The web app at ${APP_URL} (calls, texts, voicemail in the browser; business admin).`)}
+${link("crypt4", "CRYPT4 private communications project. Invite-only Android pilot in development.")}
 ${link("compare", "How MIMT compares with typical free-number apps.")}
 ${link("help", "Frequently asked questions.")}
 ${link("contact", "Contact form.")}
