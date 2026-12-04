@@ -1,15 +1,16 @@
 import { PageHero, Shell } from "@/components/Shell";
 import { FaqList } from "@/components/FaqList";
 import { GUIDES, guidePath } from "@/lib/guides";
-import { cityName, isCity, landingCopy, type LandingKey } from "@/lib/landing";
+import { FEATURE_GUIDES } from "@/lib/features";
+import { cityName, isBusinessLanding, isCity, isFeature, landingCopy, type LandingKey } from "@/lib/landing";
 import { PAGE_META } from "@/lib/meta";
 import { faqPageLd, landingServiceLd } from "@/lib/seo";
 import { LABELS, href, type Lang } from "@/lib/site";
 
 /** Real photograph for each landing page (public/photos/CREDITS.md). */
 function landingPhoto(page: LandingKey, fr: boolean): { name: string; alt: string } {
-  if (page === "useVoip") return { name: "commerce-cafe", alt: fr ? "Un propriétaire de café au téléphone derrière son comptoir" : "A café owner on the phone behind his counter" };
-  if (page === "useSecond") return { name: "studio-design", alt: fr ? "Une designer au téléphone dans son atelier" : "A designer on the phone in her studio" };
+  if (page === "useVoip" || (isFeature(page) && isBusinessLanding(page))) return { name: "commerce-cafe", alt: fr ? "Un propriétaire de café au téléphone derrière son comptoir" : "A café owner on the phone behind his counter" };
+  if (page === "useSecond" || page === "featTexting" || page === "featVoicemail") return { name: "studio-design", alt: fr ? "Une designer au téléphone dans son atelier" : "A designer on the phone in her studio" };
   if (page === "useVirtual") return { name: "artisan-atelier", alt: fr ? "Un artisan content regarde son téléphone dans son atelier" : "A happy craftsman looks at his phone in his workshop" };
   return { name: "hero-cafe", alt: fr ? "Une femme sourit en lisant un texto dans un café" : "A woman smiles as she reads a text in a café" };
 }
@@ -27,7 +28,7 @@ export function LandingPage({ lang, page }: { lang: Lang; page: LandingKey }) {
   const fr = lang === "fr";
   const c = landingCopy(page, lang);
   const city = isCity(page) ? cityName(page, lang) : undefined;
-  const business = page === "useVoip";
+  const business = isBusinessLanding(page);
   const meta = PAGE_META[page][lang];
   const ld = [
     landingServiceLd(lang, page, { name: c.h1, description: meta.description, business, ...(city ? { city } : {}) }),
@@ -57,7 +58,7 @@ export function LandingPage({ lang, page }: { lang: Lang; page: LandingKey }) {
           <FaqList lang={lang} items={c.faq} />
           <h2>{fr ? "Guides utiles" : "Useful guides"}</h2>
           <ul className="guide-links">
-            {LANDING_GUIDES[isCity(page) ? "city" : (page as "useVirtual" | "useSecond" | "useVoip")]
+            {(isFeature(page) ? FEATURE_GUIDES[page] : LANDING_GUIDES[isCity(page) ? "city" : (page as "useVirtual" | "useSecond" | "useVoip")])
               .map((id) => GUIDES.find((g) => g.id === id)!)
               .map((g) => (
                 <li key={g.id}>

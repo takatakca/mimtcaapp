@@ -11,7 +11,8 @@ import { DEFAULT_RECORDING_POLICY, SUBSCRIPTION_ADD_ONS, quebecHolidaysCurrentAn
 import { BUSINESS_PLANS, PLANS, formatCad } from "@/lib/plans-view";
 import { faqByTopic } from "@/lib/faq";
 import { serviceLd } from "@/lib/seo";
-import { APP_URL, href, type Lang } from "@/lib/site";
+import { FEATURE_PAGES } from "@/lib/features";
+import { APP_URL, LABELS, href, type Lang } from "@/lib/site";
 
 type Status = "launch" | "planned";
 
@@ -200,6 +201,15 @@ export function BusinessPage({ lang }: { lang: Lang }) {
               </li>
             ))}
           </ul>
+          <p className="landing__links">
+            {fr ? "En détail : " : "In detail: "}
+            {FEATURE_PAGES.map((k, i) => (
+              <span key={k}>
+                {i ? " · " : ""}
+                <a href={href(lang, k)}>{LABELS[k][lang]}</a>
+              </span>
+            ))}
+          </p>
         </div>
       </section>
 

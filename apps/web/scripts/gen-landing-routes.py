@@ -11,6 +11,13 @@ ROUTES = {
     "useVirtual": ("numero-virtuel", "virtual-phone-number"),
     "useSecond": ("deuxieme-numero", "second-phone-number"),
     "useVoip": ("telephonie-ip-affaires", "business-voip"),
+    "featAttendant": ("standard-automatique", "auto-attendant"),
+    "featRingGroups": ("groupes-d-appel", "ring-groups"),
+    "featAiReceptionist": ("receptionniste-ia", "ai-receptionist"),
+    "featVoicemail": ("messagerie-vocale", "voicemail"),
+    "featTexting": ("textos-affaires", "business-texting"),
+    "featPorting": ("transfert-de-numero", "number-porting"),
+    "featRecording": ("enregistrement-appels", "call-recording"),
 }
 
 for key, (fr, en) in ROUTES.items():

@@ -73,6 +73,13 @@ export const ROUTES = {
   useVirtual: { fr: "/numero-virtuel/", en: "/en/virtual-phone-number/" },
   useSecond: { fr: "/deuxieme-numero/", en: "/en/second-phone-number/" },
   useVoip: { fr: "/telephonie-ip-affaires/", en: "/en/business-voip/" },
+  featAttendant: { fr: "/standard-automatique/", en: "/en/auto-attendant/" },
+  featRingGroups: { fr: "/groupes-d-appel/", en: "/en/ring-groups/" },
+  featAiReceptionist: { fr: "/receptionniste-ia/", en: "/en/ai-receptionist/" },
+  featVoicemail: { fr: "/messagerie-vocale/", en: "/en/voicemail/" },
+  featTexting: { fr: "/textos-affaires/", en: "/en/business-texting/" },
+  featPorting: { fr: "/transfert-de-numero/", en: "/en/number-porting/" },
+  featRecording: { fr: "/enregistrement-appels/", en: "/en/call-recording/" },
   guides: { fr: "/guides/", en: "/en/guides/" },
 } as const;
 
@@ -107,6 +114,13 @@ export const LABELS: Record<RouteKey, { fr: string; en: string }> = {
   useVirtual: { fr: "Numéro virtuel", en: "Virtual number" },
   useSecond: { fr: "Deuxième numéro", en: "Second number" },
   useVoip: { fr: "Téléphonie IP d'affaires", en: "Business VoIP" },
+  featAttendant: { fr: "Standard automatique", en: "Auto attendant" },
+  featRingGroups: { fr: "Groupes d'appel", en: "Ring groups" },
+  featAiReceptionist: { fr: "Réceptionniste IA", en: "AI receptionist" },
+  featVoicemail: { fr: "Messagerie vocale", en: "Voicemail" },
+  featTexting: { fr: "Textos d'affaires", en: "Business texting" },
+  featPorting: { fr: "Transfert de numéro", en: "Number porting" },
+  featRecording: { fr: "Enregistrement des appels", en: "Call recording" },
   guides: { fr: "Guides", en: "Guides" },
 };
 
