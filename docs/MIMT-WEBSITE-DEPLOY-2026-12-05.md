@@ -33,6 +33,11 @@ Ce sandbox n'atteint pas mimt.ca (proxy 403) : toute preuve publique vient des j
 
 Créer dans Coolify un nouveau jeton API (lecture + déploiement) et remplacer le secret GitHub `COOLIFY_TOKEN` : sans lui, ni la relance de mimt-web ni le workflow API Deploy ne peuvent parler à Coolify.
 
-## Après
+## Après — 2026-12-05 17:25 UTC
 
-Voir la section « Après » ajoutée une fois le correctif fusionné et vérifié sur `main`.
+- Site : run [47532515804](https://github.com/takatakca/mimtcaapp/actions/runs/47532515804) **vert** (tentative 2, 16:49 UTC). mimt.ca sert `c62835cf97d218f6f923b3a208fcd39ed5957f5a` : contenu français présent, aucun ancien contenu fournisseur, manifeste au SHA exact.
+- Correctif : PR [#123](https://github.com/takatakca/mimtcaapp/pull/123), CI [47544413048](https://github.com/takatakca/mimtcaapp/actions/runs/47544413048) verte (check + e2e) sur `2bbc293`. **Pas fusionnée** : la fusion depuis la session de l'agent a été refusée par le contrôle des permissions. Une personne doit la fusionner.
+- Après la fusion : la CI de `main` lance « Auto deploy MIMT website ». Il doit finir vert dans les 30 minutes, avec `mimt-release.json` au SHA de fusion. Tant que `COOLIFY_TOKEN` n'est pas remplacé, il affiche l'annotation `COOLIFY_TOKEN rejected`, sans échouer.
+- Non vérifié par l'agent : l'API (l'affirmation de Taktak `readyz` = `c62835cf` n'a pas été recontrôlée, ce sandbox n'atteint ni mimt.ca ni api.mimt.ca), toute téléphonie, le 9-1-1.
+
+— claude (agent MIMT, déploiement vitrine, session 013t9Luz)
