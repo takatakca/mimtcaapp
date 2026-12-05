@@ -97,7 +97,18 @@ export interface TwilioDiagnostics {
   /** Countries with outbound voice enabled (low-risk numbers). */
   voiceCountries: string[];
   usageTriggers: Array<{ name: string; usageCategory: string; triggerValue: string; recurring: string | null }>;
-  numbers: Array<{ e164: string; voiceUrl: string | null; smsUrl: string | null }>;
+  numbers: Array<{
+    e164: string;
+    voiceUrl: string | null;
+    smsUrl: string | null;
+    /** GET or POST; our webhooks only answer POST. */
+    voiceMethod: string | null;
+    /** Where Twilio reports the end of an inbound call: the only path that closes, debits and announces a partner call. */
+    statusCallback: string | null;
+    statusCallbackMethod: string | null;
+    /** Set: Twilio runs the TwiML app instead of voiceUrl. */
+    voiceApplicationSid: string | null;
+  }>;
 }
 
 /** Fallback fields from TWILIO_VOICE_FALLBACK_URL / TWILIO_SMS_FALLBACK_URL; empty when neither is set. */
@@ -249,7 +260,16 @@ export class TwilioRestGateway implements TwilioGateway {
       [],
     );
     const numbers = await safe(
-      async () => (await this.client.incomingPhoneNumbers.list({ limit: 200 })).map((n) => ({ e164: n.phoneNumber, voiceUrl: n.voiceUrl || null, smsUrl: n.smsUrl || null })),
+      async () =>
+        (await this.client.incomingPhoneNumbers.list({ limit: 200 })).map((n) => ({
+          e164: n.phoneNumber,
+          voiceUrl: n.voiceUrl || null,
+          smsUrl: n.smsUrl || null,
+          voiceMethod: n.voiceMethod || null,
+          statusCallback: n.statusCallback || null,
+          statusCallbackMethod: n.statusCallbackMethod || null,
+          voiceApplicationSid: n.voiceApplicationSid || null,
+        })),
       [],
     );
     return {

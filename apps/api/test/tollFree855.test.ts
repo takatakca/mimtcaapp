@@ -148,4 +148,67 @@ describe("(855) 328-6228: ported toll-free line for besoinavocat", () => {
     expect(res.body).toContain(`callerId="${p.didNumber.e164}"`);
     expect(res.body).not.toContain(TOLL_FREE);
   });
+
+  describe("admin diagnostics: is the 855 ready for a partner call?", () => {
+    const asTwilioLists = (over: Partial<Record<"voiceUrl" | "statusCallback" | "statusCallbackMethod" | "voiceMethod", string | null>> = {}) => ({
+      e164: TOLL_FREE,
+      voiceUrl: ported.voiceUrl,
+      smsUrl: ported.smsUrl,
+      voiceMethod: "POST",
+      statusCallback: ported.statusCallback,
+      statusCallbackMethod: "POST",
+      voiceApplicationSid: null,
+      ...over,
+    });
+    const diagnose = async (auth: Record<string, string>, numbers: object[]) => {
+      ctx.deps.twilio!.diagnostics = vi.fn(async () => ({
+        accountSidEnd: "6228",
+        accountName: "MIMT",
+        accountStatus: "active",
+        accountType: "Full",
+        balance: null,
+        twimlApp: { configured: false, voiceUrl: null },
+        voiceCountries: ["CA"],
+        usageTriggers: [],
+        numbers: numbers as never,
+      }));
+      const res = await call("GET", "/v1/admin/twilio/diagnostics", auth);
+      expect(res.statusCode).toBe(200);
+      return res.json().numbers as Array<{ e164: string; issues: string[]; mimt: Record<string, unknown> | null }>;
+    };
+
+    it("not imported yet: says so", async () => {
+      const p = await partner();
+      const n = (await diagnose(p.admin.auth, [asTwilioLists()]))[0];
+      expect(n).toMatchObject({ e164: TOLL_FREE, mimt: null, issues: ["not_in_mimt"] });
+    });
+
+    it("imported but not routed, then routed by the hunt group: no issue, partner and route shown", async () => {
+      const p = await partner();
+      expect((await importFor(p.admin.auth, { e164: TOLL_FREE, businessId: p.business.id })).statusCode).toBe(201);
+      expect((await diagnose(p.admin.auth, [asTwilioLists()]))[0]!.issues).toEqual(["not_routed_yet"]);
+
+      const hunt = await call("PUT", "/v1/partner/hunt-groups/trouver-un-avocat", p.h, { name: "Trouver un avocat", members: ["avocat-42"], strategy: "simultaneous", ringTimeoutS: 25, did: TOLL_FREE });
+      expect(hunt.statusCode).toBeLessThan(300);
+      const n = (await diagnose(p.admin.auth, [asTwilioLists()]))[0]!;
+      expect(n.issues).toEqual([]);
+      expect(n.mimt).toMatchObject({
+        kind: "toll_free",
+        state: "active",
+        businessId: p.business.id,
+        partner: { slug: "besoinavocat", status: "active", webhookConfigured: true },
+        route: "ring_group",
+      });
+    });
+
+    it("flags a missing or GET status callback (partner calls would never end, debit or send call.completed) and a GET voice URL", async () => {
+      const p = await partner();
+      expect((await importFor(p.admin.auth, { e164: TOLL_FREE, businessId: p.business.id })).statusCode).toBe(201);
+      expect((await call("PUT", "/v1/partner/hunt-groups/trouver-un-avocat", p.h, { name: "Trouver un avocat", members: ["avocat-42"], strategy: "simultaneous", ringTimeoutS: 25, did: TOLL_FREE })).statusCode).toBeLessThan(300);
+      expect((await diagnose(p.admin.auth, [asTwilioLists({ statusCallback: null })]))[0]!.issues).toEqual(["status_callback_differs"]);
+      expect((await diagnose(p.admin.auth, [asTwilioLists({ statusCallbackMethod: "GET" })]))[0]!.issues).toEqual(["status_callback_method_not_post"]);
+      expect((await diagnose(p.admin.auth, [asTwilioLists({ voiceMethod: "GET" })]))[0]!.issues).toEqual(["voice_method_not_post"]);
+      expect((await diagnose(p.admin.auth, [asTwilioLists({ voiceUrl: "https://demo.twilio.com/welcome/voice/" })]))[0]!.issues).toEqual(["voice_url_differs"]);
+    });
+  });
 });
