@@ -12,6 +12,7 @@ const fcm = require("../../plugins/withUnifiedFirebaseMessaging.js") as {
       application: [{ service: { $: Record<string, string>; "intent-filter"?: unknown }[] }];
     };
   };
+  applyBuildGradle: (gradle: string) => string;
   KOTLIN_SOURCE: string;
   TWILIO_CONFIG_XML: string;
   SERVICE_NAME: string;
@@ -85,6 +86,16 @@ describe("Unified Firebase messaging plugin (Android push routing)", () => {
     expect(fcm.TWILIO_CONFIG_XML).toContain(
       '<bool name="twiliovoicereactnative_firebasemessagingservice_enabled">false</bool>',
     );
+  });
+
+  it("gives the app module compile-time access to Firebase Messaging and the Voice SDK", () => {
+    // Both libraries declare these as `implementation` (hidden from the app module's compiler);
+    // the versions are the ones the libraries already resolve to.
+    const gradle = "dependencies {\n    implementation 'com.facebook.react:react-native'\n}\n";
+    const out = fcm.applyBuildGradle(gradle);
+    expect(out).toContain('implementation "com.google.firebase:firebase-messaging:25.0.1"');
+    expect(out).toContain('implementation "com.twilio:voice-android:6.10.3"');
+    expect(fcm.applyBuildGradle(out)).toBe(out); // idempotent
   });
 
   it("push.ts no longer carries the open TODO(device)", () => {

@@ -26,10 +26,18 @@
 //
 // Nothing here needs google-services.json: without Firebase in the build there is simply no FCM
 // message to route, and src/lib/pushConfig.ts keeps push registration off in that case.
+//
+// One build detail: both libraries declare firebase-messaging and voice-android as
+// `implementation` dependencies, which hides those classes from the APP module's compiler — a
+// Kotlin service in the app module cannot even name RemoteMessage or Voice. The plugin therefore
+// also adds the two artifacts to the app module (withAppBuildGradle below), at the exact versions
+// the libraries already resolve to (firebase-messaging 25.0.1 via expo-notifications, which
+// Gradle already prefers over Twilio's 23.4.0; voice-android 6.10.3 via the Twilio SDK), so the
+// runtime dependency graph does not change — only compile-time visibility does.
 
 const fs = require("node:fs");
 const path = require("node:path");
-const { withAndroidManifest, withDangerousMod } = require("expo/config-plugins");
+const { withAndroidManifest, withAppBuildGradle, withDangerousMod } = require("expo/config-plugins");
 
 const SERVICE_NAME = "ca.mimt.app.MimtFirebaseMessagingService";
 const EXPO_SERVICE_NAME = "expo.modules.notifications.service.ExpoFirebaseMessagingService";
@@ -118,9 +126,36 @@ function applyManifest(manifest) {
   return manifest;
 }
 
+const GRADLE_MARKER = "// mimt-unified-fcm";
+
+const GRADLE_DEPENDENCIES = `
+    ${GRADLE_MARKER}: compile-time visibility for MimtFirebaseMessagingService — both libraries
+    // declare these as implementation (hidden from the app module's compiler). Versions match the
+    // ones already resolved in this build; the runtime graph is unchanged.
+    implementation "com.google.firebase:firebase-messaging:25.0.1"
+    implementation "com.twilio:voice-android:6.10.3"`;
+
+/** Adds the two compile-time dependencies to the app module's build.gradle. Pure, idempotent. */
+function applyBuildGradle(gradle) {
+  if (gradle.includes(GRADLE_MARKER)) return gradle;
+  const block = /^dependencies\s*\{/m;
+  if (!block.test(gradle)) {
+    throw new Error("withUnifiedFirebaseMessaging: dependencies block not found in android/app/build.gradle");
+  }
+  return gradle.replace(block, (line) => line + GRADLE_DEPENDENCIES);
+}
+
 function withUnifiedFirebaseMessaging(config) {
   config = withAndroidManifest(config, (cfg) => {
     cfg.modResults = applyManifest(cfg.modResults);
+    return cfg;
+  });
+
+  config = withAppBuildGradle(config, (cfg) => {
+    if (cfg.modResults.language !== "groovy") {
+      throw new Error("withUnifiedFirebaseMessaging: only a Groovy build.gradle is supported");
+    }
+    cfg.modResults.contents = applyBuildGradle(cfg.modResults.contents);
     return cfg;
   });
 
@@ -146,6 +181,7 @@ function withUnifiedFirebaseMessaging(config) {
 
 module.exports = withUnifiedFirebaseMessaging;
 module.exports.applyManifest = applyManifest;
+module.exports.applyBuildGradle = applyBuildGradle;
 module.exports.KOTLIN_SOURCE = KOTLIN_SOURCE;
 module.exports.TWILIO_CONFIG_XML = TWILIO_CONFIG_XML;
 module.exports.SERVICE_NAME = SERVICE_NAME;
