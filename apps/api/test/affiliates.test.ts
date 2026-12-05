@@ -110,7 +110,12 @@ describe("public application form", () => {
     expect(rows).toHaveLength(1);
     const row = rows[0]!;
     expect(row).toMatchObject({ status: "applied", province: "QC", channels: ["social", "video"], caslConsent: false, adultAttested: true, code: null });
-    expect(row.piiEnc).not.toMatch(/julie|Tremblay|555/i);
+    // Encryption uses random ciphertext: a short fragment (e.g. "555") can appear by chance.
+    // Assert the expected ciphertext envelope and no complete personal field is leaked instead.
+    expect(row.piiEnc).toMatch(/^v1\\./);
+    for (const personalField of ["Julie Tremblay", "julie@example.ca", "+15145550142", "123456789RT0001"]) {
+      expect(row.piiEnc).not.toContain(personalField);
+    }
     expect(JSON.parse(ctx.deps.cipher.decrypt(row.piiEnc))).toMatchObject({ email: "julie@example.ca", phone: "+15145550142", gstNumber: "123456789RT0001" });
     const again = await apply(application({ legalName: "Autre" }), "203.0.113.8");
     expect(again.statusCode).toBe(202);
