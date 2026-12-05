@@ -1,5 +1,9 @@
 # MIMT — Déploiement et preuve de publication
 
+## Récupération de la vitrine CRYPT4
+
+Le contrôle de publication [47426206014](https://github.com/takatakca/mimtcaapp/actions/runs/47426206014) a expiré. MIMT.CA servait toujours `c773cfc` et les deux routes CRYPT4 renvoyaient 404. Après une CI réussie sur `main`, le workflow peut demander une seule relance pour `mimt-web` en vérifiant son domaine, son dépôt et sa branche via Coolify. Les secrets Coolify existants doivent autoriser la lecture des applications et leur déploiement. Le manifeste et les réponses HTTP restent la preuve de mise en ligne.
+
 ## CRYPT4 — 4 décembre 2026
 
 Les routes `/securise/` et `/en/secure/` font partie de l’export statique. Après publication, comparer `/mimt-release.json` au commit attendu et vérifier les deux réponses HTTP et leur titre. L’environnement privé CRYPT4 suit sa propre chaîne de livraison.
