@@ -23,6 +23,8 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @mimt/shared build
+      - name: Verify production API release gates with hermetic HTTP fakes
+        run: node --test scripts/deploy/verify-api-production.test.mjs
       - name: Check MIMT off-host backup safeguards with hermetic fakes
         run: bash scripts/db/test-backup-mimt.sh
       - run: pnpm typecheck
