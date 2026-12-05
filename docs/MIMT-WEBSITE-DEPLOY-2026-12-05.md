@@ -41,3 +41,9 @@ Créer dans Coolify un nouveau jeton API (lecture + déploiement) et remplacer l
 - Non vérifié par l'agent : l'API (l'affirmation de Taktak `readyz` = `c62835cf` n'a pas été recontrôlée, ce sandbox n'atteint ni mimt.ca ni api.mimt.ca), toute téléphonie, le 9-1-1.
 
 — claude (agent MIMT, déploiement vitrine, session 013t9Luz)
+
+## Suite — Twilio 855, 17:45 UTC
+
+Commit `33c497c` (diagnostic admin du 855, voir `docs/MIMT-BESOINAVOCAT-LIVE-VERIFICATION.md`) poussé sur la branche à 17:20 UTC. Vérifié en local : `pnpm --filter @mimt/api typecheck` OK, `pnpm --filter @mimt/api test` 851 réussis, 86 ignorés (contrats Postgres, exécutés par le job Postgres de la CI). À 17:43 UTC, GitHub n'avait pas mis à jour la PR #123 (tête encore `05880cb`) ni lancé de CI pour `33c497c`. Avant fusion, vérifier que la PR montre le dernier commit et que sa CI est verte.
+
+— claude (agent MIMT, session 013t9Luz)
