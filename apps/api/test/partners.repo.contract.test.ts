@@ -177,7 +177,12 @@ for (const [name, make, enabled] of impls) {
       });
       expect(c).toMatchObject({ memberId: m.id, externalId: "avocat-7", reference: "dossier-1", direction: "outbound" });
       expect(await repo.partners.countOpenOutboundCalls(m.id, new Date(at.getTime() - 1000))).toBe(1);
+      // Reconciliation: open calls started before the cut-off, oldest first; a finalized call leaves the list.
+      const open = (cutoff: Date) => repo.partners.listOpenCalls(cutoff, 10).then((rows) => rows.filter((r) => r.partnerId === p.id).map((r) => r.id));
+      expect(await open(at)).toEqual([]);
+      expect(await open(new Date(at.getTime() + 1000))).toEqual([c.id]);
       await repo.partners.claimFinalize(c.id, at);
+      expect(await open(new Date(at.getTime() + 1000))).toEqual([]);
       expect(await repo.partners.countOpenOutboundCalls(m.id, new Date(at.getTime() - 1000))).toBe(0);
       const ev = await repo.partners.enqueueEvent({ partnerId: p.id, eventType: "member.number_changed", payload: { member_external_id: "avocat-7" }, at });
       expect((await repo.partners.getEvent(ev.id))?.payload).toEqual({ member_external_id: "avocat-7" });
