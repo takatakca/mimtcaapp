@@ -1,5 +1,9 @@
 # MIMT — Décisions approuvées et contraintes
 
+## D-CRYPTO-ASSERT-2026-12-05 — Confidentialité vérifiée par le format et l'authentification
+
+Un ciphertext AES-GCM encodé en base64url peut contenir fortuitement `555`, `julie` ou d'autres fragments alphanumériques. Leur absence n'est pas une propriété de sécurité et provoquait un échec aléatoire de la CI main d7fed35d. Le test affilié exige l'enveloppe versionnée chiffrée, l'absence des valeurs personnelles complètes (nom avec espace, courriel, téléphone normalisé) et la restitution exacte des six champs par le vrai déchiffrement authentifié. Les tests crypto existants vérifient nonce distinct, altération et mauvaise clé. Aucune primitive de chiffrement, clé, donnée de production ou test financier n'est modifié.
+
 ## 5 décembre 2026 — Revue de reprise des appels et réception réelle
 
 La lecture publique du 5 décembre à 21:43 UTC confirme `main` **6aa4cc758591627e54deb42244b792a7663bc0ac** sur les manifestes du site et de l'app; `/readyz.build.commit` = `6aa4cc758591`, base disponible et schéma courant. Le POST Twilio vide sans signature a répondu **403** à 21:55 UTC; l'API partenaire sans clé répond **401**. Les anciens blocages de SHA des notes ci-dessous sont historiques. Ces lectures ne prouvent aucun appel réel. Le portail BesoinAvocat sert maintenant `app-mode.js` identique au blob GitHub `f98e56a0` de son `main` `d50529a0`.
