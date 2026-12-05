@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryRepository } from "../src/repo/memory.js";
 import { PostgresRepository } from "../src/repo/postgres.js";
 import type { Repository } from "../src/repo/types.js";
@@ -120,6 +120,83 @@ for (const [name, make, enabled] of impls) {
       expect((await repo.partners.listCalls(p.id, { since: at, limit: 10 })).map((c) => c.callSid)).toEqual(["CA2"]);
       expect((await repo.partners.listCalls(p.id, { externalId: "avocat-7", limit: 10 })).map((c) => c.callSid)).toEqual(["CA1"]);
       expect((await repo.partners.listRecentCalls(p.id, 1)).map((c) => c.callSid)).toEqual(["CA2"]);
+    });
+
+    async function completionFixture() {
+      const p = await partner();
+      await repo.partners.updatePartner(p.id, { webhookUrl: "https://hooks.example.test/partner" });
+      await credit(p.id, "topup", 100, "topup:atomic");
+      const m = (await repo.partners.upsertMember(p.id, "avocat-atomic", { name: "Fixture", email: null, phone: null, handle: null, language: "fr", active: true, extensionId: null })).member;
+      const c = await repo.partners.createCall({ partnerId: p.id, callSid: "CAatomic", direction: "inbound", fromNumber: "+15145550100", toNumber: "+15145550101", huntGroupKey: null, startedAt: at });
+      await repo.partners.markAnswered(c.id, { memberId: m.id, externalId: m.externalId, legSid: "CAatomicLeg", at });
+      return { p, c, input: { callSid: c.callSid, at: new Date(at.getTime() + 600_000), endedAt: new Date(at.getTime() + 150_000), defaultCreditPerMinute: 2 } };
+    }
+
+    it("atomic completion: concurrent callbacks/reconcilers debit once and enqueue once, including a lost successful response", async () => {
+      const { p, input } = await completionFixture();
+      const results = await Promise.all(Array.from({ length: 8 }, () => repo.partners.finalizeCall(input)));
+      expect(results.filter(Boolean)).toHaveLength(1);
+      expect((await repo.partners.getPartner(p.id))?.creditBalance).toBe(94);
+      expect((await repo.partners.listLedger(p.id, 20)).filter((l) => l.reason === "call")).toHaveLength(1);
+      expect((await repo.partners.listDueEvents(input.at, 20)).filter((e) => e.eventType === "call.completed")).toHaveLength(1);
+      if (repo instanceof PostgresRepository) { await repo.close(); repo = make(); }
+      // A caller that lost the COMMIT response retries against a new connection/process.
+      expect(await repo.partners.finalizeCall(input)).toBeNull();
+      expect((await repo.partners.getPartner(p.id))?.creditBalance).toBe(94);
+      expect((await repo.partners.getCallBySid(input.callSid))?.talkS).toBe(150);
+    });
+
+    it("late leg writers cannot rewrite a finalized call or attach an answer after completion", async () => {
+      const { p, c, input } = await completionFixture();
+      expect(await repo.partners.recordLegDuration(c.id, "wrong-leg", 61)).toBe(false);
+      expect(await repo.partners.recordLegDuration(c.id, "CAatomicLeg", 61)).toBe(true);
+      expect(await repo.partners.finalizeCall(input)).toMatchObject({ cost: 4, charged: 4 });
+      expect(await repo.partners.recordLegDuration(c.id, "CAatomicLeg", 150)).toBe(false);
+      expect((await repo.partners.getCallBySid(c.callSid))?.talkS).toBe(61);
+      expect((await repo.partners.getPartner(p.id))?.creditBalance).toBe(96);
+      const unanswered = await repo.partners.createCall({ partnerId: p.id, callSid: "CAunansweredAtomic", direction: "inbound", fromNumber: "+15145550100", toNumber: "+15145550101", huntGroupKey: null, startedAt: at });
+      await repo.partners.finalizeCall({ ...input, callSid: unanswered.callSid });
+      const member = (await repo.partners.listMembers(p.id))[0]!;
+      expect(await repo.partners.markAnswered(unanswered.id, { memberId: member.id, externalId: member.externalId, legSid: "CAlate", at })).toBeNull();
+    });
+
+    it("atomic completion: an outbox failure rolls back debit/call, then a fresh process retries exactly once", async () => {
+      const { p, input } = await completionFixture();
+      let restore = async () => {};
+      if (repo instanceof PostgresRepository) {
+        const pg = repo;
+        await pg.sql.unsafe(`create or replace function test_fail_partner_completion() returns trigger language plpgsql as $$
+          begin if new.event_type = 'call.completed' then raise exception 'injected completion outbox failure'; end if; return new; end $$;
+          create trigger test_fail_partner_completion before insert on partner_webhook_events for each row execute function test_fail_partner_completion();`);
+        restore = async () => { await pg.sql.unsafe("drop trigger test_fail_partner_completion on partner_webhook_events; drop function test_fail_partner_completion()"); };
+      } else {
+        // Memory's synchronous transaction has the same rollback contract; this hook fails after its debit.
+        const spy = vi.spyOn(repo.partners as unknown as { enqueueEventSync: () => unknown }, "enqueueEventSync").mockImplementationOnce(() => { throw new Error("injected completion outbox failure"); });
+        restore = async () => { spy.mockRestore(); };
+      }
+      try { await expect(repo.partners.finalizeCall(input)).rejects.toThrow(/injected completion outbox failure/); }
+      finally { await restore(); }
+      expect((await repo.partners.getPartner(p.id))?.creditBalance).toBe(100);
+      expect((await repo.partners.getCallBySid(input.callSid))?.finalizedAt).toBeNull();
+      expect((await repo.partners.listLedger(p.id, 20)).filter((l) => l.reason === "call")).toHaveLength(0);
+      expect((await repo.partners.listDueEvents(input.at, 20)).filter((e) => e.eventType === "call.completed")).toHaveLength(0);
+      if (repo instanceof PostgresRepository) { await repo.close(); repo = make(); }
+      expect(await repo.partners.finalizeCall(input)).toMatchObject({ cost: 6, charged: 6, call: { talkS: 150, billing: "billed" } });
+      expect(await repo.partners.finalizeCall(input)).toBeNull();
+      expect((await repo.partners.getPartner(p.id))?.creditBalance).toBe(94);
+      expect((await repo.partners.listDueEvents(input.at, 20)).filter((e) => e.eventType === "call.completed")).toHaveLength(1);
+    });
+
+    it("open-call keyset pagination visits every row once even when timestamps tie", async () => {
+      const p = await partner();
+      for (let i = 0; i < 5; i++) await repo.partners.createCall({ partnerId: p.id, callSid: `CApage${i}`, direction: "inbound", fromNumber: "+15145550100", toNumber: "+15145550101", huntGroupKey: null, startedAt: at });
+      const cutoff = new Date(at.getTime() + 1);
+      const first = await repo.partners.listOpenCalls(cutoff, 2);
+      const second = await repo.partners.listOpenCalls(cutoff, 2, first[1]);
+      const third = await repo.partners.listOpenCalls(cutoff, 2, second[1]);
+      expect(new Set([...first, ...second, ...third].map((c) => c.id)).size).toBe(5);
+      expect(third).toHaveLength(1);
+      expect(await repo.partners.listOpenCalls(cutoff, 2, third[0])).toEqual([]);
     });
 
     it("lot A: slug unique; link requests single use, invalidated by a newer one or 5 wrong attempts", async () => {

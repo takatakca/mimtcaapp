@@ -7,6 +7,9 @@ import type {
   PartnerConsultationRow,
   PartnerAvailabilityRow,
   PartnerCallPatch,
+  PartnerCallCursor,
+  PartnerCallFinalizeInput,
+  PartnerCallFinalizeResult,
   PartnerCallRow,
   PartnerCreditInput,
   PartnerConsentReceiptRow,
@@ -26,6 +29,8 @@ import type {
   PartnerWebhookEventRow,
 } from "./partners.js";
 import type { PartnerScope, PartnerScopeRequestItem } from "@mimt/shared";
+
+import { callCompletionAllowed, callCompletionPatch, callCompletionPayload, callCompletionTerms } from "./partnerCallFinalization.js";
 
 type Sql = postgres.Sql<{}>;
 type Json = postgres.JSONValue;
@@ -237,35 +242,37 @@ export class PostgresPartnerRepository implements PartnerRepository {
   }
 
   async applyCredit(input: PartnerCreditInput): Promise<PartnerCreditResult> {
-    return (await this.sql.begin(async (tx) => {
-      // The lock serializes every move of this partner's credits: the key check and the balance below are exact.
-      const locked = first<{ creditBalance: number }>(await tx`select credit_balance from partners where id = ${input.partnerId} for update`);
-      if (!locked) throw new Error("unknown partner");
-      const seen = first<PartnerLedgerRow>(await tx.unsafe(`select ${LEDGER_COLS} from partner_credit_ledger where idempotency_key = $1`, [input.idempotencyKey]));
-      if (seen) return { status: "duplicate", row: seen, balance: locked.creditBalance };
-      const balance = locked.creditBalance;
-      let delta: number;
-      if (input.reason === "topup") {
-        if (!(input.credits > 0)) throw new Error("top-up must be positive");
-        delta = input.credits;
-      } else if (input.reason === "call") {
-        if (input.credits < 0) throw new Error("call cost must be >= 0");
-        delta = 0 - Math.min(input.credits, balance);
-      } else {
-        if (balance + input.credits < 0) return { status: "insufficient", balance };
-        delta = input.credits;
-      }
-      const [updated] = await tx`update partners set credit_balance = credit_balance + ${delta} where id = ${input.partnerId} returning credit_balance`;
-      const after = (updated as { creditBalance: number }).creditBalance;
-      const row = first<PartnerLedgerRow>(
-        await tx.unsafe(
-          `insert into partner_credit_ledger (partner_id, delta, reason, reference, idempotency_key, balance_after, meta, created_by, created_at)
-           values ($1, $2, $3, $4, $5, $6, $7, $8, $9) returning ${LEDGER_COLS}`,
-          [input.partnerId, delta, input.reason, input.reference, input.idempotencyKey, after, tx.json((input.meta ?? {}) as Json) as never, input.createdBy ?? null, input.at],
-        ),
-      )!;
-      return { status: "applied", row, balance: after };
-    })) as PartnerCreditResult;
+    return await this.sql.begin((tx) => this.applyCreditInTransaction(tx, input)) as PartnerCreditResult;
+  }
+
+  private async applyCreditInTransaction(tx: postgres.TransactionSql<{}>, input: PartnerCreditInput): Promise<PartnerCreditResult> {
+    // The lock serializes every move of this partner's credits: the key check and the balance below are exact.
+    const locked = first<{ creditBalance: number }>(await tx`select credit_balance from partners where id = ${input.partnerId} for update`);
+    if (!locked) throw new Error("unknown partner");
+    const seen = first<PartnerLedgerRow>(await tx.unsafe(`select ${LEDGER_COLS} from partner_credit_ledger where idempotency_key = $1`, [input.idempotencyKey]));
+    if (seen) return { status: "duplicate", row: seen, balance: locked.creditBalance };
+    const balance = locked.creditBalance;
+    let delta: number;
+    if (input.reason === "topup") {
+      if (!(input.credits > 0)) throw new Error("top-up must be positive");
+      delta = input.credits;
+    } else if (input.reason === "call") {
+      if (input.credits < 0) throw new Error("call cost must be >= 0");
+      delta = 0 - Math.min(input.credits, balance);
+    } else {
+      if (balance + input.credits < 0) return { status: "insufficient", balance };
+      delta = input.credits;
+    }
+    const [updated] = await tx`update partners set credit_balance = credit_balance + ${delta} where id = ${input.partnerId} returning credit_balance`;
+    const after = (updated as { creditBalance: number }).creditBalance;
+    const row = first<PartnerLedgerRow>(
+      await tx.unsafe(
+        `insert into partner_credit_ledger (partner_id, delta, reason, reference, idempotency_key, balance_after, meta, created_by, created_at)
+         values ($1, $2, $3, $4, $5, $6, $7, $8, $9) returning ${LEDGER_COLS}`,
+        [input.partnerId, delta, input.reason, input.reference, input.idempotencyKey, after, tx.json((input.meta ?? {}) as Json) as never, input.createdBy ?? null, input.at],
+      ),
+    )!;
+    return { status: "applied", row, balance: after };
   }
 
   async listLedger(partnerId: string, limit: number) {
@@ -305,14 +312,46 @@ export class PostgresPartnerRepository implements PartnerRepository {
       await this.sql.unsafe(
         `update partner_calls set member_id = $2, external_id = $3, answered_leg_sid = $4, answered_at = $5,
            link_id = case when $6 then $7::uuid else link_id end
-         where id = $1 and answered_at is null returning ${CALL_COLS}`,
+         where id = $1 and answered_at is null and finalized_at is null returning ${CALL_COLS}`,
         [id, a.memberId, a.externalId, a.legSid, a.at, a.linkId !== undefined, a.linkId ?? null],
       ),
     );
   }
 
+  async recordLegDuration(id: string, legSid: string, durationS: number) {
+    return (await this.sql`update partner_calls set talk_s = ${Math.max(0, Math.round(durationS))}
+      where id = ${id} and answered_leg_sid = ${legSid} and finalized_at is null returning id`).length === 1;
+  }
+
   async claimFinalize(id: string, at: Date) {
     return (await this.sql`update partner_calls set finalized_at = ${at} where id = ${id} and finalized_at is null returning id`).length === 1;
+  }
+
+  async finalizeCall(input: PartnerCallFinalizeInput): Promise<PartnerCallFinalizeResult | null> {
+    return await this.sql.begin(async (tx) => {
+      // Callback and reconciler instances serialize on this row. A crash rolls back the debit AND outbox.
+      const call = first<PartnerCallRow>(await tx.unsafe(`select ${CALL_COLS} from partner_calls where call_sid = $1 for update`, [input.callSid]));
+      if (!call || call.finalizedAt) return null;
+      const partner = first<PartnerRow>(await tx.unsafe(`select ${PARTNER_COLS} from partners where id = $1 for update`, [call.partnerId]));
+      if (!partner) throw new Error("unknown partner");
+      const terms = callCompletionTerms(call, partner, input);
+      let charged = 0;
+      if (terms.cost > 0) {
+        const debit = await this.applyCreditInTransaction(tx, { partnerId: partner.id, reason: "call", credits: terms.cost,
+          idempotencyKey: `call:${call.callSid}`, reference: "call", meta: { callId: call.id, talkS: terms.talkS, cost: terms.cost }, at: terms.endedAt });
+        if (debit.status !== "insufficient") charged = Math.abs(debit.row.delta);
+      }
+      const patch = callCompletionPatch(call, terms, charged);
+      const completed = first<PartnerCallRow>(await tx.unsafe(`update partner_calls set ended_at=$2, talk_s=$3,
+        credits_charged=$4, billing=$5, finalized_at=$6 where id=$1 returning ${CALL_COLS}`,
+        [call.id, patch.endedAt, patch.talkS, charged, patch.billing, input.at]))!;
+      // These methods use only the already pinned transaction connection (no nested transaction).
+      const scoped = new PostgresPartnerRepository(tx as unknown as Sql);
+      const link = call.linkId ? await scoped.getLink(call.linkId) : null;
+      if (callCompletionAllowed(call, partner, link)) await scoped.enqueueEvent({ partnerId: partner.id, eventType: "call.completed",
+        payload: callCompletionPayload(completed, terms.cost), at: input.at, linkId: call.linkId });
+      return { call: completed, partner, cost: terms.cost, charged };
+    }) as PartnerCallFinalizeResult | null;
   }
 
   async listCalls(partnerId: string, opts: { since?: Date; externalId?: string; limit: number }) {
@@ -338,10 +377,10 @@ export class PostgresPartnerRepository implements PartnerRepository {
     return (row as { n: number }).n;
   }
 
-  async listOpenCalls(startedBefore: Date, limit: number) {
-    return (await this.sql.unsafe(`select ${CALL_COLS} from partner_calls where finalized_at is null and started_at < $1 order by started_at, id limit $2`, [
-      startedBefore,
-      limit,
+  async listOpenCalls(startedBefore: Date, limit: number, after?: PartnerCallCursor) {
+    return (await this.sql.unsafe(`select ${CALL_COLS} from partner_calls where finalized_at is null and started_at < $1
+      and ($3::timestamptz is null or (started_at, id) > ($3::timestamptz, $4::uuid)) order by started_at, id limit $2`, [
+      startedBefore, limit, after?.startedAt ?? null, after?.id ?? null,
     ])) as unknown as PartnerCallRow[];
   }
 

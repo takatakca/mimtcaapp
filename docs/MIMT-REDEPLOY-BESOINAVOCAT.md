@@ -31,15 +31,17 @@ ou `c2c-status`). S'il n'arrivait pas, l'appel n'était jamais fermé : aucun d�
 portail, et pour un appel lancé du portail, l'avocat restait bloqué en `409 call_in_progress` pendant 4 heures.
 Maintenant, chaque minute, l'API lit chez Twilio (lecture seule) les appels partenaires encore ouverts depuis plus de
 5 minutes. Un appel terminé chez Twilio est fermé avec l'heure de fin de Twilio, par la même fonction que d'habitude
-(un seul débit). Si Twilio ne répond pas, l'appel est fermé après 4 h 15, et une durée jamais mesurée n'est pas
-facturée. Chaque fermeture de ce type écrit l'avertissement `partner call closed by reconciliation` dans le journal.
+(un seul débit). Un statut Twilio encore vivant prime toujours sur l’âge local. Si Twilio ne répond pas, la clôture sans durée
+mesurée attend 24 h 15 (Twilio autorise des appels de 24 h); aucune durée non mesurée n’est facturée.
+Les pages tournent par curseur pour visiter aussi les dossiers au-delà des 50 plus anciens. La clôture, le débit
+idempotent et l’événement durable partagent une seule transaction; une erreur annule les trois et laisse la reprise possible. Chaque fermeture de ce type écrit l'avertissement `partner call closed by reconciliation` dans le journal.
 
 ## 1. Avant de redéployer
 
 - [ ] `main` est à la révision voulue et sa CI est verte (GitHub › Actions › **CI**). Noter le SHA complet.
 - [ ] Le contrôle **Verify MIMT standalone PostgreSQL migrations** de cette révision est vert.
 - [ ] Coolify › application API › Build : « Include Source Commit in Build » est coché (sinon `build.commit` reste `null`).
-- [ ] Aucun appel partenaire en cours si possible. Sinon, ce n'est plus grave : le rattrapage ferme l'appel après coup.
+- [ ] Choisir une fenêtre sans appel en cours et préserver les appels actifs lors du redéploiement; le rapprochement des données après panne ne garantit pas la continuité audio.
 - [ ] Dernière migration attendue : `0030_partner_consultations`. Cette PR n'ajoute aucune migration.
 
 ## 2. Redéployer
@@ -62,8 +64,8 @@ curl -fsS https://api.mimt.ca/readyz
 
 - [ ] `healthz` : `{"ok":true}`.
 - [ ] `readyz` : `ok:true`, `db:"up"`, `schema:"current"`, `twilio:true`, `stripe:true`.
-- [ ] `readyz` : `build.commit` = le SHA noté à l'étape 1. S'il est `null`, `build.startedAt` doit être postérieur au
-  lancement du déploiement. Sans cette lecture, ne pas écrire « déployé ».
+- [ ] `readyz` : `build.commit` = les 12 premiers caractères du SHA noté à l’étape 1. Si cette valeur est absente,
+  arrêter la recette : une nouvelle date `build.startedAt` seule ne prouve pas la révision publiée.
 - [ ] `readyz` : `build.latestMigration` = `0030_partner_consultations`.
 
 ## 3. Vérifier la configuration avant l'appel
