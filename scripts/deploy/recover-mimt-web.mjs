@@ -18,8 +18,34 @@ async function api(base, path, method = "GET") {
     redirect: "error",
     signal: AbortSignal.timeout(18_000),
   });
-  if (!response.ok) throw new Error("Coolify returned HTTP " + response.status + " for " + method + " " + path.split("?")[0]);
+  if (!response.ok) {
+    const error = new Error("Coolify returned HTTP " + response.status + " for " + method + " " + path.split("?")[0]);
+    error.status = response.status;
+    throw error;
+  }
   return response.json();
+}
+
+function validId(id) {
+  return typeof id === "string" && /^[a-z0-9-]{6,80}$/i.test(id);
+}
+
+async function applications(base) {
+  const pinned = process.env.COOLIFY_WEB_UUID;
+  if (pinned) {
+    if (!validId(pinned)) throw new Error("Invalid COOLIFY_WEB_UUID.");
+    return [await api(base, "/applications/" + pinned)];
+  }
+  try {
+    return await api(base, "/applications");
+  } catch (error) {
+    if (error.status !== 500) throw error;
+    console.log("Coolify's application index returned HTTP 500. Trying the resource index.");
+  }
+  const resources = await api(base, "/resources");
+  const matches = resources.filter((value) => value.name === "mimt-web" && validId(value.uuid));
+  if (matches.length !== 1) throw new Error("Could not identify one mimt-web resource.");
+  return [await api(base, "/applications/" + matches[0].uuid)];
 }
 
 async function main() {
@@ -37,7 +63,7 @@ async function main() {
     throw new Error("The Coolify API requires a trusted HTTPS URL without embedded credentials.");
   }
   const base = url.href.replace(/\/$/, "").replace(/\/api\/v1$/, "") + "/api/v1";
-  const apps = await api(base, "/applications");
+  const apps = await applications(base);
   const candidates = apps.filter((app) => {
     const domain = String(app.fqdn).split(",").map((item) => item.trim().replace(/\/$/, ""));
     const source = String(app.git_repository).replace(/\.git$/, "").replace(/\/$/, "");
@@ -47,7 +73,7 @@ async function main() {
   });
   if (candidates.length !== 1) throw new Error("Could not identify exactly one Coolify mimt-web application for the expected domain, repository and branch.");
   const id = candidates[0].uuid;
-  if (!/^[a-z0-9-]{6,80}$/i.test(id ?? "")) throw new Error("Invalid Coolify application identifier.");
+  if (!validId(id)) throw new Error("Invalid Coolify application identifier.");
 
   const running = await api(base, "/deployments");
   if (!Array.isArray(running)) throw new Error("Cannot check Coolify's running deployment list.");
