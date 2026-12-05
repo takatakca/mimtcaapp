@@ -1,5 +1,8 @@
 # MIMT — Déploiement et preuve de publication
 
+**Contrôle additionnel de la PR #121 (5 décembre 2026) :** Actions [CI #47491367660](https://github.com/takatakca/mimtcaapp/actions/runs/47491367660) **completed/success** (jobs check et e2e) pour le code et la relève SHA `372d568eb5f0e38a911d437d6ba38862e748bcb4`. Le présent commit de suivi fera avancer le SHA de PR; vérifier sa nouvelle CI avant fusion. PR #121 demeure **ouverte/non fusionnée**, car le disque VPS saturé et les erreurs Coolify HTTP 500 / 401 subsistent. Aucune preuve de release API exacte ni appel réel, aucun nouveau déploiement déclenché. Prochaine action : traiter PR #120 (disque/inodes/jeton Coolify), puis approuver fusion et déploiement et confirmer le SHA live / Twilio / webhook / appel consenti.
+
+
 ## Garde API de production — 5 décembre 2026 (branche en CI)
 
 La vérification `scripts/deploy/verify-api-production.mjs` impose `/healthz.ok=true`, `/readyz.ok=true`, `db=up`, `schema=current`, Twilio et Stripe configurés, et `build.commit` égal au SHA Git exact lancé (12 caractères). Elle envoie un POST **sans signature et sans paramètres d'appel** sur `/webhooks/twilio/voice/inbound` (attendu 403, aucune émission téléphonique), puis un GET **sans clé partenaire** sur `/v1/partner/members` (attendu 401, preuve limitée que la route est active et protégée). C'est un contrôle d'accès non destructif, pas une preuve d'appel réel ni de webhook sortant BesoinAvocat. Dix tests Node sans réseau sont exécutés par la CI. Le workflow manuel refuse une branche autre que `main`, un SHA supplanté ou sans CI green. Les secrets `COOLIFY_URL`, `COOLIFY_TOKEN`, `COOLIFY_API_UUID` restent dans GitHub Secrets.

@@ -1,5 +1,8 @@
 # MIMT — Relève du développeur principal
 
+**Contrôle additionnel de la PR #121 (5 décembre 2026) :** Actions [CI #47491367660](https://github.com/takatakca/mimtcaapp/actions/runs/47491367660) **completed/success** (jobs check et e2e) pour le code et la relève SHA `372d568eb5f0e38a911d437d6ba38862e748bcb4`. Le présent commit de suivi fera avancer le SHA de PR; vérifier sa nouvelle CI avant fusion. PR #121 demeure **ouverte/non fusionnée**, car le disque VPS saturé et les erreurs Coolify HTTP 500 / 401 subsistent. Aucune preuve de release API exacte ni appel réel, aucun nouveau déploiement déclenché. Prochaine action : traiter PR #120 (disque/inodes/jeton Coolify), puis approuver fusion et déploiement et confirmer le SHA live / Twilio / webhook / appel consenti.
+
+
 ## Reprise du 5 décembre 2026 — API live, Twilio et BesoinAvocat
 
 **Dépôt autorité :** `takatakca/mimtcaapp`, `main` au démarrage `8ce99ad1bd7079757dc815c01cec5352e8ee745b` (PR #118 fusionnée, CI [#47485984566](https://github.com/takatakca/mimtcaapp/actions/runs/47485984566) réussie). La PR ouverte [#120](https://github.com/takatakca/mimtcaapp/pull/120) est revendiquée par un autre agent : ne pas écraser `WORKLOG` ni fusionner avant que la capacité disque soit confirmée. Ne pas modifier les TODO(launch) AdMob (identifiants du propriétaire), ni les PR historiques #77/#81.
