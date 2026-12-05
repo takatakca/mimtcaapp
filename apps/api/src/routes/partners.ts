@@ -33,6 +33,9 @@ import {
   type PartnerMemberPortInsResponse,
   type PartnerMemberSubscriptionDto,
   type PartnerClickToCallResponse,
+  type PartnerConsultationCreated,
+  type PartnerConsultationDto,
+  MEETING_TITLE_MAX,
   type PartnerLinkPreview,
   type PartnerLinkRequestCreated,
   type PartnerMemberNumbersResponse,
@@ -50,6 +53,8 @@ import { requireUser } from "../auth/guard.js";
 import { requireRecentAuth } from "../auth/stepUp.js";
 import { conflict, forbidden, HttpError, notFound } from "../lib/errors.js";
 import { parse } from "../lib/validate.js";
+import { endMeeting } from "./meetings.js";
+import { CONSULTATIONS_LIST_MAX, createConsultation, endConsultation, getConsultation, listConsultations, newConsultationGuestLink } from "../services/partnerConsultations.js";
 import { businessAccess, Nanp, WeeklySchema } from "../pbx/access.js";
 import type { BusinessRow } from "../repo/pbxTypes.js";
 import type { PartnerApiKeyRow, PartnerMemberRow, PartnerRow } from "../repo/partners.js";
@@ -140,6 +145,19 @@ const CallsQuery = z.object({
 
 const Slug = z.string().regex(/^[a-z0-9][a-z0-9-]{0,39}$/, "lowercase letters, digits and -, at most 40");
 const NumberBody = z.object({ e164: z.string().regex(NANP_E164).nullable() }).strict();
+const ConsultationBody = z
+  .object({
+    title: z.string().trim().min(1).max(MEETING_TITLE_MAX),
+    scheduledStart: z.iso.datetime({ offset: true }).nullable().optional(),
+    scheduledEnd: z.iso.datetime({ offset: true }).nullable().optional(),
+    reference: z.string().trim().min(1).max(120).optional(),
+  })
+  .strict();
+const ConsultationsQuery = z.object({
+  member: ExternalId.optional(),
+  limit: z.coerce.number().int().min(1).max(CONSULTATIONS_LIST_MAX).default(50),
+});
+
 const ClickToCallBody = z
   .object({
     to: z.string().trim().min(1).max(30),
@@ -355,6 +373,45 @@ export async function partnerRoutes(app: FastifyInstance, deps: AppDeps) {
     const body = parse(ClickToCallBody, req.body);
     const { partner, business, key } = pctx(req);
     return reply.code(201).send(await clickToCall(deps, { partner, business, keyId: key.id, ip: req.ip, ...accessOf(req) }, m, body));
+  });
+
+  // ------------------------------------------------------------- video consultations (scope video.host)
+
+  app.post("/v1/partner/members/:externalId/consultations", partnerAuth, async (req, reply): Promise<PartnerConsultationCreated> => {
+    const m = await memberOf(req);
+    const body = parse(ConsultationBody, req.body);
+    const { partner, business, key } = pctx(req);
+    return reply.code(201).send(await createConsultation(deps, { partner, business, keyId: key.id, ip: req.ip, ...accessOf(req) }, m, body));
+  });
+
+  app.get("/v1/partner/consultations", partnerAuth, async (req, reply): Promise<{ consultations: PartnerConsultationDto[] }> => {
+    const q = parse(ConsultationsQuery, req.query);
+    const { partner } = pctx(req);
+    const member = q.member ? await repo.partners.getMember(partner.id, q.member) : undefined;
+    if (q.member && !member) throw notFound("member_not_found", "Unknown member");
+    void reply.header("cache-control", "no-store");
+    return { consultations: await listConsultations(deps, partner, { limit: q.limit, ...(member ? { member } : {}) }, accessOf(req)) };
+  });
+
+  app.get("/v1/partner/consultations/:id", partnerAuth, async (req, reply): Promise<PartnerConsultationDto> => {
+    const { id } = parse(Uuid, req.params);
+    void reply.header("cache-control", "no-store");
+    return getConsultation(deps, pctx(req).partner, id, accessOf(req));
+  });
+
+  app.post("/v1/partner/consultations/:id/guest-link", partnerAuth, async (req, reply): Promise<PartnerConsultationCreated> => {
+    const { id } = parse(Uuid, req.params);
+    const out = await newConsultationGuestLink(deps, pctx(req).partner, id, accessOf(req));
+    await auditApi(req, "partner.consultation_guest_link", { consultationId: id });
+    return reply.code(201).send(out);
+  });
+
+  /** Cancels a consultation that has not started, or ends a live one. */
+  app.post("/v1/partner/consultations/:id/end", partnerAuth, async (req): Promise<PartnerConsultationDto> => {
+    const { id } = parse(Uuid, req.params);
+    const out = await endConsultation(deps, pctx(req).partner, id, accessOf(req), (m) => endMeeting(deps, m, null));
+    await auditApi(req, "partner.consultation_ended", { consultationId: id });
+    return out;
   });
 
   // ------------------------------------------------------ subscription, port-ins, availability (lot B)

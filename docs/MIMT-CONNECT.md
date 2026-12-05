@@ -80,6 +80,7 @@ ses données vérifie l'accès sur son lien : sans lui, **`403 scope_not_granted
 | `porting.read` | Numéro transféré, statut, date prévue | Numéro de compte, NIP, signature, adresse, nom | `GET …/port-ins` | `member.port_in_updated` |
 | `availability.manage` | Régler sa disponibilité (statut, horaire, échéance) et voir son propre choix | Passer outre son choix dans MIMT | `GET`/`PUT …/availability` (membre relié) | `member.availability_changed` (membre relié) |
 | `recordings.read` | Les enregistrements des appels de ses groupes qu'elle répond, si l'entreprise enregistre (liens de 15 min) | Autres enregistrements, messages vocaux, transcriptions | `recordingUrl` de `GET /v1/partner/calls`, `GET /v1/partner/recordings/:id` | `recording.ready` |
+| `video.host` | Planifier en son nom des consultations vidéo (réunions MIMT qu'elle anime, sur l'entreprise du partenaire) et voir si elles sont prévues, en cours ou terminées | Entrer dans la réunion, voir ou entendre son contenu, l'enregistrer, la résumer par IA, voir ses autres réunions | `POST …/consultations`, `GET /v1/partner/consultations[/:id]`, `POST …/consultations/:id/guest-link`, `POST …/consultations/:id/end` | `consultation.ended` |
 
 - **Vérifié :** des enregistrements sont exposés aujourd'hui (`recordingUrl`, `GET /v1/partner/recordings/:id`,
   `recording.ready`), d'où l'accès `recordings.read`. Les appels lancés au nom d'un membre ne sont pas enregistrés.
@@ -91,7 +92,7 @@ ses données vérifie l'accès sur son lien : sans lui, **`403 scope_not_granted
 - **Appels sous un lien** : un appel répondu ou lancé alors que le membre était relié garde l'identifiant de ce lien
   (`partner_calls.link_id`). Il n'est montré qu'avec `calls.read` de ce lien, et plus du tout si le lien est retiré.
 - Les textes exacts (français et anglais) et leurs versions : `PARTNER_SCOPE_TEXT`, `PARTNER_CONSENT_COMMON`,
-  `PARTNER_CONSENT_TEXT_VERSION` (`2026-10-31`), `PARTNER_SCOPE_SET_VERSION` (`1`), et `GET /v1/partner/consent-text`.
+  `PARTNER_CONSENT_TEXT_VERSION` (`2026-12-02`), `PARTNER_SCOPE_SET_VERSION` (`2`, ajout de `video.host`; les liens existants ne l'ont pas : demande d'élargissement), et `GET /v1/partner/consent-text`.
 
 ### Côté partenaire : conditions et DPA, finalités déclarées
 
@@ -506,6 +507,36 @@ scope_not_granted` (`recordings.read`) sans cet accès.
   d'avocats, un client qui appelle et n'obtient rien est pire qu'un manque à gagner de quelques minutes, que MIMT
   récupère en facturant la recharge.
 
+## Consultations vidéo (accès `video.host`, 2 décembre 2026)
+
+Une consultation est une **Réunion MIMT** (LiveKit, `docs/MIMT-VIDEO.md`) créée sur l'entreprise du partenaire et
+**animée par l'avocat relié** : elle paraît dans ses Réunions (app Web et mobile), il la lance et fait entrer le client
+depuis la salle d'attente (toujours active). Le partenaire donne au client le lien invité. Le forfait est celui de
+l'entreprise du partenaire (MIMT Affaires ou Affaires Pro : `video_meetings`), pas celui de l'avocat. MIMT n'enregistre
+pas les réunions et ne les fait pas résumer par l'IA; le partenaire n'y entre jamais.
+
+```bash
+curl -X POST https://api.mimt.ca/v1/partner/members/avocat-42/consultations -H "$H" -H "content-type: application/json" \
+  -d '{"title":"Consultation — dossier 881","scheduledStart":"2026-12-03T14:00:00-05:00","scheduledEnd":"2026-12-03T14:30:00-05:00","reference":"dossier-881"}'
+# 201 { "id": "…", "externalId": "avocat-42", "status": "scheduled", "hostUrl": "https://app.mimt.ca/reunions/…",
+#       "guestUrl": "https://app.mimt.ca/reunion/…", "guestUrlExpiresAt": "…", … }
+```
+
+- `guestUrl` n'est montré **qu'une fois** (MIMT garde seulement son empreinte SHA-256); valide 7 jours. Un client qui l'a
+  perdu : `POST /v1/partner/consultations/:id/guest-link` en donne un nouveau (les anciens restent valides jusqu'à
+  leur échéance).
+- `GET /v1/partner/consultations?member=&limit=` (50 par défaut, 100 au plus, plus récentes d'abord) et
+  `GET /v1/partner/consultations/:id` : statut `scheduled`, `live` ou `ended`, heures prévues et réelles. Une
+  consultation dont l'avocat a retiré `video.host` (ou le lien) n'est plus montrée.
+- `POST /v1/partner/consultations/:id/end` : annule une consultation pas commencée ou termine une consultation en cours
+  (tout le monde est déconnecté).
+- Erreurs : `409 member_not_linked`, `403 scope_not_granted` (`video.host`), `403 plan_required`, `409 member_inactive`,
+  `400 invalid_schedule`, `503` si le service vidéo n'est pas configuré, `409 consultation_ended`.
+- Webhook `consultation.ended` (une fois, quelle que soit la fin : avocat, partenaire, fin de salle, limite de 4 h) :
+  `consultation_id`, `member_external_id`, `reference`, `started_at`, `ended_at`, `duration_s`. Jamais le contenu.
+- **Pas encore** : débit de crédits partenaire à la minute vidéo (les réunions comptent dans le forfait de l'entreprise),
+  bouton « Consultation » dans le portail Affaires.
+
 ## Webhooks vers le partenaire
 
 Événements : `call.ringing`, `call.answered` (avec `member_external_id`), `call.completed` (durée, crédits),
@@ -611,7 +642,7 @@ Affaires (`/v1/business/:id/partner*`, rôle propriétaire seulement), avec le s
    /v1/partner/consent-text`), lance `POST …/link-requests` avec les accès voulus et l'avocat coche ceux qu'il accepte
    dans MIMT (voir « Parcours avocat » et « Consentement »); puis `PUT …/number` avec la ligne qu'il a choisie
    (`line.manage`), et les boutons « Appeler » du portail appellent `POST …/calls` (`calls.place`).
-9. **Plus tard** : appels vidéo avec les Réunions MIMT (LiveKit) existantes.
+9. **Consultations vidéo** : demander `video.host` (élargissement), puis `POST …/consultations` (voir « Consultations vidéo »).
 
 ## Parcours avocat
 

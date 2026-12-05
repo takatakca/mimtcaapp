@@ -20,7 +20,7 @@ import type { MockHelpers, MockRoute } from "./mock.meetings";
 export const DEMO_LINK_CODE = "BAVC2345";
 
 // Named from the shared catalogue (in its order) so scope names never look like i18n keys here.
-const [CALLS_READ, CALLS_PLACE, LINE_MANAGE, SUBSCRIPTION_READ, PORTING_READ, AVAILABILITY_MANAGE, RECORDINGS_READ] = PARTNER_SCOPES;
+const [CALLS_READ, CALLS_PLACE, LINE_MANAGE, SUBSCRIPTION_READ, PORTING_READ, AVAILABILITY_MANAGE, RECORDINGS_READ, VIDEO_HOST] = PARTNER_SCOPES;
 const REQUIRED: PartnerScope[] = [CALLS_READ, LINE_MANAGE];
 const PURPOSES: Record<PartnerScope, string> = {
   [CALLS_READ]: "Inscrire chaque appel de référence au dossier du client.",
@@ -30,6 +30,7 @@ const PURPOSES: Record<PartnerScope, string> = {
   [PORTING_READ]: "Vous aider à transférer votre numéro de cabinet.",
   [AVAILABILITY_MANAGE]: "Ne vous envoyer des appels qu'aux heures que vous choisissez.",
   [RECORDINGS_READ]: "Contrôle de qualité des appels de référence, si vous l'acceptez.",
+  [VIDEO_HOST]: "Planifier vos consultations vidéo avec les clients que nous vous envoyons.",
 };
 
 interface State {

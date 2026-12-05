@@ -63,6 +63,16 @@ export const PAGE_META: Record<RouteKey, Record<Lang, { title: string; descripti
       description: "Call, text and play voicemail in your browser with your MIMT number. Admin portal for MIMT Business.",
     },
   },
+  crypt4: {
+    fr: {
+      title: "CRYPT4 · Communications privées pour les équipes",
+      description: "Découvrez CRYPT4, le projet de communications privées de MIMT, et manifestez votre intérêt pour le pilote Android sur invitation.",
+    },
+    en: {
+      title: "CRYPT4 · Private communications for teams",
+      description: "Learn about CRYPT4, MIMT’s private communications project, and register interest in the upcoming invite-only Android pilot.",
+    },
+  },
   compare: {
     fr: {
       title: "Comparer MIMT aux applis de numéro gratuit",
