@@ -1,5 +1,13 @@
 # MIMT — Relève du développeur principal
 
+## 5 décembre 2026, 22:12 UTC — Assertion de confidentialité déterministe
+
+Les corrections de #125 ont rejoint `main` par #126 : **d7fed35da082d0a59c688fae6e5ae4b9535a9c7b**, arbre `ad4ff91`. La PR complète a passé 956/956 tests PostgreSQL réels sans ignoré. Le premier push main a ensuite échoué sur une assertion préexistante (`affiliates.test.ts:113`) : la chaîne base64 chiffrée contenait fortuitement `555`. Son job 145845993897 conserve ce diagnostic; une relance ciblée est en cours.
+
+Branche `fix/affiliate-cipher-assertion-20261205` : contrôle de l'enveloppe `v1.` base64url, absence des valeurs personnelles complètes en clair et restitution exacte des six champs par le déchiffrement AES-GCM authentifié. Le test crypto existant de nonce distinct, altération et mauvaise clé est conservé. Aucun code de production ni migration changé. Prochaine action : revue et CI de cette PR isolée.
+
+La dernière lecture publique à 22:09 UTC reste **6aa4cc75** sur site/app/API. Le workflow vitrine 47575134554 attend d7; une CI verte n'est pas une preuve de publication. Aucun appel, SMS ou paiement réel déclenché. Les accès requis pour une publication restent ceux de Coolify, sans lecture ni changement de leurs valeurs.
+
 ## 5 décembre 2026 — Revue de reprise des appels et réception réelle
 
 La lecture publique du 5 décembre à 21:43 UTC confirme `main` **6aa4cc758591627e54deb42244b792a7663bc0ac** sur les manifestes du site et de l'app; `/readyz.build.commit` = `6aa4cc758591`, base disponible et schéma courant. Le POST Twilio vide sans signature a répondu **403** à 21:55 UTC; l'API partenaire sans clé répond **401**. Les anciens blocages de SHA des notes ci-dessous sont historiques. Ces lectures ne prouvent aucun appel réel. Le portail BesoinAvocat sert maintenant `app-mode.js` identique au blob GitHub `f98e56a0` de son `main` `d50529a0`.

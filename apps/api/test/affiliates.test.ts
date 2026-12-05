@@ -110,8 +110,16 @@ describe("public application form", () => {
     expect(rows).toHaveLength(1);
     const row = rows[0]!;
     expect(row).toMatchObject({ status: "applied", province: "QC", channels: ["social", "video"], caslConsent: false, adultAttested: true, code: null });
-    expect(row.piiEnc).not.toMatch(/julie|Tremblay|555/i);
-    expect(JSON.parse(ctx.deps.cipher.decrypt(row.piiEnc))).toMatchObject({ email: "julie@example.ca", phone: "+15145550142", gstNumber: "123456789RT0001" });
+    // Random base64url can legitimately contain short fragments such as "555".
+    // Require the encrypted envelope and authenticated, exact PII round-trip instead.
+    expect(row.piiEnc).toMatch(/^v1\.[A-Za-z0-9_-]+$/);
+    expect(row.piiEnc).not.toContain("Julie Tremblay");
+    expect(row.piiEnc).not.toContain("julie@example.ca");
+    expect(row.piiEnc).not.toContain("+15145550142");
+    expect(JSON.parse(ctx.deps.cipher.decrypt(row.piiEnc))).toEqual({
+      legalName: "Julie Tremblay", businessName: "Studio JT", email: "julie@example.ca",
+      phone: "+15145550142", gstNumber: "123456789RT0001", qstNumber: "1234567890TQ0001",
+    });
     const again = await apply(application({ legalName: "Autre" }), "203.0.113.8");
     expect(again.statusCode).toBe(202);
     expect(await repo.affiliates.list({ limit: 10 })).toHaveLength(1);

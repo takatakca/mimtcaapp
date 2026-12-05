@@ -1,5 +1,11 @@
 # MIMT — Déploiement et preuve de publication
 
+## 5 décembre 2026, 22:12 UTC — Échec de test identifié, SHA live indépendant
+
+Main **d7fed35d** contient #126 et exactement l'arbre `ad4ff91` de la correction relue. Le candidat PR a 956 tests PostgreSQL réussis sans ignoré; la première exécution PG push a 955 réussites et un faux positif de chiffrement affilié (`555` apparu dans du base64 aléatoire). Relance ciblée du job 145845993897 et correction isolée du test, sans toucher à la cryptographie ni aux services.
+
+Le run vitrine 47574062237 de l'ancien main daf9 est devenu `success` parce que main avait avancé, après 33 sondes restées sur 6aa; il ne prouve aucune publication de daf9. Le nouveau suivi 47575134554 cible d7. Derniers GET publics à 22:09 UTC : site/app/API **6aa4cc75**. Attendre les manifestes exacts et `/readyz.build.commit`, puis les gardes de signature/authentification. Ne pas confondre CI, intégration de branche, demande de build et SHA effectivement servi.
+
 ## 5 décembre 2026 — Revue de reprise des appels et réception réelle
 
 La lecture publique du 5 décembre à 21:43 UTC confirme `main` **6aa4cc758591627e54deb42244b792a7663bc0ac** sur les manifestes du site et de l'app; `/readyz.build.commit` = `6aa4cc758591`, base disponible et schéma courant. Le POST Twilio vide sans signature a répondu **403** à 21:55 UTC; l'API partenaire sans clé répond **401**. Les anciens blocages de SHA des notes ci-dessous sont historiques. Ces lectures ne prouvent aucun appel réel. Le portail BesoinAvocat sert maintenant `app-mode.js` identique au blob GitHub `f98e56a0` de son `main` `d50529a0`.

@@ -1,5 +1,11 @@
 # MIMT — État vérifié du projet
 
+## 5 décembre 2026, 22:12 UTC — Code intégré, publication à vérifier
+
+La finalisation atomique et la reprise équitable des appels sont dans `main` **d7fed35d** (#126 après #125), arbre identique au candidat validé par 956 tests PostgreSQL réels. Le push PG initial (run 47574938731) a955 réussites / 1 échec : faux positif du test affilié interdisant `555` dans un ciphertext aléatoire. Sa relance et la correction isolée `fix/affiliate-cipher-assertion-20261205` sont suivies séparément; l'échec initial n'est pas effacé.
+
+Le test corrigé vérifie l'enveloppe chiffrée, les valeurs complètes absentes en clair et les six champs exacts après déchiffrement authentifié; les tests existants des nonces et de l'authenticité restent actifs. Aucun comportement métier changé. Production lue à 22:09 UTC : site/app/API **6aa4cc75**, donc d7 non encore attesté live. La réception d'un appel réel et le rapprochement des crédits restent à vérifier.
+
 ## 5 décembre 2026 — Revue de reprise des appels et réception réelle
 
 La lecture publique du 5 décembre à 21:43 UTC confirme `main` **6aa4cc758591627e54deb42244b792a7663bc0ac** sur les manifestes du site et de l'app; `/readyz.build.commit` = `6aa4cc758591`, base disponible et schéma courant. Le POST Twilio vide sans signature a répondu **403** à 21:55 UTC; l'API partenaire sans clé répond **401**. Les anciens blocages de SHA des notes ci-dessous sont historiques. Ces lectures ne prouvent aucun appel réel. Le portail BesoinAvocat sert maintenant `app-mode.js` identique au blob GitHub `f98e56a0` de son `main` `d50529a0`.
