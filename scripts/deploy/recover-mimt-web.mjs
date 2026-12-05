@@ -91,5 +91,11 @@ async function main() {
 
 main().catch((error) => {
   console.error(error.message);
+  if (error.status === 401 || error.status === 403) {
+    // GitHub annotation: visible on the run page even when the website is published by Coolify's own push build.
+    console.log("::error title=COOLIFY_TOKEN rejected::Coolify answered HTTP " + error.status +
+      ". The GitHub secret COOLIFY_TOKEN is revoked, expired or lacks read and deploy permission. " +
+      "Owner: create a new Coolify API token (read + deploy) and replace the COOLIFY_TOKEN repository secret.");
+  }
   process.exitCode = 1;
 });
