@@ -60,6 +60,17 @@ export interface TwilioGateway {
   diagnostics?(): Promise<TwilioDiagnostics>;
   /** Places a call whose TwiML comes from `url` (used to record a voicemail greeting by phone). */
   createCall?(input: { to: string; from: string; url: string; statusCallback?: string }): Promise<{ sid: string }>;
+  /**
+   * Reads one call at Twilio (reconciliation of partner calls whose final status callback never reached us,
+   * services/partners.ts). Null when Twilio does not know the call. Read-only. Optional: absent → age-based closing only.
+   */
+  fetchCallStatus?(callSid: string): Promise<TwilioCallStatus | null>;
+}
+
+export interface TwilioCallStatus {
+  /** queued, initiated, ringing, in-progress, completed, busy, failed, no-answer or canceled. */
+  status: string;
+  endTime: Date | null;
 }
 
 /** Twilio-hosted fallbacks used when our webhooks fail (docs/MIMT-CALL-RELIABILITY.md). */
@@ -399,6 +410,16 @@ export class TwilioRestGateway implements TwilioGateway {
       ...(input.statusCallback ? { statusCallback: input.statusCallback } : {}),
     });
     return { sid: call.sid };
+  }
+
+  async fetchCallStatus(callSid: string) {
+    try {
+      const call = await this.client.calls(callSid).fetch();
+      return { status: call.status, endTime: call.endTime ?? null };
+    } catch (err) {
+      if ((err as { status?: number }).status === 404) return null;
+      throw err;
+    }
   }
 
   /** Twilio totalprice for a window, in USD. Used by the daily cost report. */

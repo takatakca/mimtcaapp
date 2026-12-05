@@ -320,6 +320,8 @@ export interface PartnerRepository {
   listRecentCalls(partnerId: string, limit: number): Promise<PartnerCallRow[]>;
   /** Outbound calls of a member not finalized yet, started after `since` (one click-to-call at a time). */
   countOpenOutboundCalls(memberId: string, since: Date): Promise<number>;
+  /** Calls of every partner not finalized yet and started before `startedBefore`, oldest first (reconciliation). */
+  listOpenCalls(startedBefore: Date, limit: number): Promise<PartnerCallRow[]>;
 
   /** New link request; every earlier pending request of the member is invalidated in the same step. */
   createLinkRequest(r: {

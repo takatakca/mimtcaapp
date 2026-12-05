@@ -619,16 +619,18 @@ export async function partnerLegCompleted(deps: AppDeps, input: { parentCallSid:
  * « partial » (the balance stops at zero) and an alert goes out once per empty balance. The caller was never
  * refused: we never drop a caller over the partner's balance (docs/MIMT-CONNECT.md, « Crédits »).
  */
-export async function partnerCallEnded(deps: AppDeps, log: Log | undefined, input: { callSid: string }) {
+export async function partnerCallEnded(deps: AppDeps, log: Log | undefined, input: { callSid: string; endedAt?: Date; unknownTalkS?: number }) {
   if (!partnersOn(deps)) return;
   const call = await deps.repo.partners.getCallBySid(input.callSid);
   if (!call) return;
-  const at = deps.now();
-  if (!(await deps.repo.partners.claimFinalize(call.id, at))) return;
+  // `endedAt`: when the call really ended, when we learn it later than it happened (reconcilePartnerCalls).
+  const at = input.endedAt ?? deps.now();
+  if (!(await deps.repo.partners.claimFinalize(call.id, deps.now()))) return;
   const p = await deps.repo.partners.getPartner(call.partnerId);
   if (!p) return;
-  // The answered leg's own duration when it already came in; else answer → end of the parent call.
-  const talkS = call.answeredAt ? (call.talkS ?? Math.max(0, Math.round((at.getTime() - call.answeredAt.getTime()) / 1000))) : 0;
+  // The answered leg's own duration when it already came in; else answer → end of the parent call (or `unknownTalkS`
+  // when nobody can tell when it ended).
+  const talkS = call.answeredAt ? (call.talkS ?? input.unknownTalkS ?? Math.max(0, Math.round((at.getTime() - call.answeredAt.getTime()) / 1000))) : 0;
   const cost = call.answeredAt ? Math.ceil(talkS / 60) * creditRate(deps, p) : 0;
   let charged = 0;
   let billing: PartnerCallRow["billing"] = call.answeredAt ? "billed" : "free";
@@ -660,6 +662,54 @@ export async function partnerCallEnded(deps: AppDeps, log: Log | undefined, inpu
     billing,
     unbilled_credits: cost - charged,
   }, { linkId: call.linkId });
+}
+
+/** A call younger than this is left to its own status callback. */
+export const RECONCILE_AFTER_S = 5 * 60;
+/** Twilio ends every call at 4 h (MAX_CALL_S in the voice routes): past this age a call cannot still be live. */
+export const RECONCILE_GIVE_UP_S = 4 * 3600 + 15 * 60;
+const TWILIO_TERMINAL = new Set(["completed", "busy", "failed", "no-answer", "canceled"]);
+
+/**
+ * Closes partner calls whose final Twilio status callback never reached us (API restart or redeploy during the call,
+ * outage, a number whose status URL is not ours). Without this such a call is never debited, `call.completed` never
+ * goes out and, for a click-to-call, the member stays « call_in_progress ». Runs every minute (server.ts).
+ *
+ * The call's real state is read at Twilio (read-only): still live → left alone; ended → closed with Twilio's end time,
+ * through the same partnerCallEnded (once per call, same debit rules). When Twilio cannot tell (no gateway, error,
+ * unknown call), the call is closed only once it is older than any call can last; an answered call whose talk time is
+ * unknown is then closed at 0 s, because we never bill a duration we did not measure.
+ */
+export async function reconcilePartnerCalls(deps: AppDeps, log: Log | undefined, opts: { limit?: number } = {}) {
+  if (!partnersOn(deps)) return { closed: 0, live: 0 };
+  const now = deps.now();
+  const open = await deps.repo.partners.listOpenCalls(new Date(now.getTime() - RECONCILE_AFTER_S * 1000), opts.limit ?? 50);
+  let closed = 0;
+  let live = 0;
+  for (const call of open) {
+    const tooOld = now.getTime() - call.startedAt.getTime() > RECONCILE_GIVE_UP_S * 1000;
+    let state: { status: string; endTime: Date | null } | null = null;
+    try {
+      state = (await deps.twilio?.fetchCallStatus?.(call.callSid)) ?? null;
+    } catch (err) {
+      log?.warn({ callId: call.id, err: err instanceof Error ? err.name : "error" }, "partner call reconciliation: Twilio lookup failed");
+    }
+    if (state && !TWILIO_TERMINAL.has(state.status) && !tooOld) {
+      live++;
+      continue;
+    }
+    if (!state && !tooOld) continue;
+    const known = state && TWILIO_TERMINAL.has(state.status) ? state.endTime : null;
+    await safeHook(log, "reconcile", () =>
+      partnerCallEnded(deps, log, { callSid: call.callSid, ...(known ? { endedAt: known } : { unknownTalkS: 0 }) }),
+    );
+    closed++;
+    log?.warn(
+      { callId: call.id, partnerId: call.partnerId, direction: call.direction, twilioStatus: state?.status ?? null, measured: Boolean(known) || call.talkS !== null },
+      "partner call closed by reconciliation: its final status callback was never received",
+    );
+  }
+  return { closed, live };
 }
 
 /** One alert per empty balance (cleared by the next top-up): error log for monitoring + audit row. */

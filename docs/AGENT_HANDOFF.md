@@ -32,6 +32,12 @@ Branche `claude/twilio-855-diagnostics-179649419815632` (nouvelle PR, après la 
 
 ---
 
+## Relève — 5 décembre 2026 (Claude, API et parcours partenaire BesoinAvocat)
+
+- **Fait (branche `claude/adoring-faraday-eu7mxd`) :** audit du webhook voix Twilio et du parcours partenaire sur `main` `8ce99ad1`. Tout est présent sauf la fermeture d'un appel partenaire dont le statut final Twilio n'arrive jamais (redémarrage ou panne) : `reconcilePartnerCalls` (`apps/api/src/services/partners.ts`, minuterie de 60 s dans `server.ts`, `fetchCallStatus` en lecture seule dans la passerelle Twilio, `listOpenCalls` dans le dépôt). Tests : `partners.test.ts`, `partnerLinks.test.ts`, `partners.repo.contract.test.ts`. API : typecheck et 854 tests réussis en local (Postgres non exécuté ici : contrat vérifié par la CI).
+- **Document :** Voir [MIMT-REDEPLOY-BESOINAVOCAT.md](MIMT-REDEPLOY-BESOINAVOCAT.md) (redéploiement, preuve par `build.commit`, trois appels tests, débit attendu `ceil(s/60) × 2`).
+- **Non touché :** identifiants AdMob `TODO(launch)`. Les codes d'appel sont une fonction du portail BesoinAvocat (`call-verification.mjs`), rien à faire côté MIMT. Aucun déploiement, secret, appel ni migration fait par cette session; `api.mimt.ca` n'est pas joignable depuis ce conteneur (proxy), l'état `readyz` rapporté par le propriétaire n'est pas revérifié ici.
+- **Prochaine action exacte :** fusionner la PR après CI verte, redéployer l'API (Deploy › `api`), lire `build.commit` sur `/readyz`, faire les appels A/B/C du document.
 
 ## Relève CRYPT4 — 4 décembre 2026
 
