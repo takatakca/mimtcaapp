@@ -3,6 +3,7 @@
 Newest first, one line per piece of work. Rule: `AGENTS.md` › Work log rule.
 Format: `YYYY-MM-DD | agent | branch → PR | status | what | next step`
 
+- 2026-12-04 | claude (MIMT agent 2, session 01GtWamF) | claude/feature-pages → PR | done (web typecheck, 70 tests, build: 86 pages, verify-out + check-links green, every new page ≥ 300 words) | mimt.ca sales pages, one per existing feature, FR + EN (14 pages): standard automatique, groupes d'appel, réceptionniste IA, messagerie vocale, textos d'affaires, transfert de numéro, enregistrement des appels. lib/features.ts (prices from PLANS, claims checked against apps/api), Service + FAQPage JSON-LD, sitemap, llms.txt, links from /affaires; home page untouched; test/features.test.ts | owner: merge; next chantier: hours/holidays library (spec §12.2)
 - 2026-12-04 | Codex | fix/recover-mimt-web-release | correctif vérifié en local | Récupération de la vitrine Coolify bloquée sur c773cfc | confirmer la révision publique et les pages CRYPT4
 - 2026-12-03 | claude (MIMT agent 2, session 01GtWamF) | claude/api-build-id → PR | done (API typecheck, lint, 836 tests) | / and /readyz show build {commit, latestMigration, startedAt}; Dockerfile bakes Coolify SOURCE_COMMIT into MIMT_BUILD_COMMIT; docs/DEPLOYMENT.md proof rule | owner: tick « Include Source Commit in Build » in Coolify, merge, deploy the API; then build.commit proves what is served
 - 2026-12-04 | Codex | release/crypt4-product-page | code et tests vérifiés | Vitrine CRYPT4 FR/EN, 65 tests et 74 pages exportées | vérifier CI et publication du commit
