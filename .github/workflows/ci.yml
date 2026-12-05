@@ -41,6 +41,12 @@ jobs:
           grep -Fq 'release-candidate:' .github/workflows/auto-deploy-website.yml
           grep -Fq 'id: release-gate' .github/workflows/auto-deploy-website.yml
           grep -Fq 'mimt-release.json' .github/workflows/auto-deploy-website.yml
+          # Coolify publishes mimt.ca from its own push build even when the recovery API call fails (401 on
+          # 2026-12-05): a failed recovery must not shorten the wait for that build.
+          if grep -Eq 'RECOVERY_OUTCOME.*attempts=' .github/workflows/auto-deploy-website.yml; then
+            echo "::error::auto-deploy-website.yml shortens the publication wait when Coolify recovery fails."
+            exit 1
+          fi
           # Coolify serves mimt.ca and app.mimt.ca; the manual Deploy must never upload to MochaHost again.
           if grep -Fq 'FTP-Deploy-Action' .github/workflows/deploy.yml; then
             echo "::error::deploy.yml uploads by FTP, but MochaHost no longer serves mimt.ca or app.mimt.ca."

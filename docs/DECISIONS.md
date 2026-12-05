@@ -1,5 +1,9 @@
 # MIMT — Décisions approuvées et contraintes
 
+## D-WEB-DEPLOY-WAIT-2026-12-05 — Une relance Coolify échouée n'abrège pas la vérification
+
+Coolify construit mimt-web à chaque poussée sur `main`, sans passer par GitHub. La relance par l'API Coolify n'est qu'un secours : son échec (jeton refusé, 500) ne réduit pas l'attente de `auto-deploy-website.yml` (30 minutes, interrompue seulement par une poussée plus récente). Le manifeste `mimt-release.json` au SHA exact reste la seule preuve de publication. La CI refuse un retour à une attente conditionnée par cette relance.
+
 ## D-API-RELEASE-2026-12-05 — Un 200 n'est pas une preuve de mise en ligne
 
 Un déploiement API n'est déclaré réussi que si le SHA servi par `readyz.build.commit` correspond au SHA GitHub dont la CI a réussi, que le schéma est à jour, Twilio/Stripe présents et les routes sensibles refusent les appels non signés et les accès partenaire sans clé. Ce contrôle ne remplace pas les tests de voix réels, les contrats DPA ni l'homologation 9-1-1. En cas de disque VPS plein ou d'erreurs 500/401 Coolify, **ne pas déclencher de déploiements répétés** ni supprimer des volumes/bases/backups; résoudre l'infrastructure d'abord. Pas d'accès aux secrets, aucun numéro Twilio historique modifié, TODO(launch) AdMob préservé.
