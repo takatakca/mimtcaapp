@@ -1,5 +1,9 @@
 # MIMT — État vérifié du projet
 
+## 5 décembre 2026 — API live et MIMT Connect
+
+La PR #118 est fusionnée au commit `8ce99ad1` et sa CI est verte, mais l'API live était encore au SHA `c773cfc` selon la note d'exploitation de la PR #120. Les essais de déploiement #47489567664 (Coolify 500) et #47489644938 (401) ont échoué; saturations disque rapportées pour vps1. Le site public échoue également au contrôle de nouveau manifeste (#47486208465). Priorité code: garde de publication vérifiant SHA API exact, migration current, Twilio/Stripe et les protections de signature/clé; correctif sur branche `fix/mimt-api-live-release-proof-20261205`, en attente de CI et d'une restauration fiable de la capacité VPS. **Aucun appel réel, webhook signé ou E911 certifié par cette vérification.**
+
 ## CRYPT4 — 4 décembre 2026
 
 La vitrine de présentation entre dans l’export avec ses routes FR et EN. État vérifié en local avec 65 tests et 74 pages exportées. La publication doit être attestée par le manifeste MIMT. Le portail privé et la messagerie CRYPT4 suivent leur propre livraison.

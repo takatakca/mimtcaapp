@@ -1,5 +1,11 @@
 # MIMT — Déploiement et preuve de publication
 
+## Garde API de production — 5 décembre 2026 (branche en CI)
+
+La vérification `scripts/deploy/verify-api-production.mjs` impose `/healthz.ok=true`, `/readyz.ok=true`, `db=up`, `schema=current`, Twilio et Stripe configurés, et `build.commit` égal au SHA Git exact lancé (12 caractères). Elle envoie un POST **sans signature et sans paramètres d'appel** sur `/webhooks/twilio/voice/inbound` (attendu 403, aucune émission téléphonique), puis un GET **sans clé partenaire** sur `/v1/partner/members` (attendu 401, preuve limitée que la route est active et protégée). C'est un contrôle d'accès non destructif, pas une preuve d'appel réel ni de webhook sortant BesoinAvocat. Dix tests Node sans réseau sont exécutés par la CI. Le workflow manuel refuse une branche autre que `main`, un SHA supplanté ou sans CI green. Les secrets `COOLIFY_URL`, `COOLIFY_TOKEN`, `COOLIFY_API_UUID` restent dans GitHub Secrets.
+
+**Blocage constaté :** Coolify 500 dans Actions #47489567664, puis 401 dans #47489644938; PR #120 rapporte vps1 plein, l'API live plus ancienne que main. Pas de redéploiement réussi ni appel réalisé. Après nettoyage VPS non destructif et remise en état de l'API token, utiliser le workflow manuel GitHub Deploy sur `main`, puis archiver ses preuves; ne pas contourner ces contrôles.
+
 ## Récupération de la vitrine CRYPT4
 
 Le contrôle de publication [47426206014](https://github.com/takatakca/mimtcaapp/actions/runs/47426206014) a expiré. MIMT.CA servait toujours `c773cfc` et les deux routes CRYPT4 renvoyaient 404. Après une CI réussie sur `main`, le workflow peut demander une seule relance pour `mimt-web` en vérifiant son domaine, son dépôt et sa branche via Coolify. Les secrets Coolify existants doivent autoriser la lecture des applications et leur déploiement. Le manifeste et les réponses HTTP restent la preuve de mise en ligne. Le [run 47473332319](https://github.com/takatakca/mimtcaapp/actions/runs/47473332319) a confirmé un HTTP 500 de l’index Coolify des applications. En cas de même erreur, essayer l’index des ressources puis lire mimt-web par UUID. La variable d’environnement GitHub COOLIFY_WEB_UUID peut aussi cibler l’application si les index sont indisponibles. La vérification de son domaine, dépôt et branche s’applique dans les deux cas.

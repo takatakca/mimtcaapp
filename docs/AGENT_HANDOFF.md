@@ -1,5 +1,25 @@
 # MIMT — Relève du développeur principal
 
+## Reprise du 5 décembre 2026 — API live, Twilio et BesoinAvocat
+
+**Dépôt autorité :** `takatakca/mimtcaapp`, `main` au démarrage `8ce99ad1bd7079757dc815c01cec5352e8ee745b` (PR #118 fusionnée, CI [#47485984566](https://github.com/takatakca/mimtcaapp/actions/runs/47485984566) réussie). La PR ouverte [#120](https://github.com/takatakca/mimtcaapp/pull/120) est revendiquée par un autre agent : ne pas écraser `WORKLOG` ni fusionner avant que la capacité disque soit confirmée. Ne pas modifier les TODO(launch) AdMob (identifiants du propriétaire), ni les PR historiques #77/#81.
+
+**Constats d'exploitation :** [API Deploy #47489567664](https://github.com/takatakca/mimtcaapp/actions/runs/47489567664) répond HTTP 500 à la demande de déploiement Coolify; [#47489644938](https://github.com/takatakca/mimtcaapp/actions/runs/47489644938) répond HTTP 401. PR #120 rapporte vps1 disque 100 %, CPU 92 %, build pnpm bloqué, et API servie `c773cfc` au lieu de `8ce99ad`; ce sont des observations de son agent, non reproduites par un shell sur le VPS dans cette session. Sa vérification datée `2026-12-05 07:50 UTC` mentionne `/readyz` sain (db up, schema current, Twilio et Stripe disponibles) et réponse 401 sans clé sur `/v1/partner/members`, mais **aucune preuve de webhook signé, d'appel réel ou de SHA API courant**. Les lectures HTTP externes depuis cette session échouent à la résolution DNS; aucune assertion de disponibilité live nouvelle.
+
+**Correctif développé en branche :** `fix/mimt-api-live-release-proof-20261205`. Fichiers :
+- `scripts/deploy/verify-api-production.mjs` : vérifie exact `/readyz.build.commit` (12 premiers caractères de SHA), `/healthz`, migrations, Twilio/Stripe, refus 403 des callbacks Twilio non signés (POST vide, aucun CallSid, numéro ni appel) et refus 401 de la route partenaire sans clé. En cas de SHA périmé, le workflow n'est plus vert.
+- `scripts/deploy/verify-api-production.test.mjs` : dix tests Node hermétiques (aucune requête réelle).
+- `.github/workflows/deploy.yml` : seul `main` courant ayant réussi sa CI peut déclencher Coolify; vérifie le SHA exact après le déploiement, au lieu d'accepter un simple healthcheck 200.
+- `.github/workflows/ci.yml` : exécute les dix tests.
+- `WORKLOG.md`, cinq fichiers `docs/` de relève et `docs/MIMT-BESOINAVOCAT-LIVE-VERIFICATION.md`.
+**SHA poussés :** revendication `81067a7a931c2908fde9ba1993374bfcac99a95a`, scripts+tests `d40372d8115c15398ffda56822db047b2bcbbecf`, workflow `88cc2fc301c5cdd33bfbe4ee6dac30b1482c4654`. Consulter le SHA du commit documentaire et la CI de PR après push.
+
+**Aucune publication API exécutée depuis cette session** : le serveur est signalé saturé et les deux déclenchements ont échoué. Le code peut être fusionné seulement après CI/revue et récupération de capacité sans supprimer volumes ni sauvegardes. **Étapes d'après :** (1) vps1 : libérer l'espace en préservant bases, volumes, backups, vérifier df/inodes et docker; (2) confirmer le statut du jeton COOLIFY_TOKEN et sa permission `deploy` (401; remplacement dans GitHub Secrets via chemin privé si nécessaire); (3) relancer la publication API du HEAD approuvé; (4) contrôler build.commit exact, /readyz et la sécurité Twilio/partners; (5) confirmer l'entreprise et la signature contractuelle/DPA, la propriété du 855 et la route DID, effectuer un appel consentant non-urgent vers le 855; (6) vérifier `call.ringing`, `call.answered`, `call.completed`, l'envoi et l'accusé du webhook chez BesoinAvocat, la charge en crédits. Ne jamais utiliser le 9-1-1 comme appel d'essai. Un GET sain ou un 403 seul ne constitue pas une validation complète.
+
+
+---
+
+
 ## Relève CRYPT4 — 4 décembre 2026
 
 La branche `release/crypt4-product-page` ajoute la page de présentation CRYPT4, la navigation, les métadonnées et les liens bilingues. Les portées et preuves de publication suivent [DEPLOYMENT.md](DEPLOYMENT.md). La réception privée et le portail appartiennent au [dépôt CRYPT4](https://github.com/takatakca/CRYPT4).
