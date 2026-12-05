@@ -42,8 +42,14 @@ Créer dans Coolify un nouveau jeton API (lecture + déploiement) et remplacer l
 
 — claude (agent MIMT, déploiement vitrine, session 013t9Luz)
 
-## Suite — Twilio 855, 17:45 UTC
+## Après fusion — vérifié sur `main`, 18:10 UTC
 
-Commit `33c497c` (diagnostic admin du 855, voir `docs/MIMT-BESOINAVOCAT-LIVE-VERIFICATION.md`) poussé sur la branche à 17:20 UTC. Vérifié en local : `pnpm --filter @mimt/api typecheck` OK, `pnpm --filter @mimt/api test` 851 réussis, 86 ignorés (contrats Postgres, exécutés par le job Postgres de la CI). À 17:43 UTC, GitHub n'avait pas mis à jour la PR #123 (tête encore `05880cb`) ni lancé de CI pour `33c497c`. Avant fusion, vérifier que la PR montre le dernier commit et que sa CI est verte.
+- PR #123 fusionnée au commit `05880cb` (fusion `193f309a7c04393ace9d9bd2af45fadef8aebc6a`). CI `main` [47546734997](https://github.com/takatakca/mimtcaapp/actions/runs/47546734997) verte.
+- « Auto deploy MIMT website » [47547008313](https://github.com/takatakca/mimtcaapp/actions/runs/47547008313) **vert** : relance Coolify toujours en 401 (annotation `COOLIFY_TOKEN rejected` affichée, comme prévu), puis attente de la construction de Coolify. À l'essai 40/120 (17:29:00 UTC), `Published MIMT French website at the expected CI-validated commit: 193f309a…`. La construction Coolify a pris environ 14 minutes après la poussée de 17:15 UTC : l'ancienne fenêtre de 3 minutes aurait échoué, la nouvelle de 30 minutes l'a attendue.
+- Le jeton `COOLIFY_TOKEN` reste à remplacer par le propriétaire.
+
+## Suite — Twilio 855
+
+Le diagnostic admin du 855 (commits `33c497c`, `528ba19`) a été poussé après la fusion de la PR #123 : il n'est pas dans `main`. Repris sur `claude/twilio-855-diagnostics-179649419815632` depuis `main` `193f309`, nouvelle PR. Vérifié en local : `pnpm --filter @mimt/api typecheck` OK, `pnpm --filter @mimt/api test` 851 réussis, 86 ignorés (contrats Postgres, exécutés par la CI).
 
 — claude (agent MIMT, session 013t9Luz)
