@@ -2,7 +2,7 @@
 // signed webhook outbox. Repository rules (memory + Postgres): partners.repo.contract.test.ts.
 import { createHmac } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { deliverPartnerWebhooks, WEBHOOK_MAX_ATTEMPTS } from "../src/services/partners.js";
+import { deliverPartnerWebhooks, reconcilePartnerCalls, RECONCILE_AFTER_S, RECONCILE_GIVE_UP_S, WEBHOOK_MAX_ATTEMPTS } from "../src/services/partners.js";
 import { BASE_URL, makeUser, setup, twilioPost, type Ctx } from "./helpers.js";
 import { makeBusiness } from "./pbxFixtures.js";
 
@@ -444,6 +444,104 @@ describe("partners: call lifecycle and credits", () => {
     const twiml = (await twilioPost(ctx, "/webhooks/twilio/voice/inbound", { CallSid: "CAx", From: "+14385550199", To: didNumber.e164 })).body;
     expect(twiml).not.toContain("statusCallback");
     expect(ctx.repo.partners.calls).toHaveLength(0);
+  });
+});
+
+describe("partners: lost status callback (reconciliation)", () => {
+  /** What Twilio would answer for each CallSid; unlisted sids are unknown to Twilio. */
+  const atTwilio = (calls: Record<string, { status: string; endTime: Date | null }>) => {
+    ctx.deps.twilio!.fetchCallStatus = async (sid: string) => calls[sid] ?? null;
+  };
+  const balance = async (p: Awaited<ReturnType<typeof makePartner>>) => (await call("GET", "/v1/partner/credits", bearer(p.key))).json().balance as number;
+
+  it("an answered call whose final status never arrived is closed from Twilio's end time: one debit, one call.completed", async () => {
+    const p = await makePartner();
+    await setWebhook(p);
+    await lawyersAndHunt(p);
+    await topUp(p, 100);
+    await ring(p, "CA1");
+    advance(5);
+    await answerOnMobile(p, "CA1", "avocat-7", "CAleg7");
+    const answeredAt = now;
+    advance(150);
+    const endedAt = now; // the caller hung up here; the API was restarting: neither the leg nor the status callback came in
+    advance(RECONCILE_AFTER_S + 60);
+    atTwilio({ CA1: { status: "completed", endTime: endedAt } });
+
+    expect(await reconcilePartnerCalls(ctx.deps, silentLog)).toEqual({ closed: 1, live: 0 });
+    expect(await reconcilePartnerCalls(ctx.deps, silentLog)).toEqual({ closed: 0, live: 0 });
+    await parentEnded("CA1", 155); // the late callback after all: nothing more
+
+    const completed = events("call.completed");
+    expect(completed).toHaveLength(1);
+    // 150 s of talk (answer → Twilio's end time, not « now ») = 3 started minutes × 2 credits.
+    expect(completed[0]!.payload).toMatchObject({ member_external_id: "avocat-7", duration_s: 150, credits: 6, billing: "billed", ended_at: endedAt.toISOString() });
+    expect(completed[0]!.payload.answered_at).toBe(answeredAt.toISOString());
+    expect(await balance(p)).toBe(94);
+  });
+
+  it("keeps the measured leg duration when only the parent status was lost", async () => {
+    const p = await makePartner();
+    await setWebhook(p);
+    await lawyersAndHunt(p);
+    await topUp(p, 100);
+    await ring(p, "CA1");
+    await answerOnMobile(p, "CA1", "avocat-7", "CAleg7");
+    advance(61);
+    await legCompleted(p, "CA1", "avocat-7", "CAleg7", 61);
+    advance(RECONCILE_AFTER_S + 1);
+    atTwilio({ CA1: { status: "completed", endTime: new Date(now.getTime() - 200_000) } });
+    await reconcilePartnerCalls(ctx.deps, silentLog);
+    expect(events("call.completed")[0]!.payload).toMatchObject({ duration_s: 61, credits: 4, billing: "billed" });
+  });
+
+  it("leaves alone a call that is young or still live at Twilio; an unanswered ended call is closed free", async () => {
+    const p = await makePartner();
+    await setWebhook(p);
+    await lawyersAndHunt(p);
+    await topUp(p, 100);
+    await ring(p, "CAyoung");
+    atTwilio({ CAyoung: { status: "completed", endTime: now }, CAlive: { status: "in-progress", endTime: null }, CAmissed: { status: "no-answer", endTime: now } });
+    expect(await reconcilePartnerCalls(ctx.deps, silentLog)).toEqual({ closed: 0, live: 0 }); // its own callback may still come
+    await parentEnded("CAyoung", 0);
+
+    await ring(p, "CAlive");
+    await answerOnMobile(p, "CAlive", "avocat-7", "CAlegLive");
+    await ring(p, "CAmissed");
+    advance(RECONCILE_AFTER_S + 1);
+    expect(await reconcilePartnerCalls(ctx.deps, silentLog)).toEqual({ closed: 1, live: 1 });
+    const completed = events("call.completed").map((e) => e.payload);
+    expect(completed).toHaveLength(2);
+    expect(completed[1]).toMatchObject({ member_external_id: null, duration_s: 0, credits: 0, billing: "free" });
+    expect(await balance(p)).toBe(100);
+  });
+
+  it("when Twilio cannot tell, waits until no call can still be live, then closes without billing an unmeasured duration", async () => {
+    const p = await makePartner();
+    await setWebhook(p);
+    await lawyersAndHunt(p);
+    await topUp(p, 100);
+    await ring(p, "CA1");
+    await answerOnMobile(p, "CA1", "avocat-7", "CAleg7");
+    ctx.deps.twilio!.fetchCallStatus = async () => {
+      throw new Error("Twilio is down");
+    };
+    advance(3600);
+    expect(await reconcilePartnerCalls(ctx.deps, silentLog)).toEqual({ closed: 0, live: 0 });
+    advance(RECONCILE_GIVE_UP_S);
+    expect(await reconcilePartnerCalls(ctx.deps, silentLog)).toEqual({ closed: 1, live: 0 });
+    expect(events("call.completed")[0]!.payload).toMatchObject({ member_external_id: "avocat-7", duration_s: 0, credits: 0 });
+    expect(await balance(p)).toBe(100);
+  });
+
+  it("does nothing while PARTNERS=off", async () => {
+    const p = await makePartner();
+    await lawyersAndHunt(p);
+    await ring(p, "CA1");
+    advance(RECONCILE_GIVE_UP_S + 1);
+    ctx.deps.config.PARTNERS = "off";
+    expect(await reconcilePartnerCalls(ctx.deps, silentLog)).toEqual({ closed: 0, live: 0 });
+    expect((await ctx.repo.partners.getCallBySid("CA1"))?.finalizedAt).toBeNull();
   });
 });
 
