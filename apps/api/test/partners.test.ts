@@ -545,6 +545,96 @@ describe("partners: lost status callback (reconciliation)", () => {
   });
 });
 
+describe("review: reconciliation survives production edge cases", () => {
+  it("keeps an unknown 4-hour call open and waits for a missing completion timestamp before billing", async () => {
+    const p = await makePartner();
+    await setWebhook(p);
+    await lawyersAndHunt(p);
+    await topUp(p, 100);
+    await ring(p, "CAtimestamp");
+    await answerOnMobile(p, "CAtimestamp", "avocat-7", "CAtimestampLeg");
+    advance(150);
+    const endedAt = now;
+    advance(4 * 3600 + 15 * 60);
+    ctx.deps.twilio!.fetchCallStatus = async () => null;
+    expect(await reconcilePartnerCalls(ctx.deps, silentLog)).toEqual({ closed: 0, live: 0 });
+    ctx.deps.twilio!.fetchCallStatus = async () => ({ status: "completed", endTime: null });
+    expect(await reconcilePartnerCalls(ctx.deps, silentLog)).toEqual({ closed: 0, live: 0 });
+    ctx.deps.twilio!.fetchCallStatus = async () => ({ status: "completed", endTime: endedAt });
+    expect(await reconcilePartnerCalls(ctx.deps, silentLog)).toEqual({ closed: 1, live: 0 });
+    expect((await ctx.repo.partners.getPartner(p.partnerId))?.creditBalance).toBe(94);
+  });
+
+  it("overlapping timers share one Twilio read and one finalization", async () => {
+    const p = await makePartner();
+    await setWebhook(p);
+    await lawyersAndHunt(p);
+    await ring(p, "CAslow");
+    advance(RECONCILE_AFTER_S + 1);
+    let reads = 0;
+    let release!: () => void;
+    const barrier = new Promise<void>((resolve) => { release = resolve; });
+    ctx.deps.twilio!.fetchCallStatus = async () => { reads++; await barrier; return { status: "completed", endTime: now }; };
+    const first = reconcilePartnerCalls(ctx.deps, silentLog);
+    const second = reconcilePartnerCalls(ctx.deps, silentLog);
+    release();
+    expect(await first).toEqual({ closed: 1, live: 0 });
+    expect(await second).toEqual({ closed: 1, live: 0 });
+    expect(reads).toBe(1);
+    expect(events("call.completed")).toHaveLength(1);
+  });
+
+  it("does not finalize a call still reported live after the local age threshold", async () => {
+    const p = await makePartner();
+    await setWebhook(p);
+    await lawyersAndHunt(p);
+    await ring(p, "CAstillLive");
+    await answerOnMobile(p, "CAstillLive", "avocat-7", "CAstillLiveLeg");
+    advance(RECONCILE_GIVE_UP_S + 1);
+    ctx.deps.twilio!.fetchCallStatus = async () => ({ status: "in-progress", endTime: null });
+    expect(await reconcilePartnerCalls(ctx.deps, silentLog)).toEqual({ closed: 0, live: 1 });
+    expect((await ctx.repo.partners.getCallBySid("CAstillLive"))?.finalizedAt).toBeNull();
+    expect(events("call.completed")).toHaveLength(0);
+  });
+
+  it("eventually visits a completed call behind a full page of live calls", async () => {
+    const p = await makePartner();
+    await lawyersAndHunt(p);
+    for (const sid of ["CAolderA", "CAolderB", "CAendedLater"]) {
+      await ring(p, sid);
+      advance(1);
+    }
+    advance(RECONCILE_AFTER_S + 1);
+    ctx.deps.twilio!.fetchCallStatus = async (sid) => ({ status: sid === "CAendedLater" ? "completed" : "in-progress", endTime: sid === "CAendedLater" ? now : null });
+    for (let tick = 0; tick < 3; tick++) await reconcilePartnerCalls(ctx.deps, silentLog, { limit: 2 });
+    expect((await ctx.repo.partners.getCallBySid("CAendedLater"))?.finalizedAt).not.toBeNull();
+  });
+
+  it("retries a transient credit write failure without losing debit and completion event", async () => {
+    const p = await makePartner();
+    await setWebhook(p);
+    await lawyersAndHunt(p);
+    await topUp(p, 100);
+    await ring(p, "CAdbTransient");
+    await answerOnMobile(p, "CAdbTransient", "avocat-7", "CAlegTransient");
+    advance(150);
+    const endedAt = now;
+    advance(RECONCILE_AFTER_S + 1);
+    ctx.deps.twilio!.fetchCallStatus = async () => ({ status: "completed", endTime: endedAt });
+    const finalize = ctx.repo.partners.finalizeCall.bind(ctx.repo.partners);
+    let fail = true;
+    ctx.repo.partners.finalizeCall = async (input) => {
+      if (fail) { fail = false; throw new Error("transient database failure"); }
+      return finalize(input);
+    };
+    expect(await reconcilePartnerCalls(ctx.deps, silentLog)).toEqual({ closed: 0, live: 0 });
+    expect((await ctx.repo.partners.getCallBySid("CAdbTransient"))?.finalizedAt).toBeNull();
+    expect(await reconcilePartnerCalls(ctx.deps, silentLog)).toEqual({ closed: 1, live: 0 });
+    expect((await ctx.repo.partners.getPartner(p.partnerId))?.creditBalance).toBe(94);
+    expect(events("call.completed")).toHaveLength(1);
+  });
+});
+
 // ------------------------------------------------------------------------------------------------- webhooks
 
 describe("partners: webhooks", () => {

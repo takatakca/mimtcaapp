@@ -135,6 +135,21 @@ export type NewPartnerCall = Pick<PartnerCallRow, "partnerId" | "callSid" | "dir
   Partial<Pick<PartnerCallRow, "memberId" | "externalId" | "reference" | "linkId">>;
 export type PartnerCallPatch = Partial<Pick<PartnerCallRow, "endedAt" | "talkS" | "creditsCharged" | "billing" | "recordingId">>;
 
+export interface PartnerCallCursor { startedAt: Date; id: string }
+export interface PartnerCallFinalizeInput {
+  callSid: string;
+  at: Date;
+  endedAt?: Date;
+  unknownTalkS?: number;
+  defaultCreditPerMinute: number;
+}
+export interface PartnerCallFinalizeResult {
+  call: PartnerCallRow;
+  partner: PartnerRow;
+  cost: number;
+  charged: number;
+}
+
 export interface PartnerWebhookEventRow {
   id: string;
   partnerId: string;
@@ -312,8 +327,12 @@ export interface PartnerRepository {
   updateCall(id: string, patch: PartnerCallPatch): Promise<PartnerCallRow | null>;
   /** First answer wins: sets the member and answeredAt only if nobody answered yet. Null when someone already had. */
   markAnswered(id: string, a: { memberId: string; externalId: string; legSid: string; at: Date; linkId?: string | null }): Promise<PartnerCallRow | null>;
+  /** Save the winning leg's duration only while unfinalized; races with finalizeCall serialize on the call row. */
+  recordLegDuration(id: string, legSid: string, durationS: number): Promise<boolean>;
   /** Sets finalizedAt once. False when the call was already finalized (the debit and call.completed run once). */
   claimFinalize(id: string, at: Date): Promise<boolean>;
+  /** Commit call, idempotent debit and allowed completion outbox event together; null if already finalized/missing. */
+  finalizeCall(input: PartnerCallFinalizeInput): Promise<PartnerCallFinalizeResult | null>;
   /** Oldest first, startedAt strictly after `since`. */
   listCalls(partnerId: string, opts: { since?: Date; externalId?: string; limit: number }): Promise<PartnerCallRow[]>;
   /** Newest first (owner dashboard). */
@@ -321,7 +340,7 @@ export interface PartnerRepository {
   /** Outbound calls of a member not finalized yet, started after `since` (one click-to-call at a time). */
   countOpenOutboundCalls(memberId: string, since: Date): Promise<number>;
   /** Calls of every partner not finalized yet and started before `startedBefore`, oldest first (reconciliation). */
-  listOpenCalls(startedBefore: Date, limit: number): Promise<PartnerCallRow[]>;
+  listOpenCalls(startedBefore: Date, limit: number, after?: PartnerCallCursor): Promise<PartnerCallRow[]>;
 
   /** New link request; every earlier pending request of the member is invalidated in the same step. */
   createLinkRequest(r: {

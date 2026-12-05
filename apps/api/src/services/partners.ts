@@ -26,7 +26,7 @@ import { badRequest, conflict, forbidden, HttpError, unauthorized } from "../lib
 import { randomToken, sha256Hex, signWebhook } from "../lib/crypto.js";
 import { externalAllowed, isOpen } from "../pbx/router.js";
 import type { BusinessRow, RecordingRow } from "../repo/pbxTypes.js";
-import type { PartnerApiKeyRow, PartnerCallRow, PartnerLedgerRow, PartnerMemberLinkRow, PartnerMemberRow, PartnerRow } from "../repo/partners.js";
+import type { PartnerApiKeyRow, PartnerCallCursor, PartnerCallRow, PartnerRepository, PartnerLedgerRow, PartnerMemberLinkRow, PartnerMemberRow, PartnerRow } from "../repo/partners.js";
 import type { PhoneNumber } from "../repo/types.js";
 import { RECORDING_URL_TTL_S, recordingResource } from "../routes/business.js";
 import { getFeatures, HELD_STATES } from "./accounts.js";
@@ -610,7 +610,7 @@ export async function partnerLegCompleted(deps: AppDeps, input: { parentCallSid:
   if (!partnersOn(deps)) return;
   const call = await deps.repo.partners.getCallBySid(input.parentCallSid);
   if (!call || call.finalizedAt || call.answeredLegSid !== input.legSid) return;
-  await deps.repo.partners.updateCall(call.id, { talkS: Math.max(0, Math.round(input.durationS)) });
+  await deps.repo.partners.recordLegDuration(call.id, input.legSid, input.durationS);
 }
 
 /**
@@ -620,96 +620,77 @@ export async function partnerLegCompleted(deps: AppDeps, input: { parentCallSid:
  * refused: we never drop a caller over the partner's balance (docs/MIMT-CONNECT.md, « Crédits »).
  */
 export async function partnerCallEnded(deps: AppDeps, log: Log | undefined, input: { callSid: string; endedAt?: Date; unknownTalkS?: number }) {
-  if (!partnersOn(deps)) return;
-  const call = await deps.repo.partners.getCallBySid(input.callSid);
-  if (!call) return;
-  // `endedAt`: when the call really ended, when we learn it later than it happened (reconcilePartnerCalls).
-  const at = input.endedAt ?? deps.now();
-  if (!(await deps.repo.partners.claimFinalize(call.id, deps.now()))) return;
-  const p = await deps.repo.partners.getPartner(call.partnerId);
-  if (!p) return;
-  // The answered leg's own duration when it already came in; else answer → end of the parent call (or `unknownTalkS`
-  // when nobody can tell when it ended).
-  const talkS = call.answeredAt ? (call.talkS ?? input.unknownTalkS ?? Math.max(0, Math.round((at.getTime() - call.answeredAt.getTime()) / 1000))) : 0;
-  const cost = call.answeredAt ? Math.ceil(talkS / 60) * creditRate(deps, p) : 0;
-  let charged = 0;
-  let billing: PartnerCallRow["billing"] = call.answeredAt ? "billed" : "free";
-  if (cost > 0) {
-    const res = await deps.repo.partners.applyCredit({
-      partnerId: p.id,
-      reason: "call",
-      credits: cost,
-      idempotencyKey: `call:${call.callSid}`,
-      reference: "call",
-      meta: { callId: call.id, talkS, cost },
-      at,
-    });
-    if (res.status !== "insufficient") charged = Math.abs(res.row.delta);
-    billing = charged === cost ? "billed" : charged === 0 ? "unbilled" : "partial";
-    if (billing !== "billed") await creditsExhausted(deps, log, p, { callId: call.id, cost, charged });
-  }
-  await deps.repo.partners.updateCall(call.id, { endedAt: at, talkS, creditsCharged: charged, billing });
-  await emitPartnerEvent(deps, p, "call.completed", {
-    call_id: call.id,
-    direction: call.direction,
-    ...(call.direction === "outbound" ? { reference: call.reference, from: call.fromNumber, to: call.toNumber } : {}),
-    member_external_id: call.externalId,
-    hunt_group: call.huntGroupKey,
-    answered_at: call.answeredAt?.toISOString() ?? null,
-    ended_at: at.toISOString(),
-    duration_s: talkS,
-    credits: charged,
-    billing,
-    unbilled_credits: cost - charged,
-  }, { linkId: call.linkId });
+  if (!partnersOn(deps)) return false;
+  const result = await deps.repo.partners.finalizeCall({ ...input, at: deps.now(), defaultCreditPerMinute: deps.config.PARTNER_CREDIT_PER_MINUTE });
+  if (!result) return false;
+  // Logging/audit must not turn a committed debit + outbox into an apparent retryable failure.
+  if (result.cost > result.charged) await safeHook(log, "credits-exhausted", () =>
+    creditsExhausted(deps, log, result.partner, { callId: result.call.id, cost: result.cost, charged: result.charged }));
+  return true;
 }
 
 /** A call younger than this is left to its own status callback. */
 export const RECONCILE_AFTER_S = 5 * 60;
-/** Twilio ends every call at 4 h (MAX_CALL_S in the voice routes): past this age a call cannot still be live. */
-export const RECONCILE_GIVE_UP_S = 4 * 3600 + 15 * 60;
+/** Twilio accounts may allow 24-hour calls. An unknown call must outlive that maximum plus a buffer. */
+export const RECONCILE_GIVE_UP_S = 24 * 3600 + 15 * 60;
 const TWILIO_TERMINAL = new Set(["completed", "busy", "failed", "no-answer", "canceled"]);
+type ReconcileResult = { closed: number; live: number };
+type ReconcileState = { after?: PartnerCallCursor; running?: Promise<ReconcileResult> };
+const reconciliationStates = new WeakMap<PartnerRepository, ReconcileState>();
 
 /**
- * Closes partner calls whose final Twilio status callback never reached us (API restart or redeploy during the call,
- * outage, a number whose status URL is not ours). Without this such a call is never debited, `call.completed` never
- * goes out and, for a click-to-call, the member stays « call_in_progress ». Runs every minute (server.ts).
- *
- * The call's real state is read at Twilio (read-only): still live → left alone; ended → closed with Twilio's end time,
- * through the same partnerCallEnded (once per call, same debit rules). When Twilio cannot tell (no gateway, error,
- * unknown call), the call is closed only once it is older than any call can last; an answered call whose talk time is
- * unknown is then closed at 0 s, because we never bill a duration we did not measure.
+ * One bounded page per tick, keyset-rotated so old live/unknown calls cannot starve newer completed calls.
+ * The cursor is an optimization only: restart starts a fresh pass; call/debit/outbox atomicity lives in the DB.
+ * Concurrent ticks in this process share the same pass. Other instances may read the same Twilio call, but only
+ * one can finalize it. A live Twilio result always wins over a local age estimate. No call is placed or altered.
  */
-export async function reconcilePartnerCalls(deps: AppDeps, log: Log | undefined, opts: { limit?: number } = {}) {
+export async function reconcilePartnerCalls(deps: AppDeps, log: Log | undefined, opts: { limit?: number } = {}): Promise<ReconcileResult> {
   if (!partnersOn(deps)) return { closed: 0, live: 0 };
-  const now = deps.now();
-  const open = await deps.repo.partners.listOpenCalls(new Date(now.getTime() - RECONCILE_AFTER_S * 1000), opts.limit ?? 50);
-  let closed = 0;
-  let live = 0;
-  for (const call of open) {
-    const tooOld = now.getTime() - call.startedAt.getTime() > RECONCILE_GIVE_UP_S * 1000;
-    let state: { status: string; endTime: Date | null } | null = null;
-    try {
-      state = (await deps.twilio?.fetchCallStatus?.(call.callSid)) ?? null;
-    } catch (err) {
-      log?.warn({ callId: call.id, err: err instanceof Error ? err.name : "error" }, "partner call reconciliation: Twilio lookup failed");
+  const repository = deps.repo.partners;
+  let state = reconciliationStates.get(repository);
+  if (!state) { state = {}; reconciliationStates.set(repository, state); }
+  if (state.running) return state.running;
+  const current = state;
+  const pass = async (): Promise<ReconcileResult> => {
+    const now = deps.now();
+    const cutoff = new Date(now.getTime() - RECONCILE_AFTER_S * 1000);
+    const limit = Math.max(1, Math.min(50, Math.trunc(opts.limit ?? 50)));
+    let open = await repository.listOpenCalls(cutoff, limit, current.after);
+    if (!open.length && current.after) {
+      current.after = undefined;
+      open = await repository.listOpenCalls(cutoff, limit);
     }
-    if (state && !TWILIO_TERMINAL.has(state.status) && !tooOld) {
-      live++;
-      continue;
+    let closed = 0;
+    let live = 0;
+    for (const call of open) {
+      current.after = { startedAt: call.startedAt, id: call.id };
+      const tooOld = now.getTime() - call.startedAt.getTime() > RECONCILE_GIVE_UP_S * 1000;
+      let remote: { status: string; endTime: Date | null } | null = null;
+      try {
+        remote = (await deps.twilio?.fetchCallStatus?.(call.callSid)) ?? null;
+      } catch (err) {
+        log?.warn({ callId: call.id, err: err instanceof Error ? err.name : "error" }, "partner call reconciliation: Twilio lookup failed");
+      }
+      if (remote && !TWILIO_TERMINAL.has(remote.status)) { live++; continue; }
+      if (!remote && !tooOld) continue;
+      const endedAt = remote?.endTime;
+      // A completed status can precede its end-time metadata. Do not freeze a billable call at zero prematurely.
+      if (remote?.status === "completed" && !endedAt && call.answeredAt && call.talkS === null && !tooOld) continue;
+      try {
+        const finalized = await partnerCallEnded(deps, log, { callSid: call.callSid, ...(endedAt ? { endedAt } : { unknownTalkS: 0 }) });
+        if (!finalized) continue;
+        closed++;
+        log?.warn({ callId: call.id, partnerId: call.partnerId, direction: call.direction, twilioStatus: remote?.status ?? null,
+          measured: Boolean(endedAt) || call.talkS !== null }, "partner call closed by reconciliation: its final status callback was never received");
+      } catch (err) {
+        log?.error({ callId: call.id, err: err instanceof Error ? err.name : "error" }, "partner call reconciliation: atomic finalization failed; will retry");
+      }
     }
-    if (!state && !tooOld) continue;
-    const known = state && TWILIO_TERMINAL.has(state.status) ? state.endTime : null;
-    await safeHook(log, "reconcile", () =>
-      partnerCallEnded(deps, log, { callSid: call.callSid, ...(known ? { endedAt: known } : { unknownTalkS: 0 }) }),
-    );
-    closed++;
-    log?.warn(
-      { callId: call.id, partnerId: call.partnerId, direction: call.direction, twilioStatus: state?.status ?? null, measured: Boolean(known) || call.talkS !== null },
-      "partner call closed by reconciliation: its final status callback was never received",
-    );
-  }
-  return { closed, live };
+    if (open.length < limit) current.after = undefined;
+    return { closed, live };
+  };
+  current.running = pass();
+  try { return await current.running; } finally { current.running = undefined; }
 }
 
 /** One alert per empty balance (cleared by the next top-up): error log for monitoring + audit row. */
