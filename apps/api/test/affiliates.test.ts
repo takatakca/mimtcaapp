@@ -112,7 +112,7 @@ describe("public application form", () => {
     expect(row).toMatchObject({ status: "applied", province: "QC", channels: ["social", "video"], caslConsent: false, adultAttested: true, code: null });
     // Encryption uses random ciphertext: a short fragment (e.g. "555") can appear by chance.
     // Assert the expected ciphertext envelope and no complete personal field is leaked instead.
-    expect(row.piiEnc).toMatch(/^v1\\./);
+    expect(row.piiEnc).toMatch(/^v1\./);
     for (const personalField of ["Julie Tremblay", "julie@example.ca", "+15145550142", "123456789RT0001"]) {
       expect(row.piiEnc).not.toContain(personalField);
     }
