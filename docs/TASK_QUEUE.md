@@ -1,5 +1,19 @@
 # MIMT — File des tâches exécutables
 
+## 5 décembre 2026 — reprise GPT-6, contrôle après PR #126
+
+**Fusion effectuée :** PR [#126](https://github.com/takatakca/mimtcaapp/pull/126), nouveau `main` `d7fed35da082d0a59c688fae6e5ae4b9535a9c7b`. Cette PR apporte la clôture atomique des appels partenaires (une transaction PostgreSQL pour durée, débit crédits, finalisation et événement `call.completed`), lecture Twilio non destructive des fins manquantes et curseur keyset. Vérifications du SHA source `c40c5593ed862e00cd2f99fd4f126240e6082309` : CI #47574654731 et PostgreSQL #47574654732 réussies.
+
+**Contrôle après fusion :** CI du nouveau `main` [#47574938717](https://github.com/takatakca/mimtcaapp/actions/runs/47574938717) réussie, mais la suite PostgreSQL [#47574938731](https://github.com/takatakca/mimtcaapp/actions/runs/47574938731) a échoué avec **955/956 tests réussis**, seul `apps/api/test/affiliates.test.ts` en échec. La chaîne chiffrée aléatoire contenait la courte séquence `555`, sans divulgation de numéro; assertion probabiliste incorrecte. Correctif sur `fix/affiliate-ciphertext-test-20261205` : exiger le préfixe de chiffrement `v1.`, l'absence des valeurs personnelles complètes et conserver le test de déchiffrement. Aucun mécanisme de chiffrement de production modifié, aucun test ignoré.
+
+**Production :** dernier SHA API/manifestes documenté par revue du 5 décembre 21:43 UTC = `6aa4cc758591` (`readyz db:up schema:current`), et les routes partenaire sans clé (401) / Twilio sans signature (403) ont été contrôlées. **Aucune preuve que le SHA `d7fed35` ni le correctif test soient déjà publiés.** Les lectures directes par cet agent échouent en résolution DNS (pas une preuve de panne). Le déclenchement API GitHub `COOLIFY_TOKEN` refusait HTTP 401 : le propriétaire/technicien doit corriger cette autorisation par voie privée. Attendre CI + PostgreSQL verts sur le correctif, puis fusionner; demander le déploiement API sur le `main` final, prouver le SHA `/readyz.build.commit`, diagnostiquer le numéro `+18553286228` (`issues: []`), faire un appel non urgent réellement consenti et vérifier les événements signés jusqu'au portail BesoinAvocat et le solde de crédits. Aucune intervention sur 9-1-1, numéros historiques, AdMob TODO(launch) ou PR #77/#81.
+
+**Fichiers modifiés :** `WORKLOG.md`, `apps/api/test/affiliates.test.ts`, les cinq `docs/` de relève. **Commits poussés sur la branche** : `4a48798e16eaedfb010f1df8a493be6e56904f80` (claim), `259de0d59cda83c94b272aa0336991a87672a91c` (test), `9c0b417d0b926e44885483d68677bf2bfe993609` (correctif de l'expression). Consulter le commit de documentation après push. **Prochaine commande :** vérifier les deux workflows de la PR sur son HEAD; si verts, fusionner dans `main`, recontrôler la CI/PostgreSQL; le déploiement API exige toujours une preuve de version et les accès Coolify valides.
+
+
+---
+
+
 ## 5 décembre 2026 — Revue de reprise des appels et réception réelle
 
 La lecture publique du 5 décembre à 21:43 UTC confirme `main` **6aa4cc758591627e54deb42244b792a7663bc0ac** sur les manifestes du site et de l'app; `/readyz.build.commit` = `6aa4cc758591`, base disponible et schéma courant. Le POST Twilio vide sans signature a répondu **403** à 21:55 UTC; l'API partenaire sans clé répond **401**. Les anciens blocages de SHA des notes ci-dessous sont historiques. Ces lectures ne prouvent aucun appel réel. Le portail BesoinAvocat sert maintenant `app-mode.js` identique au blob GitHub `f98e56a0` de son `main` `d50529a0`.
