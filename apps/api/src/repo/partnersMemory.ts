@@ -7,6 +7,9 @@ import type {
   PartnerConsultationRow,
   PartnerAvailabilityRow,
   PartnerCallPatch,
+  PartnerCallCursor,
+  PartnerCallFinalizeInput,
+  PartnerCallFinalizeResult,
   PartnerCallRow,
   PartnerCreditInput,
   PartnerConsentReceiptRow,
@@ -26,6 +29,8 @@ import type {
   PartnerWebhookEventRow,
 } from "./partners.js";
 import type { PartnerScopeRequestItem } from "@mimt/shared";
+
+import { callCompletionAllowed, callCompletionPatch, callCompletionPayload, callCompletionTerms } from "./partnerCallFinalization.js";
 
 const copy = <T>(v: T): T => structuredClone(v);
 
@@ -190,6 +195,10 @@ export class MemoryPartnerRepository implements PartnerRepository {
   }
 
   async applyCredit(input: PartnerCreditInput): Promise<PartnerCreditResult> {
+    return this.applyCreditSync(input);
+  }
+
+  private applyCreditSync(input: PartnerCreditInput): PartnerCreditResult {
     const p = this.partners.find((x) => x.id === input.partnerId);
     if (!p) throw new Error("unknown partner");
     const seen = this.ledger.find((l) => l.idempotencyKey === input.idempotencyKey);
@@ -277,10 +286,17 @@ export class MemoryPartnerRepository implements PartnerRepository {
 
   async markAnswered(id: string, a: { memberId: string; externalId: string; legSid: string; at: Date; linkId?: string | null }) {
     const c = this.calls.find((x) => x.id === id);
-    if (!c || c.answeredAt) return null;
+    if (!c || c.answeredAt || c.finalizedAt) return null;
     Object.assign(c, { memberId: a.memberId, externalId: a.externalId, answeredLegSid: a.legSid, answeredAt: a.at });
     if (a.linkId !== undefined) c.linkId = a.linkId;
     return copy(c);
+  }
+
+  async recordLegDuration(id: string, legSid: string, durationS: number) {
+    const call = this.calls.find((c) => c.id === id);
+    if (!call || call.finalizedAt || call.answeredLegSid !== legSid) return false;
+    call.talkS = Math.max(0, Math.round(durationS));
+    return true;
   }
 
   async claimFinalize(id: string, at: Date) {
@@ -288,6 +304,36 @@ export class MemoryPartnerRepository implements PartnerRepository {
     if (!c || c.finalizedAt) return false;
     c.finalizedAt = at;
     return true;
+  }
+
+  async finalizeCall(input: PartnerCallFinalizeInput): Promise<PartnerCallFinalizeResult | null> {
+    // No await: other memory operations cannot observe/modify this transaction midway.
+    const call = this.calls.find((c) => c.callSid === input.callSid);
+    if (!call || call.finalizedAt) return null;
+    const partner = this.partners.find((p) => p.id === call.partnerId);
+    if (!partner) throw new Error("unknown partner");
+    const beforeCall = copy(call), beforePartner = copy(partner);
+    const ledgerLength = this.ledger.length, eventLength = this.events.length;
+    try {
+      const terms = callCompletionTerms(call, partner, input);
+      let charged = 0;
+      if (terms.cost > 0) {
+        const debit = this.applyCreditSync({ partnerId: partner.id, reason: "call", credits: terms.cost,
+          idempotencyKey: `call:${call.callSid}`, reference: "call", meta: { callId: call.id, talkS: terms.talkS, cost: terms.cost }, at: terms.endedAt });
+        if (debit.status !== "insufficient") charged = Math.abs(debit.row.delta);
+      }
+      Object.assign(call, callCompletionPatch(call, terms, charged), { finalizedAt: input.at });
+      const link = call.linkId ? this.links.find((l) => l.id === call.linkId) ?? null : null;
+      if (callCompletionAllowed(call, partner, link)) this.enqueueEventSync({ partnerId: partner.id, eventType: "call.completed",
+        payload: callCompletionPayload(call, terms.cost), at: input.at, linkId: call.linkId });
+      return { call: copy(call), partner: copy(partner), cost: terms.cost, charged };
+    } catch (err) {
+      Object.assign(call, beforeCall);
+      Object.assign(partner, beforePartner);
+      this.ledger.length = ledgerLength;
+      this.events.length = eventLength;
+      throw err;
+    }
   }
 
   async listCalls(partnerId: string, opts: { since?: Date; externalId?: string; limit: number }) {
@@ -315,10 +361,10 @@ export class MemoryPartnerRepository implements PartnerRepository {
     return this.calls.filter((c) => c.memberId === memberId && c.direction === "outbound" && !c.finalizedAt && c.startedAt.getTime() > since.getTime()).length;
   }
 
-  async listOpenCalls(startedBefore: Date, limit: number) {
+  async listOpenCalls(startedBefore: Date, limit: number, after?: PartnerCallCursor) {
     return this.calls
-      .filter((c) => !c.finalizedAt && c.startedAt.getTime() < startedBefore.getTime())
-      .sort((a, b) => a.startedAt.getTime() - b.startedAt.getTime())
+      .filter((c) => !c.finalizedAt && c.startedAt.getTime() < startedBefore.getTime() && (!after || c.startedAt > after.startedAt || (c.startedAt.getTime() === after.startedAt.getTime() && c.id > after.id)))
+      .sort((a, b) => a.startedAt.getTime() - b.startedAt.getTime() || a.id.localeCompare(b.id))
       .slice(0, limit)
       .map(copy);
   }
@@ -538,6 +584,10 @@ export class MemoryPartnerRepository implements PartnerRepository {
   }
 
   async enqueueEvent(e: { partnerId: string; eventType: PartnerWebhookEventRow["eventType"]; payload: Record<string, unknown>; at: Date; linkId?: string | null }) {
+    return this.enqueueEventSync(e);
+  }
+
+  private enqueueEventSync(e: { partnerId: string; eventType: PartnerWebhookEventRow["eventType"]; payload: Record<string, unknown>; at: Date; linkId?: string | null }) {
     const row: PartnerWebhookEventRow = {
       id: randomUUID(),
       partnerId: e.partnerId,
