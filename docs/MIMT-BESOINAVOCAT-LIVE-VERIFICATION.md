@@ -11,6 +11,21 @@ Cette liste sépare l'existence du code de la preuve d'un appel réellement ache
 3. **Entreprise / propriété du numéro** : compte BesoinAvocat Affaires Pro actif, entreprise et partenaire MIMT Connect valides; DID 855 affecté au compte entreprise sans double propriété et groupé par `PUT /v1/partner/hunt-groups/trouver-un-avocat`. Vérifier la table de routage et les membres actifs, et que les avocats ont donné les consentements applicables (DPA/conditions signées, chacun des accès). Ne pas fabriquer d'acceptation ou de crédit.
 4. **Récepteur BesoinAvocat** : cible documentée `https://portail.besoinavocat.ca/api/mimt/webhook` (voir `takatakca/BESOINAVOCAT.CA/docs/MIMT-ACTIVATION-2026-11-07.md`). Le dépôt BesoinAvocat à `1c7cdb15ab7c1acfe8250ebf55bbb3f8d64adc27` contient déjà le récepteur dans `platform/server.mjs`, signature HMAC sur corps brut et déduplication dans `platform/lib/telephony.mjs`, ainsi que `platform/test/live.test.mjs`; **ne pas le réécrire ni affirmer sa publication live**. La dernière action [#47490097071](https://github.com/takatakca/BESOINAVOCAT.CA/actions/runs/47490097071) a terminé `success`, mais le job `deploy` était **skipped**, car `COOLIFY_BESOINAVOCAT_PORTAL_AUTODEPLOY_ENABLED` est désactivé. Le jeton et `BESOINAVOCAT_MIMT_WEBHOOK_SECRET` doivent rester en variables privées; le récepteur doit dédupliquer `X-MIMT-Delivery` et retourner 2xx uniquement après traitement fiable.
 
+## Lecture unique de l'état du 855 (admin, lecture seule) — ajoutée le 5 décembre 2026
+
+Une fois cette version de l'API en ligne : `GET https://api.mimt.ca/v1/admin/twilio/diagnostics` avec une session d'un compte de `CATALOG_ADMIN_USER_IDS`. Dans `numbers`, la ligne `+18553286228` doit avoir `issues: []` et `mimt` = `kind: "toll_free"`, `state: "active"`, le `businessId` de besoinavocat, `partner.status: "active"`, `partner.webhookConfigured: true`, `route: "ring_group"`. Rien n'est modifié chez Twilio.
+
+| `issues` | Sens | Correction |
+| --- | --- | --- |
+| `not_in_mimt` | numéro absent de MIMT | étape 4 du runbook (`POST /v1/admin/numbers/import` avec `businessId`) |
+| `not_routed_yet` | aucune route DID | `PUT /v1/partner/hunt-groups/trouver-un-avocat` avec `did` |
+| `voice_url_differs`, `voice_uses_twiml_app`, `voice_method_not_post` | les appels n'arrivent pas au moteur MIMT | console Twilio : « A call comes in » = Webhook, `https://api.mimt.ca/webhooks/twilio/voice/inbound`, HTTP POST |
+| `status_callback_differs`, `status_callback_method_not_post` | **l'appel ne se clôt jamais** : pas de débit de crédits, pas de `call.completed` au portail | console Twilio : « Call status changes » = `https://api.mimt.ca/webhooks/twilio/voice/status`, POST |
+| `sms_url_differs` | textos hors MIMT (sans effet sur les appels partenaires) | URL SMS `…/webhooks/twilio/sms/inbound` |
+| `not_active`, `partner_suspended` | numéro ou partenaire inactif | admin MIMT |
+
+**Contrat du webhook partenaire vérifié dans le code des deux dépôts (5 décembre 2026, lecture seule)** : MIMT `apps/api/src/services/partners.ts` + `lib/crypto.ts` (`signWebhook`) et BesoinAvocat `platform/lib/telephony.mjs` @ `d50529a0` concordent : en-tête `X-MIMT-Signature: t=<s>,v1=<hex>`, HMAC-SHA256 de `"<t>.<corps brut>"`, tolérance 300 s (MIMT signe à chaque tentative), identifiant d'événement UUID accepté par `MIMT_ID`, déduplication sur `id`, champs `call_id`, `direction`, `from`, `hunt_group`, `started_at`, `member_external_id`, `answered_at`, `ended_at`, `duration_s`, `credits`, `billing`, `unbilled_credits`. Non vérifié : le portail en ligne (déploiement ignoré, auto-déploiement désactivé) et l'égalité des deux secrets.
+
 ## Vérifications non destructives après mise en ligne
 
 - `/healthz` répond OK; `/readyz` répond avec SHA identique au `main` en production, `db=up`, `schema=current`, `twilio=true`, `stripe=true`.
