@@ -56,12 +56,12 @@ describe("Unified Firebase messaging plugin (Android push routing)", () => {
 
     const unified = services.filter((s) => s.$["android:name"] === fcm.SERVICE_NAME);
     expect(unified).toHaveLength(1);
-    expect(unified[0].$["android:exported"]).toBe("false");
-    expect(JSON.stringify(unified[0]["intent-filter"])).toContain("com.google.firebase.MESSAGING_EVENT");
+    expect(unified[0]?.$["android:exported"]).toBe("false");
+    expect(JSON.stringify(unified[0]?.["intent-filter"])).toContain("com.google.firebase.MESSAGING_EVENT");
 
     const expoRemoval = services.filter((s) => s.$["android:name"] === fcm.EXPO_SERVICE_NAME);
     expect(expoRemoval).toHaveLength(1);
-    expect(expoRemoval[0].$["tools:node"]).toBe("remove");
+    expect(expoRemoval[0]?.$["tools:node"]).toBe("remove");
     expect(out.manifest.$["xmlns:tools"]).toBe("http://schemas.android.com/tools");
   });
 
@@ -102,7 +102,7 @@ describe("CallKit icon plugin (iOS)", () => {
   it("provides the imageset call.ts asks for, as a template image", () => {
     expect(callKitIcon.IMAGESET_NAME).toBe("CallKitIcon");
     const contents = callKitIcon.contentsJson();
-    expect(contents.images[0].filename).toBe(callKitIcon.ICON_FILE_NAME);
+    expect(contents.images[0]?.filename).toBe(callKitIcon.ICON_FILE_NAME);
     expect(contents.properties["template-rendering-intent"]).toBe("template");
   });
 
