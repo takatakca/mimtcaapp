@@ -15,7 +15,10 @@ RUN pnpm --filter @mimt/shared build && pnpm --filter @mimt/api build
 RUN pnpm --filter @mimt/api deploy --prod --legacy /out
 
 FROM node:22-alpine AS runtime
-ENV NODE_ENV=production PORT=8080 HOST=0.0.0.0
+# Coolify passes the deployed Git commit as the SOURCE_COMMIT build argument (Coolify › API › Build:
+# « Include Source Commit in Build »). Shown in / and /readyz as build.commit; empty = not passed.
+ARG SOURCE_COMMIT=""
+ENV NODE_ENV=production PORT=8080 HOST=0.0.0.0 MIMT_BUILD_COMMIT=${SOURCE_COMMIT}
 WORKDIR /app
 COPY --from=build --chown=node:node /out ./
 COPY --from=build --chown=node:node /repo/deploy/coolify/mimt-postgres-bootstrap.sql /app/db/bootstrap.sql
