@@ -1,5 +1,9 @@
 # MIMT — État vérifié du projet
 
+## Twilio 855 / BesoinAvocat — 5 décembre 2026, 17:30 UTC (claude, session 013t9Luz)
+
+Branche `claude/kind-ramanujan-qojntc` (PR #123) : le diagnostic admin `GET /v1/admin/twilio/diagnostics` donne, par numéro, la méthode voix, le status callback et sa méthode, l'app TwiML et le côté MIMT (type, état, entreprise, partenaire, route DID) avec une liste `issues`. Un status callback absent ou erroné sur le 855 empêcherait toute clôture d'appel partenaire (ni débit, ni `call.completed`). Contrat webhook MIMT ↔ portail BesoinAvocat vérifié dans les deux dépôts : identique. Tableau des corrections : `docs/MIMT-BESOINAVOCAT-LIVE-VERIFICATION.md`. PR #122 (fermeture des appels perdus) appartient à une autre session : non touchée. **Prochaine action :** fusion + déploiement API, lecture du diagnostic (855 : `issues: []`), puis l'appel d'essai consenti.
+
 ## Vitrine mimt.ca — 5 décembre 2026, 17:05 UTC (claude, session 013t9Luz)
 
 « Auto deploy MIMT website » échouait sur `44763291` (run 47526011920) et `c62835cf` (run 47532515804) : `COOLIFY_TOKEN` refusé (HTTP 401) par Coolify, ce qui raccourcissait l'attente à 3 minutes alors que la construction Coolify déclenchée par la poussée prend plus longtemps. Le site se publie quand même : relance du run 47532515804 (tentative 2, 16:49 UTC) verte, `mimt-release.json` = `c62835cf97d218f6f923b3a208fcd39ed5957f5a`. Correctif sur `claude/kind-ramanujan-qojntc` : attente fixe de 30 minutes, annotation `COOLIFY_TOKEN rejected`, garde CI. Détail signé : [MIMT-WEBSITE-DEPLOY-2026-12-05.md](MIMT-WEBSITE-DEPLOY-2026-12-05.md). **Propriétaire :** nouveau jeton API Coolify (lecture + déploiement) dans le secret `COOLIFY_TOKEN`.

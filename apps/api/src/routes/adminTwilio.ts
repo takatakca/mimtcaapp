@@ -36,6 +36,32 @@ export function expectedNumberUrls(base: string) {
   };
 }
 
+/** A number's Twilio settings as far as the checks below need them; methods are absent when not read. */
+export interface NumberUrls {
+  voiceUrl: string | null;
+  smsUrl: string | null;
+  statusCallback: string | null;
+  voiceApplicationSid: string | null;
+  voiceMethod?: string | null;
+  statusCallbackMethod?: string | null;
+}
+
+/**
+ * Differences between a number's Twilio settings and what MIMT's webhooks expect. Read-only: used by the import and the
+ * diagnostics, never to change Twilio. `status_callback_differs` matters most for inbound business and partner lines:
+ * the status callback is the only path that ends the call record, debits partner credits and sends `call.completed`.
+ */
+export function numberUrlIssues(n: NumberUrls, want: ReturnType<typeof expectedNumberUrls>): string[] {
+  const issues: string[] = [];
+  if (n.voiceApplicationSid) issues.push("voice_uses_twiml_app");
+  else if (n.voiceUrl !== want.voiceUrl) issues.push("voice_url_differs");
+  else if (n.voiceMethod && n.voiceMethod.toUpperCase() !== "POST") issues.push("voice_method_not_post");
+  if (n.smsUrl !== want.smsUrl) issues.push("sms_url_differs");
+  if (n.statusCallback !== want.statusCallback) issues.push("status_callback_differs");
+  else if (n.statusCallbackMethod && n.statusCallbackMethod.toUpperCase() !== "POST") issues.push("status_callback_method_not_post");
+  return issues;
+}
+
 /**
  * MIMT staff (CATALOG_ADMIN_USER_IDS): read-only Twilio checks and the import of a number that already exists in the
  * API's Twilio account (for example the owner's test line) into the MIMT database.
@@ -56,10 +82,37 @@ export async function adminTwilioRoutes(app: FastifyInstance, deps: AppDeps) {
   };
   const base = () => config.PUBLIC_BASE_URL.replace(/\/$/, "");
 
-  app.get("/v1/admin/twilio/diagnostics", admin, async (_req, reply): Promise<TwilioDiagnostics & { expected: ReturnType<typeof expectedNumberUrls> }> => {
+  app.get("/v1/admin/twilio/diagnostics", admin, async (_req, reply) => {
     if (!deps.twilio?.diagnostics) throw notConfigured("Twilio");
     void reply.header("cache-control", "no-store");
-    return { ...(await deps.twilio.diagnostics()), expected: expectedNumberUrls(base()) };
+    const report: TwilioDiagnostics = await deps.twilio.diagnostics();
+    const want = expectedNumberUrls(base());
+    // Per number: Twilio settings against our webhooks, then MIMT's side (owner account, business, partner, DID route).
+    // Answers « is the 855 ready for a partner call? » in one read, without the Twilio console.
+    const numbers = [];
+    for (const n of report.numbers) {
+      const issues = numberUrlIssues(n, want);
+      const row = await repo.getNumberByE164(n.e164);
+      let mimt = null;
+      if (!row || row.state === "released") issues.push("not_in_mimt");
+      else {
+        if (row.state !== "active") issues.push("not_active");
+        const business = row.telecomAccountId ? await repo.pbx.getBusinessByAccount(row.telecomAccountId) : null;
+        const partner = business ? await repo.partners.getPartnerByBusiness(business.id) : null;
+        const route = await repo.pbx.getDidRouteByE164(row.e164);
+        if (business && !route) issues.push("not_routed_yet");
+        if (partner && partner.status !== "active") issues.push("partner_suspended");
+        mimt = {
+          kind: row.kind,
+          state: row.state,
+          businessId: business?.id ?? null,
+          partner: partner ? { id: partner.id, slug: partner.slug, status: partner.status, webhookConfigured: Boolean(partner.webhookUrl) } : null,
+          route: route ? route.target.type : null,
+        };
+      }
+      numbers.push({ ...n, mimt, issues });
+    }
+    return { ...report, numbers, expected: want };
   });
 
   app.post("/v1/admin/numbers/import", admin, async (req, reply) => {
@@ -112,11 +165,7 @@ export async function adminTwilioRoutes(app: FastifyInstance, deps: AppDeps) {
       : await repo.createNumber({ e164: found.e164, ...fields, ...(found.dateCreated ? { createdAt: found.dateCreated } : {}) });
 
     const want = expectedNumberUrls(base());
-    const warnings: string[] = [];
-    if (found.voiceApplicationSid) warnings.push("voice_uses_twiml_app");
-    else if (found.voiceUrl !== want.voiceUrl) warnings.push("voice_url_differs");
-    if (found.smsUrl !== want.smsUrl) warnings.push("sms_url_differs");
-    if (found.statusCallback !== want.statusCallback) warnings.push("status_callback_differs");
+    const warnings = numberUrlIssues(found, want);
     // A plan with no inbound minutes sends every call straight to voicemail (fraud/caps.ts): say so before the test call.
     const { plan, trialing } = await getFeatures(repo, account.id);
     const caps = effectiveCaps(plan, account.riskTier, account.createdAt, now, trialing);
