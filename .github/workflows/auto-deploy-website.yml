@@ -7,6 +7,7 @@ name: Auto deploy MIMT website
 # Coolify builds main on every push and its build runs scripts/verify-out.mjs, so a broken site never goes
 # live. This workflow no longer uploads anything: once CI passes, it confirms that the public site serves
 # that exact commit (out/mimt-release.json is written by the build from SOURCE_COMMIT).
+# If auto-deploy leaves the previous revision live, request one recovery build for mimt-web.
 on:
   workflow_run:
     workflows: ["CI"]
@@ -66,6 +67,20 @@ jobs:
           else
             echo "publish=true" >> "$GITHUB_OUTPUT"
           fi
+      - name: Check out the approved recovery script
+        if: steps.release-gate.outputs.publish == 'true'
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+      - name: Recover the static site release when needed
+        if: steps.release-gate.outputs.publish == 'true'
+        continue-on-error: true
+        env:
+          RELEASE_SHA: ${{ github.event.workflow_run.head_sha }}
+          COOLIFY_URL: ${{ secrets.COOLIFY_URL }}
+          COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
+        run: node scripts/deploy/recover-mimt-web.mjs
       # Coolify starts building on the push itself; CI usually takes longer, so the first attempt often passes.
       # Up to 15 minutes covers a slow Coolify build. A newer push to main ends the wait without failing:
       # its own CI run confirms the newer commit.
