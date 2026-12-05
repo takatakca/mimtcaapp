@@ -133,9 +133,12 @@ class CallService {
 
     if (Platform.OS === "ios") {
       await voice.initializePushRegistry();
-      // The native side reads only the keys present; icon and ringtone stay at the system defaults.
-      // TODO(brand): add callKitIconTemplateImageData (asset name) once the official logo is in the app.
+      // The native side reads only the keys present; the ringtone stays at the system default.
+      // The icon is the MIMT mark: plugins/withCallKitIcon.js puts the monochrome mark
+      // (assets/adaptive-icon-monochrome.png) in the asset catalog as "CallKitIcon" at prebuild.
+      // If the official logo files land later, swap that plugin's source PNG and keep the name.
       const callKit: Partial<TwilioVoice.CallKit.ConfigurationOptions> = {
+        callKitIconTemplateImageData: "CallKitIcon",
         callKitIncludesCallsInRecents: true,
         callKitMaximumCallGroups: 1,
         callKitMaximumCallsPerCallGroup: 1,

@@ -169,6 +169,13 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       "expo-notifications",
       { icon: "./assets/notification-icon.png", color: "#1F8BFF", defaultChannel: "messages", mode: apsEnvironment },
     ],
+    // Android push routing: ONE FirebaseMessagingService for Twilio calls + message notifications
+    // (the unified service, Expo's declaration removed, Twilio's built-in service disabled through
+    // its own resource switch). See the plugin header — was TODO(device) in src/services/push.ts.
+    "./plugins/withUnifiedFirebaseMessaging",
+    // iOS: puts the monochrome MIMT mark in the asset catalog as "CallKitIcon", the template image
+    // src/services/call.ts names in callKitIconTemplateImageData. Was TODO(brand) there.
+    "./plugins/withCallKitIcon",
     // StoreKit 2 / Play Billing (store purchases, src/services/iap.ts).
     "expo-iap",
     [
