@@ -1,3 +1,4 @@
+import { PARTNER_CONSENT_TEXT_VERSION, PARTNER_SCOPES } from "@mimt/shared";
 // « MIMT Connect » account link in demo mode (VITE_MOCK_API=1): /lier?code=… shows who asks (legal name, privacy
 // contact) and each access as a separate unchecked box with its purpose; required ones gate approval. Compte ›
 // Intégrations › Partenaires lists the granted accesses (each revocable), the receipt and the access log, sets the
@@ -43,13 +44,13 @@ describe("Liaison de compte partenaire (demo mode)", () => {
     expect(screen.getByRole("link", { name: "vieprivee@besoinavocat.ca" })).toHaveAttribute("href", "mailto:vieprivee@besoinavocat.ca");
     // Every scope is a checkbox, unchecked by default, with what it sees, what it never sees and the partner's purpose.
     const boxes = screen.getAllByRole("checkbox");
-    expect(boxes).toHaveLength(7);
+    expect(boxes).toHaveLength(PARTNER_SCOPES.length);
     for (const b of boxes) expect(b).not.toBeChecked();
     expect(screen.getByLabelText(/Appeler en votre nom/)).not.toBeChecked();
     expect(screen.getByText(/Pourquoi, selon BesoinAvocat : Rappeler un client depuis le portail/)).toBeInTheDocument();
     expect(screen.getByText(/Jamais : Votre carte, les montants payés/)).toBeInTheDocument();
     expect(screen.getAllByText("Requis")).toHaveLength(2);
-    expect(screen.getByText(/Texte du consentement, version 2026-10-31\./)).toBeInTheDocument();
+    expect(screen.getByText(new RegExp(`Texte du consentement, version ${PARTNER_CONSENT_TEXT_VERSION}\\.`))).toBeInTheDocument();
     expect(screen.getByText(/Vous pouvez retirer un accès ou tout le lien en tout temps/)).toBeInTheDocument();
 
     const allow = screen.getByRole("button", { name: "Autoriser les accès cochés" });

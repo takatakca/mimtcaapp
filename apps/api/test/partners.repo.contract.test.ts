@@ -32,7 +32,7 @@ for (const [name, make, enabled] of impls) {
     beforeEach(async () => {
       if (repo instanceof PostgresRepository) {
         await repo.sql.unsafe(
-          "truncate partner_access_log, partner_consent_receipts, partner_terms_acceptances, partner_member_availability, partner_member_links, partner_link_requests, partner_webhook_events, partner_calls, partner_credit_ledger, partner_hunt_groups, partner_members, partner_api_keys, partners, businesses, telecom_accounts, users cascade",
+          "truncate partner_consultations, meetings, partner_access_log, partner_consent_receipts, partner_terms_acceptances, partner_member_availability, partner_member_links, partner_link_requests, partner_webhook_events, partner_calls, partner_credit_ledger, partner_hunt_groups, partner_members, partner_api_keys, partners, businesses, telecom_accounts, users cascade",
         );
       } else repo = make();
     });
@@ -304,6 +304,32 @@ for (const [name, make, enabled] of impls) {
       expect((await repo.partners.getCallBySid("CAlink1"))?.linkId).toBe(link!.id);
       const ev = await repo.partners.enqueueEvent({ partnerId: p.id, eventType: "member.consent_updated", payload: { scopes: ["calls.read"] }, at, linkId: link!.id });
       expect(await repo.partners.getEvent(ev.id)).toMatchObject({ linkId: link!.id, eventType: "member.consent_updated", payload: { scopes: ["calls.read"] } });
+    });
+
+    it("video consultations (0030): video.host is a known scope; a consultation per meeting, newest first, per member", async () => {
+      const p = await partner();
+      const m = (await repo.partners.upsertMember(p.id, "avocat-9", { name: "Me Neuf", email: null, phone: null, handle: null, language: "fr", active: true, extensionId: null })).member;
+      const other = (await repo.partners.upsertMember(p.id, "avocat-10", { name: "Me Dix", email: null, phone: null, handle: null, language: "fr", active: true, extensionId: null })).member;
+      const u = await repo.createUser({ globalUserId: null, locale: "fr-CA", displayName: "Me Neuf" });
+      const res = await repo.partners.createLink({ partnerId: p.id, memberId: m.id, userId: u.id, requestId: null, at, grant: { ...grant, scopes: ["calls.read", "video.host"], purposes: { "video.host": "Consultations." } } });
+      const link = res.status === "created" ? res.link : null;
+      expect(link?.scopes).toEqual(["calls.read", "video.host"]);
+      await repo.partners.logAccess({ partnerId: p.id, linkId: link!.id, scope: "video.host", route: "POST /v1/partner/members/:externalId/consultations", outcome: "allowed", at });
+      const meeting = (title: string) =>
+        repo.meetings.create({ businessId: p.businessId, hostUserId: u.id, title, roomName: `mimt-${title.repeat(32)}`, scheduledStart: null, scheduledEnd: null, lobbyEnabled: true });
+      const [m1, m2] = [await meeting("a"), await meeting("b")];
+      const c1 = await repo.partners.createConsultation({ partnerId: p.id, memberId: m.id, linkId: link!.id, meetingId: m1.id, reference: "dossier-1", at });
+      const c2 = await repo.partners.createConsultation({ partnerId: p.id, memberId: m.id, linkId: link!.id, meetingId: m2.id, reference: null, at: new Date(at.getTime() + 60_000) });
+      expect(c1).toMatchObject({ partnerId: p.id, memberId: m.id, linkId: link!.id, meetingId: m1.id, reference: "dossier-1" });
+      expect(c1.createdAt.toISOString()).toBe(at.toISOString());
+      await expect(repo.partners.createConsultation({ partnerId: p.id, memberId: m.id, linkId: link!.id, meetingId: m1.id, reference: null, at })).rejects.toThrow();
+      expect((await repo.partners.listConsultations(p.id, { limit: 10 })).map((c) => c.id)).toEqual([c2.id, c1.id]);
+      expect(await repo.partners.listConsultations(p.id, { memberId: other.id, limit: 10 })).toEqual([]);
+      expect((await repo.partners.getConsultation(p.id, c1.id))?.meetingId).toBe(m1.id);
+      expect((await repo.partners.getConsultationByMeeting(m2.id))?.id).toBe(c2.id);
+      expect(await repo.partners.getConsultation(p.id, "00000000-0000-4000-8000-000000000000")).toBeNull();
+      const ev = await repo.partners.enqueueEvent({ partnerId: p.id, eventType: "consultation.ended", payload: { consultation_id: c1.id }, at, linkId: link!.id });
+      expect((await repo.partners.getEvent(ev.id))?.eventType).toBe("consultation.ended");
     });
 
     it("0029 migration (Postgres): links approved before scopes keep only the lot A scopes, with a « migrated » receipt", async () => {
