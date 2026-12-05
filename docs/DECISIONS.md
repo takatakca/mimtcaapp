@@ -1,5 +1,9 @@
 # MIMT — Décisions approuvées et contraintes
 
+## D-API-RELEASE-2026-12-05 — Un 200 n'est pas une preuve de mise en ligne
+
+Un déploiement API n'est déclaré réussi que si le SHA servi par `readyz.build.commit` correspond au SHA GitHub dont la CI a réussi, que le schéma est à jour, Twilio/Stripe présents et les routes sensibles refusent les appels non signés et les accès partenaire sans clé. Ce contrôle ne remplace pas les tests de voix réels, les contrats DPA ni l'homologation 9-1-1. En cas de disque VPS plein ou d'erreurs 500/401 Coolify, **ne pas déclencher de déploiements répétés** ni supprimer des volumes/bases/backups; résoudre l'infrastructure d'abord. Pas d'accès aux secrets, aucun numéro Twilio historique modifié, TODO(launch) AdMob préservé.
+
 ## D-OPS-MON — Politique de surveillance fiable (29 octobre 2026, PR #85 fusionnée, CI verte)
 
 Conserver le fonctionnement choisi du moniteur : une panne de service correctement signalée par une issue GitHub ne fait pas automatiquement échouer chaque exécution de cron. **Exception indispensable** : lorsqu'une issue d'incident ne peut être recherchée, ouverte, commentée ou fermée, l'exécution doit échouer et rendre l'échec visible. Exiger aussi `readyz.ok=true`, `db=up` et `schema=current`. Régression hermétique sur branche `agent/uptime-alert-delivery-20261029`, sans accès réel aux services. Ne jamais confondre un job UP avec une téléphonie conforme et certifiée.

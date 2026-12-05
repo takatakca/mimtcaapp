@@ -19,6 +19,10 @@ on:
         options:
           - api
 
+permissions:
+  contents: read
+  actions: read
+
 concurrency:
   group: deploy-${{ github.ref }}
   cancel-in-progress: false
@@ -43,11 +47,36 @@ jobs:
           done
           echo "All required secrets for the API release are configured."
 
+      - name: Require current main and a passed CI before a telecom release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_REF" != "refs/heads/main" ]]; then
+            echo "::error::Production API can only deploy current main."
+            exit 1
+          fi
+          current="$(gh api "repos/${GITHUB_REPOSITORY}/branches/main" --jq '.commit.sha')"
+          if [[ "$GITHUB_SHA" != "$current" ]]; then
+            echo "::error::Deployment run is superseded by a newer main SHA."
+            exit 1
+          fi
+          green="$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/ci.yml/runs?head_sha=${GITHUB_SHA}&per_page=30" --jq '[.workflow_runs[] | select(.event == "push" and .conclusion == "success")] | length')"
+          if [[ "$green" -lt 1 ]]; then
+            echo "::error::The exact main SHA has not passed the complete CI workflow."
+            exit 1
+          fi
+
   api:
     needs: check
     if: inputs.deploy_scope == 'api'
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
       - name: Trigger Coolify deploy
         env:
           COOLIFY_URL: ${{ secrets.COOLIFY_URL }}
@@ -57,22 +86,9 @@ jobs:
           curl -fsS -X POST "${COOLIFY_URL%/}/api/v1/deploy?uuid=${COOLIFY_API_UUID}&force=false" \
             -H "Authorization: Bearer ${COOLIFY_TOKEN}"
 
-      # A queued deployment is not proof the API actually started or is routed.
-      # Keep the job red until the real public API can serve both health endpoints.
-      - name: Verify public API health and database readiness
-        shell: bash
+      # A queued deployment or a 200 healthcheck is NOT proof the running API matches this revision.
+      # This verifier never places calls or uses partner credentials.
+      - name: Verify exact public API SHA, current schema, Twilio signature and MIMT Connect auth
         env:
-          API_HEALTH_BASE_URL: https://api.mimt.ca
-        run: |
-          set -euo pipefail
-          for attempt in {1..40}; do
-            if curl -fsS --connect-timeout 5 --max-time 10 "${API_HEALTH_BASE_URL}/healthz" 2>/dev/null | jq -e '.ok == true' >/dev/null &&
-               curl -fsS --connect-timeout 5 --max-time 10 "${API_HEALTH_BASE_URL}/readyz" 2>/dev/null | jq -e '.ok == true and .db == "up"' >/dev/null; then
-              echo "MIMT API is publicly accessible and database-ready."
-              exit 0
-            fi
-            echo "Attempt ${attempt}/40: API not ready at ${API_HEALTH_BASE_URL}; retrying in 15s."
-            sleep 15
-          done
-          echo "::error::Coolify accepted the deployment request, but https://api.mimt.ca/healthz and /readyz are not healthy. Check Coolify deployment status, domain/proxy route, container port 8080, environment variables and application logs."
-          exit 1
+          RELEASE_SHA: ${{ github.sha }}
+        run: node scripts/deploy/verify-api-production.mjs
