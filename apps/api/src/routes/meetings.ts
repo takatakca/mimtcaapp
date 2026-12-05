@@ -35,6 +35,7 @@ import { parse } from "../lib/validate.js";
 import { isAdmin } from "../pbx/access.js";
 import type { MeetingInviteRow, MeetingRow } from "../repo/meetings.js";
 import { getFeatures } from "../services/accounts.js";
+import { consultationMeetingEnded } from "../services/partnerConsultations.js";
 import { VideoParticipantNotFoundError, type VideoGateway } from "../video/gateway.js";
 
 /** LiveKit closes a room this long after the last participant leaves. */
@@ -134,11 +135,13 @@ function checkSchedule(start: Date | null, end: Date | null) {
 const toDate = (v: string | null | undefined) => (v === undefined ? undefined : v === null ? null : new Date(v));
 
 /** Ends the meeting everywhere: SFU room closed, status ended, one "ended" event. */
-async function endMeeting(deps: AppDeps, m: MeetingRow, userId: string | null): Promise<MeetingRow> {
+export async function endMeeting(deps: AppDeps, m: MeetingRow, userId: string | null): Promise<MeetingRow> {
   if (deps.video) await deps.video.deleteRoom(m.roomName);
   if (m.status === "ended") return m;
   const after = await deps.repo.meetings.update(m.id, { status: "ended", endedAt: deps.now() });
   await deps.repo.meetings.addEvent({ meetingId: m.id, type: "ended", userId, at: deps.now() });
+  // « MIMT Connect »: a partner consultation tells its partner (consultation.ended). Never throws.
+  await consultationMeetingEnded(deps, after);
   return after;
 }
 
@@ -427,8 +430,9 @@ export async function meetingRoutes(app: FastifyInstance, deps: AppDeps) {
           break;
         case "room_finished":
           if (m.status !== "ended") {
-            await repo.meetings.update(m.id, { status: "ended", endedAt: now });
+            const ended = await repo.meetings.update(m.id, { status: "ended", endedAt: now });
             await repo.meetings.addEvent({ meetingId: m.id, type: "ended", at: now });
+            await consultationMeetingEnded(deps, ended, req.log);
           }
           break;
         case "participant_joined": {

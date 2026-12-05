@@ -62,6 +62,8 @@ export function highlight(key: string | undefined, opts: { timeoutMs?: number; p
   const started = Date.now();
   return new Promise((resolve) => {
     const tick = () => {
+      // The page (or a test environment) can go away while we poll: nothing left to highlight, stop quietly.
+      if (typeof document === "undefined" || !document.body) return resolve(null);
       const main = document.getElementById("main") ?? document.body;
       const el = findTarget(main, key) ?? (Date.now() - started >= timeout ? main.querySelector<HTMLElement>("h1") : null);
       if (el) {

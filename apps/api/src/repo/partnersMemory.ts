@@ -4,6 +4,7 @@ import type {
   PartnerApiKeyRow,
   PartnerAvailabilityPatch,
   PartnerAccessLogRow,
+  PartnerConsultationRow,
   PartnerAvailabilityRow,
   PartnerCallPatch,
   PartnerCallRow,
@@ -43,6 +44,7 @@ export class MemoryPartnerRepository implements PartnerRepository {
   readonly terms: PartnerTermsAcceptanceRow[] = [];
   readonly receipts: PartnerConsentReceiptRow[] = [];
   readonly accessLog: PartnerAccessLogRow[] = [];
+  readonly consultations: PartnerConsultationRow[] = [];
   /** Last subscription view sent per link (0028 partner_member_links.subscription_state). */
   readonly subscriptionStates = new Map<string, string>();
 
@@ -453,6 +455,32 @@ export class MemoryPartnerRepository implements PartnerRepository {
 
   async listConsentReceipts(linkId: string, limit: number) {
     return this.receipts.filter((r) => r.linkId === linkId).reverse().slice(0, limit).map(copy);
+  }
+
+  async createConsultation(c: Omit<PartnerConsultationRow, "id" | "createdAt"> & { at: Date }) {
+    const { at, ...rest } = c;
+    if (this.consultations.some((x) => x.meetingId === c.meetingId)) throw new Error("duplicate key value violates unique constraint partner_consultations_meeting_id_key");
+    const row: PartnerConsultationRow = { ...rest, id: randomUUID(), createdAt: at };
+    this.consultations.push(row);
+    return copy(row);
+  }
+
+  async getConsultation(partnerId: string, id: string) {
+    const r = this.consultations.find((c) => c.id === id && c.partnerId === partnerId);
+    return r ? copy(r) : null;
+  }
+
+  async getConsultationByMeeting(meetingId: string) {
+    const r = this.consultations.find((c) => c.meetingId === meetingId);
+    return r ? copy(r) : null;
+  }
+
+  async listConsultations(partnerId: string, opts: { memberId?: string; limit: number }) {
+    return this.consultations
+      .filter((c) => c.partnerId === partnerId && (!opts.memberId || c.memberId === opts.memberId))
+      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+      .slice(0, opts.limit)
+      .map(copy);
   }
 
   async logAccess(e: Omit<PartnerAccessLogRow, "id">) {

@@ -3,6 +3,7 @@
 Newest first, one line per piece of work. Rule: `AGENTS.md` › Work log rule.
 Format: `YYYY-MM-DD | agent | branch → PR | status | what | next step`
 
+- 2026-12-04 | Codex | fix/recover-mimt-web-release | correctif vérifié en local | Récupération de la vitrine Coolify bloquée sur c773cfc | confirmer la révision publique et les pages CRYPT4
 - 2026-12-03 | claude (MIMT agent 2, session 01GtWamF) | claude/api-build-id → PR | done (API typecheck, lint, 836 tests) | / and /readyz show build {commit, latestMigration, startedAt}; Dockerfile bakes Coolify SOURCE_COMMIT into MIMT_BUILD_COMMIT; docs/DEPLOYMENT.md proof rule | owner: tick « Include Source Commit in Build » in Coolify, merge, deploy the API; then build.commit proves what is served
 - 2026-12-04 | Codex | release/crypt4-product-page | code et tests vérifiés | Vitrine CRYPT4 FR/EN, 65 tests et 74 pages exportées | vérifier CI et publication du commit
 - 2026-12-02 | claude (MIMT agent 2, session 01GtWamF) | docs/taktak-skills → PR | done | Skills TAKATAK lot 1 déposés bruts : docs/taktak-skills/ (coordination_taktak, github_taktak, index des 4 autres) | next: ajouter les 4 textes complets quand Taktak les envoie

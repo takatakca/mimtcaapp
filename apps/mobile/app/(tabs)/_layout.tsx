@@ -27,6 +27,7 @@ export default function TabsLayout() {
     >
       <Tabs.Screen name="messages" options={{ title: t("tabs.messages"), tabBarIcon: icon("chatbubbles") }} />
       <Tabs.Screen name="calls" options={{ title: t("tabs.calls"), tabBarIcon: icon("call") }} />
+      <Tabs.Screen name="dialer" options={{ title: t("calls.keypad"), tabBarIcon: icon("keypad") }} />
       <Tabs.Screen
         name="voicemail"
         options={{ title: t("tabs.voicemailShort"), tabBarAccessibilityLabel: t("tabs.voicemail"), tabBarIcon: icon("recording") }}

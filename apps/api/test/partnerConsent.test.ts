@@ -617,9 +617,10 @@ describe("consent: migration of links approved before scopes (0029)", () => {
     expect(sql).toMatch(/update partner_link_requests set invalidated_at = now\(\) where used_at is null and invalidated_at is null/);
   });
 
-  it("the scope names in SQL checks match the shared catalogue", () => {
-    for (const s of PARTNER_SCOPES) expect(sql).toContain(`'${s}'`);
+  it("the scope names in its SQL checks are the catalogue of scope set 1 (0030 adds video.host, see partnerConsultations.test.ts)", () => {
+    const setOne = PARTNER_SCOPES.filter((s) => s !== "video.host");
+    for (const s of setOne) expect(sql).toContain(`'${s}'`);
     const check = /check \(scopes <@ array\[([^\]]+)\]::text\[\]\)/.exec(sql)!;
-    expect(check[1]!.split(",").map((s) => s.trim().replace(/'/g, ""))).toEqual([...PARTNER_SCOPES]);
+    expect(check[1]!.split(",").map((s) => s.trim().replace(/'/g, ""))).toEqual(setOne);
   });
 });
