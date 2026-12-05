@@ -74,8 +74,8 @@ Codes d'erreur reconnus (`{ error, message }`) : `cap_reached`, `e911_required`,
 - **Achats intégrés** : les forfaits grand public achetés dans l'app doivent passer par Apple/Google (MIMT-MVP §6). Pour l'instant, `POST /v1/billing/checkout` ouvre un paiement Web.
 - **Récompense publicitaire** : l'API doit créditer les 10 minutes seulement après la vérification côté serveur (SSV) d'AdMob.
 - **MMS** : téléversement d'image (`POST /v1/messages/media`) pas encore défini ; le bouton est en place (Premium seulement).
-- **Android, double FirebaseMessagingService** (Twilio + expo-notifications) : vérifier sur appareil que les deux reçoivent leurs messages ; sinon suivre le guide Twilio « out-of-band Firebase Messaging Service » et relayer avec `voice.handleFirebaseMessage()`.
-- Vrais identifiants AdMob, icône, écran de démarrage et icône CallKit avec les fichiers officiels de `knowledgeAI/brand/` (ne jamais redessiner le logo).
+- **Android, double FirebaseMessagingService** (Twilio + expo-notifications) : RÉSOLU en code — un seul service unifié, `MimtFirebaseMessagingService` (plugin `withUnifiedFirebaseMessaging`) : il offre chaque message au SDK Voice (`Voice.handleMessage`, arrangement « out-of-band » documenté par Twilio, service intégré du SDK désactivé par son propre interrupteur de ressource) et transmet le reste à expo-notifications, dont il hérite. Reste la vérification sur appareil réel (voir « Tests sur appareils réels » ci-dessous).
+- Vrais identifiants AdMob, icône et écran de démarrage avec les fichiers officiels de `knowledgeAI/brand/` (ne jamais redessiner le logo). Icône CallKit : FAIT avec la marque monochrome du dépôt (plugin `withCallKitIcon`, imageset « CallKitIcon ») ; le fichier officiel pourra remplacer le PNG source sans toucher au code.
 - Pagination des listes et mises à jour en temps réel des textos. La lecture des consentements existants (`GET /v1/consents`) est maintenant implémentée et liée à la page Confidentialité.
 - Tests sur appareils réels : appels entrants app fermée (PushKit/FCM), CallKit, haut-parleur/Bluetooth, DTMF, mise en attente.
 

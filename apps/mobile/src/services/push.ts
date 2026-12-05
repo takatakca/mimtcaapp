@@ -1,9 +1,13 @@
 // Message notifications (expo-notifications). Incoming CALLS do not use this: they arrive through
-// Twilio's own VoIP push (PushKit on iOS, the SDK's FirebaseMessagingService on Android).
+// Twilio's own VoIP push (PushKit on iOS, FCM on Android).
 //
-// TODO(device): on Android both Twilio and expo-notifications declare a FirebaseMessagingService.
-// Verify on a real device that FCM messages reach both; if not, follow Twilio's "out-of-band
-// Firebase Messaging Service" guide and forward Twilio payloads with voice.handleFirebaseMessage().
+// Android has exactly ONE FirebaseMessagingService: ca.mimt.app.MimtFirebaseMessagingService,
+// installed by plugins/withUnifiedFirebaseMessaging.js. Android delivers an FCM message to a
+// single service, so the unified one offers every data payload to the Voice SDK first
+// (Voice.handleMessage — Twilio's documented "out-of-band Firebase Messaging Service"
+// arrangement; the plugin disables the SDK's built-in service through its own
+// twiliovoicereactnative_firebasemessagingservice_enabled resource switch) and hands everything
+// else to expo-notifications, whose service implementation it extends unchanged.
 import * as Device from "expo-device";
 import * as Notifications from "expo-notifications";
 import { Platform } from "react-native";
