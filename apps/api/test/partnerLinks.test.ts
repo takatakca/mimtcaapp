@@ -4,7 +4,7 @@
 import { createHmac } from "node:crypto";
 import { PARTNER_LINK_CODE_ALPHABET } from "@mimt/shared";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { deliverPartnerWebhooks, webhookUrlProblem } from "../src/services/partners.js";
+import { deliverPartnerWebhooks, reconcilePartnerCalls, RECONCILE_AFTER_S, webhookUrlProblem } from "../src/services/partners.js";
 import { slugify } from "../src/routes/partners.js";
 import { monthPeriod } from "../src/lib/time.js";
 import { fakeTwilio, makeUser, setup, twilioPost, type Ctx } from "./helpers.js";
@@ -371,6 +371,18 @@ describe("lot A: click-to-call guards", () => {
     expect(res.statusCode).toBe(402);
     expect(res.json().error).toBe("insufficient_credits");
     expect(createCall).not.toHaveBeenCalled();
+  });
+
+  it("a click-to-call whose final status was lost stops blocking the member once Twilio says it ended", async () => {
+    const p = await makePartner();
+    await readyLawyer(p);
+    expect((await c2c(p, { to: "+15145550199" })).statusCode).toBe(201);
+    expect((await c2c(p, { to: "+15145550199" })).json().error).toBe("call_in_progress");
+    // c2c-status never arrives (API restart). Later, Twilio reports the call as not answered.
+    advance(RECONCILE_AFTER_S + 1);
+    ctx.deps.twilio!.fetchCallStatus = async () => ({ status: "no-answer", endTime: now });
+    expect(await reconcilePartnerCalls(ctx.deps, silentLog)).toEqual({ closed: 1, live: 0 });
+    expect((await c2c(p, { to: "+15145550199" })).statusCode).toBe(201);
   });
 
   it("one call at a time per member, and a per-member attempt limit", async () => {

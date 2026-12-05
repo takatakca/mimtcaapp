@@ -338,6 +338,13 @@ export class PostgresPartnerRepository implements PartnerRepository {
     return (row as { n: number }).n;
   }
 
+  async listOpenCalls(startedBefore: Date, limit: number) {
+    return (await this.sql.unsafe(`select ${CALL_COLS} from partner_calls where finalized_at is null and started_at < $1 order by started_at, id limit $2`, [
+      startedBefore,
+      limit,
+    ])) as unknown as PartnerCallRow[];
+  }
+
   async createLinkRequest(r: {
     partnerId: string;
     memberId: string;

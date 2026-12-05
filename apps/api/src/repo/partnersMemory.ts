@@ -315,6 +315,14 @@ export class MemoryPartnerRepository implements PartnerRepository {
     return this.calls.filter((c) => c.memberId === memberId && c.direction === "outbound" && !c.finalizedAt && c.startedAt.getTime() > since.getTime()).length;
   }
 
+  async listOpenCalls(startedBefore: Date, limit: number) {
+    return this.calls
+      .filter((c) => !c.finalizedAt && c.startedAt.getTime() < startedBefore.getTime())
+      .sort((a, b) => a.startedAt.getTime() - b.startedAt.getTime())
+      .slice(0, limit)
+      .map(copy);
+  }
+
   async createLinkRequest(r: {
     partnerId: string;
     memberId: string;

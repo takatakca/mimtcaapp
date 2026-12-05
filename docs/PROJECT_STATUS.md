@@ -1,5 +1,9 @@
 # MIMT — État vérifié du projet
 
+## Partenaire BesoinAvocat — 5 décembre 2026
+
+Audit du code de `main` `8ce99ad1` : webhook voix Twilio et parcours partenaire (tarif 2 crédits/min) complets, sauf la fermeture d'un appel dont le statut final est perdu (corrigée dans la PR de la branche `claude/adoring-faraday-eu7mxd`, en attente de CI et de fusion). Rien n'est déployé par cette session; `api.mimt.ca` n'est pas joignable depuis le conteneur de l'agent (proxy), l'état en ligne n'est donc pas revérifié ici. Voir [MIMT-REDEPLOY-BESOINAVOCAT.md](MIMT-REDEPLOY-BESOINAVOCAT.md).
+
 ## CRYPT4 — 4 décembre 2026
 
 La vitrine de présentation entre dans l’export avec ses routes FR et EN. État vérifié en local avec 65 tests et 74 pages exportées. La publication doit être attestée par le manifeste MIMT. Le portail privé et la messagerie CRYPT4 suivent leur propre livraison.
