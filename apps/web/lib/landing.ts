@@ -3,15 +3,16 @@
 
 import { NUMBER_PLACES, PLANS, formatCad } from "@mimt/shared";
 import type { FaqItem } from "./faq.ts";
+import { FEATURE_PAGES, featureCopy, type FeatureKey } from "./features.ts";
 import type { Lang, RouteKey } from "./site.ts";
 
 export type CityKey = "cityMontreal" | "cityQuebec" | "cityLaval" | "cityGatineau" | "cityToronto";
 export type UseKey = "useVirtual" | "useSecond" | "useVoip";
-export type LandingKey = CityKey | UseKey;
+export type LandingKey = CityKey | UseKey | FeatureKey;
 
 export const CITY_PAGES: readonly CityKey[] = ["cityMontreal", "cityQuebec", "cityLaval", "cityGatineau", "cityToronto"];
 export const USE_PAGES: readonly UseKey[] = ["useVirtual", "useSecond", "useVoip"];
-export const LANDING_PAGES: readonly LandingKey[] = [...CITY_PAGES, ...USE_PAGES];
+export const LANDING_PAGES: readonly LandingKey[] = [...CITY_PAGES, ...USE_PAGES, ...FEATURE_PAGES];
 
 /** City page → NUMBER_PLACES key (area codes, display name). */
 const CITY_PLACE: Record<CityKey, keyof typeof NUMBER_PLACES> = {
@@ -289,7 +290,17 @@ function useCopy(key: UseKey, lang: Lang): LandingCopy {
 }
 
 export function landingCopy(key: LandingKey, lang: Lang): LandingCopy {
+  if (isFeature(key)) return featureCopy(key, lang);
   return (CITY_PAGES as readonly string[]).includes(key) ? cityCopy(key as CityKey, lang) : useCopy(key as UseKey, lang);
+}
+
+export function isFeature(key: LandingKey): key is FeatureKey {
+  return (FEATURE_PAGES as readonly string[]).includes(key);
+}
+
+/** Pages sold with MIMT Affaires (Service offers = business plans, CTA = business number picker). */
+export function isBusinessLanding(key: LandingKey): boolean {
+  return key === "useVoip" || key === "featAttendant" || key === "featRingGroups" || key === "featAiReceptionist" || key === "featRecording";
 }
 
 export function isCity(key: LandingKey): key is CityKey {

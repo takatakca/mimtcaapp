@@ -80,6 +80,13 @@ ${link("affiliates", "Affiliate agent program: apply online, sign the agreement 
 ${link("useVirtual", "What a Canadian virtual phone number is and how MIMT provides one.")}
 ${link("useSecond", "A second number on the same mobile phone.")}
 ${link("useVoip", "Business VoIP for Québec companies (MIMT Affaires).")}
+${link("featAttendant", "Bilingual auto attendant (phone menu), business hours and Québec holidays (MIMT Affaires).")}
+${link("featRingGroups", "Ring groups: simultaneous or sequential, mobile members with press-1 (MIMT Affaires).")}
+${link("featAiReceptionist", "AI receptionist that introduces itself as AI, transfers or takes a message (MIMT Affaires).")}
+${link("featVoicemail", "Voicemail with custom greeting, transcription and email copy.")}
+${link("featTexting", "Business texting on the MIMT number, photos from Premium.")}
+${link("featPorting", "Porting a local or toll-free number to MIMT, no MIMT fee.")}
+${link("featRecording", "Call recording with a notice read to every caller (MIMT Affaires Pro).")}
 ${link("cityMontreal", "Local Montréal numbers (514, 438, 263).")}
 ${link("cityQuebec", "Local Québec City numbers (418, 581, 367).")}
 ${link("cityLaval", "Local Laval and Greater Montréal numbers (450, 579, 354).")}

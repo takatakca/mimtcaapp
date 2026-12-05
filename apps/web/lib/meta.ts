@@ -195,6 +195,34 @@ export const PAGE_META: Record<RouteKey, Record<Lang, { title: string; descripti
     fr: { title: "Téléphonie IP d'affaires au Québec", description: "Système téléphonique VoIP pour entreprises du Québec : postes, accueil bilingue, groupes de sonnerie, jours fériés du Québec. Par ligne, sans appareil." },
     en: { title: "Business VoIP phone system in Québec", description: "VoIP phone system for Québec businesses: extensions, bilingual greeting, ring groups, Québec holidays. Per line, no hardware." },
   },
+  featAttendant: {
+    fr: { title: "Standard automatique bilingue pour entreprise", description: "Menu vocal en français d'abord puis en anglais, heures d'ouverture et fériés du Québec, transfert vers postes ou groupes. Inclus dans MIMT Affaires." },
+    en: { title: "Bilingual auto attendant for business", description: "French-first then English phone menu, business hours and Québec holidays, transfer to extensions or groups. Included in MIMT Business." },
+  },
+  featRingGroups: {
+    fr: { title: "Groupes d'appel : sonnerie simultanée ou séquentielle", description: "Un numéro fait sonner toute l'équipe, en même temps ou à tour de rôle, dans l'app ou sur le cellulaire avec « appuyez sur 1 ». Inclus dans MIMT Affaires." },
+    en: { title: "Ring groups: simultaneous or sequential ringing", description: "One number rings the whole team, at once or in turn, in the app or on mobiles with \"press 1\". Included in MIMT Business." },
+  },
+  featAiReceptionist: {
+    fr: { title: "Réceptionniste IA au téléphone pour entreprise", description: "Un réceptionniste virtuel transparent répond, renseigne, transfère ou prend un message, en français d'abord. Facultatif, encadré par la Loi 25." },
+    en: { title: "AI phone receptionist for business", description: "A transparent virtual receptionist answers, informs, transfers or takes a message, French first. Optional, handled under Québec's Law 25." },
+  },
+  featVoicemail: {
+    fr: { title: "Messagerie vocale avec transcription et courriel", description: "Message d'accueil personnalisé, transcription des messages vocaux et copie par courriel, dans l'app et au navigateur. Dès le forfait Essentiel." },
+    en: { title: "Voicemail with transcription and email", description: "Custom greeting, voicemail transcription and email copies, in the app and the browser. From the Essential plan." },
+  },
+  featTexting: {
+    fr: { title: "Textos d'affaires sur un numéro canadien", description: "Textez vos clients avec le numéro de l'entreprise, sur le cellulaire ou l'ordinateur, photos comprises dès Premium. Votre numéro personnel reste privé." },
+    en: { title: "Business texting on a Canadian number", description: "Text customers from the business number, on mobile or computer, photos included from Premium. Your personal number stays private." },
+  },
+  featPorting: {
+    fr: { title: "Transférer son numéro chez MIMT sans frais MIMT", description: "Gardez votre numéro local ou sans frais : demande dans l'app, autorisation signée, suivi des étapes. MIMT ne facture aucuns frais de transfert." },
+    en: { title: "Port your number to MIMT with no MIMT fee", description: "Keep your local or toll-free number: request in the app, signed authorization, step-by-step tracking. MIMT charges no porting fee." },
+  },
+  featRecording: {
+    fr: { title: "Enregistrement des appels avec avis à l'appelant", description: "Enregistrement désactivé par défaut, avis lu à chaque appelant en français d'abord, suppression à date fixe. Inclus dans MIMT Affaires Pro." },
+    en: { title: "Call recording with notice to the caller", description: "Recording off by default, notice read to every caller French first, deletion on a set date. Included in MIMT Business Pro." },
+  },
 };
 
 /** Next.js metadata (canonical, hreflang fr-CA/en-CA, Open Graph, Twitter) for one page. */
