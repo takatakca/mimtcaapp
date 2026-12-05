@@ -74,12 +74,14 @@ jobs:
           ref: ${{ github.event.workflow_run.head_sha }}
           persist-credentials: false
       - name: Recover the static site release when needed
+        id: recover-web
         if: steps.release-gate.outputs.publish == 'true'
         continue-on-error: true
         env:
           RELEASE_SHA: ${{ github.event.workflow_run.head_sha }}
           COOLIFY_URL: ${{ secrets.COOLIFY_URL }}
           COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
+          COOLIFY_WEB_UUID: ${{ vars.COOLIFY_WEB_UUID }}
         run: node scripts/deploy/recover-mimt-web.mjs
       # Coolify starts building on the push itself; CI usually takes longer, so the first attempt often passes.
       # Up to 15 minutes covers a slow Coolify build. A newer push to main ends the wait without failing:
@@ -89,9 +91,12 @@ jobs:
         shell: bash
         env:
           RELEASE_SHA: ${{ github.event.workflow_run.head_sha }}
+          RECOVERY_OUTCOME: ${{ steps.recover-web.outcome }}
         run: |
           set -euo pipefail
-          for attempt in {1..60}; do
+          attempts=60
+          if [[ "$RECOVERY_OUTCOME" == "failure" ]]; then attempts=12; fi
+          for ((attempt=1; attempt<=attempts; attempt++)); do
             html="$(curl -fsSL --connect-timeout 8 --max-time 20 "https://mimt.ca/?release=${RELEASE_SHA}" 2>/dev/null || true)"
             manifest="$(curl -fsSL --connect-timeout 8 --max-time 20 "https://mimt.ca/mimt-release.json?release=${RELEASE_SHA}" 2>/dev/null || true)"
             if [[ "$html" == *"Votre numéro canadien"* ]] &&
@@ -106,8 +111,8 @@ jobs:
               exit 0
             fi
             served="$(jq -r '.commit // "none"' <<<"$manifest" 2>/dev/null || echo none)"
-            echo "Attempt ${attempt}/60: mimt.ca serves commit ${served}, waiting for ${RELEASE_SHA}."
+            echo "Attempt ${attempt}/${attempts}: mimt.ca serves commit ${served}, waiting for ${RELEASE_SHA}."
             sleep 15
           done
-          echo "::error::mimt.ca did not serve ${RELEASE_SHA} within 15 minutes. Check the mimt-web deployment in Coolify (build log, then https://mimt.ca/mimt-release.json)."
+          echo "::error::mimt.ca did not serve ${RELEASE_SHA} within the release verification window. Check the mimt-web deployment in Coolify (build log, then https://mimt.ca/mimt-release.json)."
           exit 1
