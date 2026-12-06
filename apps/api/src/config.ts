@@ -187,6 +187,8 @@ const EnvSchema = z
     /** Must match an authorized redirect URI of the client, e.g. https://api.mimt.ca/v1/integrations/google-calendar/callback */
     GOOGLE_OAUTH_REDIRECT_URI: z.url().optional(),
     /** Default partner credits per started minute answered by a member (each partner can override it). */
+    /** Caller line (E.164, in the API's Twilio account, not the DID itself) for POST /v1/admin/partners/:id/hunt-groups/:key/test-call. Absent → that route answers 503. */
+    PARTNER_TEST_CALL_FROM: z.string().regex(/^\+[1-9]\d{6,14}$/).optional(),
     PARTNER_CREDIT_PER_MINUTE: z.coerce.number().int().min(0).max(10_000).default(1),
     /**
      * « Programme d'agents affiliés » e-signature (docs/MIMT-AFFILIATES.md). All six (account, integration key, user,

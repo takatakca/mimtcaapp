@@ -53,6 +53,7 @@ import { requireUser } from "../auth/guard.js";
 import { requireRecentAuth } from "../auth/stepUp.js";
 import { conflict, forbidden, HttpError, notFound } from "../lib/errors.js";
 import { parse } from "../lib/validate.js";
+import { huntGroupReadiness, placeHuntGroupTestCall, type HuntGroupReadiness } from "../services/partnerHuntCheck.js";
 import { endMeeting } from "./meetings.js";
 import { CONSULTATIONS_LIST_MAX, createConsultation, endConsultation, getConsultation, listConsultations, newConsultationGuestLink } from "../services/partnerConsultations.js";
 import { businessAccess, Nanp, WeeklySchema } from "../pbx/access.js";
@@ -194,6 +195,9 @@ const LinkRequestBody = z
       .max(PARTNER_SCOPES.length),
   })
   .strict();
+const HuntKeyParams = z.object({ id: z.uuid(), key: z.string().min(1).max(64) });
+/** The caller must say it knows the group will really ring. */
+const TestCallBody = z.object({ confirm: z.literal(true) });
 const TermsBody = z
   .object({
     termsVersion: z.string().min(1).max(40),
@@ -588,6 +592,25 @@ export async function partnerRoutes(app: FastifyInstance, deps: AppDeps) {
   });
 
   /** Top-up (admin only for now; a Stripe top-up can call topUpCredits later). Audited inside. */
+  /** Read-only: is this hunt group ready for a real call (partner, group, DID, members)? */
+  app.get("/v1/admin/partners/:id/hunt-groups/:key/readiness", admin, async (req, reply): Promise<HuntGroupReadiness> => {
+    const p = await partnerById(req);
+    const key = parse(HuntKeyParams, req.params).key;
+    void reply.header("cache-control", "no-store");
+    return huntGroupReadiness(deps, p, key);
+  });
+
+  /** One bounded call to the group's DID through the real inbound path. Step-up, rate-limited, audited. */
+  app.post("/v1/admin/partners/:id/hunt-groups/:key/test-call", admin, async (req, reply) => {
+    const p = await partnerById(req);
+    const key = parse(HuntKeyParams, req.params).key;
+    parse(TestCallBody, req.body);
+    await requireRecentAuth(deps, req);
+    if (!(await deps.rateLimiter.take(`partner-test-call:${p.id}`, { capacity: 3, windowSeconds: 3600 }))) throw new HttpError(429, "rate_limited");
+    void reply.header("cache-control", "no-store");
+    return reply.code(202).send(await placeHuntGroupTestCall(deps, p, key, actor(req)));
+  });
+
   app.post("/v1/admin/partners/:id/credits", admin, async (req) => {
     const p = await partnerById(req);
     const body = parse(TopUpBody, req.body);
