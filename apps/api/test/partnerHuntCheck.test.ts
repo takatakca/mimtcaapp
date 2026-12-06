@@ -1,7 +1,7 @@
 // Admin « hunt group ready? » check and the bounded test call (services/partnerHuntCheck.ts, routes/partners.ts).
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TEST_CALL_HOLD_S } from "../src/services/partnerHuntCheck.js";
-import { fakeTwilio, makeUser, setup, twilioPost, type Ctx } from "./helpers.js";
+import { BASE_URL, fakeTwilio, makeUser, setup, twilioPost, type Ctx } from "./helpers.js";
 import { makeBusiness } from "./pbxFixtures.js";
 
 const FROM = "+14385550100";
@@ -159,5 +159,68 @@ describe("test call caller leg webhook", () => {
     expect(res.body).toContain("<Hangup");
     const unsigned = await ctx.app.inject({ method: "POST", url: "/webhooks/twilio/voice/partner-test-leg", payload: { CallSid: "x" } });
     expect(unsigned.statusCode).toBe(403);
+  });
+});
+
+describe("readiness: the DID as Twilio has it", () => {
+  type Num = { e164: string; voiceUrl: string | null; smsUrl: string | null; voiceMethod: string | null; statusCallback: string | null; statusCallbackMethod: string | null; voiceApplicationSid: string | null };
+  const good = (e164: string): Num => ({
+    e164,
+    voiceUrl: `${BASE_URL}/webhooks/twilio/voice/inbound`,
+    smsUrl: "https://demo.twilio.com/welcome/sms/reply",
+    voiceMethod: "POST",
+    statusCallback: `${BASE_URL}/webhooks/twilio/voice/status`,
+    statusCallbackMethod: "POST",
+    voiceApplicationSid: null,
+  });
+  async function withTwilio(diagnostics: () => Promise<unknown>) {
+    await ctx.app.close();
+    createCall = vi.fn(async () => ({ sid: "CAtest1" }));
+    ctx = await setup({
+      twilio: { ...fakeTwilio(), createCall, diagnostics } as never,
+      config: { PARTNERS: "on", PARTNER_CREDIT_PER_MINUTE: "2", PARTNER_TEST_CALL_FROM: FROM },
+    });
+    const p = await partner();
+    await group(p);
+    return p;
+  }
+  const report = (numbers: Num[]) => async () => ({ accountSidEnd: "1234", accountName: "MIMT", accountStatus: "active", accountType: "Full", balance: null, twimlApp: null, voiceCountries: [], usageTriggers: [], numbers });
+
+  it("is ready when Twilio points the DID at our voice and status webhooks (SMS settings do not matter)", async () => {
+    let did = "";
+    const p = await withTwilio(async () => report([good(did)])());
+    did = p.didNumber.e164;
+    const r = (await readiness(p)).json();
+    expect(r.twilio).toEqual({ checked: true, found: true, issues: [] });
+    expect(r.issues).toEqual([]);
+    expect((await testCall(p)).statusCode).toBe(202);
+  });
+
+  it("names a wrong status callback and refuses the test call", async () => {
+    let did = "";
+    const p = await withTwilio(async () => report([{ ...good(did), statusCallback: "https://elsewhere.test/status" }])());
+    did = p.didNumber.e164;
+    const r = (await readiness(p)).json();
+    expect(r.twilio.issues).toEqual(["status_callback_differs"]);
+    expect(r.issues).toContain("twilio:status_callback_differs");
+    expect(r.ready).toBe(false);
+    expect((await testCall(p)).statusCode).toBe(409);
+    expect(createCall).not.toHaveBeenCalled();
+  });
+
+  it("flags a DID that is not in the API's Twilio account", async () => {
+    const p = await withTwilio(report([]));
+    const r = (await readiness(p)).json();
+    expect(r.twilio).toEqual({ checked: true, found: false, issues: ["not_found"] });
+    expect(r.issues).toContain("twilio:not_found");
+  });
+
+  it("does not block when Twilio cannot be read", async () => {
+    const p = await withTwilio(async () => {
+      throw new Error("twilio down");
+    });
+    const r = (await readiness(p)).json();
+    expect(r.twilio.checked).toBe(false);
+    expect(r.issues).toEqual([]);
   });
 });

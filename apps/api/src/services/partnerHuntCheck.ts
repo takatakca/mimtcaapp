@@ -3,6 +3,7 @@
 import type { PartnerHuntGroupDto } from "@mimt/shared";
 import type { AppDeps } from "../deps.js";
 import { conflict, notConfigured, notFound } from "../lib/errors.js";
+import { expectedNumberUrls, numberUrlIssues } from "../routes/adminTwilio.js";
 import type { PartnerRow } from "../repo/partners.js";
 import { HELD_STATES } from "./accounts.js";
 import { huntGroupDto, memberRingUser, partnersOn } from "./partners.js";
@@ -15,8 +16,14 @@ export interface HuntGroupReadiness {
   partner: { id: string; slug: string | null; status: string };
   huntGroup: PartnerHuntGroupDto | null;
   members: { inGroup: number; active: number; reachable: number; away: number; ringableNow: number };
+  /** The DID's settings read at Twilio (voice and status webhooks); `checked: false` when Twilio could not be read. */
+  twilio: { checked: boolean; found: boolean; issues: string[] };
   testCall: { configured: boolean; holdS: number; maxCredits: number };
-  /** Empty when ready. Codes: partners_off, partner_not_active, hunt_group_missing, did_missing, did_not_held, no_active_members, no_reachable_members, all_members_away. */
+  /**
+   * Empty when ready. Codes: partners_off, partner_not_active, hunt_group_missing, did_missing, did_not_held, no_active_members,
+   * no_reachable_members, all_members_away, and, from Twilio's side, twilio:not_found, twilio:voice_url_differs, twilio:voice_uses_twiml_app,
+   * twilio:voice_method_not_post, twilio:status_callback_differs, twilio:status_callback_method_not_post.
+   */
   issues: string[];
   ready: boolean;
 }
@@ -28,12 +35,15 @@ export async function huntGroupReadiness(deps: AppDeps, p: PartnerRow, key: stri
 
   const huntGroup = await huntGroupDto(deps, p, key);
   const members = { inGroup: 0, active: 0, reachable: 0, away: 0, ringableNow: 0 };
+  const twilio = { checked: false, found: false, issues: [] as string[] };
   if (!huntGroup) issues.push("hunt_group_missing");
   else {
     if (!huntGroup.did) issues.push("did_missing");
     else {
       const number = await deps.repo.getNumberByE164(huntGroup.did);
       if (!number || !HELD_STATES.has(number.state)) issues.push("did_not_held");
+      await checkTwilioSide(deps, huntGroup.did, twilio);
+      issues.push(...twilio.issues.map((i) => `twilio:${i}`));
     }
     const business = await deps.repo.pbx.getBusiness(p.businessId);
     const inGroup = new Set(huntGroup.members);
@@ -57,6 +67,7 @@ export async function huntGroupReadiness(deps: AppDeps, p: PartnerRow, key: stri
     partner: { id: p.id, slug: p.slug, status: p.status },
     huntGroup,
     members,
+    twilio,
     testCall: {
       configured: Boolean(deps.twilio?.createCall && deps.config.PARTNER_TEST_CALL_FROM),
       holdS: TEST_CALL_HOLD_S,
@@ -91,4 +102,26 @@ export async function placeHuntGroupTestCall(deps: AppDeps, p: PartnerRow, key: 
     meta: { huntGroup: key, did, callSid: placed.sid },
   });
   return { callSid: placed.sid, to: did, huntGroup: key, holdS: TEST_CALL_HOLD_S, maxCredits: report.testCall.maxCredits };
+}
+
+/**
+ * Reads the DID at Twilio and compares its voice and status webhooks with MIMT's (the same rules as the admin diagnostics).
+ * A wrong status callback is the one that matters most: the call would never close, so no debit and no call.completed.
+ * SMS settings are not a partner-call concern. Unreadable Twilio: `checked` stays false and nothing is reported as wrong.
+ */
+async function checkTwilioSide(deps: AppDeps, did: string, out: { checked: boolean; found: boolean; issues: string[] }) {
+  if (!deps.twilio?.diagnostics) return;
+  try {
+    const report = await deps.twilio.diagnostics();
+    out.checked = true;
+    const n = report.numbers.find((x) => x.e164 === did);
+    if (!n) {
+      out.issues.push("not_found");
+      return;
+    }
+    out.found = true;
+    out.issues.push(...numberUrlIssues(n, expectedNumberUrls(deps.config.PUBLIC_BASE_URL.replace(/\/$/, ""))).filter((i) => i !== "sms_url_differs"));
+  } catch {
+    out.checked = false;
+  }
 }
