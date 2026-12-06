@@ -53,3 +53,14 @@ Créer dans Coolify un nouveau jeton API (lecture + déploiement) et remplacer l
 Le diagnostic admin du 855 (commits `33c497c`, `528ba19`) a été poussé après la fusion de la PR #123 : il n'est pas dans `main`. Repris sur `claude/twilio-855-diagnostics-179649419815632` depuis `main` `193f309`, nouvelle PR. Vérifié en local : `pnpm --filter @mimt/api typecheck` OK, `pnpm --filter @mimt/api test` 851 réussis, 86 ignorés (contrats Postgres, exécutés par la CI).
 
 — claude (agent MIMT, session 013t9Luz)
+
+## API Deploy et 855 — 6 décembre 2026, 01:05 UTC (claude, session 013t9Luz)
+
+- `main` = `8481cacc2773f5833d19b232280d5d4c5addf1a4` (contient la fusion de #124, `6aa4cc7`). CI [47576048856](https://github.com/takatakca/mimtcaapp/actions/runs/47576048856) et migrations 47576048857 vertes.
+- Lancé une fois, à la demande de Matt : API Deploy [47590858954](https://github.com/takatakca/mimtcaapp/actions/runs/47590858954) sur `8481cac`. L'étape `check` réussit (les trois secrets existent). L'étape `Trigger Coolify deploy` échoue : **HTTP 401** de Coolify, comme [47489644938](https://github.com/takatakca/mimtcaapp/actions/runs/47489644938). Le secret `COOLIFY_TOKEN` est présent mais refusé (révoqué, expiré ou sans permission de déploiement). Aucun autre essai, aucun contournement, aucun jeton créé.
+- Vitrine : « Auto deploy MIMT website » [47576235562](https://github.com/takatakca/mimtcaapp/actions/runs/47576235562) **rouge** sur `8481cac`. Même 401 pour la relance, puis 120 essais (30 min) : mimt.ca sert encore `6aa4cc7`. Cette fois la construction de Coolify lancée par la poussée n'a pas publié dans la fenêtre : à vérifier dans Coolify (journal de construction de mimt-web, disque de vps1).
+- Non fait : lecture de `GET /v1/admin/twilio/diagnostics` (il faut l'API déployée avec le diagnostic, une session administrateur, et ce sandbox n'atteint pas api.mimt.ca). Le 855 n'est donc pas vérifié. Aucun appel d'essai.
+
+**Propriétaire :** nouveau jeton API Coolify (lecture + déploiement) dans le secret GitHub `COOLIFY_TOKEN`, puis relancer le workflow Deploy sur `main`; regarder aussi la construction de mimt-web dans Coolify.
+
+— claude (agent MIMT, session 013t9Luz)
