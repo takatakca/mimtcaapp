@@ -1,5 +1,11 @@
 # MIMT — Relève du développeur principal
 
+## Preuve de déploiement — 6 décembre 2026 (claude, vérification_deploiement)
+
+- **Prouvé (lecture, pas de déduction) :** Actions [Verify MIMT live release SHAs #47689185048](https://github.com/takatakca/mimtcaapp/actions/runs/47689185048), `main` `8c48b24810694dbd8ef0e2e9e210f3c39fc18e1b`, terminé en succès : mimt.ca, app.mimt.ca et api.mimt.ca servent ce SHA exact. L'API en ligne inclut donc la reprise atomique des appels partenaires (#122, #125, #126). Le job ne place aucun appel.
+- **Non prouvé :** configuration Twilio du `+18553286228` (URL voix `…/webhooks/twilio/voice/inbound`, statut `…/voice/status`, POST), route DID vers `trouver-un-avocat`, réception réelle. Ce conteneur n'atteint pas `api.mimt.ca` (proxy 403) et n'a pas de session admin.
+- **Prochaine action exacte (propriétaire/admin) :** `GET /v1/admin/twilio/diagnostics` avec une session de `CATALOG_ADMIN_USER_IDS` ; la ligne `+18553286228` doit avoir `issues: []` ; corriger selon le tableau de `MIMT-BESOINAVOCAT-LIVE-VERIFICATION.md`, puis appels A/B/C de `MIMT-REDEPLOY-BESOINAVOCAT.md` et noter le résultat (métadonnées minimales) dans `WORKLOG.md`.
+
 ## 5 décembre 2026, 20 h 27 HNE — P0 production bloquée; contrôle reproductible des versions
 
 **Source vérifiée :** `takatakca/mimtcaapp`, `main` **`8481cacc2773f5833d19b232280d5d4c5addf1a4`**, PR #127 fusionnée (test chiffré affilié non probabiliste), PR #126 fusionnée (finalisation financière atomique). Actions [CI #47576048856](https://github.com/takatakca/mimtcaapp/actions/runs/47576048856) et [PostgreSQL #47576048857](https://github.com/takatakca/mimtcaapp/actions/runs/47576048857) `completed/success`. Aucune PR ouverte au début de cette reprise.
