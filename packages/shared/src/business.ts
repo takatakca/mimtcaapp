@@ -484,3 +484,21 @@ export interface CallRecordingResponse {
   callSid: string;
   recording: "started" | "stopped";
 }
+
+/** Un horaire nommé et réutilisable (bibliothèque d'horaires du tableau de bord). N'affecte pas le routage seul. */
+export interface BusinessSchedule {
+  id: string;
+  businessId: string;
+  name: string;
+  weekly: WeeklySchedule;
+  holidays: Holiday[];
+  quebecHolidays: boolean;
+  /** Ouvert maintenant selon cet horaire (fuseau America/Montreal). */
+  open: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+export interface BusinessSchedulesResponse {
+  schedules: BusinessSchedule[];
+}
+export const MAX_BUSINESS_SCHEDULES = 20;

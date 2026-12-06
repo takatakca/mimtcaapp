@@ -3,6 +3,7 @@ import type { NumberState } from "@mimt/shared";
 import { MemoryPbxRepository } from "./pbxMemory.js";
 import { MemoryCatalogRepository } from "./catalogMemory.js";
 import { MemoryCallControlsRepository } from "./callControlsMemory.js";
+import { MemorySchedulesRepository } from "./schedulesMemory.js";
 import { MemoryMediaRepository } from "./mediaMemory.js";
 import { MemoryReferralRepository } from "./referralsMemory.js";
 import { MemoryNumberHoldRepository } from "./numberHoldsMemory.js";
@@ -72,6 +73,7 @@ export class MemoryRepository implements Repository {
   readonly pbx = new MemoryPbxRepository(() => this.calls.values());
   readonly catalog = new MemoryCatalogRepository();
   readonly callControls = new MemoryCallControlsRepository();
+  readonly schedules = new MemorySchedulesRepository();
   readonly media = new MemoryMediaRepository();
   readonly portIns = new MemoryPortInRepository();
   readonly meetings = new MemoryMeetingRepository();

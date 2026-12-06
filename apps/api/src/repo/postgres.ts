@@ -5,6 +5,7 @@ import { emptyUsage } from "./types.js";
 import { PostgresPbxRepository } from "./pbxPostgres.js";
 import { PostgresCatalogRepository } from "./catalogPostgres.js";
 import { PostgresCallControlsRepository } from "./callControlsPostgres.js";
+import { PostgresSchedulesRepository } from "./schedulesPostgres.js";
 import { PostgresMediaRepository } from "./mediaPostgres.js";
 import { PostgresReferralRepository } from "./referralsPostgres.js";
 import { PostgresNumberHoldRepository } from "./numberHoldsPostgres.js";
@@ -70,6 +71,11 @@ export class PostgresRepository implements Repository {
   get catalog(): PostgresCatalogRepository {
     return (this.catalogRepo ??= new PostgresCatalogRepository(this.sql));
   }
+  private schedulesRepo?: PostgresSchedulesRepository;
+  get schedules(): PostgresSchedulesRepository {
+    return (this.schedulesRepo ??= new PostgresSchedulesRepository(this.sql));
+  }
+
   private callControlsRepo?: PostgresCallControlsRepository;
   get callControls(): PostgresCallControlsRepository {
     return (this.callControlsRepo ??= new PostgresCallControlsRepository(this.sql));
