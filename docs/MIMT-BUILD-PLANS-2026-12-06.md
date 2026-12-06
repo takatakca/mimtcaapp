@@ -1,6 +1,6 @@
 # MIMT — Plans de build des trois specs déposées (6 décembre 2026)
 
-**Statut : plans seulement. Aucun build commencé.** Le propriétaire choisit la spec (ou l'ordre) ; ne pas en choisir une par défaut.
+**Statut : plans seulement. Aucun build commencé. Aucune étape 1 n'est autorisée : la décision est à Matt (propriétaire), en attente (clarification du 6 décembre 2026).** Le propriétaire choisit la spec (ou l'ordre) ; ne pas en choisir une par défaut.
 Base vérifiée : `main` `8c48b248`. Lecture des trois specs à cette tête ; ce qui est « en place » vient du code (routes, migrations 0001–0030) ou est attribué à la spec quand je ne l'ai pas revérifié.
 
 **Hors périmètre de MIMT :** `knowledgeAI/` (dossier de marque, voir `docs/BRAND.md`) est tenu par KNODLEDGE, pas par l'agent MIMT. Ne rien y écrire ni demander d'y écrire sans passer par KNODLEDGE.
