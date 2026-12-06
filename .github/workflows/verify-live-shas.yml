@@ -1,0 +1,42 @@
+name: Verify MIMT live release SHAs
+
+# Read-only, manually requested proof of what the three public origins actually serve.
+# Not a deploy action; no Twilio call, customer data, provider token or billing mutations.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mimt-verify-live-shas
+  cancel-in-progress: true
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Only verify the current main revision
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_REF" != "refs/heads/main" ]]; then
+            echo "::error::Only current main is eligible for production release verification."
+            exit 1
+          fi
+          latest="$(git ls-remote --exit-code "https://github.com/${GITHUB_REPOSITORY}.git" refs/heads/main | cut -f1)"
+          if [[ "$GITHUB_SHA" != "$latest" ]]; then
+            echo "::error::This run targets a superseded main commit."
+            exit 1
+          fi
+      - name: Verify website, webphone, API release and readiness
+        env:
+          MIMT_EXPECTED_SHA: ${{ github.sha }}
+        run: node scripts/deploy/verify-live-surfaces.mjs

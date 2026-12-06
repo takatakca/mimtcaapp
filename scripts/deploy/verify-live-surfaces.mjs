@@ -1,0 +1,50 @@
+const TARGETS = [
+  { name: "mimt.ca", url: "https://mimt.ca/mimt-release.json", type: "manifest" },
+  { name: "app.mimt.ca", url: "https://app.mimt.ca/mimt-release.json", type: "manifest" },
+  { name: "api.mimt.ca", url: "https://api.mimt.ca/readyz", type: "api" },
+];
+
+function safeCommit(value, length) {
+  return typeof value === "string" && new RegExp("^[a-f0-9]{" + length + "}$", "i").test(value) ? value.toLowerCase() : null;
+}
+
+/** Read-only SHA proof. A healthy but old API or website is not a release. */
+export async function verifyLiveSurfaces(expectedSha, fetchImpl = fetch) {
+  const expected = safeCommit(expectedSha, 40);
+  if (!expected) throw new Error("A complete 40-hex main SHA is required; release verification refused.");
+
+  const results = await Promise.all(TARGETS.map(async ({ name, url, type }) => {
+    try {
+      const response = await fetchImpl(url, {
+        method: "GET", redirect: "error", cache: "no-store",
+        headers: { Accept: "application/json", "Cache-Control": "no-cache" },
+        signal: AbortSignal.timeout(12_000),
+      });
+      if (!response.ok) return { name, ok: false, status: response.status, reason: "HTTP " + response.status };
+      const json = await response.json();
+      const actual = type === "manifest" ? safeCommit(json?.commit, 40) : safeCommit(json?.build?.commit, 12);
+      if (!actual) return { name, ok: false, status: response.status, reason: "Release commit unavailable or invalid" };
+      const matching = type === "manifest" ? actual === expected : actual === expected.slice(0, 12);
+      if (!matching) return { name, ok: false, status: response.status, actual, reason: "Stale deployment" };
+      if (type === "api" && (json.ok !== true || json.db !== "up" || json.schema !== "current" || json.twilio !== true || json.stripe !== true)) {
+        return { name, ok: false, status: response.status, actual, reason: "API readiness or providers not healthy" };
+      }
+      return { name, ok: true, status: response.status, actual };
+    } catch (error) {
+      // Never output provider credentials, full response bodies, phone numbers or secrets.
+      return { name, ok: false, status: null, reason: error instanceof SyntaxError ? "Invalid JSON response" : "Network or TLS request failed" };
+    }
+  }));
+  return { expected, ok: results.every((r) => r.ok), results };
+}
+
+if (process.argv[1] && import.meta.url === "file://" + process.argv[1]) {
+  verifyLiveSurfaces(process.env.MIMT_EXPECTED_SHA).then((proof) => {
+    for (const r of proof.results) {
+      console.log((r.ok ? "PASS" : "FAIL") + " " + r.name + ": " + (r.actual ?? r.reason));
+      if (!r.ok) console.error("::error::" + r.name + " has not proven the current main release: " + r.reason);
+    }
+    if (proof.ok) console.log("All three public surfaces serve the approved main commit " + proof.expected + ". No call was placed.");
+    else process.exitCode = 1;
+  }).catch((error) => { console.error("::error::" + error.message); process.exitCode = 1; });
+}
