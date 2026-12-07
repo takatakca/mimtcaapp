@@ -18,6 +18,7 @@ import { aiPilotRoutes } from "./routes/aiPilot.js";
 import { authRoutes } from "./routes/auth.js";
 import { billingRoutes } from "./routes/billing.js";
 import { businessRoutes } from "./routes/business.js";
+import { scheduleRoutes } from "./routes/schedules.js";
 import { blockRoutes } from "./routes/blocks.js";
 import { callRoutes } from "./routes/calls.js";
 import { catalogRoutes } from "./routes/catalog.js";
@@ -115,6 +116,7 @@ export async function buildApp(deps: AppDeps) {
     rateRoutes,
     twilioWebhooks,
     businessRoutes,
+    scheduleRoutes,
     aiRoutes,
     aiDemoRoutes,
     aiPilotRoutes,
