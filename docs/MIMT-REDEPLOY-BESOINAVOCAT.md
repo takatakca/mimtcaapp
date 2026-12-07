@@ -112,6 +112,17 @@ Côté portail (dépôt `BESOINAVOCAT.CA`, variables dans son Coolify, noms seul
 `BESOINAVOCAT_MIMT_WEBHOOK_SECRET`, `BESOINAVOCAT_MIMT_PUBLIC_NUMBER`, `BESOINAVOCAT_TEAM_MEMBERS`. La page
 Intégrations du portail doit montrer MIMT comme raccordé.
 
+## 3 bis. Vérifier le groupe et lancer l'appel test par l'API (admin)
+
+Deux routes réservées aux administrateurs MIMT (`CATALOG_ADMIN_USER_IDS`), ajoutées le 6 décembre 2026 :
+
+1. `GET /v1/admin/partners/<partnerId>/hunt-groups/trouver-un-avocat/readiness` : lecture seule. Réponse `ready: true` et `issues: []` quand le partenaire est actif, le groupe existe, le DID est tenu par l'entreprise et au moins un membre actif et joignable est disponible. Codes : `partners_off`, `partner_not_active`, `hunt_group_missing`, `did_missing`, `did_not_held`, `no_active_members`, `no_reachable_members`, `all_members_away`. Aucun numéro de téléphone de membre n'est renvoyé. La réponse contient aussi `twilio` : le DID lu chez Twilio (URL voix et statut en POST vers nos webhooks, pas d'application TwiML); les écarts apparaissent dans `issues` sous la forme `twilio:voice_url_differs`, `twilio:status_callback_differs`, `twilio:not_found`, etc. (`checked: false` si Twilio est illisible : rien n'est alors reproché). Un statut mal réglé bloque le test d'appel, car l'appel ne se fermerait jamais (aucun débit, aucun `call.completed`).
+2. `POST /v1/admin/partners/<partnerId>/hunt-groups/trouver-un-avocat/test-call` avec `{"confirm": true}` : confirmation récente (passkey ou SMS), 3 appels par heure par partenaire, journal `partner.test_call`. Refusé (409) tant que le groupe n'est pas prêt. Elle appelle le DID du groupe depuis `PARTNER_TEST_CALL_FROM` par le chemin réel (webhook signé, PBX, groupe de chasse) : **les avocats disponibles et consentants sonnent vraiment.** La jambe appelante dit « appel de test », attend 20 s puis raccroche; un test répondu coûte donc au plus 1 minute, soit **2 crédits** au tarif du partenaire.
+
+Configuration : `PARTNER_TEST_CALL_FROM` = une ligne E.164 du compte Twilio de l'API, différente du DID (valeur non secrète, à poser dans l'environnement Coolify). Sans elle, la route répond 503.
+
+Cette route ne remplace pas les appels A, B et C : elle prouve le trajet, pas l'audio ni l'expérience de l'avocat.
+
 ## 4. Appel test A : numéro public (groupe de chasse)
 
 1. D'un cellulaire **qui n'est pas** celui d'un avocat du groupe, appeler le numéro public. Noter l'heure.
