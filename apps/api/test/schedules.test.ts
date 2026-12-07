@@ -195,8 +195,13 @@ describe("holiday target of the business hours", () => {
     expect((await req("GET", url, owner.auth)).json().hours.holidayTarget).toEqual({ type: "hangup" });
     const bad = await req("PUT", url, owner.auth, { ...base, holidayTarget: { type: "extension", extensionId: "00000000-0000-4000-8000-0000000000ff" } });
     expect(bad.statusCode).toBe(400);
-    // omitted = cleared (PUT replaces the whole hours)
-    const cleared = await req("PUT", url, owner.auth, base);
+    // Legacy clients omit the field; only explicit null clears it.
+    const preserved = await req("PUT", url, owner.auth, base);
+    expect(preserved.statusCode).toBe(200);
+    expect(preserved.json().hours.holidayTarget).toEqual({ type: "hangup" });
+    expect((await req("GET", url, owner.auth)).json().hours.holidayTarget).toEqual({ type: "hangup" });
+    const cleared = await req("PUT", url, owner.auth, { ...base, holidayTarget: null });
+    expect(cleared.statusCode).toBe(200);
     expect(cleared.json().hours.holidayTarget).toBeNull();
   });
 });
