@@ -115,6 +115,29 @@ export async function adminTwilioRoutes(app: FastifyInstance, deps: AppDeps) {
     return { ...report, numbers, expected: want };
   });
 
+  /**
+   * Points a number that is already imported into MIMT at MIMT's webhooks (voice, SMS, status; all POST). The import only
+   * reports differences; this is the one explicit write to Twilio. Refused when the number uses a TwiML App (that would
+   * override someone's setup) or when Twilio's SID differs from the one we recorded. Fallback URLs are not touched.
+   */
+  app.post("/v1/admin/numbers/configure-urls", admin, async (req) => {
+    await requireRecentAuth(deps, req);
+    const { e164 } = parse(z.object({ e164: Nanp }), req.body);
+    if (!deps.twilio?.findIncomingNumber || !deps.twilio.configureIncomingNumberUrls) throw notConfigured("Twilio");
+    const number = await repo.getNumberByE164(e164);
+    if (!number || number.state !== "active") throw notFound("number_not_imported", "Importez d'abord ce numéro dans MIMT.");
+    const found = await deps.twilio.findIncomingNumber(e164);
+    if (!found) throw conflict("not_in_mimt_twilio_account", "Ce numéro n'est pas dans le compte Twilio utilisé par l'API MIMT.");
+    if (found.sid !== number.twilioSid) throw conflict("twilio_sid_mismatch", "Le SID Twilio ne correspond pas à celui enregistré dans MIMT.");
+    if (found.voiceApplicationSid) throw conflict("voice_uses_twiml_app", "Ce numéro utilise une App TwiML : réglez-le dans la console Twilio.");
+    const want = expectedNumberUrls(base());
+    const before = numberUrlIssues(found, want);
+    if (before.length === 0) return { e164, changed: false, before, expected: want };
+    await deps.twilio.configureIncomingNumberUrls(found.sid, { voiceUrl: want.voiceUrl, smsUrl: want.smsUrl, statusCallback: want.statusCallback });
+    await repo.audit({ actorUserId: req.userId, action: "number.urls_configured", targetType: "phone_number", targetId: number.id, meta: { e164, before } });
+    return { e164, changed: true, before, expected: want };
+  });
+
   app.post("/v1/admin/numbers/import", admin, async (req, reply) => {
     // Attaching a phone line to an account routes its calls and texts: recent passkey or SMS confirmation first.
     await requireRecentAuth(deps, req);

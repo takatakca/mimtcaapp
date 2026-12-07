@@ -104,6 +104,51 @@ describe("admin Twilio routes", () => {
   });
 });
 
+describe("configure-urls: point an imported number at MIMT (the one explicit write to Twilio)", () => {
+  const E = "+18198033772";
+  const bare = (over: Partial<TwilioIncomingNumber> = {}): TwilioIncomingNumber => ({
+    sid: "PN819", e164: E, dateCreated: new Date(), voiceUrl: null, smsUrl: null, statusCallback: null, voiceApplicationSid: null, ...over,
+  });
+  const configure = vi.fn(async () => {});
+  const post = (auth: Record<string, string>, body: object) => ctx.app.inject({ method: "POST", url: "/v1/admin/numbers/configure-urls", headers: auth, payload: body });
+
+  async function boot(num: TwilioIncomingNumber) {
+    await ctx.app.close();
+    configure.mockClear();
+    ctx = await setup({ twilio: { ...twilioWith([num]), configureIncomingNumberUrls: configure }, now: () => clock, config: { ...LEGACY_FREE } });
+    const s = await staff();
+    expect((await importNumber(s.auth, { e164: E })).statusCode).toBe(201);
+    return s;
+  }
+
+  it("sets voice, SMS and status URLs (POST) on a number whose voice_url is not configured, and audits it", async () => {
+    const s = await boot(bare());
+    const res = await post(s.auth, { e164: E });
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toMatchObject({ changed: true, before: expect.arrayContaining(["voice_url_differs", "status_callback_differs"]) });
+    expect(configure).toHaveBeenCalledWith("PN819", { voiceUrl: `${BASE}/webhooks/twilio/voice/inbound`, smsUrl: `${BASE}/webhooks/twilio/sms/inbound`, statusCallback: `${BASE}/webhooks/twilio/voice/status` });
+  });
+
+  it("does nothing when the number already points at MIMT", async () => {
+    const s = await boot(bare({ voiceUrl: `${BASE}/webhooks/twilio/voice/inbound`, smsUrl: `${BASE}/webhooks/twilio/sms/inbound`, statusCallback: `${BASE}/webhooks/twilio/voice/status` }));
+    expect((await post(s.auth, { e164: E })).json()).toMatchObject({ changed: false, before: [] });
+    expect(configure).not.toHaveBeenCalled();
+  });
+
+  it("refuses a number that is not imported, one using a TwiML App, staff-less callers and stale authentication", async () => {
+    const s = await boot(bare({ voiceApplicationSid: "AP123" }));
+    expect((await post(s.auth, { e164: "+18195550100" })).json().error).toBe("number_not_imported");
+    const app = await post(s.auth, { e164: E });
+    expect(app.statusCode).toBe(409);
+    expect(app.json().error).toBe("voice_uses_twiml_app");
+    expect(configure).not.toHaveBeenCalled();
+    const someone = await makeUser(ctx);
+    expect((await post(someone.auth, { e164: E })).statusCode).toBe(403);
+    clock = new Date(clock.getTime() + 11 * 60_000);
+    expect((await post(s.auth, { e164: E })).json().error).toBe("step_up_required");
+  });
+});
+
 describe("lifecycle guard on Twilio's own creation date", () => {
   it("never deletes at Twilio a number Twilio created before the cut-off, even if our row is newer", async () => {
     const repo = new MemoryRepository();

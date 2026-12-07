@@ -1,5 +1,12 @@
 # MIMT — Relève du développeur principal
 
+## 7 décembre 2026 — Ordre de Matt 822330 : installer le (819) 803-3772 pour l'appel test (claude, session 01Hdrs2Z)
+
+- **Constat** : l'import administrateur d'un numéro ne règle rien chez Twilio (il signale seulement `voice_url_differs`…). Le (819) a son `voice_url` non configuré : il n'existait aucun moyen applicatif de le régler.
+- **Fait (code, PR)** : `POST /v1/admin/numbers/configure-urls {e164}` (administrateur + confirmation récente) : règle voix, SMS et statut (POST) d'un numéro **déjà importé** du compte Twilio de l'API ; journalisé (`number.urls_configured`) ; refuse un numéro non importé, un SID différent, ou une App TwiML ; ne touche ni aux URL de secours ni à l'adresse 9-1-1. Runbook : `docs/MIMT-NUMERO-819-TEST.md`.
+- **Pas fait (je n'ai ni session admin, ni accès Twilio/Coolify)** : import du numéro, règle des URL, route DID vers la boîte vocale de Lia, appel test. **« Lia » n'est nommée nulle part dans le dépôt** : hypothèse = un poste de l'entreprise BesoinAvocat (à confirmer par Matt).
+- **Prochaine action exacte** : fusion + déploiement de cette PR (propriétaire), puis les étapes 1 à 5 du runbook avec une session admin ; appel test par Matt.
+- **Vérifié localement** : typecheck vert ; `adminTwilio` 9/9 (3 nouveaux tests). La CI fait foi.
 ## 7 décembre 2026 — Tableau de bord, étape 4 (partie 1) : menus vocaux multiniveaux (claude, session 01Hdrs2Z)
 
 - **Constat avant le chantier** : les sous-menus existent déjà (touche → cible `ivr`). Manquaient « répéter » (8) et « retour » (9) de MIMT-DASHBOARD-SPEC §4, et une vue d'ensemble.
