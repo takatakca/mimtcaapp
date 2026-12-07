@@ -26,6 +26,14 @@ async function api(base, path, method = "GET") {
   return response.json();
 }
 
+/** Coolify answers /deployments with a bare list or a { data | deployments: [...] } wrapper depending on version. */
+function deploymentList(body) {
+  if (Array.isArray(body)) return body;
+  for (const key of ["data", "deployments"]) if (body && typeof body === "object" && Array.isArray(body[key])) return body[key];
+  console.log("Unexpected /deployments response shape: " + (body && typeof body === "object" ? "object with keys [" + Object.keys(body).slice(0, 8).join(", ") + "]" : typeof body));
+  return null;
+}
+
 function validId(id) {
   return typeof id === "string" && /^[a-z0-9-]{6,80}$/i.test(id);
 }
@@ -75,8 +83,8 @@ async function main() {
   const id = candidates[0].uuid;
   if (!validId(id)) throw new Error("Invalid Coolify application identifier.");
 
-  const running = await api(base, "/deployments");
-  if (!Array.isArray(running)) throw new Error("Cannot check Coolify's running deployment list.");
+  const running = deploymentList(await api(base, "/deployments"));
+  if (!running) throw new Error("Cannot check Coolify's running deployment list.");
   if (running.some((entry) => String(entry.application_id) === String(candidates[0].id) || entry.application_name === candidates[0].name ||
     entry.application?.uuid === id || entry.application_uuid === id || entry.resource_uuid === id)) {
     return console.log("mimt-web is already deploying.");
