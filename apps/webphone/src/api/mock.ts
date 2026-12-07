@@ -1174,7 +1174,8 @@ const routes: Route[] = [
   ["POST", new RegExp(`^${B}/ring-groups$`), ({ body }) => {
     const b = body as RingGroupRequest;
     if (!b.name?.trim() || b.memberExtensionIds.length === 0) return fail(400, "validation_error");
-    const g: RingGroup = { id: nextId("rg"), businessId: BIZ_ID, name: b.name, number: b.number ?? null, strategy: b.strategy, memberExtensionIds: b.memberExtensionIds, timeoutS: b.timeoutS ?? 25, overflow: b.overflow ?? null, createdAt: new Date().toISOString() };
+    if (b.scheduleId && !state.schedules.some((x) => x.id === b.scheduleId)) return fail(400, "invalid_schedule");
+    const g: RingGroup = { id: nextId("rg"), businessId: BIZ_ID, name: b.name, number: b.number ?? null, strategy: b.strategy, memberExtensionIds: b.memberExtensionIds, timeoutS: b.timeoutS ?? 25, overflow: b.overflow ?? null, scheduleId: b.scheduleId ?? null, createdAt: new Date().toISOString() };
     state.ringGroups.push(g);
     return created(g);
   }],
@@ -1182,7 +1183,8 @@ const routes: Route[] = [
     const g = state.ringGroups.find((x) => x.id === params[1]);
     if (!g) return fail(404, "not_found");
     const b = body as RingGroupRequest;
-    Object.assign(g, { name: b.name, number: b.number ?? null, strategy: b.strategy, memberExtensionIds: b.memberExtensionIds, timeoutS: b.timeoutS ?? g.timeoutS, overflow: b.overflow ?? null });
+    if (b.scheduleId && !state.schedules.some((x) => x.id === b.scheduleId)) return fail(400, "invalid_schedule");
+    Object.assign(g, { scheduleId: b.scheduleId ?? null, name: b.name, number: b.number ?? null, strategy: b.strategy, memberExtensionIds: b.memberExtensionIds, timeoutS: b.timeoutS ?? g.timeoutS, overflow: b.overflow ?? null });
     return ok(g);
   }],
   ["DELETE", new RegExp(`^${B}/ring-groups/([^/]+)$`), ({ params }) => {

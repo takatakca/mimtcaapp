@@ -93,6 +93,7 @@ const toRingGroup = (r: Row): RingGroupRow => ({
   memberExtensionIds: (r.memberExtensionIds as string[] | null) ?? [],
   timeoutS: r.timeoutS,
   overflow: (r.overflow as RouteTarget | null) ?? null,
+  scheduleId: (r.scheduleId as string | null) ?? null,
   createdAt: r.createdAt,
 });
 
@@ -268,8 +269,8 @@ export class PostgresPbxRepository implements PbxRepository {
   private async insertRingGroup(g: Parameters<PbxRepository["createRingGroup"]>[0]): Promise<string> {
     return this.sql.begin(async (tx) => {
       const row = first(
-        await tx`insert into ring_groups (business_id, name, number, strategy, timeout_s, overflow)
-          values (${g.businessId}, ${g.name}, ${g.number}, ${g.strategy}, ${g.timeoutS}, ${g.overflow ? tx.json(g.overflow as postgres.JSONValue) : null})
+        await tx`insert into ring_groups (business_id, name, number, strategy, timeout_s, overflow, schedule_id)
+          values (${g.businessId}, ${g.name}, ${g.number}, ${g.strategy}, ${g.timeoutS}, ${g.overflow ? tx.json(g.overflow as postgres.JSONValue) : null}, ${g.scheduleId ?? null})
           returning id`,
       );
       await this.replaceMembers(tx, row.id as string, g.memberExtensionIds);
@@ -298,6 +299,7 @@ export class PostgresPbxRepository implements PbxRepository {
       if (patch.overflow !== undefined) {
         await tx`update ring_groups set overflow = ${patch.overflow ? tx.json(patch.overflow as postgres.JSONValue) : null} where id = ${id}`;
       }
+      if (patch.scheduleId !== undefined) await tx`update ring_groups set schedule_id = ${patch.scheduleId} where id = ${id}`;
       if (patch.memberExtensionIds) await this.replaceMembers(tx, id, patch.memberExtensionIds);
     });
     const g = await this.ringGroupById(id);

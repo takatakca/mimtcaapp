@@ -94,11 +94,12 @@ export async function businessPlan(deps: AppDeps, business: BusinessRow) {
 
 export async function loadSnapshot(deps: AppDeps, business: BusinessRow, features?: Set<string>): Promise<router.PbxSnapshot> {
   const { pbx } = deps.repo;
-  const [extensions, ringGroups, ivrMenus, hours, f, partner] = await Promise.all([
+  const [extensions, ringGroups, ivrMenus, hours, schedules, f, partner] = await Promise.all([
     pbx.listExtensions(business.id),
     pbx.listRingGroups(business.id),
     pbx.listIvrMenus(business.id),
     pbx.getHours(business.id),
+    deps.repo.schedules.list(business.id),
     features ? Promise.resolve({ features }) : getFeatures(deps.repo, business.telecomAccountId),
     activePartner(deps, business.id),
   ]);
@@ -112,6 +113,7 @@ export async function loadSnapshot(deps: AppDeps, business: BusinessRow, feature
     ringGroups,
     ivrMenus,
     hours,
+    schedules,
     canRecord: f.features.has("call_recording"),
     transcribe: f.features.has("vm_transcription"),
   };

@@ -67,5 +67,21 @@ for (const [name, make, enabled] of impls) {
       await expect(repo.schedules.update(a, other.id, input("Été"))).rejects.toThrow(SCHEDULE_NAME_TAKEN);
       expect(await repo.schedules.update(a, first.id, input("Été"))).toMatchObject({ id: first.id });
     });
+
+    it("a ring group keeps its scheduleId, can clear it, and deleting the schedule nulls it (Postgres: ON DELETE SET NULL)", async () => {
+      const a = await business("A");
+      const sch = await repo.schedules.create(a, input("Soir"));
+      const g = await repo.pbx.createRingGroup({
+        businessId: a, name: "Ventes", number: null, strategy: "sequential", memberExtensionIds: [], timeoutS: 20, overflow: null, scheduleId: sch.id,
+      });
+      expect((await repo.pbx.getRingGroup(g.id))?.scheduleId).toBe(sch.id);
+      expect((await repo.pbx.updateRingGroup(g.id, { scheduleId: null }))?.scheduleId ?? null).toBeNull();
+      await repo.pbx.updateRingGroup(g.id, { scheduleId: sch.id });
+      expect((await repo.pbx.getRingGroup(g.id))?.scheduleId).toBe(sch.id);
+      await repo.schedules.remove(a, sch.id);
+      const after = (await repo.pbx.getRingGroup(g.id))?.scheduleId ?? null;
+      if (repo instanceof PostgresRepository) expect(after).toBeNull();
+      else expect([null, sch.id]).toContain(after);
+    });
   });
 }

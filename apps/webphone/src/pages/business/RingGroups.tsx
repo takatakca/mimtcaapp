@@ -1,5 +1,5 @@
 // Ring groups (groupes d'appel): simultaneous or sequential, with an overflow target.
-import { isValidExtension, type RingGroup, type RingGroupRequest, type RingStrategy, type RouteTarget } from "@mimt/shared";
+import { isValidExtension, type BusinessSchedule, type RingGroup, type RingGroupRequest, type RingStrategy, type RouteTarget } from "@mimt/shared";
 import { useState, type FormEvent } from "react";
 import { api } from "../../api/client";
 import { toErrorKey } from "../../api/errors";
@@ -8,6 +8,7 @@ import { Empty, ErrorNote, Field, Loading } from "../../components/ui";
 import { useI18n } from "../../i18n/I18nProvider";
 import type { TKey } from "../../i18n/core";
 import { validateTarget } from "../../lib/ivr";
+import { useAsync } from "../../lib/useAsync";
 import { TargetPicker, targetContext, useBusiness, useDescribeTarget, useDirectory, useIssueText, type Directory } from "./shared";
 
 const STRATEGY_KEY: Record<RingStrategy, TKey> = {
@@ -20,6 +21,9 @@ export function RingGroups() {
   const { id, canAdmin } = useBusiness();
   const dir = useDirectory(id);
   const describe = useDescribeTarget(dir.data);
+  // Bibliothèque d'horaires: only needed to name/pick a group's schedule; a load failure just hides the names.
+  const schedules = useAsync(() => api.schedules(id), [id]);
+  const scheduleName = (sid: string | null | undefined) => schedules.data?.schedules.find((x) => x.id === sid)?.name;
   const [editing, setEditing] = useState<RingGroup | "new" | null>(null);
 
   const remove = async (g: RingGroup) => {
@@ -55,6 +59,7 @@ export function RingGroups() {
           key={editing === "new" ? "new" : editing.id}
           initial={editing === "new" ? null : editing}
           dir={dir.data}
+          schedules={schedules.data?.schedules ?? []}
           onCancel={() => setEditing(null)}
           onSaved={(saved) => {
             dir.setData((d) => d && { ...d, ringGroups: [...d.ringGroups.filter((x) => x.id !== saved.id), saved] });
@@ -74,6 +79,9 @@ export function RingGroups() {
               <span className="list__sub">
                 {t(STRATEGY_KEY[g.strategy])} · {t("biz.rg.membersCount", { count: g.memberExtensionIds.length })} ({g.memberExtensionIds.map(extName).join(", ")}) ·{" "}
                 {t("biz.rg.timeoutShort", { seconds: g.timeoutS })}
+              </span>
+              <span className="list__sub">
+                {t("biz.rg.schedule")} : {g.scheduleId ? (scheduleName(g.scheduleId) ?? t("biz.rg.scheduleUnknown")) : t("biz.rg.scheduleAlways")}
               </span>
               <span className="list__sub">
                 {t("biz.rg.overflow")} : {g.overflow ? describe(g.overflow) : t("biz.rg.overflowDefault")}
@@ -99,11 +107,13 @@ export function RingGroups() {
 function RingGroupForm({
   initial,
   dir,
+  schedules,
   onCancel,
   onSaved,
 }: {
   initial: RingGroup | null;
   dir: Directory;
+  schedules: BusinessSchedule[];
   onCancel: () => void;
   onSaved: (g: RingGroup) => void;
 }) {
@@ -115,6 +125,7 @@ function RingGroupForm({
   const [members, setMembers] = useState<string[]>(initial?.memberExtensionIds ?? []);
   const [timeoutS, setTimeoutS] = useState(initial?.timeoutS ?? 25);
   const [overflow, setOverflow] = useState<RouteTarget | null>(initial?.overflow ?? null);
+  const [scheduleId, setScheduleId] = useState<string>(initial?.scheduleId ?? "");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<TKey | null>(null);
   const [busy, setBusy] = useState(false);
@@ -142,7 +153,7 @@ function RingGroupForm({
     if (overflowIssue) found.overflow = overflowIssue;
     setErrors(found);
     if (Object.keys(found).length) return;
-    const body: RingGroupRequest = { name: name.trim(), number: number.trim() || null, strategy, memberExtensionIds: members, timeoutS, overflow };
+    const body: RingGroupRequest = { name: name.trim(), number: number.trim() || null, strategy, memberExtensionIds: members, timeoutS, overflow, scheduleId: scheduleId || null };
     setBusy(true);
     setError(null);
     try {
@@ -174,6 +185,16 @@ function RingGroupForm({
         </Field>
         <Field id="rg-timeout" label={strategy === "sequential" ? t("biz.rg.timeoutEach") : t("biz.rg.timeoutTotal")} error={errors.timeoutS}>
           <input id="rg-timeout" className="input" type="number" min={5} max={300} value={timeoutS} onChange={(e) => setTimeoutS(Number(e.target.value) || 0)} />
+        </Field>
+        <Field id="rg-schedule" label={t("biz.rg.schedule")} hint={t("biz.rg.scheduleHint")}>
+          <select id="rg-schedule" className="input" value={scheduleId} onChange={(e) => setScheduleId(e.target.value)}>
+            <option value="">{t("biz.rg.scheduleAlways")}</option>
+            {schedules.map((x) => (
+              <option key={x.id} value={x.id}>
+                {x.name}
+              </option>
+            ))}
+          </select>
         </Field>
       </div>
       <fieldset className="fieldset">

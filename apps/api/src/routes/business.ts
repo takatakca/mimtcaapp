@@ -94,6 +94,7 @@ const RingGroupBody = z.object({
   memberExtensionIds: z.array(z.uuid()).max(50),
   timeoutS: z.number().int().min(5).max(120).optional(),
   overflow: RouteTargetSchema.nullable().optional(),
+  scheduleId: z.uuid().nullable().optional(),
 });
 const IvrBody = z.object({
   name: z.string().trim().min(1).max(80),
@@ -388,6 +389,7 @@ export async function businessRoutes(app: FastifyInstance, deps: AppDeps) {
     if (body.number) await assertDialable(ctx.business.id, body.number, self ? { ringGroupId: self } : undefined);
     for (const id of body.memberExtensionIds) await ownExtension(ctx, id).catch(() => Promise.reject(badRequest("invalid_target", "Unknown extension")));
     await assertTarget(deps, ctx.business.id, body.overflow);
+    if (body.scheduleId && !(await repo.schedules.get(ctx.business.id, body.scheduleId))) throw badRequest("invalid_schedule", "Unknown schedule");
     if (self && body.overflow?.type === "ring_group" && body.overflow.ringGroupId === self) throw badRequest("invalid_target", "A ring group cannot overflow to itself");
     return {
       name: body.name,
@@ -396,6 +398,7 @@ export async function businessRoutes(app: FastifyInstance, deps: AppDeps) {
       memberExtensionIds: [...new Set(body.memberExtensionIds)],
       timeoutS: body.timeoutS ?? 20,
       overflow: body.overflow ?? null,
+      scheduleId: body.scheduleId ?? null,
     };
   }
 
