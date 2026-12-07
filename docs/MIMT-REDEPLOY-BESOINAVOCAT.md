@@ -42,7 +42,7 @@ idempotent et l’événement durable partagent une seule transaction; une erreu
 - [ ] Le contrôle **Verify MIMT standalone PostgreSQL migrations** de cette révision est vert.
 - [ ] Coolify › application API › Build : « Include Source Commit in Build » est coché (sinon `build.commit` reste `null`).
 - [ ] Choisir une fenêtre sans appel en cours et préserver les appels actifs lors du redéploiement; le rapprochement des données après panne ne garantit pas la continuité audio.
-- [ ] Dernière migration attendue : `0030_partner_consultations`. Cette PR n'ajoute aucune migration.
+- [ ] Dernière migration attendue : `0031_business_schedules` (additive : une table `business_schedules`, aucun appel ni routage modifié). Sur un déploiement antérieur à cette migration, `0030_partner_consultations` était la dernière.
 
 ## 2. Redéployer
 
@@ -66,7 +66,7 @@ curl -fsS https://api.mimt.ca/readyz
 - [ ] `readyz` : `ok:true`, `db:"up"`, `schema:"current"`, `twilio:true`, `stripe:true`.
 - [ ] `readyz` : `build.commit` = les 12 premiers caractères du SHA noté à l’étape 1. Si cette valeur est absente,
   arrêter la recette : une nouvelle date `build.startedAt` seule ne prouve pas la révision publiée.
-- [ ] `readyz` : `build.latestMigration` = `0030_partner_consultations`.
+- [ ] `readyz` : `build.latestMigration` = `0031_business_schedules` (`0030_partner_consultations` avant la fusion de la bibliothèque d'horaires).
 
 ## 3. Vérifier la configuration avant l'appel
 

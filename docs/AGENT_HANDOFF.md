@@ -1,5 +1,12 @@
 # MIMT — Relève du développeur principal
 
+## 6 décembre 2026 — Tableau de bord, étape 1 : bibliothèque d'horaires (claude, session 01Hdrs2Z)
+
+- **Fait** : `GET/POST /v1/business/:id/schedules`, `PUT/DELETE .../:sid` (lecture membres, écriture owner/admin, 20 horaires max, nom unique par entreprise, audit). Migration **additive** `0031_business_schedules.sql` (+ `MIGRATION_ORDER`). Aucun routage ni `business_hours` modifié.
+- **Vérifié localement** : typecheck vert, 882 tests API (mémoire) et 974/974 sur PostgreSQL 16 jetable avec les 31 migrations, zéro ignoré. La CI de la PR fait foi.
+- **Impact déploiement** : après fusion, `/readyz` doit afficher `build.latestMigration = 0031_business_schedules` et `schema = current` (migration auto au démarrage sauf `MIMT_AUTO_MIGRATE=off`). Fusion = décision du propriétaire, après #132.
+- **Suite** : consommation par le tableau de bord (équipe TAKATAK/MIMT-client), puis étape 2 de MIMT-DASHBOARD-SPEC. Ne pas toucher knowledgeAI ni les `TODO(launch)` AdMob.
+
 ## 5 décembre 2026, 20 h 27 HNE — P0 production bloquée; contrôle reproductible des versions
 
 **Source vérifiée :** `takatakca/mimtcaapp`, `main` **`8481cacc2773f5833d19b232280d5d4c5addf1a4`**, PR #127 fusionnée (test chiffré affilié non probabiliste), PR #126 fusionnée (finalisation financière atomique). Actions [CI #47576048856](https://github.com/takatakca/mimtcaapp/actions/runs/47576048856) et [PostgreSQL #47576048857](https://github.com/takatakca/mimtcaapp/actions/runs/47576048857) `completed/success`. Aucune PR ouverte au début de cette reprise.
