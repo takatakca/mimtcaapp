@@ -152,6 +152,15 @@ export function isOpen(hours: BusinessHours, at: Date): boolean {
   return inWeekly(hours.weekly, at);
 }
 
+/**
+ * Where a call goes under a business's hours: its own holiday destination on a holiday (when set), else open or closed.
+ * Without `holidayTarget`, holidays follow `closedTarget` exactly as before.
+ */
+export function hoursTarget(hours: BusinessHours, at: Date): RouteTarget {
+  if (hours.holidayTarget && holidayAt(hours, at)) return hours.holidayTarget;
+  return isOpen(hours, at) ? hours.openTarget : hours.closedTarget;
+}
+
 // ----------------------------------------------------------------------------------------- urls
 
 export function pbxUrl(base: string, step: string, params: Record<string, string | number | undefined>): string {
@@ -451,7 +460,7 @@ export function route(ctx: RouteContext, target: RouteTarget, vr: VR = new Voice
   switch (target.type) {
     case "schedule": {
       if (!snap.hours) return voicemail(ctx, {}, vr);
-      return route(ctx, isOpen(snap.hours, ctx.now) ? snap.hours.openTarget : snap.hours.closedTarget, vr, hops + 1);
+      return route(ctx, hoursTarget(snap.hours, ctx.now), vr, hops + 1);
     }
     case "extension": {
       const ext = snap.extensions.find((e) => e.id === target.extensionId);

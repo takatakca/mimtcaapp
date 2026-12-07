@@ -215,7 +215,7 @@ export async function runConfirmed(ctx: PilotContext, call: ValidatedCall, injec
       const weekly = { ...hours.weekly };
       for (const d of a.days as Array<keyof typeof weekly>) weekly[d] = [{ open: String(a.open), close: String(a.close) }];
       return expect(
-        inject("PUT", base, { weekly, holidays: hours.holidays, quebecHolidays: hours.quebecHolidays, openTarget: hours.openTarget, closedTarget: hours.closedTarget }),
+        inject("PUT", base, { weekly, holidays: hours.holidays, quebecHolidays: hours.quebecHolidays, openTarget: hours.openTarget, closedTarget: hours.closedTarget, holidayTarget: hours.holidayTarget ?? null }),
         tr(ctx, "heures d'ouverture enregistrées", "opening hours saved"),
       );
     }

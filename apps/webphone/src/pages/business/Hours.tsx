@@ -45,7 +45,7 @@ export function Hours() {
   useEffect(() => {
     const h = current.data?.hours;
     if (h) {
-      setForm({ weekly: h.weekly, holidays: h.holidays, quebecHolidays: h.quebecHolidays, openTarget: h.openTarget, closedTarget: h.closedTarget });
+      setForm({ weekly: h.weekly, holidays: h.holidays, quebecHolidays: h.quebecHolidays, openTarget: h.openTarget, closedTarget: h.closedTarget, holidayTarget: h.holidayTarget ?? null });
     }
   }, [current.data]);
 
@@ -55,6 +55,7 @@ export function Hours() {
         ...validateWeekly(form.weekly),
         ...validateTarget(form.openTarget, ctx, "openTarget"),
         ...validateTarget(form.closedTarget, ctx, "closedTarget"),
+        ...(form.holidayTarget ? validateTarget(form.holidayTarget, ctx, "holidayTarget") : []),
       ]
     : [];
   const issue = useIssueText(showIssues ? issues : []);
@@ -246,7 +247,19 @@ export function Hours() {
             error={issue("closedTarget")}
             disabled={!canAdmin}
           />
+          <TargetPicker
+            id="holiday-target"
+            label={t("biz.hours.holidayTarget")}
+            value={form.holidayTarget ?? null}
+            onChange={(v) => setForm({ ...form, holidayTarget: v })}
+            dir={dir.data}
+            types={ROUTE_TYPES}
+            allowNone
+            error={issue("holidayTarget")}
+            disabled={!canAdmin}
+          />
         </div>
+        <p className="field__hint">{t("biz.hours.holidayTargetHint")}</p>
         <p className="field__hint">{t("biz.hours.routingHint")}</p>
       </section>
 

@@ -117,6 +117,8 @@ const HoursBody = z.object({
   quebecHolidays: z.boolean(),
   openTarget: RouteTargetSchema,
   closedTarget: RouteTargetSchema,
+  /** Own holiday destination; omitted or null = holidays follow closedTarget. */
+  holidayTarget: RouteTargetSchema.nullable().optional(),
 });
 const DidBody = z.object({ e164: Nanp, target: RouteTargetSchema });
 const RecordingPolicyBody = z.object({
@@ -517,9 +519,15 @@ export async function businessRoutes(app: FastifyInstance, deps: AppDeps) {
     // "schedule" here would loop back into the hours.
     await assertTarget(deps, ctx.business.id, body.openTarget);
     await assertTarget(deps, ctx.business.id, body.closedTarget);
+    if (body.holidayTarget) await assertTarget(deps, ctx.business.id, body.holidayTarget);
     const before = await pbx.getHours(ctx.business.id);
-    await stepUpForNewExternal(req, externals(body.openTarget, body.closedTarget), before ? externals(before.openTarget, before.closedTarget) : []);
-    const hours = await pbx.putHours({ businessId: ctx.business.id, timezone: BUSINESS_TIMEZONE, ...body });
+    const holidayTarget = body.holidayTarget === undefined ? before?.holidayTarget ?? null : body.holidayTarget;
+    await stepUpForNewExternal(
+      req,
+      externals(body.openTarget, body.closedTarget, holidayTarget),
+      before ? externals(before.openTarget, before.closedTarget, before.holidayTarget) : [],
+    );
+    const hours = await pbx.putHours({ businessId: ctx.business.id, timezone: BUSINESS_TIMEZONE, ...body, holidayTarget });
     await audit(ctx, req, "business.hours_updated", ctx.business.id);
     return { hours, open: isOpen(hours, deps.now()) };
   });

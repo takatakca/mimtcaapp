@@ -399,16 +399,18 @@ export class PostgresPbxRepository implements PbxRepository {
       quebecHolidays: r.quebecHolidays,
       openTarget: r.openTarget as RouteTarget,
       closedTarget: r.closedTarget as RouteTarget,
+      holidayTarget: (r.holidayTarget as RouteTarget | null) ?? null,
     };
     return h;
   }
   async putHours(h: BusinessHours) {
     await this.sql.begin(async (tx) => {
-      await tx`insert into business_hours (business_id, timezone, weekly, quebec_holidays, open_target, closed_target)
+      await tx`insert into business_hours (business_id, timezone, weekly, quebec_holidays, open_target, closed_target, holiday_target)
         values (${h.businessId}, ${h.timezone}, ${tx.json(h.weekly as unknown as postgres.JSONValue)}, ${h.quebecHolidays},
-                ${tx.json(h.openTarget as postgres.JSONValue)}, ${tx.json(h.closedTarget as postgres.JSONValue)})
+                ${tx.json(h.openTarget as postgres.JSONValue)}, ${tx.json(h.closedTarget as postgres.JSONValue)},
+                ${h.holidayTarget ? tx.json(h.holidayTarget as postgres.JSONValue) : null})
         on conflict (business_id) do update set weekly = excluded.weekly, quebec_holidays = excluded.quebec_holidays,
-          open_target = excluded.open_target, closed_target = excluded.closed_target`;
+          open_target = excluded.open_target, closed_target = excluded.closed_target, holiday_target = excluded.holiday_target`;
       await tx`delete from holidays where business_id = ${h.businessId}`;
       const unique = [...new Map(h.holidays.map((x) => [x.date, x])).values()];
       if (unique.length) {

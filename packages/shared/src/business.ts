@@ -199,6 +199,8 @@ export interface BusinessHours {
   quebecHolidays: boolean;
   openTarget: RouteTarget;
   closedTarget: RouteTarget;
+  /** Own destination on holidays (custom closures and Quebec holidays). null/absent: holidays follow `closedTarget`. */
+  holidayTarget?: RouteTarget | null;
 }
 
 /** Monday-Friday 9:00-17:00. */

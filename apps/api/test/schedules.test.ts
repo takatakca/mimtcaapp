@@ -184,6 +184,28 @@ describe("multilevel IVR keys through the API", () => {
   });
 });
 
+describe("holiday target of the business hours", () => {
+  it("stores, returns and clears a holiday destination, and rejects an unknown one", async () => {
+    const { business, owner } = await makeBusiness(ctx);
+    const url = `/v1/business/${business.id}/hours`;
+    const base = { weekly: (await req("GET", url, owner.auth)).json().hours.weekly, holidays: [], quebecHolidays: true, openTarget: { type: "voicemail" }, closedTarget: { type: "voicemail" } };
+    const set = await req("PUT", url, owner.auth, { ...base, holidayTarget: { type: "hangup" } });
+    expect(set.statusCode).toBe(200);
+    expect(set.json().hours.holidayTarget).toEqual({ type: "hangup" });
+    expect((await req("GET", url, owner.auth)).json().hours.holidayTarget).toEqual({ type: "hangup" });
+    const bad = await req("PUT", url, owner.auth, { ...base, holidayTarget: { type: "extension", extensionId: "00000000-0000-4000-8000-0000000000ff" } });
+    expect(bad.statusCode).toBe(400);
+    // Legacy clients omit the field; only explicit null clears it.
+    const preserved = await req("PUT", url, owner.auth, base);
+    expect(preserved.statusCode).toBe(200);
+    expect(preserved.json().hours.holidayTarget).toEqual({ type: "hangup" });
+    expect((await req("GET", url, owner.auth)).json().hours.holidayTarget).toEqual({ type: "hangup" });
+    const cleared = await req("PUT", url, owner.auth, { ...base, holidayTarget: null });
+    expect(cleared.statusCode).toBe(200);
+    expect(cleared.json().hours.holidayTarget).toBeNull();
+  });
+});
+
 describe("dial by name through the API and the webhooks", () => {
   it("stores the directory_name key, and the signed webhooks ring the matched extension", async () => {
     const { business, owner } = await makeBusiness(ctx);
