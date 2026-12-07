@@ -21,13 +21,15 @@ const Q = z.object({
     .string()
     .regex(/^[0-9a-f-]{36}(,[0-9a-f-]{36}){0,4}$/i)
     .optional(),
+  /** Keypad digits keyed for dial-by-name (written by us, covered by the signature). */
+  d: z.string().regex(/^[2-9]{1,12}$/).optional(),
   k: z.enum(["ext", "rg"]).optional(),
   id: z.uuid().optional(),
   i: z.coerce.number().int().min(0).max(100).default(0),
   x: z.uuid().optional(),
   g: z.uuid().optional(),
   s: z.enum(["all", "on_demand"]).optional(),
-  type: z.enum(["extension", "ring_group", "voicemail", "ivr", "directory"]).optional(),
+  type: z.enum(["extension", "ring_group", "voicemail", "ivr", "directory", "directory_name"]).optional(),
 });
 
 /** « MIMT Connect » click-to-call steps (router.clickToCall*): values we wrote into the URL, covered by the signature. */
@@ -84,13 +86,25 @@ export async function twilioPbxWebhooks(app: FastifyInstance, deps: AppDeps) {
     return sendTwiml(reply, router.directoryInput(c.ctx, twilioParams(req).Digits));
   });
 
+  app.post(`${P}/directory-name-input`, async (req, reply) => {
+    const c = await context(req);
+    if (!c) return sendTwiml(reply, hangup());
+    return sendTwiml(reply, router.directoryNameInput(c.ctx, twilioParams(req).Digits, c.q.a));
+  });
+
+  app.post(`${P}/directory-name-pick`, async (req, reply) => {
+    const c = await context(req);
+    if (!c?.q.d) return sendTwiml(reply, hangup());
+    return sendTwiml(reply, router.directoryNamePick(c.ctx, c.q.d, twilioParams(req).Digits));
+  });
+
   /** Re-enter the PBX at a given object (used by the AI receptionist to transfer a caller). */
   app.post(`${P}/route`, async (req, reply) => {
     const c = await context(req);
     if (!c?.q.type) return sendTwiml(reply, hangup());
     const { type, id } = c.q;
     const target: Parameters<typeof router.route>[1] | null =
-      type === "directory"
+      type === "directory" || type === "directory_name"
         ? { type }
         : type === "voicemail"
           ? { type, ...(id ? { extensionId: id } : {}) }

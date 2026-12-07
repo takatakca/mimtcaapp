@@ -563,6 +563,7 @@ export const fr = {
 
   "target.aiReceptionist": "Réceptionniste IA",
   "target.directory": "Répertoire des postes",
+  "target.directoryName": "Composer par nom (annuaire)",
   "target.extension": "Poste",
   "target.external": "Numéro externe",
   "target.externalNumber": "Numéro externe (Canada ou États-Unis)",

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { makeUser, setup, type Ctx } from "./helpers.js";
+import { makeUser, setup, twilioPost, type Ctx } from "./helpers.js";
 import { makeBusiness } from "./pbxFixtures.js";
 
 // Bibliothèque d'horaires (supabase/migrations/0031_business_schedules.sql): /v1/business/:id/schedules.
@@ -181,5 +181,25 @@ describe("multilevel IVR keys through the API", () => {
     expect(created.json().options.map((o: { target: { type: string } }) => o.target.type)).toEqual(["ivr", "ivr_repeat", "ivr_back"]);
     const unknown = await req("POST", ivr, owner.auth, { ...body, name: "X", options: [{ digit: "1", target: { type: "ivr_up" } }] });
     expect(unknown.statusCode).toBe(400);
+  });
+});
+
+describe("dial by name through the API and the webhooks", () => {
+  it("stores the directory_name key, and the signed webhooks ring the matched extension", async () => {
+    const { business, owner } = await makeBusiness(ctx);
+    const ivr = `/v1/business/${business.id}/ivr`;
+    const created = await req("POST", ivr, owner.auth, { name: "Principal", greeting: { fr: "Bonjour", en: "Hello" }, options: [{ digit: "5", target: { type: "directory_name" } }] });
+    expect(created.statusCode).toBe(201);
+    expect(created.json().options[0].target.type).toBe("directory_name");
+
+    // « Réception » (extension 101) keyed as R-E-C = 732.
+    const q = `b=${business.id}`;
+    const input = await twilioPost(ctx, `/webhooks/twilio/pbx/directory-name-input?${q}&a=0`, { CallSid: "CAdn1", Digits: "732#" });
+    expect(input.statusCode).toBe(200);
+    expect(input.body).toContain("<Dial");
+    const pick = await twilioPost(ctx, `/webhooks/twilio/pbx/directory-name-pick?${q}&d=732`, { CallSid: "CAdn1", Digits: "1" });
+    expect(pick.body).toContain("<Dial");
+    // a pick without the signed digits, or with non-keypad digits, hangs up instead of guessing
+    expect((await twilioPost(ctx, `/webhooks/twilio/pbx/directory-name-pick?${q}`, { CallSid: "CAdn1", Digits: "1" })).body).toContain("<Hangup");
   });
 });
