@@ -7,6 +7,21 @@
 - **Pas encore** : table client↔sous-compte, facture client (aucun module de facturation client dans l'API), revérification des webhooks après transfert (le numéro sort des diagnostics du compte principal).
 - **Vérifié localement** : tsc vert ; 910 tests API passés, 94 ignorés (contrats Postgres, aucune migration ajoutée). La CI fait foi.
 - **Vérification en direct** : « Verify MIMT live release SHAs » sur main, run 47869510269 (16:41 UTC) : succès, mimt.ca / app.mimt.ca / api.mimt.ca servent 17664200.
+## 7 décembre 2026 — Ordre de Matt 822330 : installer le (819) 803-3772 pour l'appel test (claude, session 01Hdrs2Z)
+
+- **Constat** : l'import administrateur d'un numéro ne règle rien chez Twilio (il signale seulement `voice_url_differs`…). Le (819) a son `voice_url` non configuré : il n'existait aucun moyen applicatif de le régler.
+- **Fait (code, PR)** : `POST /v1/admin/numbers/configure-urls {e164}` (administrateur + confirmation récente) : règle voix, SMS et statut (POST) d'un numéro **déjà importé** du compte Twilio de l'API ; journalisé (`number.urls_configured`) ; refuse un numéro non importé, un SID différent, ou une App TwiML ; ne touche ni aux URL de secours ni à l'adresse 9-1-1. Runbook : `docs/MIMT-NUMERO-819-TEST.md`.
+- **Pas fait (je n'ai ni session admin, ni accès Twilio/Coolify)** : import du numéro, règle des URL, route DID vers la boîte vocale de Lia, appel test. **« Lia » n'est nommée nulle part dans le dépôt** : hypothèse = un poste de l'entreprise BesoinAvocat (à confirmer par Matt).
+- **Prochaine action exacte** : fusion + déploiement de cette PR (propriétaire), puis les étapes 1 à 5 du runbook avec une session admin ; appel test par Matt.
+- **Vérifié localement** : typecheck vert ; `adminTwilio` 9/9 (3 nouveaux tests). La CI fait foi.
+## 7 décembre 2026 — Tableau de bord, étape 4 (partie 1) : menus vocaux multiniveaux (claude, session 01Hdrs2Z)
+
+- **Constat avant le chantier** : les sous-menus existent déjà (touche → cible `ivr`). Manquaient « répéter » (8) et « retour » (9) de MIMT-DASHBOARD-SPEC §4, et une vue d'ensemble.
+- **Fait** : deux cibles réservées aux touches de menu, `ivr_repeat` et `ivr_back` (`RouteTarget`, zod, routeur). Le routeur garde la pile des menus traversés (paramètre `p` de l'URL `ivr-input`, ids écrits par nous, couverts par la signature Twilio, 5 niveaux max, regex stricte). « Retour » dépile ; au sommet ou si le parent n'existe plus, le menu est rejoué. Hors menu, ces deux cibles vont à la messagerie (jamais de silence). L'horaire propre d'un sous-menu (0033) s'applique à l'entrée du sous-menu. Aucune migration.
+- **Webphone** : touches « Répéter ce menu » / « Retour au menu précédent », arbre « Structure des menus » (boucles marquées, profondeur limitée), bouton « Dupliquer » (copie nommée « (copie) », ouverte en édition — sert à la duplication par langue). FR/EN.
+- **Pas encore fait** : composer par nom (annuaire), périodes distinctes avec menus distincts, assistant en 4 étapes, Réinitialiser.
+- **Preuve en direct (constat)** : « Verify MIMT live release SHAs » sur main `17664200` : app.mimt.ca et api.mimt.ca servent ce SHA ; **mimt.ca sert encore `8a3f513`** (run 47858380624 en échec ; « Auto deploy MIMT website » 47842263264 : « mimt-web is already deploying » puis 120 tentatives sans publication). Le déploiement Coolify de `mimt-web` semble bloqué : geste du propriétaire (voir l'état du déploiement dans Coolify). Je n'ai pas d'accès Coolify pour le vérifier.
+- **Vérifié localement** : typecheck API + webphone vert ; routeur 45/45 ; PostgreSQL 16 jetable (33 migrations) 1007/1007, zéro ignoré ; webphone 154/154. La CI fait foi.
 
 ## 7 décembre 2026 — Tableau de bord, étape 3 (partie 2) : horaire propre à un menu vocal (claude, session 01Hdrs2Z)
 

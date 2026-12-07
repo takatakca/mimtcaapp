@@ -161,3 +161,25 @@ describe("ivr menu schedule (scheduleId + closedTarget)", () => {
     expect(cleared.json()).toMatchObject({ scheduleId: null, closedTarget: null });
   });
 });
+
+describe("multilevel IVR keys through the API", () => {
+  it("stores sub-menu, repeat and back keys and round-trips them", async () => {
+    const { business, owner } = await makeBusiness(ctx);
+    const ivr = `/v1/business/${business.id}/ivr`;
+    const sub = (await req("POST", ivr, owner.auth, { name: "Ventes", greeting: { fr: "a", en: "a" }, options: [] })).json();
+    const body = {
+      name: "Principal",
+      greeting: { fr: "Bonjour", en: "Hello" },
+      options: [
+        { digit: "1", target: { type: "ivr", ivrMenuId: sub.id } },
+        { digit: "8", target: { type: "ivr_repeat" } },
+        { digit: "9", target: { type: "ivr_back" } },
+      ],
+    };
+    const created = await req("POST", ivr, owner.auth, body);
+    expect(created.statusCode).toBe(201);
+    expect(created.json().options.map((o: { target: { type: string } }) => o.target.type)).toEqual(["ivr", "ivr_repeat", "ivr_back"]);
+    const unknown = await req("POST", ivr, owner.auth, { ...body, name: "X", options: [{ digit: "1", target: { type: "ivr_up" } }] });
+    expect(unknown.statusCode).toBe(400);
+  });
+});

@@ -272,6 +272,82 @@ describe("PBX ring group schedule", () => {
   });
 });
 
+describe("PBX multilevel IVR (sub-menus, repeat, back)", () => {
+  const SUB = id(71);
+  const root = menu({
+    options: [
+      { digit: "1", target: { type: "ivr", ivrMenuId: SUB } },
+      { digit: "2", target: { type: "extension", extensionId: id(1) } },
+      { digit: "8", target: { type: "ivr_repeat" } },
+    ],
+  });
+  const sub = menu({
+    id: SUB,
+    name: "Ventes",
+    greeting: { fr: "Sous-menu des ventes.", en: "Sales sub-menu." },
+    options: [
+      { digit: "1", target: { type: "extension", extensionId: id(2) } },
+      { digit: "8", target: { type: "ivr_repeat" } },
+      { digit: "9", target: { type: "ivr_back" } },
+    ],
+  });
+  const snap = { ivrMenus: [root, sub] };
+  const stackOf = (out: string) => new URL(out.match(/action="([^"]+)"/)![1]!.replace(/&amp;/g, "&")).searchParams.get("p");
+
+  it("a sub-menu key plays the sub-menu and remembers the parent in the next gather", () => {
+    const out = xml(router.ivrInput(ctxOf(snap), root, "1", 0));
+    expect(out).toContain("Sous-menu des ventes.");
+    expect(stackOf(out)).toBe(root.id);
+  });
+
+  it("back returns to the parent menu and drops it from the stack", () => {
+    const ctx = ctxOf(snap);
+    const out = xml(router.ivrInput({ ...ctx, ivrStack: [root.id] }, sub, "9", 0));
+    expect(out).toContain("Pour les ventes, faites le 1.");
+    expect(stackOf(out)).toBeNull();
+  });
+
+  it("back at the top level replays the same menu; repeat replays the current one", () => {
+    expect(xml(router.ivrInput(ctxOf(snap), root, "8", 0))).toContain("Pour les ventes, faites le 1.");
+    const sw = xml(router.ivrInput(ctxOf(snap), sub, "9", 0));
+    expect(sw).toContain("Sous-menu des ventes.");
+    const rep = xml(router.ivrInput({ ...ctxOf(snap), ivrStack: [root.id] }, sub, "8", 0));
+    expect(rep).toContain("Sous-menu des ventes.");
+    expect(stackOf(rep)).toBe(root.id);
+  });
+
+  it("retries after no input keep the stack, so back still works afterwards", () => {
+    const out = xml(router.ivrInput({ ...ctxOf(snap), ivrStack: [root.id] }, sub, undefined, 0));
+    expect(out).toContain("Sous-menu des ventes.");
+    expect(stackOf(out)).toBe(root.id);
+  });
+
+  it("the stack is capped, and a stale parent id is ignored (replay)", () => {
+    const deep = Array.from({ length: 8 }, () => root.id);
+    let ctx = { ...ctxOf(snap), ivrStack: deep };
+    const out = xml(router.ivrInput(ctx, root, "1", 0));
+    expect(stackOf(out)!.split(",").length).toBe(router.IVR_STACK_MAX);
+    ctx = { ...ctxOf(snap), ivrStack: [id(999)] };
+    expect(xml(router.ivrInput(ctx, sub, "9", 0))).toContain("Sous-menu des ventes.");
+  });
+
+  it("repeat/back used outside a menu never silence the call (voicemail)", () => {
+    const ctx = ctxOf(snap);
+    expect(xml(router.route(ctx, { type: "ivr_back" }))).toContain("<Record");
+    expect(xml(router.route(ctx, { type: "ivr_repeat" }))).toContain("<Record");
+  });
+
+  it("a closed-hours entry into a sub-menu still follows that menu's own schedule", () => {
+    // ivrOption routes through route(), so the entry check of the sub-menu applies.
+    const SCHED = id(82);
+    const closed = { id: SCHED, businessId: BIZ, name: "Jour", weekly: DEFAULT_WEEKLY_SCHEDULE, holidays: [], quebecHolidays: false, createdAt: created, updatedAt: created };
+    const gated = { ...sub, scheduleId: SCHED, closedTarget: { type: "extension", extensionId: id(2) } as RouteTarget };
+    const out = xml(router.ivrInput(ctxOf({ ivrMenus: [root, gated], schedules: [closed] as never }, new Date("2026-10-14T03:00:00Z")), root, "1", 0));
+    expect(out).toContain("<Client>user-2</Client>");
+    expect(out).not.toContain("Sous-menu des ventes.");
+  });
+});
+
 describe("PBX IVR menu schedule", () => {
   const SCHED = id(81);
   const sched = {
@@ -407,6 +483,29 @@ describe("PBX through the Twilio webhooks", () => {
     // Unsigned PBX webhooks are refused.
     const forged = await twilioPost(ctx, path, { CallSid: "CA-biz-1", Digits: "1" }, "bad-signature");
     expect(forged.statusCode).toBe(403);
+  });
+
+  it("multilevel IVR over signed webhooks: sub-menu, then back to the parent", async () => {
+    const { business, ext: e, didNumber } = await makeBusiness(ctx);
+    const base = { businessId: business.id, greetingRecordingUrl: null, timeoutS: 5, maxRetries: 1, timeoutTarget: null, invalidTarget: null };
+    const sub = await ctx.repo.pbx.createIvrMenu({ ...base, name: "Ventes", greeting: { fr: "Sous-menu ventes.", en: "Sales." }, options: [{ digit: "9", target: { type: "ivr_back" } }] });
+    const root = await ctx.repo.pbx.createIvrMenu({ ...base, name: "Principal", greeting: { fr: "Menu principal.", en: "Main." }, options: [{ digit: "1", target: { type: "ivr", ivrMenuId: sub.id } }, { digit: "2", target: { type: "extension", extensionId: e.id } }] });
+    await ctx.repo.pbx.putHours({ ...hours(), businessId: business.id, openTarget: { type: "ivr", ivrMenuId: root.id } });
+    await ctx.repo.pbx.upsertDidRoute({ businessId: business.id, phoneNumberId: didNumber.id, e164: didNumber.e164, target: { type: "schedule" } });
+    const pathOf = (body: string) => /action="([^"]+)"/.exec(body)![1]!.replace(/&amp;/g, "&").replace("https://api.test.mimt.ca", "");
+
+    const first = await twilioPost(ctx, "/webhooks/twilio/voice/inbound", { CallSid: "CA-ml-1", From: "+14185550199", To: didNumber.e164 });
+    expect(first.body).toContain("Menu principal.");
+    const inSub = await twilioPost(ctx, pathOf(first.body), { CallSid: "CA-ml-1", Digits: "1" });
+    expect(inSub.body).toContain("Sous-menu ventes.");
+    expect(pathOf(inSub.body)).toContain(`p=${root.id}`);
+    const back = await twilioPost(ctx, pathOf(inSub.body), { CallSid: "CA-ml-1", Digits: "9" });
+    expect(back.body).toContain("Menu principal.");
+    expect(pathOf(back.body)).not.toContain("p=");
+    // A forged stack is covered by the signature; a malformed one is refused (hangup, no routing).
+    const tampered = pathOf(inSub.body).replace(`p=${root.id}`, "p=not-a-menu");
+    const bad = await twilioPost(ctx, tampered, { CallSid: "CA-ml-1", Digits: "9" });
+    expect(bad.body).toContain("<Hangup");
   });
 
   it("a call to a business DID on a holiday goes to the closed target", async () => {

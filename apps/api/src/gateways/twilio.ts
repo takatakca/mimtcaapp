@@ -56,6 +56,11 @@ export interface TwilioGateway {
   updateNumberFallbacks?(sid: string, fallbacks: NumberFallbacks): Promise<void>;
   /** Finds one number in the API's own Twilio account (admin import, routes/adminTwilio.ts). Read-only. */
   findIncomingNumber?(e164: string): Promise<TwilioIncomingNumber | null>;
+  /**
+   * Sets only the voice, SMS and status-callback URLs (all POST) of one number in the API's Twilio account, so that it
+   * points at MIMT. Fallbacks, emergency address and everything else stay as they are (admin, routes/adminTwilio.ts).
+   */
+  configureIncomingNumberUrls?(sid: string, urls: { voiceUrl: string; smsUrl: string; statusCallback: string }): Promise<void>;
   /** Read-only account checks for MIMT staff (routes/adminTwilio.ts): never changes anything at Twilio. */
   diagnostics?(): Promise<TwilioDiagnostics>;
   /** Places a call whose TwiML comes from `url` (used to record a voicemail greeting by phone). */
@@ -250,6 +255,17 @@ export class TwilioRestGateway implements TwilioGateway {
       statusCallback: n.statusCallback || null,
       voiceApplicationSid: n.voiceApplicationSid || null,
     };
+  }
+
+  async configureIncomingNumberUrls(sid: string, urls: { voiceUrl: string; smsUrl: string; statusCallback: string }): Promise<void> {
+    await this.client.incomingPhoneNumbers(sid).update({
+      voiceUrl: urls.voiceUrl,
+      voiceMethod: "POST",
+      smsUrl: urls.smsUrl,
+      smsMethod: "POST",
+      statusCallback: urls.statusCallback,
+      statusCallbackMethod: "POST",
+    });
   }
 
   async diagnostics(): Promise<TwilioDiagnostics> {

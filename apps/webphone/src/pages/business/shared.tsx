@@ -96,7 +96,12 @@ const TYPE_KEY: Record<RouteTargetType, TKey> = {
   directory: "target.directory",
   schedule: "target.schedule",
   hangup: "target.hangup",
+  ivr_repeat: "target.ivrRepeat",
+  ivr_back: "target.ivrBack",
 };
+
+/** Targets offered on a menu key: everything a call can do, plus repeat (8) and back (9). */
+export const IVR_OPTION_TARGET_TYPES: readonly RouteTargetType[] = [...TARGET_TYPES, "ivr_repeat", "ivr_back"];
 
 /** One-line description of a routing target ("Poste 101 · Réception"). */
 export function useDescribeTarget(dir: Directory | undefined) {
