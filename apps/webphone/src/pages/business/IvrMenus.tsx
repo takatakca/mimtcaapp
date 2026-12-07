@@ -8,8 +8,9 @@ import { Empty, ErrorNote, Field, Loading } from "../../components/ui";
 import { useI18n } from "../../i18n/I18nProvider";
 import type { TKey } from "../../i18n/core";
 import { IVR_DIGITS, validateIvrMenu } from "../../lib/ivr";
+import { buildIvrTree, type IvrTreeNode } from "../../lib/ivrTree";
 import { useAsync } from "../../lib/useAsync";
-import { TargetPicker, targetContext, useBusiness, useDescribeTarget, useDirectory, useIssueText, type Directory } from "./shared";
+import { IVR_OPTION_TARGET_TYPES, TargetPicker, targetContext, useBusiness, useDescribeTarget, useDirectory, useIssueText, type Directory } from "./shared";
 
 const DEFAULT_GREETING = {
   fr: "Bonjour et merci d'avoir appelé. Pour les ventes, faites le 1. Pour le soutien, faites le 2.",
@@ -36,7 +37,31 @@ export function IvrMenus() {
     }
   };
 
+  const duplicate = async (m: IvrMenu) => {
+    const copy: IvrMenuRequest = {
+      name: t("biz.ivr.copyName", { name: m.name }).slice(0, 80),
+      greeting: m.greeting,
+      greetingRecordingUrl: m.greetingRecordingUrl,
+      options: m.options,
+      timeoutS: m.timeoutS,
+      maxRetries: m.maxRetries,
+      timeoutTarget: m.timeoutTarget,
+      invalidTarget: m.invalidTarget,
+      scheduleId: m.scheduleId ?? null,
+      closedTarget: m.closedTarget ?? null,
+    };
+    try {
+      const saved = await api.createIvrMenu(id, copy);
+      dir.setData((d) => d && { ...d, menus: [...d.menus, saved] });
+      setEditing(saved);
+    } catch (err) {
+      window.alert(t(toErrorKey(err)));
+    }
+  };
+
   const menus = dir.data?.menus ?? [];
+  const tree = buildIvrTree(menus);
+  const hasSubMenus = tree.some((n) => n.children.length > 0);
   return (
     <section className="card" aria-labelledby="ivr-h">
       <div className="card__head">
@@ -66,6 +91,12 @@ export function IvrMenus() {
         />
       ) : null}
       {dir.data && menus.length === 0 ? <Empty>{t("biz.ivr.empty")}</Empty> : null}
+      {hasSubMenus ? (
+        <nav aria-label={t("biz.ivr.treeTitle")} className="ivr-tree">
+          <h3 className="ivr-card__name">{t("biz.ivr.treeTitle")}</h3>
+          <TreeList nodes={tree} />
+        </nav>
+      ) : null}
       <ul className="stack">
         {menus.map((m) => (
           <li key={m.id} className="ivr-card">
@@ -75,6 +106,9 @@ export function IvrMenus() {
                 <span className="row">
                   <button type="button" className="btn btn--ghost btn--sm" onClick={() => setEditing(m)}>
                     {t("common.edit")}
+                  </button>
+                  <button type="button" className="btn btn--ghost btn--sm" onClick={() => void duplicate(m)}>
+                    {t("biz.ivr.duplicate")}
                   </button>
                   <button type="button" className="icon-btn" onClick={() => void remove(m)} aria-label={t("biz.ivr.delete", { name: m.name })}>
                     <Icon name="trash" />
@@ -186,6 +220,7 @@ function IvrForm({ initial, dir, schedules, onCancel, onSaved }: { initial: IvrM
             <TargetPicker
               id={`ivr-target-${i}`}
               label={t("biz.ivr.goesTo")}
+              types={IVR_OPTION_TARGET_TYPES}
               value={o.target}
               onChange={(target) => target && setOption(i, { target })}
               dir={dir}
@@ -263,5 +298,20 @@ function IvrForm({ initial, dir, schedules, onCancel, onSaved }: { initial: IvrM
         </button>
       </div>
     </form>
+  );
+}
+
+function TreeList({ nodes }: { nodes: IvrTreeNode[] }) {
+  const { t } = useI18n();
+  return (
+    <ul className="stack">
+      {nodes.map((n, i) => (
+        <li key={`${n.menu.id}-${n.digit ?? "root"}-${i}`}>
+          {n.digit ? <span className="keys__digit">{n.digit}</span> : null} {n.menu.name}
+          {n.cycle ? <span className="muted small"> · {t("biz.ivr.treeCycle")}</span> : null}
+          {n.children.length ? <TreeList nodes={n.children} /> : null}
+        </li>
+      ))}
+    </ul>
   );
 }

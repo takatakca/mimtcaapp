@@ -42,7 +42,11 @@ export type RouteTarget =
   | { type: "directory" }
   /** Business hours decide: open → hours.openTarget, closed/holiday → hours.closedTarget. */
   | { type: "schedule" }
-  | { type: "hangup" };
+  | { type: "hangup" }
+  /** IVR option only: replay the current menu (classic key 8). Elsewhere it ends the call politely. */
+  | { type: "ivr_repeat" }
+  /** IVR option only: back to the menu this one was entered from (classic key 9); at the top level it replays the menu. */
+  | { type: "ivr_back" };
 
 export type RouteTargetType = RouteTarget["type"];
 

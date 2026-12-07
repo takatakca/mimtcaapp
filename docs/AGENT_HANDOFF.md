@@ -1,5 +1,14 @@
 # MIMT — Relève du développeur principal
 
+## 7 décembre 2026 — Tableau de bord, étape 4 (partie 1) : menus vocaux multiniveaux (claude, session 01Hdrs2Z)
+
+- **Constat avant le chantier** : les sous-menus existent déjà (touche → cible `ivr`). Manquaient « répéter » (8) et « retour » (9) de MIMT-DASHBOARD-SPEC §4, et une vue d'ensemble.
+- **Fait** : deux cibles réservées aux touches de menu, `ivr_repeat` et `ivr_back` (`RouteTarget`, zod, routeur). Le routeur garde la pile des menus traversés (paramètre `p` de l'URL `ivr-input`, ids écrits par nous, couverts par la signature Twilio, 5 niveaux max, regex stricte). « Retour » dépile ; au sommet ou si le parent n'existe plus, le menu est rejoué. Hors menu, ces deux cibles vont à la messagerie (jamais de silence). L'horaire propre d'un sous-menu (0033) s'applique à l'entrée du sous-menu. Aucune migration.
+- **Webphone** : touches « Répéter ce menu » / « Retour au menu précédent », arbre « Structure des menus » (boucles marquées, profondeur limitée), bouton « Dupliquer » (copie nommée « (copie) », ouverte en édition — sert à la duplication par langue). FR/EN.
+- **Pas encore fait** : composer par nom (annuaire), périodes distinctes avec menus distincts, assistant en 4 étapes, Réinitialiser.
+- **Preuve en direct (constat)** : « Verify MIMT live release SHAs » sur main `17664200` : app.mimt.ca et api.mimt.ca servent ce SHA ; **mimt.ca sert encore `8a3f513`** (run 47858380624 en échec ; « Auto deploy MIMT website » 47842263264 : « mimt-web is already deploying » puis 120 tentatives sans publication). Le déploiement Coolify de `mimt-web` semble bloqué : geste du propriétaire (voir l'état du déploiement dans Coolify). Je n'ai pas d'accès Coolify pour le vérifier.
+- **Vérifié localement** : typecheck API + webphone vert ; routeur 45/45 ; PostgreSQL 16 jetable (33 migrations) 1007/1007, zéro ignoré ; webphone 154/154. La CI fait foi.
+
 ## 7 décembre 2026 — Tableau de bord, étape 3 (partie 2) : horaire propre à un menu vocal (claude, session 01Hdrs2Z)
 
 - **Empilée sur la PR #137** (migration 0032) : la branche `claude/menu-schedule-20261207` contient #137 ; fusionner #137 d'abord, ou cette PR (base = branche de #137).
