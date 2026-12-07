@@ -203,6 +203,8 @@ describe("holiday target of the business hours", () => {
     const cleared = await req("PUT", url, owner.auth, { ...base, holidayTarget: null });
     expect(cleared.statusCode).toBe(200);
     expect(cleared.json().hours.holidayTarget).toBeNull();
+  });
+});
 
 describe("dial by name through the API and the webhooks", () => {
   it("stores the directory_name key, and the signed webhooks ring the matched extension", async () => {
