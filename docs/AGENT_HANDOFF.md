@@ -6,6 +6,13 @@
 - **Vérifié localement** : typecheck vert, 882 tests API (mémoire) et 974/974 sur PostgreSQL 16 jetable avec les 31 migrations, zéro ignoré. La CI de la PR fait foi.
 - **Impact déploiement** : après fusion, `/readyz` doit afficher `build.latestMigration = 0031_business_schedules` et `schema = current` (migration auto au démarrage sauf `MIMT_AUTO_MIGRATE=off`). Fusion = décision du propriétaire, après #132.
 - **Suite** : consommation par le tableau de bord (équipe TAKATAK/MIMT-client), puis étape 2 de MIMT-DASHBOARD-SPEC. Ne pas toucher knowledgeAI ni les `TODO(launch)` AdMob.
+## Preuve de déploiement — 6 décembre 2026 (claude, vérification_deploiement)
+
+- **Prouvé (lecture, pas de déduction) :** Actions [Verify MIMT live release SHAs #47689185048](https://github.com/takatakca/mimtcaapp/actions/runs/47689185048), `main` `8c48b24810694dbd8ef0e2e9e210f3c39fc18e1b`, terminé en succès : mimt.ca, app.mimt.ca et api.mimt.ca servent ce SHA exact. L'API en ligne inclut donc la reprise atomique des appels partenaires (#122, #125, #126). Le job ne place aucun appel.
+- **Revérifié le 6 décembre 2026, 20:05 UTC :** [run 47695390490](https://github.com/takatakca/mimtcaapp/actions/runs/47695390490), même `main` `8c48b248`, succès : les trois surfaces servent toujours ce SHA.
+- **PR #131 (étape 1 backend/partenaire) fusionnée le 6 décembre 2026 :** `main` `1785c03265cb…` (CI verte sur la tête `39471ea0`). Preuve en direct : [run 47716056208](https://github.com/takatakca/mimtcaapp/actions/runs/47716056208) : `PASS api.mimt.ca: 1785c03265cb`; mimt.ca et app.mimt.ca servaient encore `8c48b248` (« Auto deploy MIMT website » en cours, construction Coolify d'environ 14 min; #131 ne change que l'API et la doc). À relire quand la vitrine aura fini : relancer « Verify MIMT live release SHAs ».
+- **Non prouvé :** configuration Twilio du `+18553286228` (URL voix `…/webhooks/twilio/voice/inbound`, statut `…/voice/status`, POST), route DID vers `trouver-un-avocat`, réception réelle. Ce conteneur n'atteint pas `api.mimt.ca` (proxy 403) et n'a pas de session admin.
+- **Prochaine action exacte (propriétaire/admin) :** `GET /v1/admin/twilio/diagnostics` avec une session de `CATALOG_ADMIN_USER_IDS` ; la ligne `+18553286228` doit avoir `issues: []` ; corriger selon le tableau de `MIMT-BESOINAVOCAT-LIVE-VERIFICATION.md`, puis appels A/B/C de `MIMT-REDEPLOY-BESOINAVOCAT.md` et noter le résultat (métadonnées minimales) dans `WORKLOG.md`.
 
 ## 5 décembre 2026, 20 h 27 HNE — P0 production bloquée; contrôle reproductible des versions
 
