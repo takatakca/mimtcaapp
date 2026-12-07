@@ -33,6 +33,12 @@ export const PROMPTS = {
   goodbye: { fr: "Merci d'avoir appelé. Au revoir.", en: "Thank you for calling. Goodbye." },
   unavailable: { fr: "Cette personne n'est pas disponible. Veuillez rappeler plus tard.", en: "This person is not available. Please call back later." },
   directory: { fr: "Entrez le numéro de poste, suivi du carré.", en: "Enter the extension number, followed by the pound key." },
+  directoryName: {
+    fr: "Entrez les premières lettres du prénom ou du nom de famille sur le clavier, suivies du carré.",
+    en: "Enter the first letters of a first or last name on the keypad, followed by the pound key.",
+  },
+  directoryNoMatch: { fr: "Aucun résultat.", en: "No match found." },
+  directoryTooMany: { fr: "Trop de résultats. Entrez plus de lettres.", en: "Too many results. Enter more letters." },
   notAllowed: { fr: "Ce transfert n'est pas permis.", en: "This transfer is not allowed." },
   whisper: { fr: "Appel MIMT Affaires, appuyez sur 1.", en: "MIMT Business call, press 1 to accept." },
   clickToCall: { fr: "Appel sortant pour votre client. Appuyez sur 1 pour le joindre.", en: "Outgoing call to your client. Press 1 to connect." },
@@ -376,6 +382,71 @@ export function directoryInput(ctx: RouteContext, digits: string | undefined): V
   return directory(ctx, vr);
 }
 
+// ------------------------------------------------------------------------------- dial by name
+
+const KEYPAD: Record<string, string> = { a: "2", b: "2", c: "2", d: "3", e: "3", f: "3", g: "4", h: "4", i: "4", j: "5", k: "5", l: "5", m: "6", n: "6", o: "6", p: "7", q: "7", r: "7", s: "7", t: "8", u: "8", v: "8", w: "9", x: "9", y: "9", z: "9" };
+export const DIRECTORY_NAME_MAX_CHOICES = 9;
+export const DIRECTORY_NAME_MAX_ATTEMPTS = 2;
+
+/** Keypad digits of a name's letters (accents removed; anything that is not a letter is skipped). */
+export function keypadDigits(text: string): string {
+  let out = "";
+  for (const ch of text.normalize("NFD").toLowerCase()) out += KEYPAD[ch] ?? "";
+  return out;
+}
+
+/** Extensions whose first or last word starts with the keyed digits (stable order: name, then number). */
+export function directoryNameMatches(extensions: ExtensionRow[], digits: string): ExtensionRow[] {
+  if (!/^[2-9]{1,12}$/.test(digits)) return [];
+  return extensions
+    .filter((e) => e.displayName.trim().split(/[\s-]+/).some((word) => keypadDigits(word).startsWith(digits)))
+    .sort((a, b) => a.displayName.localeCompare(b.displayName, "fr") || a.number.localeCompare(b.number));
+}
+
+export function directoryName(ctx: RouteContext, attempt = 0, vr: VR = new VoiceResponse()): VR {
+  const gather = vr.gather({
+    finishOnKey: "#",
+    timeout: 8,
+    action: pbxUrl(ctx.base, "directory-name-input", { b: ctx.snap.business.id, n: ctx.numberId, a: attempt }),
+    method: "POST",
+  });
+  say(gather, PROMPTS.directoryName);
+  return goodbye(vr);
+}
+
+/** Letters keyed by the caller: one match rings it, a few are read out for a choice, none or too many ask again. */
+export function directoryNameInput(ctx: RouteContext, digits: string | undefined, attempt: number): VR {
+  const keyed = (digits ?? "").replace(/#$/, "");
+  const matches = directoryNameMatches(ctx.snap.extensions, keyed);
+  const vr = new VoiceResponse();
+  if (matches.length === 1) return dialExtension(ctx, matches[0]!, vr);
+  if (matches.length >= 2 && matches.length <= DIRECTORY_NAME_MAX_CHOICES) return directoryNameChoices(ctx, keyed, matches, vr);
+  say(vr, matches.length === 0 ? PROMPTS.directoryNoMatch : PROMPTS.directoryTooMany);
+  return attempt < DIRECTORY_NAME_MAX_ATTEMPTS ? directoryName(ctx, attempt + 1, vr) : goodbye(vr);
+}
+
+function directoryNameChoices(ctx: RouteContext, keyed: string, matches: ExtensionRow[], vr: VR): VR {
+  const gather = vr.gather({
+    numDigits: 1,
+    timeout: 8,
+    action: pbxUrl(ctx.base, "directory-name-pick", { b: ctx.snap.business.id, n: ctx.numberId, d: keyed }),
+    method: "POST",
+    actionOnEmptyResult: true,
+  });
+  matches.forEach((e, i) => say(gather, { fr: `Pour ${e.displayName}, appuyez sur ${i + 1}.`, en: `For ${e.displayName}, press ${i + 1}.` }));
+  return vr;
+}
+
+/** Key press on the list read by directoryNameChoices; the list is rebuilt from the signed digits `d`. */
+export function directoryNamePick(ctx: RouteContext, keyed: string, pressed: string | undefined): VR {
+  const matches = directoryNameMatches(ctx.snap.extensions, keyed).slice(0, DIRECTORY_NAME_MAX_CHOICES);
+  const ext = matches[Number(pressed) - 1];
+  if (ext) return dialExtension(ctx, ext);
+  const vr = new VoiceResponse();
+  say(vr, PROMPTS.invalid);
+  return directoryName(ctx, 0, vr);
+}
+
 function goodbye(vr: VR): VR {
   say(vr, PROMPTS.goodbye);
   vr.hangup();
@@ -423,6 +494,8 @@ export function route(ctx: RouteContext, target: RouteTarget, vr: VR = new Voice
       return vr;
     case "directory":
       return directory(ctx, vr);
+    case "directory_name":
+      return directoryName(ctx, 0, vr);
     case "hangup":
       return goodbye(vr);
     case "ivr_repeat":

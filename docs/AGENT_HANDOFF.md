@@ -14,6 +14,12 @@
 - **Vérifié localement** : tsc API et webphone verts ; PostgreSQL 16 jetable avec les 34 migrations : 1018/1018, zéro ignoré ; webphone vert. La CI fait foi.
 - **Suite** : bibliothèque d'accueils et musique d'attente, identité d'appel, mobile (assistant en 4 étapes et Réinitialiser faits, branche `claude/attendant-wizard-20261207`).
 
+## 7 décembre 2026 — Menu vocal : composer par nom (claude, session 01Hdrs2Z)
+
+- **Fait** : nouvelle cible `directory_name` (shared `RouteTarget`, schéma `access.ts`, routeur `directoryName` / `directoryNameInput` / `directoryNamePick`, routes `directory-name-input` et `directory-name-pick`, paramètre signé `d`). Le client tape les premières lettres du prénom ou du nom (accents ignorés, tout mot du nom) ; 1 résultat sonne le poste, 2 à 9 sont lus pour un choix, 0 ou plus de 9 redemande (2 essais, puis au revoir). Aucun changement de base de données, 9-1-1 inchangé. Webphone : « Composer par nom (annuaire) » dans les sélecteurs de cible.
+- **Vérifié localement** : tsc API et webphone verts ; 922 tests API passés (94 ignorés = contrats Postgres, aucune migration) ; webphone 154/154. La CI fait foi.
+- **Suite** : périodes distinctes avec menus distincts, assistant en 4 étapes, Réinitialiser.
+
 ## 7 décembre 2026 — Modèle A : un sous-compte Twilio par client (claude, session 01Hdrs2Z)
 
 - **Fait** : validation de signature par compte propriétaire (`twilioAuthTokenFor`, `TWILIO_SUBACCOUNT_TOKENS`, refus des comptes inconnus), méthodes gateway `createSubaccount` / `transferNumberToSubaccount` / `subaccountUsage`, routes admin `POST /v1/admin/twilio/subaccounts`, `POST /v1/admin/numbers/transfer-to-subaccount` (refuse tant que le jeton n'est pas enregistré), `GET /v1/admin/twilio/subaccounts/:sid/usage`; runbook `docs/MIMT-SOUS-COMPTES-TWILIO.md`; tests `test/twilioSubaccounts.test.ts`.
