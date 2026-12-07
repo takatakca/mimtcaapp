@@ -24,6 +24,8 @@ export interface AttendantDraft {
   closedTarget: RouteTarget;
   /** Fériés et événements spéciaux; null = comme « après les heures ». */
   holidayTarget: RouteTarget | null;
+  holidays?: BusinessHours["holidays"];
+  existingMenu?: IvrMenu;
   menuName: string;
   greeting: BilingualText;
   options: IvrOption[];
@@ -60,6 +62,8 @@ export function draftFrom(hours: BusinessHours | null, menus: readonly IvrMenu[]
     quebecHolidays: hours?.quebecHolidays ?? false,
     closedTarget: hours?.closedTarget ?? { type: "voicemail" },
     holidayTarget: hours?.holidayTarget ?? null,
+    holidays: hours?.holidays ?? [],
+    existingMenu: menu ?? undefined,
     menuName: menu?.name ?? "Accueil",
     greeting: menu?.greeting ?? DEFAULT_ATTENDANT_GREETING,
     options: menu?.options ?? fallbackOption,
@@ -84,19 +88,19 @@ export function menuRequest(d: AttendantDraft): IvrMenuRequest {
     name: d.menuName.trim() || "Accueil",
     greeting: { fr: d.greeting.fr.trim(), en: d.greeting.en.trim() },
     options: d.options,
-    timeoutS: 6,
-    maxRetries: 2,
-    timeoutTarget: null,
-    invalidTarget: null,
-    scheduleId: null,
-    closedTarget: null,
+    timeoutS: d.existingMenu?.timeoutS ?? 6,
+    maxRetries: d.existingMenu?.maxRetries ?? 2,
+    timeoutTarget: d.existingMenu?.timeoutTarget ?? null,
+    invalidTarget: d.existingMenu?.invalidTarget ?? null,
+    scheduleId: d.existingMenu?.scheduleId ?? null,
+    closedTarget: d.existingMenu?.closedTarget ?? null,
   };
 }
 
 export function hoursRequest(d: AttendantDraft, menuId: string): BusinessHoursRequest {
   return {
     weekly: d.mode === "always" ? alwaysOpenWeekly() : d.weekly,
-    holidays: [],
+    holidays: d.mode === "always" ? [] : d.holidays ?? [],
     quebecHolidays: d.mode === "always" ? false : d.quebecHolidays,
     openTarget: { type: "ivr", ivrMenuId: menuId },
     closedTarget: d.closedTarget,
