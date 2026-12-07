@@ -85,7 +85,11 @@ export interface RouteContext {
   numberId: string;
   /** Caller ID for <Dial> legs when the call comes from an app (PSTN callers keep their own number). */
   callerId?: string;
+  /** Menus the caller came through, oldest first (max IVR_STACK_MAX); lets "back" return to the previous menu. */
+  ivrStack?: string[];
 }
+
+export const IVR_STACK_MAX = 5;
 
 // ----------------------------------------------------------------------------------------- time
 
@@ -305,7 +309,7 @@ export function ivrMenu(ctx: RouteContext, menu: IvrMenuRow, attempt = 0, vr: VR
   const gather = vr.gather({
     numDigits: 1,
     timeout: menu.timeoutS,
-    action: pbxUrl(ctx.base, "ivr-input", { b: ctx.snap.business.id, n: ctx.numberId, m: menu.id, a: attempt }),
+    action: pbxUrl(ctx.base, "ivr-input", { b: ctx.snap.business.id, n: ctx.numberId, m: menu.id, a: attempt, p: ctx.ivrStack?.length ? ctx.ivrStack.join(",") : undefined }),
     method: "POST",
     actionOnEmptyResult: true,
   });
@@ -320,7 +324,7 @@ export function ivrInput(ctx: RouteContext, menu: IvrMenuRow, digits: string | u
   const pressed = (digits ?? "").slice(0, 1);
   if (pressed) {
     const option = menu.options.find((o) => o.digit === pressed);
-    if (option) return route(ctx, option.target, vr);
+    if (option) return ivrOption(ctx, menu, option.target, vr);
     say(vr, PROMPTS.invalid);
     if (attempt < menu.maxRetries) return ivrMenu(ctx, menu, attempt + 1, vr);
     const fallback = menu.invalidTarget ?? menu.timeoutTarget;
@@ -328,6 +332,18 @@ export function ivrInput(ctx: RouteContext, menu: IvrMenuRow, digits: string | u
   }
   if (attempt < menu.maxRetries) return ivrMenu(ctx, menu, attempt + 1, vr);
   return menu.timeoutTarget ? route(ctx, menu.timeoutTarget, vr) : goodbye(vr);
+}
+
+/** An IVR key leads to a target. Sub-menus remember where the caller came from; repeat/back are handled here. */
+function ivrOption(ctx: RouteContext, menu: IvrMenuRow, target: RouteTarget, vr: VR): VR {
+  const stack = ctx.ivrStack ?? [];
+  if (target.type === "ivr_repeat") return ivrMenu(ctx, menu, 0, vr);
+  if (target.type === "ivr_back") {
+    const parent = stack.length ? ctx.snap.ivrMenus.find((m) => m.id === stack[stack.length - 1]) : undefined;
+    return parent ? ivrMenu({ ...ctx, ivrStack: stack.slice(0, -1) }, parent, 0, vr) : ivrMenu(ctx, menu, 0, vr);
+  }
+  if (target.type === "ivr") return route({ ...ctx, ivrStack: [...stack, menu.id].slice(-IVR_STACK_MAX) }, target, vr);
+  return route(ctx, target, vr);
 }
 
 export function directory(ctx: RouteContext, vr: VR = new VoiceResponse()): VR {
@@ -400,6 +416,10 @@ export function route(ctx: RouteContext, target: RouteTarget, vr: VR = new Voice
       return directory(ctx, vr);
     case "hangup":
       return goodbye(vr);
+    case "ivr_repeat":
+    case "ivr_back":
+      // Only meaningful inside a menu (ivrOption); anywhere else it must not silence the call.
+      return voicemail(ctx, {}, vr);
   }
 }
 
