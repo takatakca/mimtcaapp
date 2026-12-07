@@ -159,6 +159,10 @@ export interface IvrMenu {
   timeoutTarget: RouteTarget | null;
   /** After the last retry with an invalid key. null = same as timeoutTarget. */
   invalidTarget: RouteTarget | null;
+  /** Library schedule (GET /schedules). Outside it the menu is skipped and `closedTarget` runs. null/absent = always on. */
+  scheduleId?: string | null;
+  /** Where a call goes outside the schedule. null = the business voicemail. Ignored without a schedule. */
+  closedTarget?: RouteTarget | null;
   createdAt: string;
 }
 
@@ -378,6 +382,8 @@ export interface IvrMenuRequest {
   maxRetries?: number;
   timeoutTarget?: RouteTarget | null;
   invalidTarget?: RouteTarget | null;
+  scheduleId?: string | null;
+  closedTarget?: RouteTarget | null;
 }
 export interface IvrMenusResponse {
   menus: IvrMenu[];

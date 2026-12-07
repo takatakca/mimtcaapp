@@ -108,6 +108,8 @@ const IvrBody = z.object({
   maxRetries: z.number().int().min(0).max(5).optional(),
   timeoutTarget: RouteTargetSchema.nullable().optional(),
   invalidTarget: RouteTargetSchema.nullable().optional(),
+  scheduleId: z.uuid().nullable().optional(),
+  closedTarget: RouteTargetSchema.nullable().optional(),
 });
 const HoursBody = z.object({
   weekly: WeeklySchema,
@@ -445,6 +447,8 @@ export async function businessRoutes(app: FastifyInstance, deps: AppDeps) {
     for (const o of body.options) await assertTarget(deps, ctx.business.id, o.target);
     await assertTarget(deps, ctx.business.id, body.timeoutTarget);
     await assertTarget(deps, ctx.business.id, body.invalidTarget);
+    await assertTarget(deps, ctx.business.id, body.closedTarget);
+    if (body.scheduleId && !(await repo.schedules.get(ctx.business.id, body.scheduleId))) throw badRequest("invalid_schedule", "Unknown schedule");
     return {
       name: body.name,
       greeting: body.greeting,
@@ -454,11 +458,13 @@ export async function businessRoutes(app: FastifyInstance, deps: AppDeps) {
       maxRetries: body.maxRetries ?? 2,
       timeoutTarget: body.timeoutTarget ?? null,
       invalidTarget: body.invalidTarget ?? null,
+      scheduleId: body.scheduleId ?? null,
+      closedTarget: body.scheduleId ? (body.closedTarget ?? null) : null,
     };
   }
 
-  const ivrExternals = (m: { options: Array<{ target: RouteTarget }>; timeoutTarget: RouteTarget | null; invalidTarget: RouteTarget | null }) =>
-    externals(...m.options.map((o) => o.target), m.timeoutTarget, m.invalidTarget);
+  const ivrExternals = (m: { options: Array<{ target: RouteTarget }>; timeoutTarget: RouteTarget | null; invalidTarget: RouteTarget | null; closedTarget?: RouteTarget | null }) =>
+    externals(...m.options.map((o) => o.target), m.timeoutTarget, m.invalidTarget, m.closedTarget ?? null);
 
   app.get("/v1/business/:id/ivr", auth, async (req): Promise<IvrMenusResponse> => {
     const ctx = await businessAccess(deps, req);

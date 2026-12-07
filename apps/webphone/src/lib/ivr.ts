@@ -80,6 +80,7 @@ export function validateIvrMenu(menu: IvrMenuRequest, ctx: TargetContext): Valid
   if (menu.maxRetries !== undefined && (menu.maxRetries < 0 || menu.maxRetries > 5)) issues.push({ field: "maxRetries", code: "retries_range" });
   if (menu.timeoutTarget) issues.push(...validateTarget(menu.timeoutTarget, ctx, "timeoutTarget"));
   if (menu.invalidTarget) issues.push(...validateTarget(menu.invalidTarget, ctx, "invalidTarget"));
+  if (menu.scheduleId && menu.closedTarget) issues.push(...validateTarget(menu.closedTarget, ctx, "closedTarget"));
   return issues;
 }
 
