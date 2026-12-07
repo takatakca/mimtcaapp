@@ -108,6 +108,8 @@ export const fr = {
   "biz.hours.closed": "Fermé",
   "biz.hours.closedNow": "Fermé en ce moment",
   "biz.hours.closedTarget": "Fermé",
+  "biz.hours.holidayTarget": "Fériés et événements spéciaux",
+  "biz.hours.holidayTargetHint": "Sans choix, les jours fériés suivent la destination « Fermé ».",
   "biz.hours.closesAt": "Fermeture le {day}",
   "biz.hours.custom": "Autres fermetures",
   "biz.hours.holidayDate": "Date de fermeture",

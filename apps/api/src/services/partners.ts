@@ -24,7 +24,7 @@ import { isIP } from "node:net";
 import type { AppDeps } from "../deps.js";
 import { badRequest, conflict, forbidden, HttpError, unauthorized } from "../lib/errors.js";
 import { randomToken, sha256Hex, signWebhook } from "../lib/crypto.js";
-import { externalAllowed, isOpen } from "../pbx/router.js";
+import { externalAllowed, hoursTarget } from "../pbx/router.js";
 import type { BusinessRow, RecordingRow } from "../repo/pbxTypes.js";
 import type { PartnerApiKeyRow, PartnerCallCursor, PartnerCallRow, PartnerRepository, PartnerLedgerRow, PartnerMemberLinkRow, PartnerMemberRow, PartnerRow } from "../repo/partners.js";
 import type { PhoneNumber } from "../repo/types.js";
@@ -545,7 +545,7 @@ async function huntKeyFor(deps: AppDeps, p: PartnerRow, target: RouteTarget, at:
   let t: RouteTarget | null = target;
   if (t.type === "schedule") {
     const hours = await deps.repo.pbx.getHours(p.businessId);
-    t = hours ? (isOpen(hours, at) ? hours.openTarget : hours.closedTarget) : null;
+    t = hours ? hoursTarget(hours, at) : null;
   }
   if (t?.type !== "ring_group") return null;
   return (await deps.repo.partners.getHuntGroupByRingGroup(t.ringGroupId))?.key ?? null;

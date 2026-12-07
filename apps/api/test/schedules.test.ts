@@ -183,3 +183,20 @@ describe("multilevel IVR keys through the API", () => {
     expect(unknown.statusCode).toBe(400);
   });
 });
+
+describe("holiday target of the business hours", () => {
+  it("stores, returns and clears a holiday destination, and rejects an unknown one", async () => {
+    const { business, owner } = await makeBusiness(ctx);
+    const url = `/v1/business/${business.id}/hours`;
+    const base = { weekly: (await req("GET", url, owner.auth)).json().hours.weekly, holidays: [], quebecHolidays: true, openTarget: { type: "voicemail" }, closedTarget: { type: "voicemail" } };
+    const set = await req("PUT", url, owner.auth, { ...base, holidayTarget: { type: "hangup" } });
+    expect(set.statusCode).toBe(200);
+    expect(set.json().hours.holidayTarget).toEqual({ type: "hangup" });
+    expect((await req("GET", url, owner.auth)).json().hours.holidayTarget).toEqual({ type: "hangup" });
+    const bad = await req("PUT", url, owner.auth, { ...base, holidayTarget: { type: "extension", extensionId: "00000000-0000-4000-8000-0000000000ff" } });
+    expect(bad.statusCode).toBe(400);
+    // omitted = cleared (PUT replaces the whole hours)
+    const cleared = await req("PUT", url, owner.auth, base);
+    expect(cleared.json().hours.holidayTarget).toBeNull();
+  });
+});

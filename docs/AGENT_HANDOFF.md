@@ -1,5 +1,12 @@
 # MIMT — Relève du développeur principal
 
+## 7 décembre 2026 — Heures : période « fériés » avec sa propre destination (claude, session 01Hdrs2Z)
+
+- **Fait** : migration **additive** `0034_business_hours_holiday_target.sql` (`business_hours.holiday_target` jsonb, null = comportement actuel : les fériés suivent `closed_target`), `holidayTarget?` sur `BusinessHours`, `hoursTarget()` du routeur (férié personnalisé ou du Québec → destination propre, sinon ouvert/fermé), même règle pour la messagerie partenaire (`huntKeyFor`), validation et étape de confirmation si numéro externe, le pilote IA conserve le champ en modifiant les heures, sélecteur « Fériés et événements spéciaux » (FR/EN) dans les heures du webphone. Une PUT des heures qui omet le champ le remet à null.
+- **Impact déploiement** : après fusion, `/readyz` : `latestMigration = 0034_business_hours_holiday_target`, `schema = current`. Sans destination choisie, aucun appel ne change.
+- **Vérifié localement** : tsc API et webphone verts ; PostgreSQL 16 jetable avec les 34 migrations : 1018/1018, zéro ignoré ; webphone vert. La CI fait foi.
+- **Suite** : assistant en 4 étapes, Réinitialiser.
+
 ## 7 décembre 2026 — Modèle A : un sous-compte Twilio par client (claude, session 01Hdrs2Z)
 
 - **Fait** : validation de signature par compte propriétaire (`twilioAuthTokenFor`, `TWILIO_SUBACCOUNT_TOKENS`, refus des comptes inconnus), méthodes gateway `createSubaccount` / `transferNumberToSubaccount` / `subaccountUsage`, routes admin `POST /v1/admin/twilio/subaccounts`, `POST /v1/admin/numbers/transfer-to-subaccount` (refuse tant que le jeton n'est pas enregistré), `GET /v1/admin/twilio/subaccounts/:sid/usage`; runbook `docs/MIMT-SOUS-COMPTES-TWILIO.md`; tests `test/twilioSubaccounts.test.ts`.

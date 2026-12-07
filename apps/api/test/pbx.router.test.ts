@@ -124,6 +124,24 @@ describe("PBX hours (America/Montreal)", () => {
     expect(router.isOpen(h, new Date("2026-10-14T14:00:00Z"))).toBe(false);
   });
 
+  it("a holiday goes to its own target when one is set, and to the closed target otherwise", () => {
+    const day = new Date("2026-10-14T14:00:00Z"); // an open Wednesday, declared a holiday below
+    const withHoliday = { holidays: [{ date: "2026-10-14", name: "Inventaire" }] };
+    const plain = hours(withHoliday);
+    expect(router.hoursTarget(plain, day)).toEqual(plain.closedTarget);
+    const own = hours({ ...withHoliday, holidayTarget: { type: "hangup" } });
+    expect(router.hoursTarget(own, day)).toEqual({ type: "hangup" });
+    expect(xml(router.inbound(ctxOf({ hours: own }, day), { type: "schedule" }))).toContain("<Hangup");
+    // Not a holiday: open and closed targets are unchanged by holidayTarget.
+    const ordinary = hours({ holidayTarget: { type: "hangup" } });
+    expect(router.hoursTarget(ordinary, day)).toEqual(ordinary.openTarget);
+    expect(router.hoursTarget(ordinary, new Date("2026-10-11T14:00:00Z"))).toEqual(ordinary.closedTarget); // a Sunday
+    // Quebec statutory holidays count too (Christmas).
+    expect(router.hoursTarget(hours({ holidayTarget: { type: "hangup" } }), new Date("2026-12-25T15:00:00Z"))).toEqual({ type: "hangup" });
+    // null behaves like absent.
+    expect(router.hoursTarget(hours({ ...withHoliday, holidayTarget: null }), day)).toEqual(plain.closedTarget);
+  });
+
   it("a schedule DID goes to the open target when open and the closed target otherwise", () => {
     const schedule: RouteTarget = { type: "schedule" };
     const open = xml(router.inbound(ctxOf(), schedule));

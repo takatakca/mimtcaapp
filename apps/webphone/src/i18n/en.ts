@@ -105,6 +105,8 @@ export const en: Record<TKey, string> = {
   "biz.hours.closed": "Closed",
   "biz.hours.closedNow": "Closed now",
   "biz.hours.closedTarget": "Closed",
+  "biz.hours.holidayTarget": "Holidays and special events",
+  "biz.hours.holidayTargetHint": "With no choice, holidays follow the \"Closed\" destination.",
   "biz.hours.closesAt": "Closes on {day}",
   "biz.hours.custom": "Other closures",
   "biz.hours.holidayDate": "Closure date",
