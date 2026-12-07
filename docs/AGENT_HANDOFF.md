@@ -1,12 +1,5 @@
 # MIMT — Relève du développeur principal
 
-## 7 décembre 2026 — Heures : période « fériés » avec sa propre destination (claude, session 01Hdrs2Z)
-
-- **Fait** : migration **additive** `0034_business_hours_holiday_target.sql` (`business_hours.holiday_target` jsonb, null = comportement actuel : les fériés suivent `closed_target`), `holidayTarget?` sur `BusinessHours`, `hoursTarget()` du routeur (férié personnalisé ou du Québec → destination propre, sinon ouvert/fermé), même règle pour la messagerie partenaire (`huntKeyFor`), validation et étape de confirmation si numéro externe, le pilote IA conserve le champ en modifiant les heures, sélecteur « Fériés et événements spéciaux » (FR/EN) dans les heures du webphone. Une PUT des heures qui omet le champ le remet à null.
-- **Impact déploiement** : après fusion, `/readyz` : `latestMigration = 0034_business_hours_holiday_target`, `schema = current`. Sans destination choisie, aucun appel ne change.
-- **Vérifié localement** : tsc API et webphone verts ; PostgreSQL 16 jetable avec les 34 migrations : 1018/1018, zéro ignoré ; webphone vert. La CI fait foi.
-- **Suite** : assistant en 4 étapes, Réinitialiser.
-
 ## 7 décembre 2026 — Menu vocal : composer par nom (claude, session 01Hdrs2Z)
 
 - **Fait** : nouvelle cible `directory_name` (shared `RouteTarget`, schéma `access.ts`, routeur `directoryName` / `directoryNameInput` / `directoryNamePick`, routes `directory-name-input` et `directory-name-pick`, paramètre signé `d`). Le client tape les premières lettres du prénom ou du nom (accents ignorés, tout mot du nom) ; 1 résultat sonne le poste, 2 à 9 sont lus pour un choix, 0 ou plus de 9 redemande (2 essais, puis au revoir). Aucun changement de base de données, 9-1-1 inchangé. Webphone : « Composer par nom (annuaire) » dans les sélecteurs de cible.
