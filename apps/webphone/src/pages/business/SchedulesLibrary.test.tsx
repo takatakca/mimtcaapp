@@ -29,4 +29,19 @@ describe("schedules library (demo API)", () => {
     await api.deleteSchedule(biz, a.id);
     expect((await api.schedules(biz)).schedules).toHaveLength(1);
   });
+
+  it("a ring group carries its scheduleId through the demo API; unknown schedules are refused", async () => {
+    const http: HttpClient = createHttpClient({ baseUrl: "https://api.mimt.test", fetch: mockFetch, store: createTokenStore(null), appVersion: "web-test", onSignedOut: () => {} });
+    http.setTokens(await http.request<AuthTokensResponse>("POST", "/v1/auth/takatak/exchange", { body: { code: "x", codeVerifier: "y", redirectUri: "z" }, auth: false }));
+    const biz = (await http.request<BusinessesResponse>("GET", "/v1/business")).businesses[0]!.business.id;
+    const api = businessEndpoints(http.request);
+    const sch = await api.createSchedule(biz, body("Soir"));
+    const ext = (await api.extensions(biz)).extensions[0]!;
+    const rg = { name: "Ventes", number: null, strategy: "sequential" as const, memberExtensionIds: [ext.id], timeoutS: 20, overflow: null };
+
+    const g = await api.createRingGroup(biz, { ...rg, scheduleId: sch.id });
+    expect(g.scheduleId).toBe(sch.id);
+    expect((await api.updateRingGroup(biz, g.id, { ...rg, scheduleId: null })).scheduleId).toBeNull();
+    await expect(api.updateRingGroup(biz, g.id, { ...rg, scheduleId: "00000000-0000-4000-8000-0000000000ff" })).rejects.toMatchObject({ status: 400 });
+  });
 });

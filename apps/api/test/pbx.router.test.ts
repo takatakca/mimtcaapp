@@ -207,6 +207,71 @@ describe("PBX ring groups", () => {
   });
 });
 
+describe("PBX ring group schedule", () => {
+  const SCHED = id(80);
+  const schedule = (over: Record<string, unknown> = {}) => ({
+    id: SCHED,
+    businessId: BIZ,
+    name: "Heures du groupe",
+    weekly: DEFAULT_WEEKLY_SCHEDULE,
+    holidays: [],
+    quebecHolidays: false,
+    createdAt: created,
+    updatedAt: created,
+    ...over,
+  });
+  // 2026-10-14 is a Wednesday: 14:00Z = 10:00 in Montréal (open), 03:00Z = 23:00 the day before (closed).
+  const OPEN = new Date("2026-10-14T14:00:00Z");
+  const CLOSED = new Date("2026-10-14T03:00:00Z");
+
+  it("rings the members during the schedule", () => {
+    const g = group({ scheduleId: SCHED });
+    const ctx = ctxOf({ ringGroups: [g], schedules: [schedule()] as never }, OPEN);
+    expect(xml(router.dialRingGroup(ctx, g))).toContain("<Client>user-1</Client>");
+  });
+
+  it("outside the schedule it skips the members and runs the overflow", () => {
+    const g = group({ scheduleId: SCHED, overflow: { type: "extension", extensionId: id(2) } });
+    const ctx = ctxOf({ ringGroups: [g], schedules: [schedule()] as never }, CLOSED);
+    const out = xml(router.dialRingGroup(ctx, g));
+    expect(out).not.toContain("<Client>user-1</Client>");
+    expect(out).toContain("<Client>user-2</Client>");
+  });
+
+  it("outside the schedule with no overflow it goes to the group voicemail", () => {
+    const g = group({ scheduleId: SCHED });
+    const ctx = ctxOf({ ringGroups: [g], schedules: [schedule()] as never }, CLOSED);
+    const out = xml(router.dialRingGroup(ctx, g));
+    expect(out).toContain("<Record");
+    expect(out).not.toContain("<Client>");
+  });
+
+  it("a missing schedule fails open: the group keeps ringing", () => {
+    const g = group({ scheduleId: SCHED });
+    const ctx = ctxOf({ ringGroups: [g], schedules: [] }, CLOSED);
+    expect(xml(router.dialRingGroup(ctx, g))).toContain("<Client>user-1</Client>");
+    expect(router.groupOpen(ctx, g)).toBe(true);
+  });
+
+  it("no schedule means always on", () => {
+    const g = group();
+    expect(router.groupOpen(ctxOf({ ringGroups: [g], schedules: [schedule()] as never }, CLOSED), g)).toBe(true);
+  });
+
+  it("only the entry is checked: later sequential legs still ring", () => {
+    const g = group({ scheduleId: SCHED });
+    const ctx = ctxOf({ ringGroups: [g], schedules: [schedule()] as never }, CLOSED);
+    expect(xml(router.dialResult(ctx, "rg", g.id, 0, "no-answer"))).toContain("<Client>user-2</Client>");
+  });
+
+  it("a closed all-day schedule is respected", () => {
+    const closedAll = { ...DEFAULT_WEEKLY_SCHEDULE, wed: [] };
+    const g = group({ scheduleId: SCHED });
+    const ctx = ctxOf({ ringGroups: [g], schedules: [schedule({ weekly: closedAll })] as never }, OPEN);
+    expect(router.groupOpen(ctx, g)).toBe(false);
+  });
+});
+
 describe("PBX recording consent and forwarding", () => {
   const policy = { ...DEFAULT_RECORDING_POLICY, mode: "all" as const };
 

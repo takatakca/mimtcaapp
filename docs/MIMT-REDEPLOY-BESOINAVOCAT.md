@@ -42,7 +42,7 @@ idempotent et l’événement durable partagent une seule transaction; une erreu
 - [ ] Le contrôle **Verify MIMT standalone PostgreSQL migrations** de cette révision est vert.
 - [ ] Coolify › application API › Build : « Include Source Commit in Build » est coché (sinon `build.commit` reste `null`).
 - [ ] Choisir une fenêtre sans appel en cours et préserver les appels actifs lors du redéploiement; le rapprochement des données après panne ne garantit pas la continuité audio.
-- [ ] Dernière migration attendue : `0031_business_schedules` (additive : une table `business_schedules`, aucun appel ni routage modifié). Sur un déploiement antérieur à cette migration, `0030_partner_consultations` était la dernière.
+- [ ] Dernière migration attendue : `0032_ring_group_schedule` (additive : une colonne nullable `ring_groups.schedule_id`, `ON DELETE SET NULL`). Sans horaire associé, le routage est identique ; un groupe avec horaire ne sonne qu'à l'intérieur de celui-ci (sinon repli). Avant elle : `0031_business_schedules`, puis `0030_partner_consultations`.
 
 ## 2. Redéployer
 
@@ -66,7 +66,7 @@ curl -fsS https://api.mimt.ca/readyz
 - [ ] `readyz` : `ok:true`, `db:"up"`, `schema:"current"`, `twilio:true`, `stripe:true`.
 - [ ] `readyz` : `build.commit` = les 12 premiers caractères du SHA noté à l’étape 1. Si cette valeur est absente,
   arrêter la recette : une nouvelle date `build.startedAt` seule ne prouve pas la révision publiée.
-- [ ] `readyz` : `build.latestMigration` = `0031_business_schedules` (`0030_partner_consultations` avant la fusion de la bibliothèque d'horaires).
+- [ ] `readyz` : `build.latestMigration` = `0032_ring_group_schedule` (`0031_business_schedules` avant la fusion de l'horaire propre au groupe).
 
 ## 3. Vérifier la configuration avant l'appel
 

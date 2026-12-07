@@ -14,6 +14,7 @@ import {
 import type twilio from "twilio";
 import { classifyDestination } from "../lib/phone.js";
 import type { BusinessRow, ExtensionRow, IvrMenuRow, RingGroupRow } from "../repo/pbxTypes.js";
+import type { ScheduleRow } from "../repo/schedules.js";
 import { VoiceResponse } from "../routes/twiml.js";
 
 type VR = twilio.twiml.VoiceResponse;
@@ -56,6 +57,8 @@ export interface PbxSnapshot {
   ringGroups: RingGroupRow[];
   ivrMenus: IvrMenuRow[];
   hours: BusinessHours | null;
+  /** Named schedules of the business library (ring groups may reference one). Absent: every group is always on. */
+  schedules?: ScheduleRow[];
   /** Plan feature call_recording (Affaires Pro). Recording and its prompt are skipped without it. */
   canRecord: boolean;
   /** Plan feature vm_transcription. */
@@ -248,6 +251,9 @@ export function dialExtension(ctx: RouteContext, ext: ExtensionRow, vr: VR = new
  * webhook moves to index + 1, and past the last member to the overflow target (default: the group's voicemail).
  */
 export function dialRingGroup(ctx: RouteContext, group: RingGroupRow, index = 0, vr: VR = new VoiceResponse(), hops = 0): VR {
+  // Group schedule (library): outside it the group does not ring; the no-answer fallback runs at once. A missing
+  // schedule (deleted, not loaded) means always on, so a configuration gap never silences a group. Entry only.
+  if (index === 0 && !groupOpen(ctx, group)) return overflow(ctx, group, vr, hops);
   const members = group.memberExtensionIds
     .map((id) => ctx.snap.extensions.find((e) => e.id === id))
     .filter((e): e is ExtensionRow => Boolean(e && ringable(e)));
@@ -271,6 +277,14 @@ export function dialRingGroup(ctx: RouteContext, group: RingGroupRow, index = 0,
   const dial = vr.dial({ timeout: group.timeoutS, answerOnBridge: true, action: action(at), method: "POST", ...recordAttrs(ctx, member.id) });
   addLegs(ctx, dial, member);
   return vr;
+}
+
+/** True when the group has no schedule, the schedule is unknown, or it is open now. */
+export function groupOpen(ctx: RouteContext, group: RingGroupRow): boolean {
+  if (!group.scheduleId) return true;
+  const s = ctx.snap.schedules?.find((x) => x.id === group.scheduleId);
+  if (!s) return true;
+  return isOpen({ businessId: s.businessId, timezone: BUSINESS_TIMEZONE, weekly: s.weekly, holidays: s.holidays, quebecHolidays: s.quebecHolidays, openTarget: { type: "directory" }, closedTarget: { type: "directory" } }, ctx.now);
 }
 
 export function overflow(ctx: RouteContext, group: RingGroupRow, vr: VR = new VoiceResponse(), hops = 0): VR {

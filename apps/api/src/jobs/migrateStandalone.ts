@@ -42,6 +42,7 @@ export const MIGRATION_ORDER = [
   "0029_partner_consent.sql",
   "0030_partner_consultations.sql",
   "0031_business_schedules.sql",
+  "0032_ring_group_schedule.sql",
 ] as const;
 
 export function assertPrivateMimtDatabase(databaseUrl: string, confirmation: string | undefined, nodeEnv: string | undefined) {

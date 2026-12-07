@@ -131,6 +131,8 @@ export interface RingGroup {
   timeoutS: number;
   /** Where unanswered calls go. null = the group's voicemail box. */
   overflow: RouteTarget | null;
+  /** Named schedule from the library (BusinessSchedule.id): outside it the group does not ring and overflow runs. null = always on. */
+  scheduleId?: string | null;
   createdAt: string;
 }
 
@@ -360,6 +362,7 @@ export interface RingGroupRequest {
   memberExtensionIds: string[];
   timeoutS?: number;
   overflow?: RouteTarget | null;
+  scheduleId?: string | null;
 }
 export interface RingGroupsResponse {
   ringGroups: RingGroup[];

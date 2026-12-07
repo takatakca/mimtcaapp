@@ -87,3 +87,47 @@ describe("business schedules library", () => {
     expect((await ctx.app.inject({ method: "GET", url })).statusCode).toBe(401);
   });
 });
+
+describe("ring group schedule (scheduleId)", () => {
+  it("sets, changes, clears and refuses unknown or cross-business schedules", async () => {
+    const { business, owner, ext } = await makeBusiness(ctx);
+    const other = await makeBusiness(ctx, { did: "+15145550222" });
+    const sched = (await req("POST", `/v1/business/${business.id}/schedules`, owner.auth, BODY)).json();
+    const foreign = (await req("POST", `/v1/business/${other.business.id}/schedules`, other.owner.auth, BODY)).json();
+    const rg = `/v1/business/${business.id}/ring-groups`;
+    const body = { name: "Ventes", number: "200", strategy: "sequential", memberExtensionIds: [ext.id], overflow: { type: "voicemail" } };
+
+    const created = await req("POST", rg, owner.auth, { ...body, scheduleId: sched.id });
+    expect(created.statusCode).toBe(201);
+    expect(created.json().scheduleId).toBe(sched.id);
+
+    // Without scheduleId on create: null (always on).
+    const plain = await req("POST", rg, owner.auth, { ...body, name: "Support", number: "201" });
+    expect(plain.json().scheduleId).toBeNull();
+
+    // Unknown schedule and another business's schedule are refused.
+    const unknown = await req("PUT", `${rg}/${created.json().id}`, owner.auth, { ...body, scheduleId: "00000000-0000-4000-8000-0000000000ff" });
+    expect(unknown.statusCode).toBe(400);
+    expect(unknown.json().error).toBe("invalid_schedule");
+    expect((await req("PUT", `${rg}/${created.json().id}`, owner.auth, { ...body, scheduleId: foreign.id })).json().error).toBe("invalid_schedule");
+
+    // Clearing with null works; the list reflects it.
+    const cleared = await req("PUT", `${rg}/${created.json().id}`, owner.auth, { ...body, scheduleId: null });
+    expect(cleared.statusCode).toBe(200);
+    expect(cleared.json().scheduleId).toBeNull();
+    const again = await req("PUT", `${rg}/${created.json().id}`, owner.auth, { ...body, scheduleId: sched.id });
+    expect(again.json().scheduleId).toBe(sched.id);
+    expect((await req("GET", rg, owner.auth)).json().ringGroups.find((g: { id: string }) => g.id === created.json().id).scheduleId).toBe(sched.id);
+  });
+
+  it("deleting a schedule leaves the group always on (fail-open)", async () => {
+    const { business, owner, ext } = await makeBusiness(ctx);
+    const sched = (await req("POST", `/v1/business/${business.id}/schedules`, owner.auth, BODY)).json();
+    const rg = `/v1/business/${business.id}/ring-groups`;
+    const g = (await req("POST", rg, owner.auth, { name: "Ventes", number: "200", strategy: "sequential", memberExtensionIds: [ext.id], overflow: { type: "voicemail" }, scheduleId: sched.id })).json();
+    expect((await req("DELETE", `/v1/business/${business.id}/schedules/${sched.id}`, owner.auth)).statusCode).toBe(204);
+    const after = (await req("GET", rg, owner.auth)).json().ringGroups.find((x: { id: string }) => x.id === g.id);
+    // Memory repo keeps the dangling id (router treats unknown as always-on); Postgres nulls it via ON DELETE SET NULL.
+    expect([null, sched.id]).toContain(after.scheduleId);
+  });
+});

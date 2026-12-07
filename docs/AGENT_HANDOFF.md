@@ -1,5 +1,13 @@
 # MIMT — Relève du développeur principal
 
+## 7 décembre 2026 — Tableau de bord, étape 3 (partie 1) : horaire propre au groupe de sonnerie (claude, session 01Hdrs2Z)
+
+- **Fait** : `ring_groups.schedule_id` (migration **additive** `0032_ring_group_schedule.sql`, nullable, `ON DELETE SET NULL`), `scheduleId` sur `RingGroup`/`RingGroupRequest`, validation de la route (`invalid_schedule` 400 si l'horaire n'appartient pas à l'entreprise), sélecteur « Horaire » dans l'éditeur de groupes (FR/EN) et dans le mock. Routeur : `groupOpen()` n'est évalué qu'à l'entrée du groupe ; hors horaire, le groupe ne sonne pas et le repli (ou la messagerie du groupe) s'applique.
+- **Choix de sécurité** : échec ouvert (horaire absent ou supprimé = groupe toujours actif) ; aucun changement pour les groupes sans horaire ; 9-1-1 inchangé (jamais routé par un groupe).
+- **Pas encore fait** : horaire propre à un **menu vocal** (même mécanisme, tranche suivante).
+- **Impact déploiement** : après fusion, `/readyz` doit afficher `build.latestMigration = 0032_ring_group_schedule` et `schema = current`. Fusion = décision du propriétaire. Aucun appel test (855).
+- **Vérifié localement** : typecheck API + webphone vert ; routeur 31/31 ; PostgreSQL 16 jetable avec les 32 migrations : 989/989, zéro ignoré ; webphone 149+ tests verts. La CI de la PR fait foi.
+
 ## 6 décembre 2026 — Tableau de bord, étape 1 : bibliothèque d'horaires (claude, session 01Hdrs2Z)
 
 - **Fait** : `GET/POST /v1/business/:id/schedules`, `PUT/DELETE .../:sid` (lecture membres, écriture owner/admin, 20 horaires max, nom unique par entreprise, audit). Migration **additive** `0031_business_schedules.sql` (+ `MIGRATION_ORDER`). Aucun routage ni `business_hours` modifié.
