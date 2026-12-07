@@ -1,5 +1,12 @@
 # MIMT — Relève du développeur principal
 
+## 7 décembre 2026 — Modèle A : un sous-compte Twilio par client (claude, session 01Hdrs2Z)
+
+- **Fait** : validation de signature par compte propriétaire (`twilioAuthTokenFor`, `TWILIO_SUBACCOUNT_TOKENS`, refus des comptes inconnus), méthodes gateway `createSubaccount` / `transferNumberToSubaccount` / `subaccountUsage`, routes admin `POST /v1/admin/twilio/subaccounts`, `POST /v1/admin/numbers/transfer-to-subaccount` (refuse tant que le jeton n'est pas enregistré), `GET /v1/admin/twilio/subaccounts/:sid/usage`; runbook `docs/MIMT-SOUS-COMPTES-TWILIO.md`; tests `test/twilioSubaccounts.test.ts`.
+- **Non fait (accès requis)** : création du sous-compte Ocarina et transfert du 819-803-3772 (identifiants/console Twilio + Coolify = propriétaire). Accès nécessaires (noms seulement) : compte Twilio principal (console ou clé API autorisée aux sous-comptes), `TWILIO_SUBACCOUNT_TOKENS` dans Coolify.
+- **Pas encore** : table client↔sous-compte, facture client (aucun module de facturation client dans l'API), revérification des webhooks après transfert (le numéro sort des diagnostics du compte principal).
+- **Vérifié localement** : tsc vert ; 910 tests API passés, 94 ignorés (contrats Postgres, aucune migration ajoutée). La CI fait foi.
+- **Vérification en direct** : « Verify MIMT live release SHAs » sur main, run 47869510269 (16:41 UTC) : succès, mimt.ca / app.mimt.ca / api.mimt.ca servent 17664200.
 ## 7 décembre 2026 — Ordre de Matt 822330 : installer le (819) 803-3772 pour l'appel test (claude, session 01Hdrs2Z)
 
 - **Constat** : l'import administrateur d'un numéro ne règle rien chez Twilio (il signale seulement `voice_url_differs`…). Le (819) a son `voice_url` non configuré : il n'existait aucun moyen applicatif de le régler.
