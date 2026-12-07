@@ -521,12 +521,13 @@ export async function businessRoutes(app: FastifyInstance, deps: AppDeps) {
     await assertTarget(deps, ctx.business.id, body.closedTarget);
     if (body.holidayTarget) await assertTarget(deps, ctx.business.id, body.holidayTarget);
     const before = await pbx.getHours(ctx.business.id);
+    const holidayTarget = body.holidayTarget === undefined ? before?.holidayTarget ?? null : body.holidayTarget;
     await stepUpForNewExternal(
       req,
-      externals(body.openTarget, body.closedTarget, body.holidayTarget),
+      externals(body.openTarget, body.closedTarget, holidayTarget),
       before ? externals(before.openTarget, before.closedTarget, before.holidayTarget) : [],
     );
-    const hours = await pbx.putHours({ businessId: ctx.business.id, timezone: BUSINESS_TIMEZONE, ...body, holidayTarget: body.holidayTarget ?? null });
+    const hours = await pbx.putHours({ businessId: ctx.business.id, timezone: BUSINESS_TIMEZONE, ...body, holidayTarget });
     await audit(ctx, req, "business.hours_updated", ctx.business.id);
     return { hours, open: isOpen(hours, deps.now()) };
   });
