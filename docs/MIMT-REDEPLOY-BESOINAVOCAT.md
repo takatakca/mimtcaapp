@@ -85,6 +85,8 @@ Dans app.mimt.ca, Compte › Administration MIMT (ou les routes `/v1/admin/*` av
 
 - [ ] `GET /v1/admin/twilio/diagnostics` : l'App TwiML pointe vers `https://api.mimt.ca/webhooks/twilio/voice/outbound`,
   et le numéro public de BesoinAvocat est dans la liste des numéros du compte.
+- [ ] Numéro (855) arrivé dans le compte Twilio de l'API : `POST /v1/admin/numbers/import {e164, businessId}` (admin + confirmation récente), puis `POST /v1/admin/numbers/configure-urls {e164}` règle voix, SMS et statut en POST sans passer par la console (PR #140, déployée), puis `PUT /v1/partner/hunt-groups/trouver-un-avocat` avec `did`. Relire ensuite `GET /v1/admin/twilio/diagnostics` : la ligne du numéro doit avoir `issues: []`.
+- [ ] Si le (855) est placé dans un sous-compte Twilio (modèle A, PR #141) : son jeton doit être dans `TWILIO_SUBACCOUNT_TOKENS` avant tout appel, sinon la signature est refusée (403) ; voir [MIMT-SOUS-COMPTES-TWILIO.md](MIMT-SOUS-COMPTES-TWILIO.md). Le numéro n'apparaît plus alors dans les diagnostics du compte principal.
 - [ ] Dans Twilio, sur le numéro public : Voice `POST https://api.mimt.ca/webhooks/twilio/voice/inbound`, statut
   `POST https://api.mimt.ca/webhooks/twilio/voice/status`. **Le statut est ce qui ferme et facture l'appel.**
 - [ ] `GET /v1/admin/partners/b793ee99…` (identifiant complet dans `GET /v1/admin/partners`) :

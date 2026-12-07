@@ -1,6 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import type { AppDeps } from "../deps.js";
-import { validateTwilioSignature } from "../gateways/twilio.js";
+import { twilioAuthTokenFor, validateTwilioSignature } from "../gateways/twilio.js";
 import { twilioAiWebhooks } from "./twilioAi.js";
 import { twilioPbxWebhooks } from "./twilioPbx.js";
 import { twilioSmsWebhooks } from "./twilioSms.js";
@@ -14,10 +14,12 @@ export async function twilioWebhooks(app: FastifyInstance, deps: AppDeps) {
   const base = deps.config.PUBLIC_BASE_URL.replace(/\/$/, "");
 
   app.addHook("preHandler", async (req, reply) => {
-    const token = deps.config.TWILIO_AUTH_TOKEN;
-    if (!token) return reply.code(503).send({ error: "not_configured", message: "Twilio webhooks are not configured" });
+    if (!deps.config.TWILIO_AUTH_TOKEN) return reply.code(503).send({ error: "not_configured", message: "Twilio webhooks are not configured" });
+    const params = twilioParams(req);
+    // Model A: the token is the one of the account that owns the number (main account or a registered subaccount).
+    const token = twilioAuthTokenFor(deps.config, params.AccountSid);
     const signature = req.headers["x-twilio-signature"];
-    const ok = validateTwilioSignature(token, typeof signature === "string" ? signature : undefined, base + req.url, twilioParams(req));
+    const ok = token !== null && validateTwilioSignature(token, typeof signature === "string" ? signature : undefined, base + req.url, params);
     if (!ok) {
       req.log.warn({ path: req.url.split("?")[0] }, "rejected Twilio webhook with bad signature");
       return reply.code(403).send({ error: "invalid_signature", message: "Invalid Twilio signature" });
