@@ -279,10 +279,20 @@ export function dialRingGroup(ctx: RouteContext, group: RingGroupRow, index = 0,
   return vr;
 }
 
+/** True when the menu has no schedule, the schedule is unknown, or it is open now. */
+export function menuOpen(ctx: RouteContext, menu: IvrMenuRow): boolean {
+  return scheduleOpen(ctx, menu.scheduleId);
+}
+
 /** True when the group has no schedule, the schedule is unknown, or it is open now. */
 export function groupOpen(ctx: RouteContext, group: RingGroupRow): boolean {
-  if (!group.scheduleId) return true;
-  const s = ctx.snap.schedules?.find((x) => x.id === group.scheduleId);
+  return scheduleOpen(ctx, group.scheduleId);
+}
+
+/** Fail-open evaluation of a library schedule: no id or an unknown (deleted/not loaded) id means always on. */
+function scheduleOpen(ctx: RouteContext, scheduleId: string | null | undefined): boolean {
+  if (!scheduleId) return true;
+  const s = ctx.snap.schedules?.find((x) => x.id === scheduleId);
   if (!s) return true;
   return isOpen({ businessId: s.businessId, timezone: BUSINESS_TIMEZONE, weekly: s.weekly, holidays: s.holidays, quebecHolidays: s.quebecHolidays, openTarget: { type: "directory" }, closedTarget: { type: "directory" } }, ctx.now);
 }
@@ -368,7 +378,10 @@ export function route(ctx: RouteContext, target: RouteTarget, vr: VR = new Voice
       return voicemail(ctx, { extensionId: target.extensionId, ringGroupId: target.ringGroupId }, vr);
     case "ivr": {
       const menu = snap.ivrMenus.find((m) => m.id === target.ivrMenuId);
-      return menu ? ivrMenu(ctx, menu, 0, vr) : voicemail(ctx, {}, vr);
+      if (!menu) return voicemail(ctx, {}, vr);
+      // Outside the menu's own schedule: skip the greeting and follow the closed target (default: voicemail). Entry only.
+      if (!menuOpen(ctx, menu)) return menu.closedTarget ? route(ctx, menu.closedTarget, vr, hops + 1) : voicemail(ctx, {}, vr);
+      return ivrMenu(ctx, menu, 0, vr);
     }
     case "external": {
       // Checked again here (not only when saved): forwarding is paid outbound PSTN.

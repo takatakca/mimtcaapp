@@ -1,5 +1,5 @@
 // Automated attendant (réceptionniste automatique): bilingual greeting, French first, and key options.
-import type { IvrMenu, IvrMenuRequest, IvrOption, RouteTarget } from "@mimt/shared";
+import type { BusinessSchedule, IvrMenu, IvrMenuRequest, IvrOption, RouteTarget } from "@mimt/shared";
 import { useState, type FormEvent } from "react";
 import { api } from "../../api/client";
 import { toErrorKey } from "../../api/errors";
@@ -8,6 +8,7 @@ import { Empty, ErrorNote, Field, Loading } from "../../components/ui";
 import { useI18n } from "../../i18n/I18nProvider";
 import type { TKey } from "../../i18n/core";
 import { IVR_DIGITS, validateIvrMenu } from "../../lib/ivr";
+import { useAsync } from "../../lib/useAsync";
 import { TargetPicker, targetContext, useBusiness, useDescribeTarget, useDirectory, useIssueText, type Directory } from "./shared";
 
 const DEFAULT_GREETING = {
@@ -20,6 +21,9 @@ export function IvrMenus() {
   const { id, canAdmin } = useBusiness();
   const dir = useDirectory(id);
   const describe = useDescribeTarget(dir.data);
+  // Bibliothèque d'horaires: used to pick and name a menu's own schedule.
+  const schedules = useAsync(() => api.schedules(id), [id]);
+  const scheduleName = (sid: string | null | undefined) => schedules.data?.schedules.find((x) => x.id === sid)?.name;
   const [editing, setEditing] = useState<IvrMenu | "new" | null>(null);
 
   const remove = async (m: IvrMenu) => {
@@ -53,6 +57,7 @@ export function IvrMenus() {
           key={editing === "new" ? "new" : editing.id}
           initial={editing === "new" ? null : editing}
           dir={dir.data}
+          schedules={schedules.data?.schedules ?? []}
           onCancel={() => setEditing(null)}
           onSaved={(saved) => {
             dir.setData((d) => d && { ...d, menus: [...d.menus.filter((x) => x.id !== saved.id), saved] });
@@ -80,6 +85,10 @@ export function IvrMenus() {
             <p className="muted small" lang="fr-CA">
               « {m.greeting.fr} »
             </p>
+            <p className="muted small">
+              {t("biz.ivr.schedule")} : {m.scheduleId ? (scheduleName(m.scheduleId) ?? t("biz.ivr.scheduleUnknown")) : t("biz.ivr.scheduleAlways")}
+              {m.scheduleId ? ` · ${t("biz.ivr.closedTarget")} : ${m.closedTarget ? describe(m.closedTarget) : t("biz.ivr.closedDefault")}` : ""}
+            </p>
             <ul className="keys">
               {m.options.map((o) => (
                 <li key={o.digit}>
@@ -94,7 +103,7 @@ export function IvrMenus() {
   );
 }
 
-function IvrForm({ initial, dir, onCancel, onSaved }: { initial: IvrMenu | null; dir: Directory; onCancel: () => void; onSaved: (m: IvrMenu) => void }) {
+function IvrForm({ initial, dir, schedules, onCancel, onSaved }: { initial: IvrMenu | null; dir: Directory; schedules: BusinessSchedule[]; onCancel: () => void; onSaved: (m: IvrMenu) => void }) {
   const { t } = useI18n();
   const { id } = useBusiness();
   const [menu, setMenu] = useState<IvrMenuRequest>(() =>
@@ -108,8 +117,10 @@ function IvrForm({ initial, dir, onCancel, onSaved }: { initial: IvrMenu | null;
           maxRetries: initial.maxRetries,
           timeoutTarget: initial.timeoutTarget,
           invalidTarget: initial.invalidTarget,
+          scheduleId: initial.scheduleId ?? null,
+          closedTarget: initial.closedTarget ?? null,
         }
-      : { name: "", greeting: DEFAULT_GREETING, options: [], timeoutS: 6, maxRetries: 2, timeoutTarget: null, invalidTarget: null },
+      : { name: "", greeting: DEFAULT_GREETING, options: [], timeoutS: 6, maxRetries: 2, timeoutTarget: null, invalidTarget: null, scheduleId: null, closedTarget: null },
   );
   const [showIssues, setShowIssues] = useState(false);
   const [error, setError] = useState<TKey | null>(null);
@@ -212,6 +223,35 @@ function IvrForm({ initial, dir, onCancel, onSaved }: { initial: IvrMenu | null;
         error={issue("timeoutTarget")}
       />
       <p className="field__hint">{t("biz.ivr.timeoutTargetHint")}</p>
+      <Field id="ivr-schedule" label={t("biz.ivr.schedule")} hint={t("biz.ivr.scheduleHint")}>
+        <select
+          id="ivr-schedule"
+          className="input"
+          value={menu.scheduleId ?? ""}
+          onChange={(e) => setMenu({ ...menu, scheduleId: e.target.value || null, closedTarget: e.target.value ? menu.closedTarget : null })}
+        >
+          <option value="">{t("biz.ivr.scheduleAlways")}</option>
+          {schedules.map((x) => (
+            <option key={x.id} value={x.id}>
+              {x.name}
+            </option>
+          ))}
+        </select>
+      </Field>
+      {menu.scheduleId ? (
+        <>
+          <TargetPicker
+            id="ivr-closed-target"
+            label={t("biz.ivr.closedTarget")}
+            value={menu.closedTarget ?? null}
+            onChange={(closedTarget) => setMenu({ ...menu, closedTarget })}
+            dir={dir}
+            allowNone
+            error={issue("closedTarget")}
+          />
+          <p className="field__hint">{t("biz.ivr.closedTargetHint")}</p>
+        </>
+      ) : null}
       <p className="note note--info">{t("biz.ivr.e911Note")}</p>
       <ErrorNote error={error} />
       <div className="row">

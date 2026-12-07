@@ -590,8 +590,8 @@ function extensionError(body: Partial<ExtensionRequest>, selfId?: string): Respo
   return null;
 }
 
-function routeHasEmergency(menu: Pick<IvrMenuRequest, "options" | "timeoutTarget" | "invalidTarget">): boolean {
-  const targets = [...menu.options.map((o) => o.target), menu.timeoutTarget, menu.invalidTarget];
+function routeHasEmergency(menu: Pick<IvrMenuRequest, "options" | "timeoutTarget" | "invalidTarget" | "closedTarget">): boolean {
+  const targets = [...menu.options.map((o) => o.target), menu.timeoutTarget, menu.invalidTarget, menu.closedTarget];
   return targets.some((t) => t?.type === "external" && (isEmergencyNumber(t.number) || !NANP_E164.test(t.number)));
 }
 
@@ -1196,6 +1196,7 @@ const routes: Route[] = [
   ["POST", new RegExp(`^${B}/ivr$`), ({ body }) => {
     const b = body as IvrMenuRequest;
     if (!b.name?.trim() || !b.greeting?.fr?.trim() || routeHasEmergency(b)) return fail(400, "validation_error");
+    if (b.scheduleId && !state.schedules.some((x) => x.id === b.scheduleId)) return fail(400, "invalid_schedule");
     const m: IvrMenu = {
       id: nextId("ivr"),
       businessId: BIZ_ID,
@@ -1207,6 +1208,8 @@ const routes: Route[] = [
       maxRetries: b.maxRetries ?? 2,
       timeoutTarget: b.timeoutTarget ?? null,
       invalidTarget: b.invalidTarget ?? null,
+      scheduleId: b.scheduleId ?? null,
+      closedTarget: b.scheduleId ? (b.closedTarget ?? null) : null,
       createdAt: new Date().toISOString(),
     };
     state.menus.push(m);
@@ -1217,7 +1220,8 @@ const routes: Route[] = [
     if (!m) return fail(404, "not_found");
     const b = body as IvrMenuRequest;
     if (!b.name?.trim() || !b.greeting?.fr?.trim() || routeHasEmergency(b)) return fail(400, "validation_error");
-    Object.assign(m, { ...b, greetingRecordingUrl: b.greetingRecordingUrl ?? null, timeoutTarget: b.timeoutTarget ?? null, invalidTarget: b.invalidTarget ?? null });
+    if (b.scheduleId && !state.schedules.some((x) => x.id === b.scheduleId)) return fail(400, "invalid_schedule");
+    Object.assign(m, { ...b, greetingRecordingUrl: b.greetingRecordingUrl ?? null, timeoutTarget: b.timeoutTarget ?? null, invalidTarget: b.invalidTarget ?? null, scheduleId: b.scheduleId ?? null, closedTarget: b.scheduleId ? (b.closedTarget ?? null) : null });
     return ok(m);
   }],
   ["DELETE", new RegExp(`^${B}/ivr/([^/]+)$`), ({ params }) => {

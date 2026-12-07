@@ -131,3 +131,33 @@ describe("ring group schedule (scheduleId)", () => {
     expect([null, sched.id]).toContain(after.scheduleId);
   });
 });
+
+describe("ivr menu schedule (scheduleId + closedTarget)", () => {
+  it("sets, clears and validates the schedule and the closed target", async () => {
+    const { business, owner, ext } = await makeBusiness(ctx);
+    const other = await makeBusiness(ctx, { did: "+15145550222" });
+    const sched = (await req("POST", `/v1/business/${business.id}/schedules`, owner.auth, BODY)).json();
+    const foreign = (await req("POST", `/v1/business/${other.business.id}/schedules`, other.owner.auth, BODY)).json();
+    const ivr = `/v1/business/${business.id}/ivr`;
+    const menu = { name: "Principal", greeting: { fr: "Bonjour", en: "Hello" }, options: [{ digit: "1", target: { type: "extension", extensionId: ext.id } }] };
+
+    const created = await req("POST", ivr, owner.auth, { ...menu, scheduleId: sched.id, closedTarget: { type: "voicemail" } });
+    expect(created.statusCode).toBe(201);
+    expect(created.json()).toMatchObject({ scheduleId: sched.id, closedTarget: { type: "voicemail" } });
+
+    const plain = await req("POST", ivr, owner.auth, { ...menu, name: "Autre" });
+    expect(plain.json()).toMatchObject({ scheduleId: null, closedTarget: null });
+    // A closed target without a schedule is dropped (it can never run).
+    const orphan = await req("POST", ivr, owner.auth, { ...menu, name: "Sans horaire", closedTarget: { type: "voicemail" } });
+    expect(orphan.json().closedTarget).toBeNull();
+
+    const bad = await req("PUT", `${ivr}/${created.json().id}`, owner.auth, { ...menu, scheduleId: foreign.id });
+    expect(bad.statusCode).toBe(400);
+    expect(bad.json().error).toBe("invalid_schedule");
+    const badTarget = await req("PUT", `${ivr}/${created.json().id}`, owner.auth, { ...menu, scheduleId: sched.id, closedTarget: { type: "extension", extensionId: "00000000-0000-4000-8000-0000000000ff" } });
+    expect(badTarget.statusCode).toBe(400);
+
+    const cleared = await req("PUT", `${ivr}/${created.json().id}`, owner.auth, { ...menu, scheduleId: null });
+    expect(cleared.json()).toMatchObject({ scheduleId: null, closedTarget: null });
+  });
+});

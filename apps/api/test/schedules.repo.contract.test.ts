@@ -83,5 +83,22 @@ for (const [name, make, enabled] of impls) {
       if (repo instanceof PostgresRepository) expect(after).toBeNull();
       else expect([null, sch.id]).toContain(after);
     });
+
+    it("an IVR menu keeps scheduleId and closedTarget, can clear them, and deleting the schedule nulls scheduleId (Postgres)", async () => {
+      const a = await business("A");
+      const sch = await repo.schedules.create(a, input("Jour"));
+      const m = await repo.pbx.createIvrMenu({
+        businessId: a, name: "Principal", greeting: { fr: "Bonjour", en: "Hello" }, greetingRecordingUrl: null, options: [],
+        timeoutS: 6, maxRetries: 2, timeoutTarget: null, invalidTarget: null, scheduleId: sch.id, closedTarget: { type: "voicemail" },
+      });
+      expect(await repo.pbx.getIvrMenu(m.id)).toMatchObject({ scheduleId: sch.id, closedTarget: { type: "voicemail" } });
+      expect(await repo.pbx.updateIvrMenu(m.id, { scheduleId: null, closedTarget: null })).toMatchObject({ scheduleId: null, closedTarget: null });
+      await repo.pbx.updateIvrMenu(m.id, { scheduleId: sch.id, closedTarget: { type: "hangup" } });
+      expect((await repo.pbx.getIvrMenu(m.id))?.closedTarget).toEqual({ type: "hangup" });
+      await repo.schedules.remove(a, sch.id);
+      const after = (await repo.pbx.getIvrMenu(m.id))?.scheduleId ?? null;
+      if (repo instanceof PostgresRepository) expect(after).toBeNull();
+      else expect([null, sch.id]).toContain(after);
+    });
   });
 }

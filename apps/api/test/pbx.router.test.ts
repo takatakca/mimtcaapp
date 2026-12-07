@@ -272,6 +272,53 @@ describe("PBX ring group schedule", () => {
   });
 });
 
+describe("PBX IVR menu schedule", () => {
+  const SCHED = id(81);
+  const sched = {
+    id: SCHED, businessId: BIZ, name: "Heures du menu", weekly: DEFAULT_WEEKLY_SCHEDULE, holidays: [], quebecHolidays: false, createdAt: created, updatedAt: created,
+  };
+  const OPEN = new Date("2026-10-14T14:00:00Z"); // mercredi 10 h à Montréal
+  const CLOSED = new Date("2026-10-14T03:00:00Z"); // mardi 23 h
+  const ivrTarget: RouteTarget = { type: "ivr", ivrMenuId: id(70) };
+
+  it("plays the greeting during the schedule", () => {
+    const ctx = ctxOf({ ivrMenus: [menu({ scheduleId: SCHED })], schedules: [sched] as never }, OPEN);
+    expect(xml(router.route(ctx, ivrTarget))).toContain("<Gather");
+  });
+
+  it("outside the schedule it skips the greeting and follows the closed target", () => {
+    const ctx = ctxOf({ ivrMenus: [menu({ scheduleId: SCHED, closedTarget: { type: "extension", extensionId: id(2) } })], schedules: [sched] as never }, CLOSED);
+    const out = xml(router.route(ctx, ivrTarget));
+    expect(out).not.toContain("<Gather");
+    expect(out).toContain("<Client>user-2</Client>");
+  });
+
+  it("outside the schedule with no closed target it goes to voicemail", () => {
+    const ctx = ctxOf({ ivrMenus: [menu({ scheduleId: SCHED })], schedules: [sched] as never }, CLOSED);
+    const out = xml(router.route(ctx, ivrTarget));
+    expect(out).toContain("<Record");
+    expect(out).not.toContain("<Gather");
+  });
+
+  it("a missing schedule fails open, and no schedule is always on", () => {
+    const withMissing = ctxOf({ ivrMenus: [menu({ scheduleId: SCHED })], schedules: [] }, CLOSED);
+    expect(xml(router.route(withMissing, ivrTarget))).toContain("<Gather");
+    expect(xml(router.route(ctxOf({ ivrMenus: [menu()], schedules: [sched] as never }, CLOSED), ivrTarget))).toContain("<Gather");
+  });
+
+  it("a closed target that loops back to the same menu is cut by the hop limit", () => {
+    const m = menu({ scheduleId: SCHED, closedTarget: ivrTarget });
+    const out = xml(router.route(ctxOf({ ivrMenus: [m], schedules: [sched] as never }, CLOSED), ivrTarget));
+    expect(out).toContain("Au revoir");
+  });
+
+  it("key presses and retries inside an open menu are never re-checked against the schedule", () => {
+    const m = menu({ scheduleId: SCHED });
+    const ctx = ctxOf({ ivrMenus: [m], schedules: [sched] as never }, CLOSED);
+    expect(xml(router.ivrInput(ctx, m, "2", 0))).toContain("<Client>user-1</Client>");
+  });
+});
+
 describe("PBX recording consent and forwarding", () => {
   const policy = { ...DEFAULT_RECORDING_POLICY, mode: "all" as const };
 

@@ -108,6 +108,8 @@ const toIvr = (r: Row): IvrMenuRow => ({
   maxRetries: r.maxRetries,
   timeoutTarget: (r.timeoutTarget as RouteTarget | null) ?? null,
   invalidTarget: (r.invalidTarget as RouteTarget | null) ?? null,
+  scheduleId: (r.scheduleId as string | null) ?? null,
+  closedTarget: (r.closedTarget as RouteTarget | null) ?? null,
   createdAt: r.createdAt,
 });
 
@@ -328,10 +330,12 @@ export class PostgresPbxRepository implements PbxRepository {
   async createIvrMenu(m: Parameters<PbxRepository["createIvrMenu"]>[0]) {
     const id = (await this.sql.begin(async (tx) => {
       const row = first(
-        await tx`insert into ivr_menus (business_id, name, greeting_fr, greeting_en, greeting_recording_url, timeout_s, max_retries, timeout_target, invalid_target)
+        await tx`insert into ivr_menus (business_id, name, greeting_fr, greeting_en, greeting_recording_url, timeout_s, max_retries, timeout_target, invalid_target, schedule_id, closed_target)
           values (${m.businessId}, ${m.name}, ${m.greeting.fr}, ${m.greeting.en}, ${m.greetingRecordingUrl}, ${m.timeoutS}, ${m.maxRetries},
                   ${m.timeoutTarget ? tx.json(m.timeoutTarget as postgres.JSONValue) : null},
-                  ${m.invalidTarget ? tx.json(m.invalidTarget as postgres.JSONValue) : null})
+                  ${m.invalidTarget ? tx.json(m.invalidTarget as postgres.JSONValue) : null},
+                  ${m.scheduleId ?? null},
+                  ${m.closedTarget ? tx.json(m.closedTarget as postgres.JSONValue) : null})
           returning id`,
       );
       await this.replaceOptions(tx, row.id as string, m.options);
@@ -367,6 +371,10 @@ export class PostgresPbxRepository implements PbxRepository {
       }
       if (patch.invalidTarget !== undefined) {
         await tx`update ivr_menus set invalid_target = ${patch.invalidTarget ? tx.json(patch.invalidTarget as postgres.JSONValue) : null} where id = ${id}`;
+      }
+      if (patch.scheduleId !== undefined) await tx`update ivr_menus set schedule_id = ${patch.scheduleId} where id = ${id}`;
+      if (patch.closedTarget !== undefined) {
+        await tx`update ivr_menus set closed_target = ${patch.closedTarget ? tx.json(patch.closedTarget as postgres.JSONValue) : null} where id = ${id}`;
       }
       if (patch.options) await this.replaceOptions(tx, id, patch.options);
     });

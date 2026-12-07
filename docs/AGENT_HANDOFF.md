@@ -1,5 +1,14 @@
 # MIMT — Relève du développeur principal
 
+## 7 décembre 2026 — Tableau de bord, étape 3 (partie 2) : horaire propre à un menu vocal (claude, session 01Hdrs2Z)
+
+- **Empilée sur la PR #137** (migration 0032) : la branche `claude/menu-schedule-20261207` contient #137 ; fusionner #137 d'abord, ou cette PR (base = branche de #137).
+- **Fait** : migration **additive** `0033_ivr_menu_schedule.sql` (`ivr_menus.schedule_id` ON DELETE SET NULL + `closed_target` jsonb), `scheduleId`/`closedTarget` sur `IvrMenu`/`IvrMenuRequest`, validation (`invalid_schedule`, cible hors horaire validée comme les autres cibles, étape de confirmation si externe), sélecteur « Horaire du menu » + destination « Hors horaire » (FR/EN), mock aligné. Routeur : `menuOpen()` évalué seulement à l'entrée du menu (cas `ivr` de `route`) ; hors horaire, pas d'accueil, la cible hors horaire s'applique (défaut : messagerie). Boucle coupée par la limite de sauts.
+- **Sécurité** : échec ouvert (horaire absent/supprimé = menu toujours actif) ; sans horaire, aucun changement ; 9-1-1 inchangé.
+- **Impact déploiement** : après fusion des deux, `/readyz` : `latestMigration = 0033_ivr_menu_schedule`, `schema = current`. Aucun appel test (855).
+- **Vérifié localement** : typecheck API + webphone vert ; routeur 37/37 ; PostgreSQL 16 jetable avec 33 migrations : 998/998, zéro ignoré ; webphone 151/151. La CI fait foi.
+- **Suite** : éditeur IVR multiniveau (sous-menus).
+
 ## 7 décembre 2026 — Tableau de bord, étape 3 (partie 1) : horaire propre au groupe de sonnerie (claude, session 01Hdrs2Z)
 
 - **Fait** : `ring_groups.schedule_id` (migration **additive** `0032_ring_group_schedule.sql`, nullable, `ON DELETE SET NULL`), `scheduleId` sur `RingGroup`/`RingGroupRequest`, validation de la route (`invalid_schedule` 400 si l'horaire n'appartient pas à l'entreprise), sélecteur « Horaire » dans l'éditeur de groupes (FR/EN) et dans le mock. Routeur : `groupOpen()` n'est évalué qu'à l'entrée du groupe ; hors horaire, le groupe ne sonne pas et le repli (ou la messagerie du groupe) s'applique.
