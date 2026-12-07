@@ -74,6 +74,8 @@ export const RouteTargetSchema: z.ZodType<RouteTarget> = z.discriminatedUnion("t
   z.object({ type: z.literal("directory") }),
   z.object({ type: z.literal("schedule") }),
   z.object({ type: z.literal("hangup") }),
+  z.object({ type: z.literal("ivr_repeat") }),
+  z.object({ type: z.literal("ivr_back") }),
 ]);
 
 const HHMM = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$|^24:00$/, "HH:MM");

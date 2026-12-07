@@ -16,6 +16,11 @@ const Q = z.object({
   n: z.string().max(64).optional(),
   m: z.uuid().optional(),
   a: z.coerce.number().int().min(0).max(10).default(0),
+  /** Menus the caller came through (comma-separated ids, written by us). */
+  p: z
+    .string()
+    .regex(/^[0-9a-f-]{36}(,[0-9a-f-]{36}){0,4}$/i)
+    .optional(),
   k: z.enum(["ext", "rg"]).optional(),
   id: z.uuid().optional(),
   i: z.coerce.number().int().min(0).max(100).default(0),
@@ -56,7 +61,7 @@ export async function twilioPbxWebhooks(app: FastifyInstance, deps: AppDeps) {
     const business = await repo.pbx.getBusiness(q.data.b);
     if (!business) return null;
     const snap = await loadSnapshot(deps, business);
-    const ctx: router.RouteContext = { snap, now: deps.now(), base, numberId: q.data.n ?? "" };
+    const ctx: router.RouteContext = { snap, now: deps.now(), base, numberId: q.data.n ?? "", ...(q.data.p ? { ivrStack: q.data.p.split(",") } : {}) };
     return { q: q.data, ctx, business };
   }
 
