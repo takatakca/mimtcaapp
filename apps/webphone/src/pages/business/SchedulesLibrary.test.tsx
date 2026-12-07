@@ -1,0 +1,32 @@
+import type { AuthTokensResponse, BusinessesResponse } from "@mimt/shared";
+import { beforeEach, describe, expect, it } from "vitest";
+import { businessEndpoints } from "../../api/business";
+import { createHttpClient, type HttpClient } from "../../api/http";
+import { mockFetch, resetMockState } from "../../api/mock";
+import { createTokenStore } from "../../api/tokens";
+
+// Schedules library through the demo API and the real HTTP client (same routes as apps/api).
+const day = [{ open: "09:00", close: "17:00" }];
+const weekly = { mon: day, tue: day, wed: day, thu: day, fri: day, sat: [], sun: [] };
+const body = (name: string) => ({ name, weekly, holidays: [], quebecHolidays: true });
+
+describe("schedules library (demo API)", () => {
+  beforeEach(() => resetMockState());
+
+  it("creates, lists, updates and deletes schedules; names are unique", async () => {
+    const http: HttpClient = createHttpClient({ baseUrl: "https://api.mimt.test", fetch: mockFetch, store: createTokenStore(null), appVersion: "web-test", onSignedOut: () => {} });
+    http.setTokens(await http.request<AuthTokensResponse>("POST", "/v1/auth/takatak/exchange", { body: { code: "x", codeVerifier: "y", redirectUri: "z" }, auth: false }));
+    const biz = (await http.request<BusinessesResponse>("GET", "/v1/business")).businesses[0]!.business.id;
+    const api = businessEndpoints(http.request);
+
+    expect((await api.schedules(biz)).schedules).toEqual([]);
+    const a = await api.createSchedule(biz, body("Été"));
+    expect(a).toMatchObject({ name: "Été", quebecHolidays: true });
+    await expect(api.createSchedule(biz, body("Été"))).rejects.toMatchObject({ status: 409 });
+    await api.createSchedule(biz, body("Hiver"));
+    expect((await api.schedules(biz)).schedules.map((s) => s.name)).toEqual(["Été", "Hiver"]);
+    expect(await api.updateSchedule(biz, a.id, { ...body("Été 2027"), quebecHolidays: false })).toMatchObject({ name: "Été 2027", quebecHolidays: false });
+    await api.deleteSchedule(biz, a.id);
+    expect((await api.schedules(biz)).schedules).toHaveLength(1);
+  });
+});

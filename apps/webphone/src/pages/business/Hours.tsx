@@ -16,6 +16,7 @@ import { useI18n } from "../../i18n/I18nProvider";
 import type { TKey } from "../../i18n/core";
 import { validateTarget, validateWeekly } from "../../lib/ivr";
 import { useAsync } from "../../lib/useAsync";
+import { SchedulesLibrary } from "./SchedulesLibrary";
 import { TargetPicker, targetContext, useBusiness, useDirectory, useIssueText } from "./shared";
 
 const DAY_KEY: Record<Weekday, TKey> = {
@@ -87,6 +88,7 @@ export function Hours() {
   };
 
   return (
+    <>
     <form className="stack" onSubmit={save} noValidate>
       <section className="card" aria-labelledby="hours-h">
         <div className="card__head">
@@ -261,5 +263,7 @@ export function Hours() {
         </div>
       ) : null}
     </form>
+    <SchedulesLibrary />
+    </>
   );
 }
