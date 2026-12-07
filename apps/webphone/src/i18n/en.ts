@@ -560,6 +560,7 @@ export const en: Record<TKey, string> = {
 
   "target.aiReceptionist": "AI receptionist",
   "target.directory": "Extension directory",
+  "target.directoryName": "Dial by name (directory)",
   "target.extension": "Extension",
   "target.external": "External number",
   "target.externalNumber": "External number (Canada or US)",

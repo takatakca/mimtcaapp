@@ -82,6 +82,7 @@ export const TARGET_TYPES: readonly RouteTargetType[] = [
   "external",
   "ai_receptionist",
   "directory",
+  "directory_name",
   "schedule",
   "hangup",
 ];
@@ -94,6 +95,7 @@ const TYPE_KEY: Record<RouteTargetType, TKey> = {
   external: "target.external",
   ai_receptionist: "target.aiReceptionist",
   directory: "target.directory",
+  directory_name: "target.directoryName",
   schedule: "target.schedule",
   hangup: "target.hangup",
   ivr_repeat: "target.ivrRepeat",

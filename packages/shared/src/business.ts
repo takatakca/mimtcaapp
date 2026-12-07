@@ -40,6 +40,8 @@ export type RouteTarget =
   | { type: "ai_receptionist" }
   /** Dial-by-extension directory: the caller keys in an extension number. */
   | { type: "directory" }
+  /** Dial-by-name directory: the caller keys the first letters of a first or last name on the keypad. */
+  | { type: "directory_name" }
   /** Business hours decide: open → hours.openTarget, closed/holiday → hours.closedTarget. */
   | { type: "schedule" }
   | { type: "hangup" }

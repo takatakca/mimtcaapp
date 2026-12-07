@@ -542,3 +542,61 @@ describe("PBX through the Twilio webhooks", () => {
     expect(isValidExtension("101")).toBe(true);
   });
 });
+
+describe("dial by name (directory_name)", () => {
+  const people = [
+    ext(11, { number: "301", displayName: "Éloïse Tremblay" }),
+    ext(12, { number: "302", displayName: "Marc-André Gagnon" }),
+    ext(13, { number: "303", displayName: "Tania Gagné" }),
+  ];
+  const numbers = (digits: string) => router.directoryNameMatches(people, digits).map((e) => e.number);
+
+  it("maps letters to keypad digits, ignoring accents and punctuation", () => {
+    expect(router.keypadDigits("Éloïse")).toBe("356473");
+    expect(router.keypadDigits("Marc-André")).toBe("627226373");
+  });
+
+  it("matches the first letters of any word of a name, in a stable order, and only real keypad digits", () => {
+    expect(numbers("873")).toEqual(["301"]); // TRE…
+    expect(numbers("42")).toEqual(["302", "303"]); // GA… (Gagnon, Gagné), sorted by name
+    expect(numbers("42466")).toEqual(["302"]); // GAGNO…
+    expect(numbers("627")).toEqual(["302"]); // MAR…
+    expect(numbers("999")).toEqual([]);
+    expect(numbers("abc")).toEqual([]);
+    expect(numbers("")).toEqual([]);
+    expect(numbers("1")).toEqual([]); // 0 and 1 are not letter keys
+  });
+
+  it("rings the only match, reads a short list for a choice, and asks again on none or too many", () => {
+    const ctx = ctxOf({ extensions: people });
+    const one = router.directoryNameInput(ctx, "873#", 0).toString();
+    expect(one).toContain("<Dial");
+    const several = router.directoryNameInput(ctx, "42#", 0).toString();
+    expect(several).toContain("directory-name-pick");
+    expect(several).toContain("Pour Marc-André Gagnon, appuyez sur 1.");
+    expect(several).toContain("Pour Tania Gagné, appuyez sur 2.");
+    expect(several).toContain("d=42");
+    const none = router.directoryNameInput(ctx, "999#", 0).toString();
+    expect(none).toContain("Aucun résultat.");
+    expect(none).toContain("directory-name-input");
+    expect(router.directoryNameInput(ctx, "999#", router.DIRECTORY_NAME_MAX_ATTEMPTS).toString()).toContain("<Hangup");
+    // more matches than the list can read out: keep asking for letters
+    const crowd = Array.from({ length: 12 }, (_, n) => ext(20 + n, { number: String(400 + n), displayName: `Alain ${n}` }));
+    expect(router.directoryNameInput(ctxOf({ extensions: crowd }), "2#", 0).toString()).toContain("Trop de résultats");
+  });
+
+  it("dials the extension chosen from the list and rejects a key that is not on it", () => {
+    const ctx = ctxOf({ extensions: people });
+    expect(router.directoryNamePick(ctx, "42", "2").toString()).toContain("<Dial");
+    const bad = router.directoryNamePick(ctx, "42", "7").toString();
+    expect(bad).toContain("Ce choix n'est pas valide.");
+    expect(bad).toContain("directory-name-input");
+    expect(router.directoryNamePick(ctx, "42", undefined).toString()).toContain("directory-name-input");
+  });
+
+  it("is a routable target: the caller is asked for letters", () => {
+    const xml = router.route(ctxOf({ extensions: people }), { type: "directory_name" }).toString();
+    expect(xml).toContain("directory-name-input");
+    expect(xml).toContain("premières lettres");
+  });
+});

@@ -1,5 +1,11 @@
 # MIMT — Relève du développeur principal
 
+## 7 décembre 2026 — Menu vocal : composer par nom (claude, session 01Hdrs2Z)
+
+- **Fait** : nouvelle cible `directory_name` (shared `RouteTarget`, schéma `access.ts`, routeur `directoryName` / `directoryNameInput` / `directoryNamePick`, routes `directory-name-input` et `directory-name-pick`, paramètre signé `d`). Le client tape les premières lettres du prénom ou du nom (accents ignorés, tout mot du nom) ; 1 résultat sonne le poste, 2 à 9 sont lus pour un choix, 0 ou plus de 9 redemande (2 essais, puis au revoir). Aucun changement de base de données, 9-1-1 inchangé. Webphone : « Composer par nom (annuaire) » dans les sélecteurs de cible.
+- **Vérifié localement** : tsc API et webphone verts ; 922 tests API passés (94 ignorés = contrats Postgres, aucune migration) ; webphone 154/154. La CI fait foi.
+- **Suite** : périodes distinctes avec menus distincts, assistant en 4 étapes, Réinitialiser.
+
 ## 7 décembre 2026 — Ordre de Matt 822330 : installer le (819) 803-3772 pour l'appel test (claude, session 01Hdrs2Z)
 
 - **Constat** : l'import administrateur d'un numéro ne règle rien chez Twilio (il signale seulement `voice_url_differs`…). Le (819) a son `voice_url` non configuré : il n'existait aucun moyen applicatif de le régler.

@@ -72,6 +72,7 @@ export const RouteTargetSchema: z.ZodType<RouteTarget> = z.discriminatedUnion("t
   z.object({ type: z.literal("external"), number: Nanp }),
   z.object({ type: z.literal("ai_receptionist") }),
   z.object({ type: z.literal("directory") }),
+  z.object({ type: z.literal("directory_name") }),
   z.object({ type: z.literal("schedule") }),
   z.object({ type: z.literal("hangup") }),
   z.object({ type: z.literal("ivr_repeat") }),
