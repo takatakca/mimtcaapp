@@ -41,6 +41,7 @@ import {
   type AuthTokensResponse,
   type Business,
   type BusinessHours,
+  type BusinessSchedule,
   type BusinessMember,
   type BusinessResponse,
   type BlockedNumberDto,
@@ -100,6 +101,7 @@ interface State {
   ringGroups: RingGroup[];
   menus: IvrMenu[];
   hours: BusinessHours;
+  schedules: BusinessSchedule[];
   dids: DidRoute[];
   receptionist: AiReceptionistConfigDto;
   offers: Offer[];
@@ -304,6 +306,7 @@ function initialState(): State {
       openTarget: { type: "ivr", ivrMenuId: "ivr-1" },
       closedTarget: { type: "voicemail" },
     },
+    schedules: [],
     dids: [
       { id: "did-1", businessId: BIZ_ID, phoneNumberId: "num-1", e164: OUR, target: { type: "schedule" }, createdAt },
       { id: "did-2", businessId: BIZ_ID, phoneNumberId: "num-2", e164: "+14385550111", target: { type: "extension", extensionId: "ext-201" }, createdAt },
@@ -535,6 +538,7 @@ function startBusiness(name: string, locale: "fr-CA" | "en-CA") {
   state.dids = [];
   state.recordings = [];
   state.hours = { businessId: BIZ_ID, timezone: BUSINESS_TIMEZONE, weekly: structuredClone(DEFAULT_WEEKLY_SCHEDULE), holidays: [], quebecHolidays: true, openTarget: { type: "voicemail" }, closedTarget: { type: "voicemail" } };
+  state.schedules = [];
   state.receptionist = { ...state.receptionist, enabled: false, businessName: name, greeting: null, faqMarkdown: "", hoursText: "", address: null, transferTargets: [], acceptedAt: null, acceptedVersion: null, updatedAt: null };
 }
 
@@ -1217,6 +1221,34 @@ const routes: Route[] = [
   ["DELETE", new RegExp(`^${B}/ivr/([^/]+)$`), ({ params }) => {
     state.menus = state.menus.filter((x) => x.id !== params[1]);
     return json(204, undefined);
+  }],
+
+  ["GET", new RegExp(`^${B}/schedules$`), () => ok({ schedules: [...state.schedules].sort((a, b) => a.name.localeCompare(b.name)) })],
+  ["POST", new RegExp(`^${B}/schedules$`), ({ body }) => {
+    const b = body as Pick<BusinessSchedule, "name" | "weekly" | "holidays" | "quebecHolidays">;
+    if (!b.name?.trim() || !b.weekly) return fail(400, "validation_error");
+    if (state.schedules.length >= 20) return fail(400, "schedule_limit");
+    if (state.schedules.some((x) => x.name === b.name.trim())) return fail(409, "schedule_name_taken");
+    const at = new Date().toISOString();
+    const row: BusinessSchedule = { id: nextId("sch"), businessId: BIZ_ID, name: b.name.trim(), weekly: b.weekly, holidays: b.holidays ?? [], quebecHolidays: b.quebecHolidays ?? true, open: false, createdAt: at, updatedAt: at };
+    row.open = isOpenNow(row);
+    state.schedules.push(row);
+    return created(row);
+  }],
+  ["PUT", new RegExp(`^${B}/schedules/([^/]+)$`), ({ params, body }) => {
+    const row = state.schedules.find((x) => x.id === params[1]);
+    if (!row) return fail(404, "not_found");
+    const b = body as Pick<BusinessSchedule, "name" | "weekly" | "holidays" | "quebecHolidays">;
+    if (!b.name?.trim() || !b.weekly) return fail(400, "validation_error");
+    if (state.schedules.some((x) => x.id !== row.id && x.name === b.name.trim())) return fail(409, "schedule_name_taken");
+    Object.assign(row, { name: b.name.trim(), weekly: b.weekly, holidays: b.holidays ?? [], quebecHolidays: b.quebecHolidays ?? true, updatedAt: new Date().toISOString() });
+    row.open = isOpenNow(row);
+    return ok(row);
+  }],
+  ["DELETE", new RegExp(`^${B}/schedules/([^/]+)$`), ({ params }) => {
+    const before = state.schedules.length;
+    state.schedules = state.schedules.filter((x) => x.id !== params[1]);
+    return state.schedules.length < before ? json(204, undefined) : fail(404, "not_found");
   }],
 
   ["GET", new RegExp(`^${B}/hours$`), () => ok({ hours: state.hours, open: isOpenNow(state.hours) })],

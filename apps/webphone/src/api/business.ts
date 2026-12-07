@@ -7,6 +7,8 @@ import type {
   BusinessesResponse,
   BusinessHoursRequest,
   BusinessHoursResponse,
+  BusinessSchedule,
+  BusinessSchedulesResponse,
   BusinessRecordingsResponse,
   BusinessResponse,
   BusinessUsageResponse,
@@ -42,6 +44,9 @@ import type { HttpClient } from "./http";
 
 const b = (id: string) => `/v1/business/${encodeURIComponent(id)}`;
 const seg = (id: string) => encodeURIComponent(id);
+
+/** Body of POST/PUT /v1/business/:id/schedules. */
+export type ScheduleRequest = Pick<BusinessSchedule, "name" | "weekly" | "holidays" | "quebecHolidays">;
 
 export function businessEndpoints(request: HttpClient["request"]) {
   return {
@@ -85,6 +90,11 @@ export function businessEndpoints(request: HttpClient["request"]) {
 
     hours: (id: string) => request<BusinessHoursResponse>("GET", `${b(id)}/hours`),
     putHours: (id: string, body: BusinessHoursRequest) => request<BusinessHoursResponse>("PUT", `${b(id)}/hours`, { body }),
+
+    schedules: (id: string) => request<BusinessSchedulesResponse>("GET", `${b(id)}/schedules`),
+    createSchedule: (id: string, body: ScheduleRequest) => request<BusinessSchedule>("POST", `${b(id)}/schedules`, { body }),
+    updateSchedule: (id: string, sid: string, body: ScheduleRequest) => request<BusinessSchedule>("PUT", `${b(id)}/schedules/${seg(sid)}`, { body }),
+    deleteSchedule: (id: string, sid: string) => request<void>("DELETE", `${b(id)}/schedules/${seg(sid)}`),
 
     dids: (id: string) => request<DidRoutesResponse>("GET", `${b(id)}/dids`),
     putDid: (id: string, body: DidRouteRequest) => request<DidRoute>("PUT", `${b(id)}/dids`, { body }),
