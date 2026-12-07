@@ -1,6 +1,7 @@
 // Automated attendant (réceptionniste automatique): bilingual greeting, French first, and key options.
 import type { BusinessSchedule, IvrMenu, IvrMenuRequest, IvrOption, RouteTarget } from "@mimt/shared";
 import { useState, type FormEvent } from "react";
+import { Link } from "react-router";
 import { api } from "../../api/client";
 import { toErrorKey } from "../../api/errors";
 import { Icon } from "../../components/Icon";
@@ -69,9 +70,14 @@ export function IvrMenus() {
           {t("biz.nav.ivr")}
         </h2>
         {canAdmin ? (
-          <button type="button" className="btn btn--primary btn--sm" onClick={() => setEditing("new")}>
-            <Icon name="plus" size={16} /> {t("biz.ivr.add")}
-          </button>
+          <span className="row">
+            <Link className="btn btn--ghost btn--sm" to="../assistant">
+              {t("biz.att.open")}
+            </Link>
+            <button type="button" className="btn btn--primary btn--sm" onClick={() => setEditing("new")}>
+              <Icon name="plus" size={16} /> {t("biz.ivr.add")}
+            </button>
+          </span>
         ) : null}
       </div>
       <p className="muted small">{t("biz.ivr.intro")}</p>
