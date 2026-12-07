@@ -65,7 +65,25 @@ export interface TwilioGateway {
    * services/partners.ts). Null when Twilio does not know the call. Read-only. Optional: absent → age-based closing only.
    */
   fetchCallStatus?(callSid: string): Promise<TwilioCallStatus | null>;
+  /** Model A (admin only): creates a Twilio subaccount for one client. The auth token is never returned. */
+  createSubaccount?(friendlyName: string): Promise<{ sid: string; friendlyName: string; status: string }>;
+  /** Model A (admin only): moves one number of the main account into a subaccount (Twilio keeps its URLs). */
+  transferNumberToSubaccount?(numberSid: string, subaccountSid: string): Promise<{ sid: string; accountSid: string }>;
+  /** Model A: usage of one subaccount for a window (price per category, USD), the base of the client's MIMT invoice. Read-only. */
+  subaccountUsage?(subaccountSid: string, start: Date, end: Date): Promise<SubaccountUsage>;
 }
+
+export interface SubaccountUsage {
+  subaccountSid: string;
+  start: string;
+  end: string;
+  currency: string;
+  totalPriceUsd: number;
+  byCategory: Array<{ category: string; usage: string; priceUsd: number }>;
+}
+
+const SUBACCOUNT_SID = /^AC[0-9a-f]{32}$/i;
+export const isTwilioAccountSid = (v: unknown): v is string => typeof v === "string" && SUBACCOUNT_SID.test(v);
 
 export interface TwilioCallStatus {
   /** queued, initiated, ringing, in-progress, completed, busy, failed, no-answer or canceled. */
@@ -422,6 +440,40 @@ export class TwilioRestGateway implements TwilioGateway {
     }
   }
 
+  async createSubaccount(friendlyName: string) {
+    // POST /Accounts. The response carries the new account's auth token: it is dropped here, never logged or returned.
+    // TODO(twilio): confirm that MIMT's API key (not only the main auth token) may create subaccounts.
+    const a = await this.client.api.v2010.accounts.create({ friendlyName });
+    return { sid: a.sid, friendlyName: a.friendlyName, status: a.status };
+  }
+
+  async transferNumberToSubaccount(numberSid: string, subaccountSid: string) {
+    if (!isTwilioAccountSid(subaccountSid)) throw new Error("invalid subaccount SID");
+    // POST /Accounts/{Main}/IncomingPhoneNumbers/{PN}.json with AccountSid=<target>: the number, its URLs and its 9-1-1
+    // address move to the target account.
+    // TODO(twilio): confirm that the Canadian/toll-free number and its emergency address transfer in one call.
+    const n = await this.client.incomingPhoneNumbers(numberSid).update({ accountSid: subaccountSid });
+    return { sid: n.sid, accountSid: n.accountSid };
+  }
+
+  async subaccountUsage(subaccountSid: string, start: Date, end: Date): Promise<SubaccountUsage> {
+    if (!isTwilioAccountSid(subaccountSid)) throw new Error("invalid subaccount SID");
+    // Usage records are read through the main account's credentials, scoped to the subaccount.
+    const records = await this.client.api.v2010.accounts(subaccountSid).usage.records.list({ startDate: start, endDate: end, limit: 1000 });
+    const num = (v: unknown) => (v == null || Number.isNaN(Number(v)) ? 0 : Number(v));
+    const total = records.find((r) => r.category === "totalprice");
+    return {
+      subaccountSid,
+      start: start.toISOString(),
+      end: end.toISOString(),
+      currency: (total?.priceUnit as string | undefined)?.toUpperCase() ?? "USD",
+      totalPriceUsd: num(total?.price),
+      byCategory: records
+        .filter((r) => r.category !== "totalprice" && num(r.price) > 0)
+        .map((r) => ({ category: String(r.category), usage: String(r.usage ?? "0"), priceUsd: num(r.price) })),
+    };
+  }
+
   /** Twilio totalprice for a window, in USD. Used by the daily cost report. */
   async usagePriceUsd(start: Date, end: Date): Promise<number | null> {
     const records = await this.client.usage.records.list({ category: "totalprice", startDate: start, endDate: end, limit: 1 });
@@ -434,6 +486,29 @@ export class TwilioRestGateway implements TwilioGateway {
 export function validateTwilioSignature(authToken: string, signature: string | undefined, url: string, params: Record<string, unknown>): boolean {
   if (!signature) return false;
   return twilio.validateRequest(authToken, signature, url, params);
+}
+
+/**
+ * Auth token that signed a webhook (model A: one subaccount per client). Twilio signs with the token of the account that
+ * owns the number, named in the signed `AccountSid` parameter. The main account (or no AccountSid) uses TWILIO_AUTH_TOKEN;
+ * a subaccount needs its own entry in TWILIO_SUBACCOUNT_TOKENS; any other account has no token, so the request is refused.
+ * Picking the token from the unsigned-yet parameter is safe: forging a request for an account still needs that account's token.
+ */
+export function twilioAuthTokenFor(
+  config: { TWILIO_ACCOUNT_SID?: string | undefined; TWILIO_AUTH_TOKEN?: string | undefined; TWILIO_SUBACCOUNT_TOKENS?: string | undefined },
+  accountSid: unknown,
+): string | null {
+  const main = config.TWILIO_AUTH_TOKEN || null;
+  if (accountSid === undefined || accountSid === null || accountSid === "" || accountSid === config.TWILIO_ACCOUNT_SID) return main;
+  if (!isTwilioAccountSid(accountSid) || !config.TWILIO_SUBACCOUNT_TOKENS) return null;
+  try {
+    const map = JSON.parse(config.TWILIO_SUBACCOUNT_TOKENS) as unknown;
+    if (!map || typeof map !== "object") return null;
+    const t = (map as Record<string, unknown>)[accountSid];
+    return typeof t === "string" && t.length > 0 ? t : null;
+  } catch {
+    return null;
+  }
 }
 
 export const expectedTwilioSignature = (authToken: string, url: string, params: Record<string, unknown>) =>

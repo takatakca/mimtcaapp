@@ -35,6 +35,11 @@ const EnvSchema = z
     TWILIO_API_KEY_SID: optional,
     TWILIO_API_KEY_SECRET: optional,
     TWILIO_AUTH_TOKEN: optional,
+    /**
+     * Model A (one Twilio subaccount per client): JSON object {"AC…subaccountSid": "authToken"}. Twilio signs a webhook with the
+     * auth token of the account that owns the number, so each subaccount's token is needed to check its calls. Secret.
+     */
+    TWILIO_SUBACCOUNT_TOKENS: optional,
     TWILIO_TWIML_APP_SID: optional,
     TWILIO_PUSH_CREDENTIAL_SID_IOS: optional,
     TWILIO_PUSH_CREDENTIAL_SID_ANDROID: optional,

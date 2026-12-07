@@ -4,8 +4,8 @@ import { numberKindOf } from "@mimt/shared";
 import type { AppDeps } from "../deps.js";
 import { requireUser } from "../auth/guard.js";
 import { requireRecentAuth } from "../auth/stepUp.js";
-import type { TwilioDiagnostics } from "../gateways/twilio.js";
-import { conflict, forbidden, notConfigured, notFound } from "../lib/errors.js";
+import { isTwilioAccountSid, twilioAuthTokenFor, type TwilioDiagnostics } from "../gateways/twilio.js";
+import { badRequest, conflict, forbidden, notConfigured, notFound } from "../lib/errors.js";
 import { parse } from "../lib/validate.js";
 import { Nanp } from "../pbx/access.js";
 import { ensureAccount, getFeatures } from "../services/accounts.js";
@@ -25,6 +25,10 @@ const ImportBody = z
     businessId: z.uuid().optional(),
   })
   .refine((b) => !(b.ownerUserId && b.businessId), { message: "ownerUserId or businessId, not both" });
+
+const SubaccountBody = z.object({ name: z.string().trim().min(2).max(64) });
+const TransferBody = z.object({ e164: Nanp, subaccountSid: z.string().refine(isTwilioAccountSid, "invalid subaccount SID") });
+const UsageQuery = z.object({ from: z.coerce.date(), to: z.coerce.date() });
 
 /** What MIMT's webhooks expect on a number; the import only reports differences, it never changes Twilio. */
 export function expectedNumberUrls(base: string) {
@@ -197,5 +201,53 @@ export async function adminTwilioRoutes(app: FastifyInstance, deps: AppDeps) {
       plan,
       warnings,
     });
+  });
+  // ── Model A: one Twilio subaccount per client (owner decision). Admin + recent authentication; no secret is ever returned.
+
+  app.post("/v1/admin/twilio/subaccounts", admin, async (req, reply) => {
+    await requireRecentAuth(deps, req);
+    const body = parse(SubaccountBody, req.body);
+    if (!deps.twilio?.createSubaccount) throw notConfigured("Twilio");
+    const sub = await deps.twilio.createSubaccount(body.name);
+    // The subaccount's auth token is NOT returned (nor stored by MIMT): the owner reads it in the Twilio console and adds
+    // it to TWILIO_SUBACCOUNT_TOKENS. Until then, calls to a number moved there would fail the signature check.
+    const tokenRegistered = twilioAuthTokenFor(config, sub.sid) !== null;
+    await repo.audit({ actorUserId: req.userId, action: "twilio.subaccount_created", targetType: "twilio_subaccount", targetId: sub.sid, meta: { friendlyName: sub.friendlyName } });
+    return reply.code(201).send({ ...sub, tokenRegistered, nextStep: tokenRegistered ? "transfer_number" : "register_auth_token_in_TWILIO_SUBACCOUNT_TOKENS" });
+  });
+
+  app.post("/v1/admin/numbers/transfer-to-subaccount", admin, async (req, reply) => {
+    await requireRecentAuth(deps, req);
+    const body = parse(TransferBody, req.body);
+    if (!deps.twilio?.findIncomingNumber || !deps.twilio.transferNumberToSubaccount) throw notConfigured("Twilio");
+    // Refuse before moving anything: once the number is in a subaccount, its webhooks are signed with that account's token.
+    if (twilioAuthTokenFor(config, body.subaccountSid) === null || body.subaccountSid === config.TWILIO_ACCOUNT_SID) {
+      throw conflict("subaccount_token_missing", "Le jeton du sous-compte n'est pas enregistré (TWILIO_SUBACCOUNT_TOKENS) : les appels seraient refusés (signature).");
+    }
+    const row = await repo.getNumberByE164(body.e164);
+    if (!row || row.state !== "active") throw notFound("number_not_imported", "Ce numéro n'est pas actif dans MIMT : importez-le d'abord.");
+    const found = await deps.twilio.findIncomingNumber(body.e164);
+    if (!found) throw conflict("not_in_mimt_twilio_account", "Ce numéro n'est pas dans le compte Twilio principal de l'API MIMT (déjà déplacé ?).");
+    if (row.twilioSid !== found.sid) throw conflict("twilio_sid_mismatch", "Le SID Twilio du numéro ne correspond pas à celui de MIMT : vérification manuelle requise.");
+    const moved = await deps.twilio.transferNumberToSubaccount(found.sid, body.subaccountSid);
+    await repo.audit({
+      actorUserId: req.userId,
+      action: "number.moved_to_subaccount",
+      targetType: "phone_number",
+      targetId: row.id,
+      meta: { e164: row.e164, subaccountSid: body.subaccountSid },
+    });
+    return { e164: row.e164, twilioSid: moved.sid, subaccountSid: moved.accountSid, nextStep: "place_test_call_then_check_status_callback" };
+  });
+
+  app.get("/v1/admin/twilio/subaccounts/:sid/usage", admin, async (req, reply) => {
+    const { sid } = parse(z.object({ sid: z.string().refine(isTwilioAccountSid, "invalid subaccount SID") }), req.params);
+    const q = parse(UsageQuery, req.query);
+    if (q.to <= q.from || q.to.getTime() - q.from.getTime() > 93 * 86_400_000) throw badRequest("invalid_period", "Période invalide (93 jours maximum).");
+    if (!deps.twilio?.subaccountUsage) throw notConfigured("Twilio");
+    void reply.header("cache-control", "no-store");
+    const usage = await deps.twilio.subaccountUsage(sid, q.from, q.to);
+    // Cost to MIMT in CAD (billing base of the client's invoice: add the MIMT margin and taxes there).
+    return { ...usage, totalPriceCad: Number((usage.totalPriceUsd * config.USD_TO_CAD).toFixed(2)), usdToCad: config.USD_TO_CAD };
   });
 }
