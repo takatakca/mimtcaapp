@@ -1,3 +1,4 @@
+2026-12-08 | ChatGPT | feat/audio-library-main-20261208 → PR #147 | active | queue and hold music | implement bounded queue routing without changing existing ring groups
 2026-12-08 | ChatGPT | feat/audio-library-main-20261208 → PR #147 | active / draft | branche recréée sur main f906bc80, migration 0035, contrat + repos Memory/Postgres, injection Repository, routes API auth tenant-scope, validation magic MP3/WAV, tests isolation; PR #147 ouverte en brouillon, head b5b2ad0c | corriger erreurs CI, compléter lecture signée Twilio + UI/preview et tests PostgreSQL avant review
 # Work log
 
