@@ -122,14 +122,26 @@ export interface AttendantApi {
 
 export interface AttendantProgress {
   menuId?: string;
+  businessId?: string;
+  savedMenuBody?: string;
 }
 
 /** « Enregistrer » : menu d'abord (création ou mise à jour), puis les heures qui y pointent. Reprise sans doublon via `progress`. */
 export async function saveAttendant(api: AttendantApi, businessId: string, d: AttendantDraft, existingMenuId: string | null, progress: AttendantProgress = {}): Promise<AttendantProgress> {
-  if (!progress.menuId) {
-    const body = menuRequest(d);
-    progress.menuId = existingMenuId ? (await api.updateIvrMenu(businessId, existingMenuId, body)).id : (await api.createIvrMenu(businessId, body)).id;
+  if (progress.businessId !== businessId) {
+    progress.menuId = undefined;
+    progress.savedMenuBody = undefined;
+    progress.businessId = businessId;
+  }
+  const body = menuRequest(d);
+  const serialized = JSON.stringify(body);
+  const menuId = progress.menuId ?? existingMenuId;
+  if (!progress.menuId || progress.savedMenuBody !== serialized) {
+    progress.menuId = menuId ? (await api.updateIvrMenu(businessId, menuId, body)).id : (await api.createIvrMenu(businessId, body)).id;
+    progress.savedMenuBody = serialized;
   }
   await api.putHours(businessId, hoursRequest(d, progress.menuId));
+  // Keep the menu identity for subsequent saves, but force a fresh menu write.
+  progress.savedMenuBody = undefined;
   return progress;
 }
