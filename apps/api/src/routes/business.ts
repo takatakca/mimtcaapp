@@ -793,7 +793,7 @@ export async function businessRoutes(app: FastifyInstance, deps: AppDeps) {
 
   app.post("/v1/business/:id/audio", auth, async (req, reply) => {
     const ctx = await businessAccess(deps, req, "admin");
-    const meta = parse(AudioMeta, req.headers as Record<string, unknown>);
+    const meta = parse(AudioMeta, { name: req.headers["x-audio-name"], kind: req.headers["x-audio-kind"] });
     const contentType = req.headers["content-type"]?.split(";")[0];
     if (contentType !== "audio/mpeg" && contentType !== "audio/wav") throw badRequest("audio_type_invalid", "Format audio MP3 ou WAV requis.");
     if (!Buffer.isBuffer(req.body) || !isValidAudio(req.body, contentType)) throw badRequest("audio_file_invalid", "Le fichier audio ne correspond pas à son format déclaré.");
