@@ -19,8 +19,17 @@ command -v base64 >/dev/null || { echo "base64 introuvable. / base64 not found."
 
 # Refuse symlinked directories and Git work trees: a key committed by mistake is a leaked key.
 [[ ! -L "$DIR" ]] || { echo "Refus : le dossier est un lien symbolique. / Refusing a symlinked directory." >&2; exit 1; }
-mkdir -p "$DIR"
-chmod go-rwx "$DIR"
+if [[ -e "$DIR" ]]; then
+  [[ -d "$DIR" ]] || { echo "Refus : le chemin n'est pas un dossier. / Refusing: path is not a directory." >&2; exit 1; }
+  mode="$(stat -c '%a' "$DIR" 2>/dev/null || stat -f '%Lp' "$DIR" 2>/dev/null)" || {
+    echo "Refus : impossible de vérifier les permissions du dossier. / Cannot verify directory permissions." >&2; exit 1;
+  }
+  [[ "${mode: -2}" == "00" ]] || {
+    echo "Refus : dossier accessible au groupe/autres; utilisez un dossier privé en mode 700. / Directory is not private (need 700)." >&2; exit 1;
+  }
+else
+  mkdir -p -m 700 "$DIR"
+fi
 if git -C "$DIR" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
   echo "Refus : $DIR est dans un dépôt git. Choisissez un dossier hors dépôt (ex. ~/mimt-keys). / Refusing: inside a git repository." >&2
   exit 1
