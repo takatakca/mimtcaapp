@@ -18,6 +18,7 @@ export class MemoryAudioRepository implements AudioRepository {
     const row = this.assets.get(id);
     return row?.businessId === businessId ? clone(row) : null;
   }
+  async getById(id: string) { return clone(this.assets.get(id) ?? null); }
   async remove(businessId: string, id: string) {
     const row = this.assets.get(id);
     return row?.businessId === businessId ? this.assets.delete(id) : false;
