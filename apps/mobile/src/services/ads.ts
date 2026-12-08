@@ -9,6 +9,7 @@ import * as SecureStore from "expo-secure-store";
 import { getTrackingPermissionsAsync, requestTrackingPermissionsAsync } from "expo-tracking-transparency";
 import { Platform } from "react-native";
 import type * as GoogleAds from "react-native-google-mobile-ads";
+import { adsAllowed } from "../lib/storeMode";
 
 export type AdsSdk = typeof GoogleAds;
 
@@ -18,9 +19,21 @@ let sdk: AdsSdk | null | undefined;
 let initPromise: Promise<boolean> | null = null;
 let personalised = false;
 
+/** The build's `extra` (app.config.ts), read lazily so unit tests need no native module. */
+function buildExtra(): unknown {
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    return (require("expo-constants") as typeof import("expo-constants")).default.expoConfig?.extra;
+  } catch {
+    return undefined;
+  }
+}
+
 export function loadAdsSdk(): AdsSdk | null {
   if (sdk !== undefined) return sdk;
   if (Platform.OS === "web") return (sdk = null);
+  // Amazon / Huawei builds have no Google services: never touch the Google Mobile Ads SDK there.
+  if (!adsAllowed(buildExtra())) return (sdk = null);
   try {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     sdk = require("react-native-google-mobile-ads") as AdsSdk;
