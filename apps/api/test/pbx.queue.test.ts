@@ -10,6 +10,12 @@ describe("PBX queue primitives", () => {
     expect(enqueueCaller({ businessId, groupId, waitUrl: "https://example.test/wait", actionUrl: "https://example.test/result" }).toString()).toContain(name);
     expect(dequeueCaller({ businessId, groupId }).toString()).toContain(name);
   });
+  it("uses bounded fallback prompts when no hold-music asset is configured", () => {
+    const out = queueWait({ elapsedS: 0, maxWaitS: 60 });
+    expect(out.toString()).toContain("Veuillez patienter.");
+    expect(out.toString()).toContain("Please hold.");
+    expect(out.toString()).toContain("<Pause");
+  });
   it("plays private audio while waiting and leaves at the deadline", () => {
     const audioUrl = "https://example.test/audio?token=signed";
     expect(queueWait({ elapsedS: 0, maxWaitS: 60, audioUrl }).toString()).toContain(audioUrl);
