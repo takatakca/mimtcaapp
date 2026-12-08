@@ -598,7 +598,7 @@ describe("PBX through the Twilio webhooks", () => {
     expect(forged.statusCode).toBe(403);
 
     const agent = await twilioPost(ctx, "/webhooks/twilio/voice/outbound", { CallSid: "CA-queue-agent-1", From: `client:${staff.user.id}`, To: "200" });
-    expect(agent.body).toContain("<Queue>");
+    expect(agent.body).toContain("<Queue ");
     expect(agent.body).toContain(queueName(business.id, group.id));
     expect(agent.body).toContain("queue-connecting");
     const connectUrl = /url="([^"]+)"/.exec(agent.body)![1]!.replace(/&amp;/g, "&").replace("https://api.test.mimt.ca", "");
