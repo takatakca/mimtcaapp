@@ -26,12 +26,25 @@ Déjà implémenté dans PR #147 :
 - FK composite PostgreSQL empêchant une entreprise d'associer un asset audio d'une autre entreprise.
 - Interface FR/EN et maintien de l'affectation dans l'assistant réceptionniste.
 
-## Écarts à combler
-1. **File d'attente réelle** : MIMT n'a pas encore de modèle de queue et de cycle Enqueue/Dequeue, gestion des agents, abandon, débordement et reprise. La présence d'un fichier hold_music dans la bibliothèque ne signifie pas qu'il est joué sur un appel en attente.
-2. **Hold music** : relier le fichier à un flux waitUrl sécurisé et tester l'expérience complète avec appels simulés.
-3. **Connecting audio et interrupt prompts** : fonctionnalités séparées à modéliser et localiser.
-4. **Horaires** : permettre des assets différents pour heures ouvrables, après-heures et jours fériés.
-5. **Création audio** : enregistrement par navigateur/téléphone et normalisation/conversion média pourraient réduire la friction.
+## Écarts à combler — état actualisé au 8 décembre 2026
+
+Les points 1 et 2 de l'audit initial sont corrigés dans le code de PR #147, mais la fonctionnalité reste non fusionnée et non publiée :
+- Ring group opt-in FIFO via Twilio Enqueue / Dial-Queue; groupes existants désactivés par défaut.
+- Les membres du groupe sonnent d'abord selon la stratégie existante; quand ils sont indisponibles ou sans réponse, l'appelant entre dans la file.
+- Callback queue-wait renouvelle une capability URL privée de 15 minutes pour le hold music de la même entreprise; le token n'est pas un Bearer utilisateur.
+- queue-wait-input autorise DTMF 0 pour quitter; queue-action dirige leave/full/error/system-error vers le débordement configuré ou la messagerie vocale.
+- queue-connecting diffuse le message FR/EN avant le pont vers l'agent; l'agent autorisé rejoint via le groupe et le routage PBX existant.
+- queue_max_wait_s borné 30–1800 secondes; le flux se termine à l'échéance.
+- FK composite business_id + queue_audio_asset_id protège l'isolation des assets entre entreprises.
+
+Restent à combler pour rapprocher la parité RingCentral :
+1. Capacité maximale configurable de la file et politique explicite « file pleine » (le débordement gère le résultat queue-full, mais aucun seuil de capacité MIMT n'est exposé).
+2. Paramètres de file distincts Business Hours / After Hours / jours fériés et règles personnalisées par conditions. MIMT a des horaires d'entreprise et un horaire de groupe, mais pas encore des assets/prompts et règles de queue indépendants par période.
+3. Métriques et supervision des files : profondeur/attente en direct, abandons, temps de réponse, SLA, disponibilité agents, export/reporting. Aucun tableau de bord file/SLA n'est certifié dans MIMT.
+4. Enregistrement audio dans le navigateur/téléphone et normalisation média; import MP3/WAV est disponible.
+5. Test de charge multi-agents et validation opérateur réelle. CI valide les contrats et TwiML, pas la qualité d'appel sur réseau public.
+
+Le code de queue de PR #147 est non LIVE tant que la PR n'est pas intégrée, que la migration n'est pas résolue et que l'environnement Twilio/production n'a pas été approuvé et validé.
 
 ## Identité de l'appelant
 MIMT dispose déjà de la sélection d'un numéro d'entreprise détenu/autorisé pour le caller ID numérique. Ne pas confondre ce numéro avec le nom affiché.
@@ -57,3 +70,17 @@ Le flux de file d'attente n'est plus un écart de code : sur la branche PR #147 
 - La file Twilio vérifiée par CI n'est pas une certification opérateur/live : appels simultanés, abandon réel, latence audio et comportement exact du fournisseur doivent être validés sur un appel non urgent autorisé.
 - RingCentral reste plus mature pour l'administration et la supervision UCaaS, l'écosystème d'entreprise et les workflows de routage avancés. MIMT conserve une architecture multi-tenant intégrée à son identité et son portail, mais la parité opérationnelle n'est pas prouvée.
 - RingCentral public features refs: https://www.ringcentral.com/ca/en/office/phone-system-features.html ; https://developers-cf.ringcentral.com/guide/voice/call-routing/manual/callqueue-answering-rules ; guides PDF listés plus haut. Aucune comparaison de prix chiffrée.
+
+
+## Analyse comparative actualisée — sources officielles consultées le 8 décembre 2026
+
+RingCentral RingEX documente les réglages de file séparés pour Business Hours, After Hours et Custom Schedules/Conditions; les règles personnalisées sont évaluées avant les règles standard. L'administration de file expose greeting, audio while connecting, hold music, interrupt audio, wait settings, overflow, custom rules, membres et notifications. Les Business Analytics APIs (offre add-on) fournissent volumes, attente, durée de hold, abandon, handle time et vues timeline.
+
+Sources officielles :
+- Call Queue Call Handling, mise à jour 29 juin 2026 : https://developers-cf.ringcentral.com/guide/voice/call-routing/manual/callqueue-answering-rules
+- Admin Guide, call queue configuration : https://assets.ringcentral.com/us/guide/ringex_admin_guide.pdf#page=165
+- Greeting and hold music : https://assets.ringcentral.com/us/guide/ringex_admin_guide.pdf#page=170
+- Business Analytics APIs, plan add-on, régions dont Canada : https://developers.ringcentral.com/analytics-api
+- Timeline Analytics : https://developers-cf.ringcentral.com/guide/analytics/timeline
+
+Positionnement commercial : RingCentral a l'avantage sur l'administration, les règles personnalisées et l'observabilité/analytics. MIMT peut se différencier par son modèle multi-tenant et son intégration TAKATAK, ainsi que par une personnalisation audio par entreprise; cet avantage ne devient réel qu'après migration et validation LIVE. Priorités MIMT : P0 rendre #147 intégrable et tester appels réels; P1 capacité de file + règles d'heures/jours fériés; P2 tableau de bord d'attente/abandon/SLA et outils de supervision; P3 enregistrement audio et conversion. Aucun prix n'est comparé faute d'offres et de périmètres équivalents.
