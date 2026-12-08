@@ -100,6 +100,18 @@ export async function twilioPbxWebhooks(app: FastifyInstance, deps: AppDeps) {
     return sendTwiml(reply, queueWait({ elapsedS, maxWaitS: group.queue.maxWaitS, ...(audioUrl ? { audioUrl } : {}) }));
   });
 
+  // Twilio executes this on the waiting caller immediately before bridging to the authorized agent.
+  // Queue URL callbacks only support Say/Play/Pause/Redirect, so keep this prompt intentionally simple.
+  app.post(`${P}/queue-connecting`, async (req, reply) => {
+    const c = await context(req);
+    const group = c?.q.g ? c.ctx.snap.ringGroups.find((g) => g.id === c.q.g) : undefined;
+    if (!c || !group || group.businessId !== c.business.id || !group.queue?.enabled) return sendTwiml(reply, hangup());
+    const vr = new VoiceResponse();
+    router.say(vr, { fr: "Nous vous mettons en relation avec un membre de notre équipe.", en: "We are connecting you with a member of our team." });
+    vr.pause({ length: 1 });
+    return sendTwiml(reply, vr);
+  });
+
   // Queue action runs after a dequeue bridge disconnects or a caller leaves/fails to enqueue.
   app.post(`${P}/queue-action`, async (req, reply) => {
     const c = await context(req);
