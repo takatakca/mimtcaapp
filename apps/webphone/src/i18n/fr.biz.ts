@@ -4,7 +4,7 @@
 export const frBiz = {
   "biz.rg.queueTitle": "File d’attente",
   "biz.rg.queueEnabled": "Activer la file après la première sonnerie",
-  "biz.rg.queueHint": "Les membres disposant d’une extension MIMT active peuvent composer le numéro du groupe pour prendre le prochain appel. La musique privée est rejouée pendant l’attente.",
+  "biz.rg.queueHint": "Les membres disposant d’une extension MIMT active peuvent composer le numéro du groupe pour prendre le prochain appel. La musique privée est rejouée pendant l’attente. L’appelant peut faire le 0 pour quitter la file et rejoindre le débordement.",
   "biz.rg.queueNeedsNumber": "Attribuez un numéro interne au groupe pour permettre aux agents de prendre les appels.",
   "biz.rg.queueNeedsAgent": "Au moins un membre doit avoir une extension MIMT active pour répondre aux appels en attente.",
   "biz.rg.queueMaxWait": "Attente maximale : {seconds} s",
