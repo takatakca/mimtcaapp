@@ -397,7 +397,8 @@ export async function businessRoutes(app: FastifyInstance, deps: AppDeps) {
     await assertTarget(deps, ctx.business.id, body.overflow);
     if (body.scheduleId && !(await repo.schedules.get(ctx.business.id, body.scheduleId))) throw badRequest("invalid_schedule", "Unknown schedule");
     if (self && body.overflow?.type === "ring_group" && body.overflow.ringGroupId === self) throw badRequest("invalid_target", "A ring group cannot overflow to itself");
-    const queue = body.queue ?? { enabled: false, maxWaitS: 300, audioAssetId: null };
+    const existingQueue = self ? (await pbx.getRingGroup(self))?.queue : undefined;
+    const queue = body.queue ?? existingQueue ?? { enabled: false, maxWaitS: 300, audioAssetId: null };
     if (queue.enabled) {
       if (!body.number) throw badRequest("queue_requires_number", "A dialable ring-group number is required when queueing is enabled.");
       const activeAgents = await Promise.all(selectedExtensions.filter((e) => e.userId).map((e) => pbx.getMembership(ctx.business.id, e.userId!)));
