@@ -34,6 +34,8 @@ jobs:
       contents: write # only to publish the test APK on the "mobile-test" pre-release page
     steps:
       - uses: actions/checkout@v4
+      - name: Validate Android upload-key helper syntax
+        run: bash -n apps/mobile/scripts/android/create-upload-keystore.sh
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
