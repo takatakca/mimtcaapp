@@ -15,11 +15,12 @@ export function OtpSignIn() {
   const navigate = useNavigate();
   const [phone, setPhone] = useState("");
   const [sentTo, setSentTo] = useState<string | null>(null);
+  const [via, setVia] = useState<"sms" | "call">("sms");
   const [code, setCode] = useState("");
   const [error, setError] = useState<TKey | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const send = async (e?: FormEvent) => {
+  const send = async (e?: FormEvent, channel: "sms" | "call" = "sms") => {
     e?.preventDefault();
     const e164 = toDialable(phone);
     if (!e164 || e164 === "911") {
@@ -29,7 +30,8 @@ export function OtpSignIn() {
     setBusy(true);
     setError(null);
     try {
-      await api.otpStart(e164);
+      await api.otpStart(e164, channel);
+      setVia(channel);
       setSentTo(e164);
     } catch (err) {
       setError(toErrorKey(err));
@@ -77,11 +79,15 @@ export function OtpSignIn() {
             <button type="submit" className="btn btn--primary btn--block" disabled={busy || !phone}>
               {t("otp.send")}
             </button>
+            <button type="button" className="btn btn--ghost btn--block" onClick={() => void send(undefined, "call")} disabled={busy || !phone}>
+              {t("otp.callMe")}
+            </button>
+            <p className="field__hint">{t("otp.callHint")}</p>
           </form>
         ) : (
           <form onSubmit={verify} className="stack" noValidate>
             <p className="muted" role="status">
-              {t("otp.sentTo", { phone: formatPhone(sentTo) })}
+              {t(via === "call" ? "otp.sentCall" : "otp.sentTo", { phone: formatPhone(sentTo) })}
             </p>
             <Field id="otp-code" label={t("otp.codeLabel")}>
               <input
@@ -100,9 +106,14 @@ export function OtpSignIn() {
             <button type="submit" className="btn btn--primary btn--block" disabled={busy || code.length < 4}>
               {t("otp.verify")}
             </button>
-            <button type="button" className="btn btn--ghost btn--block" onClick={() => void send()} disabled={busy}>
+            <button type="button" className="btn btn--ghost btn--block" onClick={() => void send(undefined, via)} disabled={busy}>
               {t("otp.resend")}
             </button>
+            {via === "sms" ? (
+              <button type="button" className="btn btn--ghost btn--block" onClick={() => void send(undefined, "call")} disabled={busy}>
+                {t("otp.callMe")}
+              </button>
+            ) : null}
           </form>
         )}
         <ErrorNote error={error} />

@@ -1,5 +1,12 @@
 # MIMT — Relève du développeur principal
 
+## 8 décembre 2026 — Code de connexion par appel vocal (claude, session 01Hdrs2Z)
+
+- **Contexte** : main `307aebf` est servi sur les trois surfaces (run « Verify MIMT live release SHAs » 47957672540, 00:52 UTC, PASS 3/3). Le déploiement 47938763231 avait échoué (délai de 120 sondes) mais Coolify a fini par publier. `latestMigration` n'est pas imprimé par le script ; le PASS implique `schema=current` avec une API construite à 307aebf (migration 0034 incluse) — preuve indirecte.
+- **Fait** (branche `claude/otp-voice-call-20261208`) : `POST /v1/auth/otp/start` accepte `channel: "sms" | "call"` (défaut `sms`, rétrocompatible). `call` fait lire le code à voix haute par Twilio Verify. Le budget `otp:<numéro>` (3/10 min) est partagé, plus `otp-call:<numéro>` (2/10 min). Vérification inchangée. Webphone : bouton « Recevoir le code par appel vocal » (connexion par texto). Aucun numéro codé en dur ; aucun appel réel placé.
+- **Limites** : écran mobile `apps/mobile/app/(onboarding)/sms.tsx` non traité ; le canal `call` dépend de la configuration du service Twilio Verify (non vérifiée ici) ; pas de test réel.
+- **Suite** : CI de la PR, puis mobile.
+
 ## 7 décembre 2026 — Heures : période « fériés » avec sa propre destination (claude, session 01Hdrs2Z)
 
 - **Fait** : migration **additive** `0034_business_hours_holiday_target.sql` (`business_hours.holiday_target` jsonb, null = comportement actuel : les fériés suivent `closed_target`), `holidayTarget?` sur `BusinessHours`, `hoursTarget()` du routeur (férié personnalisé ou du Québec → destination propre, sinon ouvert/fermé), même règle pour la messagerie partenaire (`huntKeyFor`), validation et étape de confirmation si numéro externe, le pilote IA conserve le champ en modifiant les heures, sélecteur « Fériés et événements spéciaux » (FR/EN) dans les heures du webphone. Une PUT des heures qui omet le champ le remet à null.
