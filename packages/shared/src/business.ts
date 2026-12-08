@@ -156,6 +156,8 @@ export interface IvrMenu {
   greeting: BilingualText;
   /** HTTPS URL of a recorded greeting (MP3/WAV), played instead of the text. */
   greetingRecordingUrl: string | null;
+  /** Business-private audio asset; the API signs a fresh Twilio URL when routing each call. */
+  greetingAudioAssetId?: string | null;
   options: IvrOption[];
   /** Seconds to wait for a key press. */
   timeoutS: number;
@@ -385,6 +387,7 @@ export interface IvrMenuRequest {
   name: string;
   greeting: BilingualText;
   greetingRecordingUrl?: string | null;
+  greetingAudioAssetId?: string | null;
   options: IvrOption[];
   timeoutS?: number;
   maxRetries?: number;
