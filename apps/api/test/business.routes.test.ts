@@ -2,6 +2,8 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { BusinessHoursRequest } from "@mimt/shared";
 import { makeUser, setup, type Ctx } from "./helpers.js";
 import { makeBusiness, subscribe } from "./pbxFixtures.js";
+import { loadSnapshot } from "../src/pbx/engine.js";
+import * as pbxRouter from "../src/pbx/router.js";
 
 let ctx: Ctx;
 beforeEach(async () => {
@@ -328,6 +330,29 @@ describe("business: private audio library", () => {
     expect((await req("DELETE", `/v1/business/${other.business.id}/audio/${created.id}`, other.owner.auth)).statusCode).toBe(404);
     expect((await req("GET", `/v1/business/${a.business.id}/audio`, a.staff.auth)).statusCode).toBe(200);
     expect((await req("DELETE", `/v1/business/${a.business.id}/audio/${created.id}`, a.staff.auth)).statusCode).toBe(403);
+  });
+
+
+  it("plays a fresh signed greeting URL in PBX TwiML on each call snapshot", async () => {
+    const { business, owner } = await makeBusiness(ctx);
+    const asset = await ctx.repo.audio.create({
+      businessId: business.id, name: "Accueil", kind: "greeting", contentType: "audio/mpeg",
+      audioBytes: Buffer.from("ID3\\x04\\x00\\x00\\x00\\x00\\x00\\x00"),
+    });
+    const menu = await ctx.repo.pbx.createIvrMenu({
+      businessId: business.id, name: "Principal", greeting: { fr: "", en: "" }, greetingRecordingUrl: null,
+      greetingAudioAssetId: asset.id, options: [{ digit: "1", target: { type: "voicemail" } }],
+      timeoutS: 6, maxRetries: 2, timeoutTarget: null, invalidTarget: null, scheduleId: null, closedTarget: null,
+    });
+    const snap = await loadSnapshot(ctx.deps, business);
+    const audioUrl = snap.ivrMenus.find(x => x.id === menu.id)?.greetingRecordingUrl;
+    expect(audioUrl).toContain("/v1/business-audio/");
+    const twiml = pbxRouter.inbound({ snap, now: ctx.deps.now(), base: "https://api.test.mimt.ca", numberId: "number-test" }, { type: "ivr", ivrMenuId: menu.id }).toString();
+    expect(twiml).toContain(audioUrl!);
+    const signed = new URL(audioUrl!);
+    const audio = await ctx.app.inject({ method: "GET", url: signed.pathname + signed.search });
+    expect(audio.statusCode).toBe(200);
+    expect(audio.rawPayload).toEqual(Buffer.from("ID3\\x04\\x00\\x00\\x00\\x00\\x00\\x00"));
   });
 
   it("only accepts an IVR greeting asset owned by the same business", async () => {
