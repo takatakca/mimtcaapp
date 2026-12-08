@@ -50,3 +50,11 @@ Updated 2026-10-29. Hands-on checklist for the hosting move (MochaHost → Cooli
 - docs/OWNER_ACTIONS.md in each repo and this main file
 
 When you finish an OWNER item, tell the agent its number (for example “O-02 done”); the agent then does the CLAUDE items waiting on it and updates this file.
+
+
+### O-16 · OWNER · TO DO — Enable Canadian Branded Calling for MIMT ISV customers
+- Ask the Twilio account manager for access to the Trust Hub Compliance API private beta for ISV customer onboarding.
+- Ensure the primary Business Profile is approved and obtain the required Address SID.
+- For each client display name, verify the customer has legal authority and provide a customer-signed Letter of Authorization (LOA); do not submit without the customer's explicit approval.
+- Submit/track registration and number assignment only after the above. Twilio and carrier approval/provisioning are external gates; no guarantee of activation date.
+- Technical detail: docs/MIMT-BRANDED-CALLING.md. No credentials or customer documents belong in this public repository.
