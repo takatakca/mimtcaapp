@@ -51,6 +51,29 @@ for (const [name, make, enabled] of impls) {
       expect((await repo.pbx.getIvrMenu(menu.id))?.greetingAudioAssetId).toBeNull();
     });
 
+    it("persists tenant-scoped ring-group queue settings and enforces the hold-music foreign key", async () => {
+      const a = await business("Queue owner"), b = await business("Other queue");
+      const asset = await repo.audio.create({ businessId: a, name: "Hold", kind: "hold_music", contentType: "audio/mpeg", audioBytes: Buffer.from("ID3") });
+      const group = await repo.pbx.createRingGroup({
+        businessId: a, name: "Sales", number: "200", strategy: "simultaneous", memberExtensionIds: [], timeoutS: 20,
+        overflow: null, scheduleId: null, queue: { enabled: true, maxWaitS: 120, audioAssetId: asset.id },
+      });
+      expect((await repo.pbx.getRingGroup(group.id))?.queue).toEqual({ enabled: true, maxWaitS: 120, audioAssetId: asset.id });
+      expect((await repo.pbx.listRingGroups(a)).map((x) => x.id)).toContain(group.id);
+      expect(await repo.pbx.listRingGroups(b)).toEqual([]);
+      await repo.pbx.updateRingGroup(group.id, { queue: { enabled: false, maxWaitS: 300, audioAssetId: null } });
+      expect((await repo.pbx.getRingGroup(group.id))?.queue).toEqual({ enabled: false, maxWaitS: 300, audioAssetId: null });
+      if (repo instanceof PostgresRepository) {
+        await expect(repo.pbx.createRingGroup({
+          businessId: b, name: "Foreign asset", number: "201", strategy: "simultaneous", memberExtensionIds: [], timeoutS: 20,
+          overflow: null, scheduleId: null, queue: { enabled: true, maxWaitS: 120, audioAssetId: asset.id },
+        })).rejects.toThrow();
+        await repo.pbx.updateRingGroup(group.id, { queue: { enabled: true, maxWaitS: 120, audioAssetId: asset.id } });
+        expect(await repo.audio.remove(a, asset.id)).toBe(true);
+        expect((await repo.pbx.getRingGroup(group.id))?.queue?.audioAssetId).toBeNull();
+      }
+    });
+
     it("keeps binary data out of list summaries", async () => {
       const id = await business("Audio list");
       await repo.audio.create({ businessId: id, name: "Attente", kind: "hold_music", contentType: "audio/mpeg", audioBytes: Buffer.from("ID3") });
