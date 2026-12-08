@@ -95,6 +95,52 @@ jobs:
           fi
           gh release upload mobile-test out/MIMT-test.apk --clobber
 
+  # Smoke-compile the Google-free companion variants as unsigned/debug test APKs.
+  # This proves Expo/Gradle configuration for Fire OS and Huawei without store accounts or signing keys.
+  # These artifacts are NOT uploadable store releases; real-device and owner-console checks remain required.
+  companion-store-targets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [amazon, huawei]
+    env:
+      STORE_TARGET: ${{ matrix.target }}
+      APS_ENVIRONMENT: production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @mimt/shared build
+      - run: pnpm --filter @mimt/mobile typecheck
+      - run: pnpm --filter @mimt/mobile test
+      - name: Expo prebuild without Google services
+        working-directory: apps/mobile
+        run: npx expo prebuild --platform android --clean --no-install
+      - name: Build companion smoke APK (debug-signed, not for store)
+        working-directory: apps/mobile/android
+        run: ./gradlew :app:assembleDebug --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a,x86_64
+      - name: Verify companion manifest settings
+        working-directory: apps/mobile
+        run: |
+          npx expo config --type public --json > "$RUNNER_TEMP/expo-config.json"
+          node -e 'const c=require(process.env.RUNNER_TEMP+"/expo-config.json"); if(c.extra?.storeTarget!==process.env.STORE_TARGET || c.extra?.storePurchases!=="companion" || c.extra?.androidPush!==false || c.extra?.adsEnabled!==false || c.android?.googleServicesFile) process.exit(1)'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mimt-${{ matrix.target }}-debug-smoke
+          path: apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 30
+
   ios:
     runs-on: macos-26
     timeout-minutes: 75
