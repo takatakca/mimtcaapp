@@ -343,10 +343,15 @@ describe("business: private audio library", () => {
     });
     expect(bad.statusCode).toBe(400);
     expect(bad.json().error).toBe("invalid_audio_asset");
+    const ownAsset = await ctx.repo.audio.create({
+      businessId: a.business.id, name: "Accueil", kind: "greeting", contentType: "audio/mpeg",
+      audioBytes: Buffer.from("ID3\\x04\\x00\\x00\\x00\\x00\\x00\\x00"),
+    });
     const good = await req("POST", `/v1/business/${a.business.id}/ivr`, a.owner.auth, {
-      name: "Menu", greeting: { fr: "", en: "" }, greetingAudioAssetId: null,
+      name: "Menu", greeting: { fr: "", en: "" }, greetingAudioAssetId: ownAsset.id,
       options: [{ digit: "1", target: { type: "voicemail" } }],
     });
     expect(good.statusCode).toBe(201);
+    expect(good.json()).toMatchObject({ greetingAudioAssetId: ownAsset.id });
   });
 });
