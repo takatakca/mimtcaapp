@@ -104,3 +104,38 @@ describe("assistant du réceptionniste (helpers)", () => {
     expect(api2.updateIvrMenu).toHaveBeenCalledWith("b", "m1", menuRequest(d));
   });
 });
+
+describe("attendant retry regressions", () => {
+  it("updates the same menu after an edited retry and on subsequent saves", async () => {
+    let fail = true;
+    const api = {
+      createIvrMenu: vi.fn(async () => ({ id: "new" }) as IvrMenu),
+      updateIvrMenu: vi.fn(async (_b: string, id: string) => ({ id }) as IvrMenu),
+      putHours: vi.fn(async () => { if (fail) throw new Error("hours failed"); }),
+    };
+    const progress = {};
+    const d = draftFrom(null, [], "e1");
+    await expect(saveAttendant(api, "b", d, null, progress)).rejects.toThrow("hours failed");
+    fail = false;
+    const edited = { ...d, menuName: "Edited" };
+    await saveAttendant(api, "b", edited, null, progress);
+    await saveAttendant(api, "b", { ...edited, menuName: "Next" }, null, progress);
+    expect(api.createIvrMenu).toHaveBeenCalledTimes(1);
+    expect(api.updateIvrMenu).toHaveBeenNthCalledWith(1, "b", "new", menuRequest(edited));
+    expect(api.updateIvrMenu).toHaveBeenNthCalledWith(2, "b", "new", menuRequest({ ...edited, menuName: "Next" }));
+  });
+
+  it("does not reuse a previous business menu when switching businesses", async () => {
+    const api = {
+      createIvrMenu: vi.fn(async (b: string) => ({ id: b + "-menu" }) as IvrMenu),
+      updateIvrMenu: vi.fn(async (_b: string, id: string) => ({ id }) as IvrMenu),
+      putHours: vi.fn(async () => {}),
+    };
+    const progress = {};
+    const d = draftFrom(null, [], "e1");
+    await saveAttendant(api, "b", d, null, progress);
+    await saveAttendant(api, "other", d, null, progress);
+    expect(api.createIvrMenu).toHaveBeenCalledTimes(2);
+    expect(api.updateIvrMenu).not.toHaveBeenCalled();
+  });
+});
