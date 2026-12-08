@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { isValidExtension, DEFAULT_RECORDING_POLICY, DEFAULT_WEEKLY_SCHEDULE, quebecStatutoryHolidays, type BusinessHours, type RouteTarget } from "@mimt/shared";
 import * as router from "../src/pbx/router.js";
+import { queueName } from "../src/pbx/queue.js";
 import type { ExtensionRow, IvrMenuRow, RingGroupRow } from "../src/repo/pbxTypes.js";
 import { setup, twilioPost, type Ctx } from "./helpers.js";
 import { makeBusiness } from "./pbxFixtures.js";
@@ -592,9 +593,9 @@ describe("PBX through the Twilio webhooks", () => {
 
     const agent = await twilioPost(ctx, "/webhooks/twilio/voice/outbound", { CallSid: "CA-queue-agent-1", From: `client:${staff.user.id}`, To: "200" });
     expect(agent.body).toContain("<Queue>");
-    expect(agent.body).toContain("200");
+    expect(agent.body).toContain(queueName(business.id, group.id));
     expect(agent.body).not.toContain("<Client>");
-    expect(await ctx.repo.getCallBySid("CA-queue-agent-1")).toMatchObject({ kind: "app", userId: staff.user.id });
+    expect(await ctx.repo.getCallBySid("CA-queue-agent-1")).toMatchObject({ kind: "app", userId: staff.user.id, toNumber: "ext:200" });
   });
 
   it("9-1-1 from a business extension goes straight to 9-1-1, even with the business suspended", async () => {
