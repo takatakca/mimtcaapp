@@ -519,3 +519,46 @@ export interface BusinessSchedulesResponse {
   schedules: BusinessSchedule[];
 }
 export const MAX_BUSINESS_SCHEDULES = 20;
+
+// ------------------------------------------------------------------------- identité d'appel (afficheur sortant)
+
+/**
+ * Choix d'afficheur sortant d'un membre (MIMT-DASHBOARD-SPEC §8-9) : `business` = numéro principal de l'entreprise,
+ * `extension` = numéro direct du poste (repli : principal), `number` = un numéro que l'entreprise détient.
+ */
+export type CallerIdentityChoice = { kind: "business" } | { kind: "extension" } | { kind: "number"; e164: string };
+
+/** Deuxième identité, active pendant (`open`) ou hors (`closed`) les heures de l'horaire choisi. */
+export interface SecondaryCallerIdentity {
+  choice: CallerIdentityChoice;
+  scheduleId: string;
+  when: "open" | "closed";
+}
+
+/** Réglage d'afficheur d'un membre. Absent = comportement par défaut (numéro du poste, sinon principal). */
+export interface MemberCallerIdentity {
+  memberId: string;
+  userId: string | null;
+  primary: CallerIdentityChoice;
+  /** null = pas de double identité (ou horaire supprimé : la deuxième identité est alors inactive). */
+  secondary: (Omit<SecondaryCallerIdentity, "scheduleId"> & { scheduleId: string | null }) | null;
+  updatedAt: string;
+}
+
+/** PUT .../caller-identity (moi ou, pour un administrateur, un autre membre). */
+export interface CallerIdentityRequest {
+  primary: CallerIdentityChoice;
+  secondary?: SecondaryCallerIdentity | null;
+}
+
+/** GET .../caller-identity/me */
+export interface CallerIdentityResponse {
+  /** null = aucun réglage enregistré (défaut). */
+  identity: MemberCallerIdentity | null;
+  /** Numéros que l'entreprise détient et qu'on peut afficher (E.164). */
+  numbers: string[];
+  mainNumber: string | null;
+  extensionDid: string | null;
+  /** Numéro qui serait affiché maintenant (sans appel réel). */
+  effective: string | null;
+}

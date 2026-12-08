@@ -3,6 +3,7 @@ import type { PbxRepository } from "./pbxTypes.js";
 import type { CatalogRepository } from "./catalog.js";
 import type { CallControlsRepository } from "./callControls.js";
 import type { SchedulesRepository } from "./schedules.js";
+import type { CallerIdentityRepository } from "./callerIdentity.js";
 import type { MediaRepository } from "./mediaTypes.js";
 import type { ReferralRepository } from "./referrals.js";
 import type { NumberHoldRepository } from "./numberHolds.js";
@@ -335,6 +336,8 @@ export interface Repository {
   readonly callControls: CallControlsRepository;
   /** Named reusable opening schedules of a business: src/repo/schedules.ts. */
   readonly schedules: SchedulesRepository;
+  /** Afficheur sortant préféré par membre (migration 0037): src/repo/callerIdentity.ts. */
+  readonly callerIdentities: CallerIdentityRepository;
   /** MMS media, voicemail greeting/settings, email outbox: src/repo/mediaTypes.ts. */
   readonly media: MediaRepository;
   /** Referral codes, referrals and payment fingerprints: src/repo/referrals.ts. */

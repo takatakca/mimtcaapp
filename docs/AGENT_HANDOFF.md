@@ -1,5 +1,13 @@
 # MIMT — Relève du développeur principal
 
+## 8 décembre 2026 — Identité d'appel : afficheur par membre + double identité avec horaire (claude, session 01Hdrs2Z)
+
+- **Fait** (branche `claude/call-identity-20261208`, sans PR) : `apps/api/src/pbx/identity.ts` (`pickCallerIdentity`, pur) ; migration additive `0037_member_caller_identity.sql` (table `member_caller_identities`, une ligne par membre : choix principal `business | extension | number`, deuxième identité + `schedule_id` (ON DELETE SET NULL) + `when open|closed`) ; dépôt `callerIdentities` (mémoire, Postgres, test de contrat) ; routes `GET/PUT/DELETE /v1/business/:id/caller-identity/me` (tout membre) et `/v1/business/:id/members/:mid/caller-identity` (owner/admin), messages d'erreur en français, audit ; `pickBusinessLine` appelle `pickCallerIdentity`.
+- **Règles** : le résultat est toujours un numéro détenu par le compte de l'entreprise (états actifs), sinon le numéro principal, sinon null (refus `no_number` comme avant). Sans réglage : comportement inchangé (numéro demandé par l'application s'il est détenu, sinon numéro du poste, sinon principal). **Avec réglage, il l'emporte sur le `CallerId` envoyé par l'application** (le mobile envoie toujours sa ligne) ; l'application ne fait que choisir l'entreprise. Horaire supprimé : deuxième identité inactive. Lecture du réglage en erreur : défaut sûr, l'appel part. 9-1-1 : jamais touché (déjà traité avant ce hook).
+- **Numéro de migration** : 0037 ; 0035 et 0036 appartiennent à la PR #147 (bibliothèque d'accueils). `MIGRATION_ORDER` : ma ligne est après 0034 ; conflit trivial attendu à la fusion (garder 0035, 0036, 0037 dans l'ordre).
+- **Non fait** : interface webphone/mobile, appel en attente, CNAM (geste propriétaire, vrais appels), « exempt d'intrusion », sonnerie séquentielle. Aucun appel Twilio réel.
+- **Suite** : revue ; écran « Mon afficheur » ; puis appel en attente.
+
 ## 8 décembre 2026 — Code de connexion par appel vocal (claude, session 01Hdrs2Z)
 
 - **Contexte** : main `307aebf` est servi sur les trois surfaces (run « Verify MIMT live release SHAs » 47957672540, 00:52 UTC, PASS 3/3). Le déploiement 47938763231 avait échoué (délai de 120 sondes) mais Coolify a fini par publier. `latestMigration` n'est pas imprimé par le script ; le PASS implique `schema=current` avec une API construite à 307aebf (migration 0034 incluse) — preuve indirecte.

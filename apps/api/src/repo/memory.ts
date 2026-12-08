@@ -4,6 +4,7 @@ import { MemoryPbxRepository } from "./pbxMemory.js";
 import { MemoryCatalogRepository } from "./catalogMemory.js";
 import { MemoryCallControlsRepository } from "./callControlsMemory.js";
 import { MemorySchedulesRepository } from "./schedulesMemory.js";
+import { MemoryCallerIdentityRepository } from "./callerIdentityMemory.js";
 import { MemoryMediaRepository } from "./mediaMemory.js";
 import { MemoryReferralRepository } from "./referralsMemory.js";
 import { MemoryNumberHoldRepository } from "./numberHoldsMemory.js";
@@ -74,6 +75,7 @@ export class MemoryRepository implements Repository {
   readonly catalog = new MemoryCatalogRepository();
   readonly callControls = new MemoryCallControlsRepository();
   readonly schedules = new MemorySchedulesRepository();
+  readonly callerIdentities = new MemoryCallerIdentityRepository();
   readonly media = new MemoryMediaRepository();
   readonly portIns = new MemoryPortInRepository();
   readonly meetings = new MemoryMeetingRepository();
