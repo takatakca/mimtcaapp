@@ -38,7 +38,7 @@ export function queueWait(input: { elapsedS: number; maxWaitS: number; audioUrl?
   else {
     wait.say({ language: "fr-CA" }, "Veuillez patienter.");
     wait.say({ language: "en-CA" }, "Please hold.");
-    wait.pause({ length: Math.min(10, Math.max(1, Math.floor(input.maxWaitS - input.elapsedS))) });
+    if (!input.inputUrl) wait.pause({ length: Math.min(10, Math.max(1, Math.floor(input.maxWaitS - input.elapsedS))) });
   }
   return vr;
 }
