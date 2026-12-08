@@ -45,6 +45,9 @@ export const fr = {
   "otp.verify": "Valider le code",
   "otp.sentTo": "Code envoyé au {phone}.",
   "otp.resend": "Renvoyer le code",
+  "otp.callMe": "Recevoir le code par appel vocal",
+  "otp.callHint": "Pour un téléphone fixe ou un numéro qui ne reçoit pas les textos : un appel lit le code à voix haute.",
+  "otp.sentCall": "Un appel au {phone} va vous lire le code.",
   "otp.invalidPhone": "Entrez un numéro canadien ou américain à 10 chiffres.",
 
   // Adresse 9-1-1

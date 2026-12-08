@@ -40,6 +40,9 @@ export const en: Record<TKey, string> = {
   "otp.verify": "Verify code",
   "otp.sentTo": "Code sent to {phone}.",
   "otp.resend": "Send the code again",
+  "otp.callMe": "Get the code by voice call",
+  "otp.callHint": "For a landline or a number that cannot receive texts: a call reads the code aloud.",
+  "otp.sentCall": "A call to {phone} will read you the code.",
   "otp.invalidPhone": "Enter a 10-digit Canadian or US number.",
 
   "address.title": "9-1-1 address",
