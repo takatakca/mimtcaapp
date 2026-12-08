@@ -124,6 +124,16 @@ describe("outbound calls use the identity", () => {
     expect((await f.out("CA-3b", "+14185550199", "+14165559999")).body).not.toContain("+14165559999");
   });
 
+  it("accepts any additional held business DID as the requested line, then applies member preferences", async () => {
+    const f = await fixture();
+    // SECOND is held by the business but is neither its main number nor the member's extension DID.
+    expect((await f.out("CA-3c", "+14185550199", SECOND)).body).toContain(`callerId="${SECOND}"`);
+    await req("PUT", f.me, f.staff.auth, { primary: { kind: "number", e164: "+15145550100" } });
+    const preferred = await f.out("CA-3d", "+14185550199", SECOND);
+    expect(preferred.body).toContain('callerId="+15145550100"');
+    expect(preferred.body).toContain("<Number>+14185550199</Number>");
+  });
+
   it("a stored preference governs the displayed number, even when the app sends another business line", async () => {
     const f = await fixture();
     await req("PUT", f.me, f.staff.auth, { primary: { kind: "number", e164: SECOND } });
