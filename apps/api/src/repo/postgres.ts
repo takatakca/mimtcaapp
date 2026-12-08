@@ -8,6 +8,7 @@ import { PostgresAudioRepository } from "./audioPostgres.js";
 import { PostgresCatalogRepository } from "./catalogPostgres.js";
 import { PostgresCallControlsRepository } from "./callControlsPostgres.js";
 import { PostgresSchedulesRepository } from "./schedulesPostgres.js";
+import { PostgresCallerIdentityRepository } from "./callerIdentityPostgres.js";
 import { PostgresMediaRepository } from "./mediaPostgres.js";
 import { PostgresReferralRepository } from "./referralsPostgres.js";
 import { PostgresNumberHoldRepository } from "./numberHoldsPostgres.js";
@@ -74,6 +75,10 @@ export class PostgresRepository implements Repository {
   private catalogRepo?: PostgresCatalogRepository;
   get catalog(): PostgresCatalogRepository {
     return (this.catalogRepo ??= new PostgresCatalogRepository(this.sql));
+  }
+  private callerIdentitiesRepo?: PostgresCallerIdentityRepository;
+  get callerIdentities(): PostgresCallerIdentityRepository {
+    return (this.callerIdentitiesRepo ??= new PostgresCallerIdentityRepository(this.sql));
   }
   private schedulesRepo?: PostgresSchedulesRepository;
   get schedules(): PostgresSchedulesRepository {

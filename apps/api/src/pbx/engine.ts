@@ -18,6 +18,8 @@ import { NOT_IN_SERVICE, sayBilingual, VoiceResponse } from "../routes/twiml.js"
 import { activePartner, partnerCallRinging, safeHook } from "../services/partners.js";
 import { unavailableExtensions } from "../services/partnerMembers.js";
 import * as router from "./router.js";
+import { pickCallerIdentity } from "./identity.js";
+import { heldBusinessNumbers, loadIdentityPrefs } from "./identityService.js";
 import { dequeueCaller } from "./queue.js";
 
 type VR = twilio.twiml.VoiceResponse;
@@ -275,23 +277,37 @@ async function pickBusinessLine(deps: AppDeps, userId: string, consumer: Telecom
     const n = await deps.repo.getNumberByE164(e164);
     return Boolean(n && n.telecomAccountId === b.telecomAccountId && HELD_STATES.has(n.state));
   };
+  // Quel numéro afficher : réglage du membre (double identité avec horaire) sinon numéro demandé / poste / principal.
+  // Toujours un numéro que l'entreprise détient (pickCallerIdentity) ; sinon null et businessPstn refuse (no_number).
+  const identity = async (m: (typeof list)[number], req: string | undefined) => {
+    // Un réglage illisible (base indisponible, migration pas encore passée) ne bloque jamais l'appel : défaut sûr.
+    const prefs = await (async () => {
+      try {
+        return await loadIdentityPrefs(deps, m.business.id, await deps.repo.callerIdentities.get(m.member.id));
+      } catch {
+        return null;
+      }
+    })();
+    const held = await heldBusinessNumbers(deps, m.business);
+    return pickCallerIdentity({ held, mainNumber: m.business.mainNumber, extensionDid: m.extension?.did ?? null, requested: req, prefs, now: deps.now() }).callerId;
+  };
   if (requested) {
     for (const m of list) {
-      if ((requested === m.business.mainNumber || requested === m.extension?.did) && (await owns(m.business, requested))) {
-        return { business: m.business, extension: m.extension, callerId: requested };
+      // Any DID currently held by this business can select its PBX line. Restricting this to
+      // mainNumber/extension.did incorrectly rejected additional held DIDs before preferences
+      // could be applied. pickCallerIdentity still enforces ownership and saved preferences win.
+      if (await owns(m.business, requested)) {
+        return { business: m.business, extension: m.extension, callerId: await identity(m, requested) };
       }
     }
-    // The app asked for another (personal) number: consumer rules.
+    // The app asked for a personal or otherwise unowned number: consumer rules.
     return null;
   }
   const personal = (await deps.repo.listNumbersByAccount(consumer.id)).some((n) => HELD_STATES.has(n.state));
   if (personal) return null;
   for (const m of list) {
     if (!m.extension) continue;
-    for (const candidate of [m.extension.did, m.business.mainNumber]) {
-      if (await owns(m.business, candidate)) return { business: m.business, extension: m.extension, callerId: candidate! };
-    }
-    return { business: m.business, extension: m.extension, callerId: null };
+    return { business: m.business, extension: m.extension, callerId: await identity(m, undefined) };
   }
   return null;
 }

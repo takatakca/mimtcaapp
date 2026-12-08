@@ -31,6 +31,13 @@
 
 # MIMT — Relève du développeur principal
 
+## 8 décembre 2026 — Identité d'appel : afficheur par membre + double identité avec horaire (claude, session 01Hdrs2Z)
+
+- **Fait** (branche `claude/call-identity-20261208`, sans PR) : `apps/api/src/pbx/identity.ts` (`pickCallerIdentity`, pur) ; migration additive `0037_member_caller_identity.sql` (table `member_caller_identities`, une ligne par membre : choix principal `business | extension | number`, deuxième identité + `schedule_id` (ON DELETE SET NULL) + `when open|closed`) ; dépôt `callerIdentities` (mémoire, Postgres, test de contrat) ; routes `GET/PUT/DELETE /v1/business/:id/caller-identity/me` (tout membre) et `/v1/business/:id/members/:mid/caller-identity` (owner/admin), messages d'erreur en français, audit ; `pickBusinessLine` appelle `pickCallerIdentity`.
+- **Règles** : le résultat est toujours un numéro détenu par le compte de l'entreprise (états actifs), sinon le numéro principal, sinon null (refus `no_number` comme avant). Sans réglage : comportement inchangé (numéro demandé par l'application s'il est détenu, sinon numéro du poste, sinon principal). **Avec réglage, il l'emporte sur le `CallerId` envoyé par l'application** (le mobile envoie toujours sa ligne) ; l'application ne fait que choisir l'entreprise. Horaire supprimé : deuxième identité inactive. Lecture du réglage en erreur : défaut sûr, l'appel part. 9-1-1 : jamais touché (déjà traité avant ce hook).
+- **Numéro de migration** : 0037 ; 0035 et 0036 appartiennent à la PR #147 (bibliothèque d'accueils). `MIGRATION_ORDER` : ma ligne est après 0034 ; conflit trivial attendu à la fusion (garder 0035, 0036, 0037 dans l'ordre).
+- **Non fait** : interface webphone/mobile, appel en attente, CNAM (geste propriétaire, vrais appels), « exempt d'intrusion », sonnerie séquentielle. Aucun appel Twilio réel.
+- **Suite** : revue ; écran « Mon afficheur » ; puis appel en attente.
 ## 8 décembre 2026 — Magasins mobiles : état prouvé + build Amazon/Huawei (claude, session 01Hdrs2Z)
 
 - **Fait** (branche `claude/mobile-stores-20261208`, base main `f906bc8`, pas de PR) : `docs/store/ETAT-MAGASINS-2026-12-08.md` (preuves par magasin, manques en gestes propriétaire / Claude) et `docs/store/AMAZON-HUAWEI.md` (build, liste, fiches FR/EN). `STORE_TARGET=amazon|huawei` dans `apps/mobile/app.config.ts` (compagnon, sans Firebase ni pub), profils EAS APK, `apps/mobile/scripts/android/create-upload-keystore.sh` (cité par le workflow mais exclu de git par `android/` dans `.gitignore`).

@@ -34,6 +34,8 @@ describe("isolated self-hosted MIMT migration guard", () => {
     // Containment and relative order (not an exact length): parallel branches add their own files.
     expect(MIGRATION_ORDER.length).toBeGreaterThanOrEqual(22);
     expect(MIGRATION_ORDER).toContain("0020_ai_pilot.sql");
+    expect(MIGRATION_ORDER).toContain("0038_member_caller_identity.sql");
+    expect(MIGRATION_ORDER).not.toContain("0037_member_caller_identity.sql");
     expect(MIGRATION_ORDER[0]).toBe("0001_init.sql");
     expect(MIGRATION_ORDER[9]).toBe("0009_port_in.sql");
     expect(MIGRATION_ORDER[10]).toBe("0010_meetings.sql");
