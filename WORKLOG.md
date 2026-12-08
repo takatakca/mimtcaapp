@@ -1,3 +1,4 @@
+2026-12-08 | ChatGPT | feat/audio-library-main-20261208 → PR à ouvrir | active | reprise bibliothèque audio depuis c7231d72; branche rebasée logiquement depuis main f906bc80 pour intégrer les 7 commits manquants | terminer repository + mémoire + API + tests, vérifier CI
 # Work log
 
 Newest first, one line per piece of work. Rule: `AGENTS.md` › Work log rule.
