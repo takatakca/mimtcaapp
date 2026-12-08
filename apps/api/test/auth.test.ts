@@ -41,11 +41,11 @@ function useIdp(fetchImpl: ReturnType<typeof fakeIdp>) {
   ctx.deps.takatak = new TakatakOidc(ctx.deps.config, ctx.repo, { jwks: ctx.keys.jwks, fetch: fetchImpl as unknown as typeof fetch });
 }
 
-const exchange = () =>
+const exchange = (payload: Record<string, unknown> = {}) =>
   ctx.app.inject({
     method: "POST",
     url: "/v1/auth/takatak/exchange",
-    payload: { code: "abc", codeVerifier: VERIFIER, redirectUri: "https://app.mimt.ca/auth/callback" },
+    payload: { code: "abc", codeVerifier: VERIFIER, redirectUri: "https://app.mimt.ca/auth/callback", ...payload },
   });
 
 describe("TAKATAK code exchange (Flow A)", () => {
