@@ -400,7 +400,8 @@ export async function businessRoutes(app: FastifyInstance, deps: AppDeps) {
     const queue = body.queue ?? { enabled: false, maxWaitS: 300, audioAssetId: null };
     if (queue.enabled) {
       if (!body.number) throw badRequest("queue_requires_number", "A dialable ring-group number is required when queueing is enabled.");
-      if (!selectedExtensions.some((e) => Boolean(e.userId))) throw badRequest("queue_requires_agent", "At least one ring-group member must have an active MIMT app extension to dequeue callers.");
+      const activeAgents = await Promise.all(selectedExtensions.filter((e) => e.userId).map((e) => pbx.getMembership(ctx.business.id, e.userId!)));
+      if (!activeAgents.some(Boolean)) throw badRequest("queue_requires_agent", "At least one ring-group member must have an active MIMT app extension to dequeue callers.");
       if (queue.audioAssetId) {
         const asset = await repo.audio.get(ctx.business.id, queue.audioAssetId);
         if (!asset || asset.kind !== "hold_music") throw badRequest("invalid_audio_asset", "Select a hold-music asset belonging to this business.");
