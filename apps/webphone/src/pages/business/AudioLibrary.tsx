@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { api } from "../../api/client";
 import { ErrorNote, Loading } from "../../components/ui";
 import { useI18n } from "../../i18n/I18nProvider";
@@ -18,6 +18,8 @@ export function AudioLibrary() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => { const timer = window.setInterval(() => setNow(Date.now()), 30_000); return () => window.clearInterval(timer); }, []);
 
   async function upload(event: FormEvent) {
     event.preventDefault();
@@ -72,6 +74,7 @@ export function AudioLibrary() {
       <ErrorNote error={list.error} onRetry={list.reload} />
       {list.loading ? <Loading /> : null}
       {!list.loading && assets.length === 0 ? <p className="muted">{t("biz.audio.empty")}</p> : null}
+      {assets.some(asset => Date.parse(asset.audioUrlExpiresAt) - 30_000 <= now) && !list.loading ? <button type="button" className="btn btn--ghost btn--sm" onClick={list.reload}>{t("biz.audio.refresh")}</button> : null}
       <ul className="stack">
         {assets.map(asset => (
           <li key={asset.id} className="card">
@@ -79,7 +82,7 @@ export function AudioLibrary() {
               <div><strong>{asset.name}</strong><p className="muted small">{t(asset.kind === "greeting" ? "biz.audio.greeting" : "biz.audio.hold")} · {asset.contentType}</p></div>
               {canAdmin ? <button type="button" className="btn btn--ghost btn--sm" disabled={busy} onClick={() => remove(asset.id)}>{t("biz.audio.delete")}</button> : null}
             </div>
-            <audio controls preload="none" src={asset.audioUrl} />
+            {Date.parse(asset.audioUrlExpiresAt) - 30_000 > now ? <audio controls preload="none" src={asset.audioUrl} /> : <p className="muted small">{t("biz.audio.refresh")}</p>}
           </li>
         ))}
       </ul>
