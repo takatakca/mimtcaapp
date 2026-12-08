@@ -14,9 +14,11 @@ export function enqueueCaller(input: { businessId: string; groupId: string; wait
   return vr;
 }
 
-export function dequeueCaller(input: { businessId: string; groupId: string }) {
+export function dequeueCaller(input: { businessId: string; groupId: string; connectUrl?: string }) {
   const vr = new VoiceResponse();
-  vr.dial().queue(queueName(input.businessId, input.groupId));
+  const dial = vr.dial();
+  if (input.connectUrl) dial.queue({ url: input.connectUrl, method: "POST" }, queueName(input.businessId, input.groupId));
+  else dial.queue(queueName(input.businessId, input.groupId));
   return vr;
 }
 
