@@ -170,4 +170,7 @@ export const enBiz: Record<keyof typeof frBiz, string> = {
   "biz.audio.deleteConfirm": "Delete this audio file?",
   "biz.audio.saved": "Audio file uploaded.",
   "biz.audio.invalid": "Choose an MP3 or WAV file up to 10 MiB.",
+  "biz.ivr.audioAsset": "Recorded audio greeting",
+  "biz.ivr.audioAssetHint": "This private audio greeting plays on every call. Leave blank to use text-to-speech.",
+  "biz.ivr.audioAssetNone": "Use text-to-speech (no audio file)",
 };
