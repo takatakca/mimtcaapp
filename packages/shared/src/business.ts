@@ -124,6 +124,15 @@ export interface Extension {
 
 export type RingStrategy = "simultaneous" | "sequential";
 
+/** Optional Twilio-hosted FIFO queue used after the initial ring attempt. */
+export interface RingGroupQueue {
+  enabled: boolean;
+  /** Maximum time a caller may wait before the configured overflow target runs. */
+  maxWaitS: number;
+  /** Business-private hold music asset; null uses bilingual prompts and pauses. */
+  audioAssetId: string | null;
+}
+
 export interface RingGroup {
   id: string;
   businessId: string;
@@ -139,6 +148,8 @@ export interface RingGroup {
   overflow: RouteTarget | null;
   /** Named schedule from the library (BusinessSchedule.id): outside it the group does not ring and overflow runs. null = always on. */
   scheduleId?: string | null;
+  /** Disabled by default to preserve existing ring-group behavior. */
+  queue?: RingGroupQueue;
   createdAt: string;
 }
 
@@ -377,6 +388,7 @@ export interface RingGroupRequest {
   timeoutS?: number;
   overflow?: RouteTarget | null;
   scheduleId?: string | null;
+  queue?: RingGroupQueue;
 }
 export interface RingGroupsResponse {
   ringGroups: RingGroup[];
