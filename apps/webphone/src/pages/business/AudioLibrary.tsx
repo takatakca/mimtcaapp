@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { api } from "../../api/client";
 import { ErrorNote, Loading } from "../../components/ui";
 import { useI18n } from "../../i18n/I18nProvider";
@@ -19,7 +19,7 @@ export function AudioLibrary() {
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
 
-  async function upload(event: React.FormEvent) {
+  async function upload(event: FormEvent) {
     event.preventDefault();
     if (!file || !name.trim() || !["audio/mpeg", "audio/wav"].includes(file.type) || file.size < 1 || file.size > MAX_BYTES) {
       setError(t("biz.audio.invalid"));
