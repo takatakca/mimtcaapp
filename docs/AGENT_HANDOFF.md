@@ -1,11 +1,18 @@
 # MIMT — Relève du développeur principal
 
+## 7 décembre 2026 — Assistant du réceptionniste en 4 étapes + Réinitialiser (claude, session 01Hdrs2Z)
+
+- **Fait** (branche `claude/attendant-wizard-20261207`, empilée sur #143, PR non ouverte : #142 et #143 attendent déjà la revue) : page `/affaires/:id/assistant` (heures → menu → accueils → révision ; la validation bloque chaque étape, « Enregistrer » écrit le menu puis les heures, reprise sans doublon), bouton « Réinitialiser » (heures 24/7, premier poste ou boîte vocale, fériés effacés, aucun menu supprimé), lien depuis « Réceptionniste automatique ». Fichiers : `apps/webphone/src/lib/attendant.ts` (+ test), `pages/business/Attendant.tsx`, i18n FR/EN, route dans `App.tsx`.
+- **Limites connues** : un seul menu « principal » dans l'assistant (les sous-menus restent dans l'éditeur existant) ; l'accueil « après les heures » est une destination (messagerie, IA, numéro…), pas un menu distinct ; pas de test de rendu de la page (helpers et enregistrement testés).
+- **Vérifié** : webphone 161/161, `tsc` vert. CI GitHub non encore lancée pour cette branche (pas de PR).
+- **Suite** : ouvrir la PR après fusion de #142/#143 ; bibliothèque d'accueils et musique d'attente, identité d'appel, mobile.
+
 ## 7 décembre 2026 — Heures : période « fériés » avec sa propre destination (claude, session 01Hdrs2Z)
 
 - **Fait** : migration **additive** `0034_business_hours_holiday_target.sql` (`business_hours.holiday_target` jsonb, null = comportement actuel : les fériés suivent `closed_target`), `holidayTarget?` sur `BusinessHours`, `hoursTarget()` du routeur (férié personnalisé ou du Québec → destination propre, sinon ouvert/fermé), même règle pour la messagerie partenaire (`huntKeyFor`), validation et étape de confirmation si numéro externe, le pilote IA conserve le champ en modifiant les heures, sélecteur « Fériés et événements spéciaux » (FR/EN) dans les heures du webphone. Une PUT des heures qui omet le champ le remet à null.
 - **Impact déploiement** : après fusion, `/readyz` : `latestMigration = 0034_business_hours_holiday_target`, `schema = current`. Sans destination choisie, aucun appel ne change.
 - **Vérifié localement** : tsc API et webphone verts ; PostgreSQL 16 jetable avec les 34 migrations : 1018/1018, zéro ignoré ; webphone vert. La CI fait foi.
-- **Suite** : assistant en 4 étapes, Réinitialiser.
+- **Suite** : bibliothèque d'accueils et musique d'attente, identité d'appel, mobile (assistant en 4 étapes et Réinitialiser faits, branche `claude/attendant-wizard-20261207`).
 
 ## 7 décembre 2026 — Menu vocal : composer par nom (claude, session 01Hdrs2Z)
 
