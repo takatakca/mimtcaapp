@@ -87,6 +87,7 @@ export function menuRequest(d: AttendantDraft): IvrMenuRequest {
   return {
     name: d.menuName.trim() || "Accueil",
     greeting: { fr: d.greeting.fr.trim(), en: d.greeting.en.trim() },
+    greetingAudioAssetId: d.existingMenu?.greetingAudioAssetId ?? null,
     options: d.options,
     timeoutS: d.existingMenu?.timeoutS ?? 6,
     maxRetries: d.existingMenu?.maxRetries ?? 2,

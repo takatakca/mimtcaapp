@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { NumberState } from "@mimt/shared";
 import { MemoryPbxRepository } from "./pbxMemory.js";
+import { MemoryAudioRepository } from "./audioMemory.js";
 import { MemoryCatalogRepository } from "./catalogMemory.js";
 import { MemoryCallControlsRepository } from "./callControlsMemory.js";
 import { MemorySchedulesRepository } from "./schedulesMemory.js";
@@ -70,6 +71,7 @@ export class MemoryRepository implements Repository {
   optOuts = new Map<string, boolean>();
   outbox: OutboxEvent[] = [];
   auditLog: Array<AuditEntry & { at: Date }> = [];
+  readonly audio = new MemoryAudioRepository();
   readonly pbx = new MemoryPbxRepository(() => this.calls.values());
   readonly catalog = new MemoryCatalogRepository();
   readonly callControls = new MemoryCallControlsRepository();

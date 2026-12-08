@@ -8,6 +8,8 @@ import type { TokenStore } from "./tokens";
 export type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 export interface RequestOptions {
   body?: unknown;
+  /** Raw binary body for authenticated uploads; set Content-Type in headers. */
+  rawBody?: BodyInit;
   /** Send the bearer token (default true). */
   auth?: boolean;
   query?: Record<string, string | number | undefined>;
@@ -71,7 +73,7 @@ export function createHttpClient(deps: HttpClientDeps): HttpClient {
       return await deps.fetch(url(path, opts.query), {
         method,
         headers,
-        body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
+        body: opts.rawBody !== undefined ? opts.rawBody : opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
       });
     } catch (e) {
       throw new ApiClientError(null, "network", "error.network", e instanceof Error ? e.message : "network error");

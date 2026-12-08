@@ -95,11 +95,13 @@ const RingGroupBody = z.object({
   timeoutS: z.number().int().min(5).max(120).optional(),
   overflow: RouteTargetSchema.nullable().optional(),
   scheduleId: z.uuid().nullable().optional(),
+  queue: z.object({ enabled: z.boolean(), maxWaitS: z.number().int().min(30).max(1800), audioAssetId: z.uuid().nullable() }).optional(),
 });
 const IvrBody = z.object({
   name: z.string().trim().min(1).max(80),
   greeting: Bilingual,
   greetingRecordingUrl: z.url().startsWith("https://").max(1000).nullable().optional(),
+  greetingAudioAssetId: z.uuid().nullable().optional(),
   options: z
     .array(z.object({ digit: z.string().regex(/^[0-9*#]$/), target: RouteTargetSchema }))
     .max(12)
@@ -391,10 +393,21 @@ export async function businessRoutes(app: FastifyInstance, deps: AppDeps) {
 
   async function ringGroupFields(ctx: BusinessContext, body: z.infer<typeof RingGroupBody>, self?: string) {
     if (body.number) await assertDialable(ctx.business.id, body.number, self ? { ringGroupId: self } : undefined);
-    for (const id of body.memberExtensionIds) await ownExtension(ctx, id).catch(() => Promise.reject(badRequest("invalid_target", "Unknown extension")));
+    const selectedExtensions = await Promise.all(body.memberExtensionIds.map((id) => ownExtension(ctx, id).catch(() => Promise.reject(badRequest("invalid_target", "Unknown extension")))));
     await assertTarget(deps, ctx.business.id, body.overflow);
     if (body.scheduleId && !(await repo.schedules.get(ctx.business.id, body.scheduleId))) throw badRequest("invalid_schedule", "Unknown schedule");
     if (self && body.overflow?.type === "ring_group" && body.overflow.ringGroupId === self) throw badRequest("invalid_target", "A ring group cannot overflow to itself");
+    const existingQueue = self ? (await pbx.getRingGroup(self))?.queue : undefined;
+    const queue = body.queue ?? existingQueue ?? { enabled: false, maxWaitS: 300, audioAssetId: null };
+    if (queue.enabled) {
+      if (!body.number) throw badRequest("queue_requires_number", "A dialable ring-group number is required when queueing is enabled.");
+      const activeAgents = await Promise.all(selectedExtensions.filter((e) => e.userId).map((e) => pbx.getMembership(ctx.business.id, e.userId!)));
+      if (!activeAgents.some(Boolean)) throw badRequest("queue_requires_agent", "At least one ring-group member must have an active MIMT app extension to dequeue callers.");
+      if (queue.audioAssetId) {
+        const asset = await repo.audio.get(ctx.business.id, queue.audioAssetId);
+        if (!asset || asset.kind !== "hold_music") throw badRequest("invalid_audio_asset", "Select a hold-music asset belonging to this business.");
+      }
+    }
     return {
       name: body.name,
       number: body.number ?? null,
@@ -403,6 +416,7 @@ export async function businessRoutes(app: FastifyInstance, deps: AppDeps) {
       timeoutS: body.timeoutS ?? 20,
       overflow: body.overflow ?? null,
       scheduleId: body.scheduleId ?? null,
+      queue,
     };
   }
 
@@ -451,10 +465,12 @@ export async function businessRoutes(app: FastifyInstance, deps: AppDeps) {
     await assertTarget(deps, ctx.business.id, body.invalidTarget);
     await assertTarget(deps, ctx.business.id, body.closedTarget);
     if (body.scheduleId && !(await repo.schedules.get(ctx.business.id, body.scheduleId))) throw badRequest("invalid_schedule", "Unknown schedule");
+    if (body.greetingAudioAssetId && !(await repo.audio.get(ctx.business.id, body.greetingAudioAssetId))) throw badRequest("invalid_audio_asset", "Audio asset not found in this business.");
     return {
       name: body.name,
       greeting: body.greeting,
-      greetingRecordingUrl: body.greetingRecordingUrl ?? null,
+      greetingRecordingUrl: body.greetingAudioAssetId ? null : (body.greetingRecordingUrl ?? null),
+      greetingAudioAssetId: body.greetingAudioAssetId ?? null,
       options: body.options,
       timeoutS: body.timeoutS ?? 6,
       maxRetries: body.maxRetries ?? 2,
@@ -770,6 +786,79 @@ export async function businessRoutes(app: FastifyInstance, deps: AppDeps) {
     const seats = await pbx.setSeats(ctx.business.id, count, live.stripeSubscriptionId);
     await audit(ctx, req, "business.seats", ctx.business.id, { count, previous: live.quantity });
     return { seats: seats.seats, billingStatus: live.status };
+  });
+
+
+  // --------------------------------------------------------------------- private business audio library
+  // Audio bytes use a dedicated content type parser (10 MiB); JSON API body limit remains unchanged.
+  app.addContentTypeParser(["audio/mpeg", "audio/wav"], { parseAs: "buffer", bodyLimit: 10 * 1024 * 1024 }, (_req, body, done) => done(null, body));
+  const AudioMeta = z.object({
+    name: z.string().trim().min(1).max(120),
+    kind: z.enum(["greeting", "hold_music"]),
+  });
+  const AudioId = z.object({ id: z.uuid(), assetId: z.uuid() });
+  const isValidAudio = (bytes: Buffer, type: string) => {
+    if (type === "audio/wav") return bytes.length >= 44 && bytes.toString("ascii", 0, 4) === "RIFF" && bytes.toString("ascii", 8, 12) === "WAVE";
+    return bytes.length >= 4 && (bytes.toString("ascii", 0, 3) === "ID3" || (bytes[0] === 0xff && (bytes[1]! & 0xe0) === 0xe0));
+  };
+
+  const AUDIO_URL_TTL_S = 15 * 60;
+  const audioResource = (assetId: string) => `business-audio:${assetId}`;
+  app.get("/v1/business/:id/audio", auth, async (req) => {
+    const ctx = await businessAccess(deps, req, "member");
+    const assets = await repo.audio.list(ctx.business.id);
+    return { assets: await Promise.all(assets.map(async (asset) => {
+      const signed = await deps.sessions.signMedia(audioResource(asset.id), AUDIO_URL_TTL_S);
+      return { ...asset, audioUrl: `${base}/v1/business-audio/${asset.id}?token=${encodeURIComponent(signed.token)}`, audioUrlExpiresAt: signed.expiresAt.toISOString() };
+    })) };
+  });
+
+  // Twilio and native audio players cannot attach the user's Bearer token. This capability is
+  // signed for one asset only and expires after 15 minutes; no storage credentials are exposed.
+  app.get("/v1/business-audio/:assetId", async (req, reply) => {
+    const { assetId } = parse(z.object({ assetId: z.uuid() }), req.params);
+    const { token } = parse(z.object({ token: z.string().min(1).max(2048) }), req.query);
+    if (!(await deps.sessions.verifyMedia(token, audioResource(assetId)))) throw new HttpError(403, "invalid_media_token", "Audio link expired or invalid");
+    const asset = await repo.audio.getById(assetId);
+    if (!asset) throw notFound();
+    reply.header("content-type", asset.contentType);
+    reply.header("content-length", String(asset.audioBytes.length));
+    reply.header("content-disposition", `inline; filename="mimt-audio-${asset.id}"`);
+    reply.header("cache-control", "private, no-store");
+    return reply.send(asset.audioBytes);
+  });
+
+  app.post("/v1/business/:id/audio", auth, async (req, reply) => {
+    const ctx = await businessAccess(deps, req, "admin");
+    const meta = parse(AudioMeta, { name: req.headers["x-audio-name"], kind: req.headers["x-audio-kind"] });
+    const contentType = req.headers["content-type"]?.split(";")[0];
+    if (contentType !== "audio/mpeg" && contentType !== "audio/wav") throw badRequest("audio_type_invalid", "Format audio MP3 ou WAV requis.");
+    if (!Buffer.isBuffer(req.body) || !isValidAudio(req.body, contentType)) throw badRequest("audio_file_invalid", "Le fichier audio ne correspond pas à son format déclaré.");
+    if (req.body.length > 10 * 1024 * 1024) throw badRequest("audio_file_too_large", "Fichier audio limité à 10 Mio.");
+    const asset = await repo.audio.create({ businessId: ctx.business.id, name: meta.name, kind: meta.kind, contentType, audioBytes: req.body });
+    await audit(ctx, req, "business.audio_created", asset.id, { kind: asset.kind, contentType, sizeBytes: req.body.length });
+    return reply.code(201).send(asset);
+  });
+
+  app.get("/v1/business/:id/audio/:assetId", auth, async (req, reply) => {
+    const { assetId } = parse(AudioId, req.params);
+    const ctx = await businessAccess(deps, req, "member");
+    const asset = await repo.audio.get(ctx.business.id, assetId);
+    if (!asset) throw notFound();
+    reply.header("content-type", asset.contentType);
+    reply.header("content-length", String(asset.audioBytes.length));
+    reply.header("content-disposition", `inline; filename="mimt-audio-${asset.id}"`);
+    reply.header("cache-control", "private, no-store");
+    return reply.send(asset.audioBytes);
+  });
+
+  app.delete("/v1/business/:id/audio/:assetId", auth, async (req, reply) => {
+    const { assetId } = parse(AudioId, req.params);
+    const ctx = await businessAccess(deps, req, "admin");
+    const removed = await repo.audio.remove(ctx.business.id, assetId);
+    if (!removed) throw notFound();
+    await audit(ctx, req, "business.audio_deleted", assetId);
+    return reply.code(204).send();
   });
 
   // --------------------------------------------------------------------- on-demand recording
