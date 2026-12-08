@@ -565,6 +565,38 @@ describe("PBX through the Twilio webhooks", () => {
     expect(await ctx.repo.getCallBySid("CA-int-1")).toMatchObject({ kind: "app", toNumber: "ext:101" });
   });
 
+  it("runs the signed Twilio hold queue end-to-end and lets an authorized group member dequeue", async () => {
+    const { business, owner, staff, ext, didNumber } = await makeBusiness(ctx);
+    const asset = await ctx.repo.audio.create({ businessId: business.id, name: "Musique d'attente", kind: "hold_music", contentType: "audio/mpeg", audioBytes: Buffer.from("ID3-test-audio") });
+    const group = await ctx.repo.pbx.createRingGroup({
+      businessId: business.id, name: "Réception", number: "200", strategy: "sequential", memberExtensionIds: [ext.id], timeoutS: 5,
+      overflow: null, scheduleId: null, queue: { enabled: true, maxWaitS: 60, audioAssetId: asset.id },
+    });
+    await ctx.repo.pbx.upsertDidRoute({ businessId: business.id, phoneNumberId: didNumber.id, e164: didNumber.e164, target: { type: "ring_group", ringGroupId: group.id } });
+    const inbound = await twilioPost(ctx, "/webhooks/twilio/voice/inbound", { CallSid: "CA-queue-1", From: "+14185550199", To: didNumber.e164 });
+    const dialAction = /action="([^"]+)"/.exec(inbound.body)![1]!.replace(/&amp;/g, "&").replace("https://api.test.mimt.ca", "");
+    const queued = await twilioPost(ctx, dialAction, { CallSid: "CA-queue-1", DialCallStatus: "no-answer" });
+    expect(queued.body).toContain("<Enqueue");
+    const waitUrl = /waitUrl="([^"]+)"/.exec(queued.body)![1]!.replace(/&amp;/g, "&").replace("https://api.test.mimt.ca", "");
+    const wait = await twilioPost(ctx, waitUrl, { CallSid: "CA-queue-1", QueueTime: "10", QueuePosition: "1" });
+    expect(wait.body).toContain("/v1/business-audio/");
+    expect(wait.body).toContain("token=");
+    expect(wait.body).toContain(asset.id);
+    const deadline = await twilioPost(ctx, waitUrl, { CallSid: "CA-queue-1", QueueTime: "60", QueuePosition: "1" });
+    expect(deadline.body).toContain("<Leave");
+    const actionUrl = /action="([^"]+)"/.exec(queued.body)![1]!.replace(/&amp;/g, "&").replace("https://api.test.mimt.ca", "");
+    const overflow = await twilioPost(ctx, actionUrl, { CallSid: "CA-queue-1", QueueResult: "leave", QueueTime: "60" });
+    expect(overflow.body).toContain("<Record");
+    const forged = await twilioPost(ctx, waitUrl, { CallSid: "CA-queue-1", QueueTime: "10" }, "bad-signature");
+    expect(forged.statusCode).toBe(403);
+
+    const agent = await twilioPost(ctx, "/webhooks/twilio/voice/outbound", { CallSid: "CA-queue-agent-1", From: `client:${staff.user.id}`, To: "200" });
+    expect(agent.body).toContain("<Queue>");
+    expect(agent.body).toContain("200");
+    expect(agent.body).not.toContain("<Client>");
+    expect(await ctx.repo.getCallBySid("CA-queue-agent-1")).toMatchObject({ kind: "app", userId: staff.user.id });
+  });
+
   it("9-1-1 from a business extension goes straight to 9-1-1, even with the business suspended", async () => {
     const { staff, business } = await makeBusiness(ctx);
     await ctx.repo.updateAccount(business.telecomAccountId, { status: "SUSPENDED" });
