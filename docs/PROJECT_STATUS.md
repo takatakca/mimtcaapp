@@ -1,5 +1,11 @@
 # MIMT — État vérifié du projet
 
+## Reprise 12 — 8 décembre 2026, 07:10 HNE
+
+- Relecture GitHub/Drive et décisions O-14/O-19/C-11. Actions récentes : dernier run #48039755287 (05:26 HNE) skipped, #48029451710 skipped. Le seul dispatch retourné sur 5e22be45 reste #48035494417 FAILED. Dernière preuve LIVE f906bc80 sur 3/3, aucune preuve postérieure; état actuel non certifié. Issue #128 ouverte. Têtes #147 edba1afb, #149 b1dfbce4, #150 6aeaa9d6, #151 79b2e295, #152 bf92554c inchangées. Aucun test acquis rejoué.
+- BLOQUÉ propriétaire : accès Coolify vps1, remplacement privé COOLIFY_TOKEN, autorisations de publication et O-14 API, EMAIL_API_KEY valide et rollback. Aucun secret communiqué, aucun déploiement, merge ou appel réel. Après publication autorisée, vérifier les trois SHA et readyz, puis diagnostic administratif 855, autorisation distincte d'appel réel non urgent, décisions #149/#150 (ordre migrations #147 puis #150), fournisseur/budget TTS. Analyse RingCentral antérieure conservée, non réactualisée. Projet NON TERMINÉ; aucun courriel de clôture.
+
+
 ## Reprise 11 — 8 décembre 2026, 06:48 EST (11:48 UTC)
 
 ### Synchronisation fraîche et état d'avancement
