@@ -43,6 +43,7 @@ export function IvrMenus() {
       name: t("biz.ivr.copyName", { name: m.name }).slice(0, 80),
       greeting: m.greeting,
       greetingRecordingUrl: m.greetingRecordingUrl,
+      greetingAudioAssetId: m.greetingAudioAssetId ?? null,
       options: m.options,
       timeoutS: m.timeoutS,
       maxRetries: m.maxRetries,
@@ -146,12 +147,15 @@ export function IvrMenus() {
 function IvrForm({ initial, dir, schedules, onCancel, onSaved }: { initial: IvrMenu | null; dir: Directory; schedules: BusinessSchedule[]; onCancel: () => void; onSaved: (m: IvrMenu) => void }) {
   const { t } = useI18n();
   const { id } = useBusiness();
+  const audio = useAsync(() => api.businessAudio(id), [id]);
+  const audioAssets = audio.data?.assets ?? [];
   const [menu, setMenu] = useState<IvrMenuRequest>(() =>
     initial
       ? {
           name: initial.name,
           greeting: initial.greeting,
           greetingRecordingUrl: initial.greetingRecordingUrl,
+          greetingAudioAssetId: initial.greetingAudioAssetId ?? null,
           options: initial.options,
           timeoutS: initial.timeoutS,
           maxRetries: initial.maxRetries,
@@ -160,7 +164,7 @@ function IvrForm({ initial, dir, schedules, onCancel, onSaved }: { initial: IvrM
           scheduleId: initial.scheduleId ?? null,
           closedTarget: initial.closedTarget ?? null,
         }
-      : { name: "", greeting: DEFAULT_GREETING, options: [], timeoutS: 6, maxRetries: 2, timeoutTarget: null, invalidTarget: null, scheduleId: null, closedTarget: null },
+      : { name: "", greeting: DEFAULT_GREETING, greetingAudioAssetId: null, options: [], timeoutS: 6, maxRetries: 2, timeoutTarget: null, invalidTarget: null, scheduleId: null, closedTarget: null },
   );
   const [showIssues, setShowIssues] = useState(false);
   const [error, setError] = useState<TKey | null>(null);
@@ -205,6 +209,13 @@ function IvrForm({ initial, dir, schedules, onCancel, onSaved }: { initial: IvrM
           <textarea id="ivr-en" className="input" rows={3} lang="en-CA" value={menu.greeting.en} onChange={(e) => setMenu({ ...menu, greeting: { ...menu.greeting, en: e.target.value } })} />
         </Field>
       </div>
+      <Field id="ivr-audio-asset" label={t("biz.ivr.audioAsset")} hint={t("biz.ivr.audioAssetHint")}>
+        <select id="ivr-audio-asset" className="input" value={menu.greetingAudioAssetId ?? ""} onChange={(e) => setMenu({ ...menu, greetingAudioAssetId: e.target.value || null, greetingRecordingUrl: null })}>
+          <option value="">{t("biz.ivr.audioAssetNone")}</option>
+          {audioAssets.filter((asset) => asset.kind === "greeting").map((asset) => <option key={asset.id} value={asset.id}>{asset.name}</option>)}
+        </select>
+      </Field>
+      {menu.greetingAudioAssetId ? (() => { const asset = audioAssets.find((x) => x.id === menu.greetingAudioAssetId); return asset ? <audio controls preload="none" src={asset.audioUrl} aria-label={asset.name} /> : null; })() : null}
       <fieldset className="fieldset">
         <legend>{t("biz.ivr.options")}</legend>
         {issue("options") ? (
