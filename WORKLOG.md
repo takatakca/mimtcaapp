@@ -199,3 +199,11 @@ Format: `YYYY-MM-DD | agent | branch → PR | status | what | next step`
 - CI for exact code SHA dbab44de: run 48010562845 CI queued; 48010562743 PostgreSQL queued; 48010562679 backup drill queued; 48010562647 mobile queued. No PASS claimed on this SHA. Previous runs were cancelled by successive commits.
 - Branded Calling research: Canada Basic is public beta; the Trust Hub Compliance API for ISV customer onboarding remains private beta. Owner must obtain ISV API access via Twilio account manager, approved primary Business Profile, Address SID, customer-signed LOA and authority for display name. No customer registration/LOA submitted.
 - Remaining blockers: CI exact head; Branded Calling ISV access + LOAs; real Twilio configuration and consented call; FR/EN/ES legal counsel; real backup restore; API publication approval O-14/Resend key; live SHA verification of mimt.ca/app.mimt.ca/api.mimt.ca; physical device tests and store publication. Email TERMINÉ — MIMT not sent.
+
+
+## 2026-12-08 02:33 EST — AUTH-01 security correction opened as PR #151
+
+- Separate branch fix/auth-pending-deletion-isolation-20261208, PR #151 OPEN/DRAFT, head 8617b20ac416f926803ff8f4045a0419a6bc4974, base main 5e22be45474601a549515d5aee5576343612747e.
+- Code correction: both TAKATAK OIDC and Google code exchange reject pending_deletion users before issuing a session, consistent with loadContext/request guard behavior.
+- Tests added: nonce mismatch; one-time ID token jti replay; TAKATAK redirect URI allowlist; do not overwrite existing workspace/business binding from later identity claims; pending-deletion rejection for TAKATAK + Google; handoff token audience, 60-second lifetime and one-time jti.
+- CI on exact SHA 8617b20: run 48011460474 (CI check + e2e) QUEUED; run 48011460478 (PostgreSQL contract/schema) QUEUED. No PASS yet. No provider credentials or live IdP calls; all tests use local signing keys/mocked endpoints. PR remains draft; no merge/deploy.
