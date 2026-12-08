@@ -179,3 +179,12 @@ Suivi actif : [issue #5](https://github.com/takatakca/mimtcaapp/issues/5), [GitH
 - Reste également : Branded Calling/Trust Hub (profil et autorisation propriétaire + validation opérateur), configuration Twilio réelle, revue juridique FR/EN/ES, vérification LIVE exacte des 3 domaines, restauration réelle. Aucun appel réel, transfert de numéro, test 9-1-1, merge ou déploiement effectué.
 - Prochaine action : surveiller/inspecter CI 48001200577 sur le SHA exact; si échec, lire les logs du job et corriger sur cette branche; ensuite terminer le flux queue et tests, puis revalider les migrations et contrats PostgreSQL. Maintenir PR #147 en brouillon; aucune fusion sans Matt.
 - Courriel « TERMINÉ — MIMT » non envoyé : projet non terminé.
+
+
+## 2026-12-08 02:28 EST — latest ChatGPT Instant progress
+
+**PBX queue implementation added to draft PR #147** (branch feat/audio-library-main-20261208; code head before docs dbab44deb7e0a6804c7ab336fae1dafa298e6200). Includes migration 0037, queue config persisted in Postgres/Memory, tenant-bound hold music, admin UI and FR/EN labels, signed Twilio wait/input/connecting/action callbacks, FIFO dequeue restricted to active business members with MIMT app extensions, DTMF 0 exit, bilingual connect prompt, overflow and regression/integration/contract tests. Queue is off by default. The configured wait duration is a target checked at callbacks, not a hard interrupt of an audio file already playing.
+
+**Certification:** exact SHA workflows 48010562845 (CI), 48010562743 (PostgreSQL), 48010562679 (backup drill), 48010562647 (mobile) were queued at last inspection. No certification yet on dbab44de. No production changes. PR #147 remains draft; main at 5e22be45 and branch two commits behind, with the new main outbound caller-ID test copied into the branch.
+
+**Remaining:** Branded Calling ISV Trust Hub API access (private beta) + customer LOAs; actual Twilio configuration and consented calls; legal review FR/EN/ES and owner-confirmed legal facts; real backup restore; owner-approved API deployment and Resend key (O-14); live release SHA checks for all three domains; physical-device VoIP/push and store releases. MIMT is NOT finished.
