@@ -230,3 +230,11 @@ Prendre la première tâche `next` ou `pending` réalisable sans secret supplém
 - Reste également : Branded Calling/Trust Hub (profil et autorisation propriétaire + validation opérateur), configuration Twilio réelle, revue juridique FR/EN/ES, vérification LIVE exacte des 3 domaines, restauration réelle. Aucun appel réel, transfert de numéro, test 9-1-1, merge ou déploiement effectué.
 - Prochaine action : surveiller/inspecter CI 48001200577 sur le SHA exact; si échec, lire les logs du job et corriger sur cette branche; ensuite terminer le flux queue et tests, puis revalider les migrations et contrats PostgreSQL. Maintenir PR #147 en brouillon; aucune fusion sans Matt.
 - Courriel « TERMINÉ — MIMT » non envoyé : projet non terminé.
+
+
+## 2026-12-08 02:28 EST — queue feature and new owner gate
+
+| ID | Priority | Status | Scope / proof |
+| --- | --- | --- | --- |
+| PBX-02 | P1 | code implemented on draft PR #147; exact-head CI pending | Opt-in FIFO ring-group queue, business-private hold music, agent dequeue by active MIMT extension, signed wait/input/connecting/action callbacks, DTMF 0 exit to overflow, bilingual connecting prompt. Migration 0037. Tests in pbx.router.test.ts, pbx.queue.test.ts, business.routes.test.ts, audio.repo.contract.test.ts. Next: certify exact SHA workflows; real call test requires owner/Twilio access. Wait threshold is checked on callbacks; current audio track may finish first. |
+| BRAND-01 | P1 | blocked: Twilio ISV private-beta access + owner/customer authorization | Canada Basic Branded Calling is public beta, but Trust Hub Compliance API for ISV customer onboarding is private beta. Owner must request API access via account manager; approved primary Business Profile, Address SID, signed customer LOA and legal authority for each display name required. No submission until explicit customer consent. See docs/MIMT-BRANDED-CALLING.md. |
