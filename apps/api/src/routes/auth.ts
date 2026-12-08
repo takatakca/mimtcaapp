@@ -44,7 +44,7 @@ export async function authRoutes(app: FastifyInstance, deps: AppDeps) {
       });
       await repo.audit({ actorUserId: user.id, action: "user.created", targetType: "user", targetId: user.id, ip: req.ip, meta: { via: "takatak" } });
     } else {
-      if (user.status === "deleted") throw forbidden("account_deleted");
+      if (user.status === "deleted" || user.status === "pending_deletion") throw unauthorized("Account not found");
       user = await repo.updateUser(user.id, {
         email: id.email ?? user.email,
         ...(id.phoneVerified && !user.phoneVerifiedAt ? { phoneVerifiedAt: now } : {}),
