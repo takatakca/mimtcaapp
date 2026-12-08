@@ -4,7 +4,7 @@ import type { frBiz } from "./fr.biz";
 export const enBiz: Record<keyof typeof frBiz, string> = {
   "biz.rg.queueTitle": "Call queue",
   "biz.rg.queueEnabled": "Enable queue after the initial ring attempt",
-  "biz.rg.queueHint": "Members with an active MIMT extension can dial the group number to answer the next waiting call. Private hold music repeats while callers wait.",
+  "biz.rg.queueHint": "Members with an active MIMT extension can dial the group number to answer the next waiting call. Private hold music repeats while callers wait. Callers can press 0 to leave the queue and continue to the overflow destination.",
   "biz.rg.queueNeedsNumber": "Assign an internal group number so agents can answer queued calls.",
   "biz.rg.queueNeedsAgent": "At least one member must have an active MIMT extension to answer queued calls.",
   "biz.rg.queueMaxWait": "Maximum wait: {seconds}s",
