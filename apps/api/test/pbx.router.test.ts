@@ -583,6 +583,12 @@ describe("PBX through the Twilio webhooks", () => {
     expect(wait.body).toContain("/v1/business-audio/");
     expect(wait.body).toContain("token=");
     expect(wait.body).toContain(asset.id);
+    expect(wait.body).toContain("<Gather");
+    expect(wait.body).toContain("queue-wait-input");
+    expect(wait.body).toContain("press zero");
+    const inputUrl = /action="([^"]+)"/.exec(wait.body)![1]!.replace(/&amp;/g, "&").replace("https://api.test.mimt.ca", "");
+    const leave = await twilioPost(ctx, inputUrl, { CallSid: "CA-queue-1", Digits: "0", QueueTime: "10" });
+    expect(leave.body).toContain("<Leave");
     const deadline = await twilioPost(ctx, waitUrl, { CallSid: "CA-queue-1", QueueTime: "60", QueuePosition: "1" });
     expect(deadline.body).toContain("<Leave");
     const actionUrl = /action="([^"]+)"/.exec(queued.body)![1]!.replace(/&amp;/g, "&").replace("https://api.test.mimt.ca", "");
