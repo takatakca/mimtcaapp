@@ -434,7 +434,7 @@ export const fr = {
   "otp.codeLabel": "Code reçu par texto",
   "otp.codePlaceholder": "123456",
   "otp.invalidPhone": "Entrez un numéro canadien ou américain à 10 chiffres.",
-  "otp.phoneLabel": "Votre numéro de téléphone",
+  "otp.phoneLabel": "Votre numéro de cellulaire",
   "otp.phonePlaceholder": "514 555-0123",
   "otp.resend": "Renvoyer le code",
   "otp.callMe": "Recevoir le code par appel vocal",

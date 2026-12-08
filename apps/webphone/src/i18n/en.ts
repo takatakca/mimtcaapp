@@ -431,7 +431,7 @@ export const en: Record<TKey, string> = {
   "otp.codeLabel": "Code from the text message",
   "otp.codePlaceholder": "123456",
   "otp.invalidPhone": "Enter a 10-digit Canadian or US number.",
-  "otp.phoneLabel": "Your phone number",
+  "otp.phoneLabel": "Your mobile number",
   "otp.phonePlaceholder": "514 555-0123",
   "otp.resend": "Send the code again",
   "otp.callMe": "Get the code by voice call",
