@@ -1,5 +1,42 @@
 # MIMT — Relève du développeur principal
 
+## Reprise 11 — 8 décembre 2026, 06:48 EST (11:48 UTC)
+
+### Synchronisation fraîche et état d'avancement
+- Main exact confirmé par GitHub : `5e22be45474601a549515d5aee5576343612747e` (merge #148). PR heads exactes : #147 `edba1afb15c15e3deb6af243e44aa42607ef4a5d`; #149 `b1dfbce4117483b219d3eba4bd11d3e9cf7e7085`; #150 `6aeaa9d684f5d51da3e20ca35c02d41f2f73c5f8`; #151 `79b2e29585c04d1b7e9a8528e5ad96b0d5177aa8`; #152 `bf92554cc8d409366af83eab39bf7ff4209eab18`.
+- Les heads n'ont pas changé depuis la synchro demandée. Les preuves CI/build déjà acquises sur #147/#149/#151/#152 n'ont pas été rejouées.
+- Actions récentes lues (30 derniers runs) : le run le plus récent est Auto deploy MIMT website #48039755287 à 10:26:42Z / 05:26 EST, conclusion `skipped`; ses jobs `confirm-website` et `release-candidate` sont `skipped`. Le run manuel release SHA #48035494417 reste le seul dispatch sur main et a échoué. Aucun run plus récent de vérification SHA n'apparaît dans les résultats Actions.
+- Issue #128 reste OPEN. Aucun commentaire ou signal owner après le commentaire de reprise 10 #7515411582 n'a été observé. Le corps de l'issue décrit toujours le Coolify 401 antérieur et les gestes admin.
+- PR #129 est bien fusionnée (merge commit `8c48b24810694dbd8ef0e2e9e210f3c39fc18e1b`); elle fournit le vérificateur read-only mais ne donne aucun accès de déploiement.
+
+### Source propriétaire Drive relue
+- Document maître d'hébergement « 2026-11-04 — TAKATAK hosting (MochaHost → Coolify) — MAIN FILE — OWNER and CLAUDE actions », modifié le 8 décembre à 07:37 UTC (02:37 EST), relu en entier sur les sections MIMT, O-14, O-17, O-19 et C-11. Pas d'entrée de réalisation récente sur les gestes MIMT.
+- Le document confirme: mimt.ca/app.mimt.ca sur Coolify vps1 (mimt-web/mimt-app), API sur vps1 avec auto-deploy OFF intentionnellement; O-14 exige approbation explicite de publication et une clé Resend valide `EMAIL_API_KEY`; C-11 attend O-14.
+- O-19 demande que le propriétaire utilise Coolify directement ou fournisse un nouveau jeton API Coolify de courte durée pour les étapes autorisées de l'agent; l'ancien jeton ne fonctionne plus. Le registre recommande de faire tourner le jeton après utilisation.
+- Issue #128 donne la séquence détaillée: vérifier ressources `mimtcaapp` et `mimt-web` sur vps1, dépôt/branche main et capacité disque/inodes/CPU; générer un nouveau jeton avec permissions de lecture + déploiement; remplacer le secret GitHub Actions `COOLIFY_TOKEN`; confirmer noms/config `COOLIFY_URL`, `COOLIFY_API_UUID`, `COOLIFY_WEB_UUID` sans révéler leurs valeurs. Ne pas réessayer l'ancien jeton 401 et ne jamais poster un secret.
+
+### Décision de portée — blocage propriétaire non contournable
+- La prochaine action prescrite est une action de compte/secret et approbation réservée à Matt/administrateur. Les outils connectés de cette session ne fournissent pas d'action Coolify autorisée pour réparer l'accès ou remplacer GitHub Secrets; l'agent n'a ni preuve d'accès ni mandat pour accomplir une action owner à sa place.
+- Aucun nouveau déploiement, aucun appel à Coolify, aucun changement de secret, aucune fusion, aucune modification de ressource ou de volume, aucun appel téléphonique, aucun paiement.
+- **Ne pas déployer l'API** tant que Matt n'a pas explicitement donné O-14, confirmé `EMAIL_API_KEY` valide dans Coolify et validé rollback/contrats/CI du SHA courant. Ne pas modifier le secret GitHub soi-même.
+- L'API reste auto-deploy OFF (O-14/C-11). La vitrine/app ne sont pas déclarées à jour tant que les manifestes exacts n'ont pas été vérifiés.
+- La preuve LIVE précédente reste le run [#48035494417](https://github.com/takatakca/mimtcaapp/actions/runs/48035494417): sur main `5e22be45`, les trois surfaces ont servi le build `f906bc80` (mimt.ca/app.mimt.ca manifestes complets et API readyz préfixe). Aucun run plus récent ne permet d'affirmer que cette situation a changé. Formulation d'état: **dernier SHA observé stale sur 3/3; état postérieur non vérifié**.
+- Après le geste owner, relancer « Verify MIMT live release SHAs » sur main courant. Critère: les deux manifestes complets égalent le SHA main; `api.mimt.ca/readyz` a le préfixe des 12 premiers caractères et `ok=true, db=up, schema=current, twilio=true, stripe=true`. Vérifier aussi POST Twilio non signé 403 et MIMT Connect sans clé 401 uniquement après que le run de version et les prérequis soient verts.
+
+### Séquence suivante (ne pas la devancer)
+1. Matt/admin: réparer l'accès Coolify, vérifier capacité et ressources, émettre un jeton de courte durée avec lecture + déploiement, remplacer `COOLIFY_TOKEN` dans GitHub Secrets, garder la valeur privée.
+2. Matt: autoriser les publications du site/app selon sa décision; autoriser explicitement API O-14 et fournir/configurer `EMAIL_API_KEY` dans Coolify avant toute publication API. Le déploiement de l'API reste manuel.
+3. Après publication autorisée: relancer le vérificateur des trois SHA et examiner les diagnostics de santé complets.
+4. Ensuite seulement: diagnostic administratif DID 855 par Matt (session admin), sans appel; l'appel non urgent réel requiert une autorisation distincte explicite et consentement documenté; aucun test 9-1-1.
+5. Après les contrôles de production et le bon ordre des migrations: décisions de Matt sur merge #149 et #150; #150 ne dispose toujours pas de CI distante exacte et son ordre de migration 0038 dépend de l'intégration autorisée de #147 (0037).
+6. AI Voice #152: décision Matt sur TTS dynamique vs assets pré-générés vs hybride, fournisseur/région/licence/voix et budget mensuel/prix unitaire; aucune dépense ni secret fournisseur avant accord.
+
+### Résultat et relève
+- Travail de cette reprise: relire notes GitHub + Drive; vérifier main, cinq PR, Actions récentes, issue #128, PR #129, document d'hébergement et décision O-14/O-19/C-11; confirmer qu'aucun geste owner n'est consigné; préparer les étapes exactes et consigner la relève.
+- Projet **NOT FINISHED**. Aucun courriel « TERMINÉ — MIMT » envoyé.
+- Prochain geste attendu de Matt: confirmer que l'accès Coolify a été réparé et que le secret `COOLIFY_TOKEN` a été remplacé; préciser séparément s'il autorise la publication de l'API (O-14). Ne jamais demander ni afficher la valeur du jeton.
+
+
 ## Reprise 10 — 8 décembre 2026, 06:25 EST (11:25 UTC)
 
 Source de synchro confirmée : main `5e22be45474601a549515d5aee5576343612747e`. PR heads #147/#149/#150/#151/#152 revérifiées : identiques à la synchro Matt. Travaux déjà certifiés #147, #149, #151, #152 non rejoués.
