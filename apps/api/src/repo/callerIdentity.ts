@@ -1,6 +1,6 @@
 import type { CallerIdentityChoice } from "@mimt/shared";
 
-/** Afficheur sortant préféré d'un membre (supabase/migrations/0037_member_caller_identity.sql). */
+/** Afficheur sortant préféré d'un membre (supabase/migrations/0038_member_caller_identity.sql). */
 export interface CallerIdentityRow {
   memberId: string;
   primary: CallerIdentityChoice;
