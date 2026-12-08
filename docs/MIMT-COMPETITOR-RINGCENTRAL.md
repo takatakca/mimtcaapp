@@ -46,3 +46,14 @@ P0 : concevoir et tester une vraie file MIMT, puis hold music signée et routée
 P1 : connecting audio, interrupt prompts, audio par horaire.
 P2 : Branded Calling Trust Hub, après autorisation du propriétaire et vérification du profil Twilio.
 Aucune comparaison de prix n'est faite : les sources utilisées décrivent des fonctionnalités et non des offres équivalentes chiffrées.
+
+
+## Mise à jour — 8 décembre 2026, 02:54 EST (PR #147)
+
+Le flux de file d'attente n'est plus un écart de code : sur la branche PR #147 il est implémenté et les tests CI/API/PostgreSQL sont verts sur SHA 4bad423e. MIMT a maintenant une file FIFO opt-in par groupe, musique d'attente privée par entreprise avec capability URL signée renouvelée, sonnerie initiale puis mise en file, admission d'un agent MIMT membre actif via le numéro du groupe, message bilingue de connexion, DTMF 0 pour quitter et suivre le débordement, callbacks Twilio signés et durée d'attente cible. Fonctionnalité non fusionnée/non publiée et aucun appel réel n'a été réalisé.
+
+**Parité et écarts restants face à RingCentral RingEX :**
+- MIMT couvre maintenant le socle queue/hold music/connecting prompt/interrupt-to-overflow en code; il manque encore la configuration d'assets par plages horaires (ouvrable, fermeture, fériés), réglages d'overflow plus fins, outils de supervision en direct, métriques de file et test de charge avec plusieurs agents.
+- La file Twilio vérifiée par CI n'est pas une certification opérateur/live : appels simultanés, abandon réel, latence audio et comportement exact du fournisseur doivent être validés sur un appel non urgent autorisé.
+- RingCentral reste plus mature pour l'administration et la supervision UCaaS, l'écosystème d'entreprise et les workflows de routage avancés. MIMT conserve une architecture multi-tenant intégrée à son identité et son portail, mais la parité opérationnelle n'est pas prouvée.
+- RingCentral public features refs: https://www.ringcentral.com/ca/en/office/phone-system-features.html ; https://developers-cf.ringcentral.com/guide/voice/call-routing/manual/callqueue-answering-rules ; guides PDF listés plus haut. Aucune comparaison de prix chiffrée.
