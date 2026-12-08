@@ -37,7 +37,7 @@ export interface TwilioGateway {
   createEmergencyAddress(input: EmergencyAddressInput): Promise<{ sid: string; validated: boolean }>;
   attachEmergencyAddress(numberSid: string, addressSid: string): Promise<void>;
   sendMessage(input: { from: string; to: string; body: string; mediaUrls?: string[]; statusCallback: string }): Promise<{ sid: string; status: string; segments: number }>;
-  startVerification(phone: string, locale: string): Promise<void>;
+  startVerification(phone: string, locale: string, channel?: "sms" | "call"): Promise<void>;
   checkVerification(phone: string, code: string): Promise<boolean>;
   /** Downloads a recording (mp3) server-side, so Twilio credentials never reach the client. */
   fetchRecording(input: { recordingSid: string; accountSid?: string }): Promise<{ contentType: string; body: Buffer }>;
@@ -374,8 +374,8 @@ export class TwilioRestGateway implements TwilioGateway {
     return this.client.verify.v2.services(this.config.TWILIO_VERIFY_SERVICE_SID);
   }
 
-  async startVerification(phone: string, locale: string) {
-    await this.verifyService().verifications.create({ to: phone, channel: "sms", locale: locale.startsWith("fr") ? "fr" : "en" });
+  async startVerification(phone: string, locale: string, channel: "sms" | "call" = "sms") {
+    await this.verifyService().verifications.create({ to: phone, channel, locale: locale.startsWith("fr") ? "fr" : "en" });
   }
 
   async checkVerification(phone: string, code: string) {

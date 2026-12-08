@@ -1,5 +1,12 @@
 # MIMT — Relève du développeur principal
 
+## 8 décembre 2026 — Code de connexion par appel vocal (claude, session 01Hdrs2Z)
+
+- **Contexte** : main `307aebf` est servi sur les trois surfaces (run « Verify MIMT live release SHAs » 47957672540, 00:52 UTC, PASS 3/3). Le déploiement 47938763231 avait échoué (délai de 120 sondes) mais Coolify a fini par publier. `latestMigration` n'est pas imprimé par le script ; le PASS implique `schema=current` avec une API construite à 307aebf (migration 0034 incluse) — preuve indirecte.
+- **Fait** (branche `claude/otp-voice-call-20261208`) : `POST /v1/auth/otp/start` accepte `channel: "sms" | "call"` (défaut `sms`, rétrocompatible). `call` fait lire le code à voix haute par Twilio Verify. Le budget `otp:<numéro>` (3/10 min) est partagé, plus `otp-call:<numéro>` (2/10 min). Vérification inchangée. Webphone : bouton « Recevoir le code par appel vocal » (connexion par texto). Aucun numéro codé en dur ; aucun appel réel placé.
+- **Limites** : écran mobile `apps/mobile/app/(onboarding)/sms.tsx` non traité ; le canal `call` dépend de la configuration du service Twilio Verify (non vérifiée ici) ; pas de test réel.
+- **Preuve de déploiement** : #144 fusionnée → main `7d7e6a4` ; « Verify MIMT live release SHAs » run 47961150155 (2026-12-08 01:16 UTC) PASS 3/3 sur `7d7e6a4`. Le e2e de #145 a d'abord échoué parce que j'avais renommé le libellé « Votre numéro de cellulaire » (ciblé par `e2e/tests/webphone.spec.ts`) ; libellé rétabli, e2e vert.
+- **Suite** : revue/fusion de #145, puis mobile (`sms.tsx`), bibliothèque d'accueils, identité d'appel.
 ## 7 décembre 2026 — Assistant du réceptionniste en 4 étapes + Réinitialiser (claude, session 01Hdrs2Z)
 
 - **Fait** (branche `claude/attendant-wizard-20261207`, empilée sur #143, PR non ouverte : #142 et #143 attendent déjà la revue) : page `/affaires/:id/assistant` (heures → menu → accueils → révision ; la validation bloque chaque étape, « Enregistrer » écrit le menu puis les heures, reprise sans doublon), bouton « Réinitialiser » (heures 24/7, premier poste ou boîte vocale, fériés effacés, aucun menu supprimé), lien depuis « Réceptionniste automatique ». Fichiers : `apps/webphone/src/lib/attendant.ts` (+ test), `pages/business/Attendant.tsx`, i18n FR/EN, route dans `App.tsx`.

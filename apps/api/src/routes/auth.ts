@@ -17,8 +17,8 @@ const ExchangeBody = z.object({
   nonce: z.string().max(256).optional(),
 });
 const RefreshBody = z.object({ refreshToken: z.string().min(20).max(256) });
-const OtpStartBody = z.object({ phone: z.string().regex(NANP_E164, "phone must be a Canada/US E.164 number") });
-const OtpVerifyBody = OtpStartBody.extend({ code: z.string().regex(/^\d{4,10}$/) });
+const OtpStartBody = z.object({ phone: z.string().regex(NANP_E164, "phone must be a Canada/US E.164 number"), channel: z.enum(["sms", "call"]).optional() });
+const OtpVerifyBody = z.object({ phone: OtpStartBody.shape.phone, code: z.string().regex(/^\d{4,10}$/) });
 
 const authRateLimit = { rateLimit: { max: 20, timeWindow: "1 minute" } };
 
@@ -109,7 +109,7 @@ export async function authRoutes(app: FastifyInstance, deps: AppDeps) {
   function verifyError(err: unknown, phase: "start" | "check", log: { warn: (o: object, m: string) => void }): HttpError {
     const code = (err as { code?: number }).code;
     if (code === 60200 || code === 21211 || code === 60205 || code === 21614) {
-      return new HttpError(400, "invalid_phone", "Ce numéro ne peut pas recevoir de texto. Vérifiez-le ou utilisez un cellulaire.");
+      return new HttpError(400, "invalid_phone", "Ce numéro ne peut pas recevoir de texto. Vérifiez-le, demandez le code par appel vocal ou utilisez un cellulaire.");
     }
     if (code === 60203 || code === 60212) return new HttpError(429, "rate_limited", "Trop de codes demandés. Réessayez dans 10 minutes.");
     if (code === 60410 || code === 60605) return new HttpError(403, "phone_blocked", "Ce numéro ne peut pas recevoir de code pour le moment.");
@@ -126,13 +126,17 @@ export async function authRoutes(app: FastifyInstance, deps: AppDeps) {
 
   app.post("/v1/auth/otp/start", { config: authRateLimit }, async (req, reply) => {
     const twilio = verify();
-    const { phone } = parse(OtpStartBody, req.body);
+    const { phone, channel = "sms" } = parse(OtpStartBody, req.body);
+    // Texts and calls share one budget (a call never bypasses the text limit); calls also have a tighter one of their own.
     if (!(await deps.rateLimiter.take(`otp:${phone}`, { capacity: 3, windowSeconds: 600 }))) {
       throw new HttpError(429, "rate_limited", "Too many codes requested for this number");
     }
+    if (channel === "call" && !(await deps.rateLimiter.take(`otp-call:${phone}`, { capacity: 2, windowSeconds: 600 }))) {
+      throw new HttpError(429, "rate_limited", "Too many voice calls requested for this number");
+    }
     const locale = String(req.headers["accept-language"] ?? "fr");
     try {
-      await twilio.startVerification(phone, locale);
+      await twilio.startVerification(phone, locale, channel);
     } catch (err) {
       throw verifyError(err, "start", req.log);
     }
