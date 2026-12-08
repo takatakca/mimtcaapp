@@ -594,6 +594,11 @@ describe("PBX through the Twilio webhooks", () => {
     const agent = await twilioPost(ctx, "/webhooks/twilio/voice/outbound", { CallSid: "CA-queue-agent-1", From: `client:${staff.user.id}`, To: "200" });
     expect(agent.body).toContain("<Queue>");
     expect(agent.body).toContain(queueName(business.id, group.id));
+    expect(agent.body).toContain("queue-connecting");
+    const connectUrl = /url="([^"]+)"/.exec(agent.body)![1]!.replace(/&amp;/g, "&").replace("https://api.test.mimt.ca", "");
+    const connecting = await twilioPost(ctx, connectUrl, { CallSid: "CA-queue-agent-1", QueueTime: "10", QueueSid: "QU-test" });
+    expect(connecting.body).toContain("Nous vous mettons en relation");
+    expect(connecting.body).toContain("We are connecting you");
     expect(agent.body).not.toContain("<Client>");
     expect(await ctx.repo.getCallBySid("CA-queue-agent-1")).toMatchObject({ kind: "app", userId: staff.user.id, toNumber: "ext:200" });
   });
