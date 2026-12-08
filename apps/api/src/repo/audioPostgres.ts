@@ -22,6 +22,10 @@ export class PostgresAudioRepository implements AudioRepository {
       audio_bytes as "audioBytes",created_at as "createdAt" from business_audio_assets where business_id=${businessId} and id=${id}`;
     return (row as BusinessAudioAsset|undefined) ?? null;
   }
+  async getById(id: string): Promise<BusinessAudioAsset|null> {
+    const [row] = await this.sql`select id,business_id as "businessId",name,kind,content_type as "contentType",audio_bytes as "audioBytes",created_at as "createdAt" from business_audio_assets where id=${id}`;
+    return (row as BusinessAudioAsset|undefined) ?? null;
+  }
   async remove(businessId: string,id: string): Promise<boolean> {
     const rows = await this.sql`delete from business_audio_assets where business_id=${businessId} and id=${id} returning id`;
     return rows.length === 1;
