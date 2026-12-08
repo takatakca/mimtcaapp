@@ -11,10 +11,11 @@ Status checked 2026-12-08. This is an implementation/owner checklist, not legal 
 ## Required prerequisites
 
 1. Approved primary Business Profile in Twilio Trust Hub.
-2. Address SID for the customer/brand address required by the Canada regulation.
-3. Customer's explicit approval and a signed Letter of Authorization (LOA).
-4. Evidence that the customer has legal authority to use the proposed display name; the name must be related to the business and must not contain PII.
-5. The relevant MIMT phone number(s) and the account/subaccount scope confirmed by Twilio.
+2. Approved Voice Integrity registration (required prerequisite for Basic Branded Calling).
+3. Address SID for the customer/brand address required by the Canada regulation.
+4. Customer's explicit approval and a signed Letter of Authorization (LOA).
+5. Evidence that the customer has legal authority to use the proposed display name; the name must be related to the business and must not contain PII.
+6. The relevant MIMT phone number(s) and the account/subaccount scope confirmed by Twilio.
 
 ## ISV API flow (only after access is granted)
 
@@ -40,7 +41,7 @@ Twilio's API guide describes a review period of about seven business days; this 
 ## Owner actions / current blockers
 
 - [ ] Request Trust Hub Compliance API private-beta access for ISV onboarding from Twilio account manager.
-- [ ] Confirm MIMT primary Business Profile approval and Address SID.
+- [ ] Confirm MIMT primary Business Profile approval, Voice Integrity approval and Address SID.
 - [ ] Obtain signed LOA and legal-name authority from each participating customer.
 - [ ] Confirm whether numbers live on parent account or per-customer subaccounts and how the Compliance Registration maps to them.
 - [ ] Obtain legal review of the display-name use, customer authorization and call-consent process.
