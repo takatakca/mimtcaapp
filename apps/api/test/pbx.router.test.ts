@@ -214,6 +214,27 @@ describe("PBX ring groups", () => {
     expect(over).toContain("k=ext");
   });
 
+  it("queues callers after an unanswered ring group when queueing is explicitly enabled", () => {
+    const g = group({ queue: { enabled: true, maxWaitS: 120, audioAssetId: null } });
+    const ctx = ctxOf({ ringGroups: [g] });
+    const first = xml(router.dialRingGroup(ctx, g));
+    expect(first).toContain("<Client>user-1</Client>");
+    const second = xml(router.dialResult(ctx, "rg", g.id, 0, "no-answer"));
+    expect(second).toContain("<Client>user-2</Client>");
+    const queued = xml(router.dialResult(ctx, "rg", g.id, 1, "no-answer"));
+    expect(queued).toContain("<Enqueue");
+    expect(queued).toContain("queue-wait");
+    expect(queued).toContain("queue-action");
+    expect(queued).toContain(g.id);
+  });
+
+  it("preserves the old overflow behavior when queueing is disabled", () => {
+    const g = group({ queue: { enabled: false, maxWaitS: 300, audioAssetId: null } });
+    const queued = xml(router.dialResult(ctxOf({ ringGroups: [g] }), "rg", g.id, 1, "no-answer"));
+    expect(queued).not.toContain("<Enqueue");
+    expect(queued).toContain("<Record");
+  });
+
   it("an answered call ends without voicemail", () => {
     expect(xml(router.dialResult(ctxOf(), "rg", id(50), 0, "completed"))).toBe('<?xml version="1.0" encoding="UTF-8"?><Response><Hangup/></Response>');
   });
