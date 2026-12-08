@@ -47,6 +47,7 @@ export const MIGRATION_ORDER = [
   "0034_business_hours_holiday_target.sql",
   "0035_business_audio_library.sql",
   "0036_ivr_audio_asset.sql",
+  "0037_ring_group_queue.sql",
 ] as const;
 
 export function assertPrivateMimtDatabase(databaseUrl: string, confirmation: string | undefined, nodeEnv: string | undefined) {
