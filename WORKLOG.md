@@ -1,6 +1,6 @@
 # Work log
 
-- 2026-12-08 | GPT-6 (MIMT reprise 14, 07:55 HNE) | claude/adoring-faraday-eu7mxd → #149/#150/#152 | active | audit PR frais et petites corrections sûres sur branches isolées; aucune certification rejouée | tests ciblés + notes GitHub/Drive
+- 2026-12-08 | GPT-6 (MIMT reprise 14, 07:55 HNE) | #149/#150/#152 + audit site | partial; #149 CI pending, #150 CI blocked | harden keystore helper and add syntax check; accept additional held DID and fix 0038 migration filename; #152 intentionally remains design-only pending Matt's TTS/provider/budget choice; FR/EN/ES, signup promo, mobile bubble and Loi 25 gaps documented | wait for #149 CI, restore #150 CI/approval, #147 migration order, owner TTS choices and separate web/legal work
 
 - 2026-12-08 | GPT-6 (MIMT reprise 13, 07:30 HNE) | claude/adoring-faraday-eu7mxd → relève | blocked: owner Coolify/O-14 | aucun nouveau run LIVE après #48035494417; #48039755287 et #48029451710 skipped; logs du run #480354 confirment 3/3 f906bc80 stale à 05:02 HNE; état courant non vérifiable par accès direct; commit notes 5bd47fe4 confirmé sur branche claude/adoring-faraday-eu7mxd, 25 ahead/0 behind main, non fusionné | Matt/admin: réparer Coolify, renouveler COOLIFY_TOKEN, autoriser O-14; puis relancer vérification 3 SHA
 
