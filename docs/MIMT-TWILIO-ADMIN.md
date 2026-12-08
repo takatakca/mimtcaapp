@@ -64,3 +64,11 @@ Corriger après le déploiement (réimporter n'est pas possible : `number_exists
 4. Textos : tant que le numéro reste dans le Messaging Service « Takatak Verification », les textos reçus suivent la
    configuration du service. Recommandation : le laisser tel quel ce soir (le service sert aux codes de connexion) et
    tester la voix d'abord.
+
+## Vérification vocale OTP (mise à jour 8 décembre 2026)
+
+Le code MIMT utilise Twilio Verify avec channel="call" (la valeur "voice" n'est pas valide). Référence : https://www.twilio.com/docs/verify/authentication-channels . Twilio indique que le canal vocal est une solution de repli à SMS et peut demander à l'utilisateur de saisir un chiffre au clavier avant de lire le code, afin d'éviter qu'une boîte vocale ne reçoive le code.
+
+**Geste propriétaire avant le test réel :** Twilio Console → Verify → Settings → Geo permissions. Vérifier Canada pour le canal Voice en état Allow. Attention : les Verify Geo Permissions sont distinctes des Programmable Voice Geo Permissions. Documentation officielle : https://www.twilio.com/docs/verify/preventing-toll-fraud/verify-geo-permissions .
+
+Après vérification, Matt peut autoriser un seul appel de test non urgent vers le numéro MIMT de test +18198033772, répondre au challenge clavier, saisir le code reçu dans MIMT et confirmer l'ouverture de session. Ne jamais utiliser 9-1-1. Aucun appel réel ni changement de réglage Twilio n'a été effectué par l'agent.
