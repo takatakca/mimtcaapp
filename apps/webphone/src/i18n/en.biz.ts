@@ -2,6 +2,17 @@
 import type { frBiz } from "./fr.biz";
 
 export const enBiz: Record<keyof typeof frBiz, string> = {
+  "biz.rg.queueTitle": "Call queue",
+  "biz.rg.queueEnabled": "Enable queue after the initial ring attempt",
+  "biz.rg.queueHint": "Members with an active MIMT extension can dial the group number to answer the next waiting call. Private hold music repeats while callers wait.",
+  "biz.rg.queueNeedsNumber": "Assign an internal group number so agents can answer queued calls.",
+  "biz.rg.queueNeedsAgent": "At least one member must have an active MIMT extension to answer queued calls.",
+  "biz.rg.queueMaxWait": "Maximum wait: {seconds}s",
+  "biz.rg.queueMaxWaitLabel": "Maximum wait (seconds)",
+  "biz.rg.queueMaxWaitInvalid": "Choose a duration between 30 and 1,800 seconds.",
+  "biz.rg.queueAudio": "Hold music",
+  "biz.rg.queueAudioHint": "Choose a “Hold music” file from this business’s private audio library.",
+  "biz.rg.queueAudioDefault": "Default bilingual prompts",
   "biz.new.nav": "Set up my phone system",
   "biz.new.title": "Your phone system in 5 minutes",
   "biz.new.lead": "Name, hours, bilingual greeting, AI receptionist and number: we take care of the rest.",
