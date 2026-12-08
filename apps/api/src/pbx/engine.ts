@@ -18,6 +18,7 @@ import { NOT_IN_SERVICE, sayBilingual, VoiceResponse } from "../routes/twiml.js"
 import { activePartner, partnerCallRinging, safeHook } from "../services/partners.js";
 import { unavailableExtensions } from "../services/partnerMembers.js";
 import * as router from "./router.js";
+import { dequeueCaller } from "./queue.js";
 
 type VR = twilio.twiml.VoiceResponse;
 type Log = { warn: (obj: object, msg: string) => void; error: (obj: object, msg: string) => void };
@@ -238,6 +239,10 @@ export async function pbxOutbound(
           status: "initiated",
           startedAt: ctx.now,
         });
+      }
+      if (group?.queue?.enabled && m.extension && group.memberExtensionIds.includes(m.extension.id)) {
+        // Active MIMT app extension members may dial their own group number to dequeue the oldest waiting caller.
+        return dequeueCaller({ businessId: m.business.id, groupId: group.id });
       }
       return ext ? router.dialExtension(ctx, ext) : router.dialRingGroup(ctx, group!);
     }
