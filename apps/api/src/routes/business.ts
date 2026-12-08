@@ -772,6 +772,58 @@ export async function businessRoutes(app: FastifyInstance, deps: AppDeps) {
     return { seats: seats.seats, billingStatus: live.status };
   });
 
+
+  // --------------------------------------------------------------------- private business audio library
+  // Audio bytes use a dedicated content type parser (10 MiB); JSON API body limit remains unchanged.
+  app.addContentTypeParser(["audio/mpeg", "audio/wav"], { parseAs: "buffer", bodyLimit: 10 * 1024 * 1024 }, (_req, body, done) => done(null, body));
+  const AudioMeta = z.object({
+    name: z.string().trim().min(1).max(120),
+    kind: z.enum(["greeting", "hold_music"]),
+  });
+  const AudioId = z.object({ id: z.uuid(), assetId: z.uuid() });
+  const isValidAudio = (bytes: Buffer, type: string) => {
+    if (type === "audio/wav") return bytes.length >= 44 && bytes.toString("ascii", 0, 4) === "RIFF" && bytes.toString("ascii", 8, 12) === "WAVE";
+    return bytes.length >= 4 && (bytes.toString("ascii", 0, 3) === "ID3" || (bytes[0] === 0xff && (bytes[1]! & 0xe0) === 0xe0));
+  };
+
+  app.get("/v1/business/:id/audio", auth, async (req) => {
+    const ctx = await businessAccess(deps, req, "member");
+    return { assets: await repo.audio.list(ctx.business.id) };
+  });
+
+  app.post("/v1/business/:id/audio", auth, async (req, reply) => {
+    const ctx = await businessAccess(deps, req, "admin");
+    const meta = parse(AudioMeta, req.headers as Record<string, unknown>);
+    const contentType = req.headers["content-type"]?.split(";")[0];
+    if (contentType !== "audio/mpeg" && contentType !== "audio/wav") throw badRequest("audio_type_invalid", "Format audio MP3 ou WAV requis.");
+    if (!Buffer.isBuffer(req.body) || !isValidAudio(req.body, contentType)) throw badRequest("audio_file_invalid", "Le fichier audio ne correspond pas à son format déclaré.");
+    if (req.body.length > 10 * 1024 * 1024) throw badRequest("audio_file_too_large", "Fichier audio limité à 10 Mio.");
+    const asset = await repo.audio.create({ businessId: ctx.business.id, name: meta.name, kind: meta.kind, contentType, audioBytes: req.body });
+    await audit(ctx, req, "business.audio_created", asset.id, { kind: asset.kind, contentType, sizeBytes: req.body.length });
+    return reply.code(201).send(asset);
+  });
+
+  app.get("/v1/business/:id/audio/:assetId", auth, async (req, reply) => {
+    const { assetId } = parse(AudioId, req.params);
+    const ctx = await businessAccess(deps, req, "member");
+    const asset = await repo.audio.get(ctx.business.id, assetId);
+    if (!asset) throw notFound();
+    reply.header("content-type", asset.contentType);
+    reply.header("content-length", String(asset.audioBytes.length));
+    reply.header("content-disposition", `inline; filename="mimt-audio-${asset.id}"`);
+    reply.header("cache-control", "private, no-store");
+    return reply.send(asset.audioBytes);
+  });
+
+  app.delete("/v1/business/:id/audio/:assetId", auth, async (req, reply) => {
+    const { assetId } = parse(AudioId, req.params);
+    const ctx = await businessAccess(deps, req, "admin");
+    const removed = await repo.audio.remove(ctx.business.id, assetId);
+    if (!removed) throw notFound();
+    await audit(ctx, req, "business.audio_deleted", assetId);
+    return reply.code(204).send();
+  });
+
   // --------------------------------------------------------------------- on-demand recording
 
   app.post("/v1/calls/:sid/recording", auth, async (req): Promise<CallRecordingResponse> => {
