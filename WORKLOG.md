@@ -1,6 +1,6 @@
 # Work log
 
-- 2026-12-08 | GPT-6 (MIMT reprise 12, 07:10 EST) | suivi documentaire | active | contrôle incrémental Actions et relève | consigner le résultat
+- 2026-12-08 | GPT-6 (MIMT reprise 12, 07:10 EST) | suivi documentaire | blocked: owner Coolify/O-14 | aucun nouveau run LIVE, dernier #48035494417 FAILED, auto-deploy skipped, cinq PR inchangées; notes GitHub et Drive actualisées | attendre accès Coolify, remplacement privé COOLIFY_TOKEN et autorisations; puis vérifier 3 SHA
 
 - 2026-12-08 | GPT-6 (MIMT reprise 11, 06:48 EST) | claude/adoring-faraday-eu7mxd → suivi GitHub/Drive | blocked: owner Coolify + secret + O-14 requis : main 5e22be45 et PR #147 edba1afb/#149 b1dfbce4/#150 6aeaa9d6/#151 79b2e295/#152 bf92554c reconfirmés; aucune CI déjà acquise rejouée; Actions récentes jusqu'à 48039755287 (05:26 EST) toujours skipped, seul dispatch SHA #48035494417 failed; issue #128 ouverte sans nouveau signal owner; Drive hosting MAIN FILE relu (O-14/O-19/C-11); aucun Coolify, secret, déploiement, merge ou appel touché | attendre Matt/admin: corriger accès Coolify, remplacer COOLIFY_TOKEN privé, autoriser explicitement API O-14; ensuite relancer vérification SHA trois surfaces, puis diagnostic 855, appel consenti autorisé, décisions #149/#150, choix fournisseur/budget TTS
 
