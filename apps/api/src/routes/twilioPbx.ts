@@ -29,6 +29,7 @@ const Q = z.object({
   i: z.coerce.number().int().min(0).max(100).default(0),
   x: z.uuid().optional(),
   g: z.uuid().optional(),
+  t: z.coerce.number().int().min(0).max(1800).optional(),
   s: z.enum(["all", "on_demand"]).optional(),
   type: z.enum(["extension", "ring_group", "voicemail", "ivr", "directory", "directory_name"]).optional(),
 });
@@ -97,7 +98,34 @@ export async function twilioPbxWebhooks(app: FastifyInstance, deps: AppDeps) {
         audioUrl = `${base}/v1/business-audio/${asset.id}?token=${encodeURIComponent(signed.token)}`;
       }
     }
-    return sendTwiml(reply, queueWait({ elapsedS, maxWaitS: group.queue.maxWaitS, ...(audioUrl ? { audioUrl } : {}) }));
+    const inputUrl = router.pbxUrl(base, "queue-wait-input", { b: c.business.id, g: group.id, n: c.q.n, t: Number.isFinite(elapsedS) && elapsedS >= 0 ? Math.floor(elapsedS) : 0 });
+    return sendTwiml(reply, queueWait({ elapsedS, maxWaitS: group.queue.maxWaitS, inputUrl, ...(audioUrl ? { audioUrl } : {}) }));
+  });
+
+  // The caller can interrupt hold music with 0. <Leave/> exits the queue and the Enqueue action
+  // callback then applies the configured overflow destination.
+  app.post(`${P}/queue-wait-input`, async (req, reply) => {
+    const c = await context(req);
+    const group = c?.q.g ? c.ctx.snap.ringGroups.find((g) => g.id === c.q.g) : undefined;
+    if (!c || !group || group.businessId !== c.business.id || !group.queue?.enabled) return sendTwiml(reply, hangup());
+    const p = twilioParams(req);
+    if (p.Digits === "0") {
+      const vr = new VoiceResponse();
+      vr.leave();
+      return sendTwiml(reply, vr);
+    }
+    const reported = Number(p.QueueTime);
+    const elapsedS = Number.isFinite(reported) && reported >= 0 ? reported : (c.q.t ?? 0);
+    let audioUrl: string | undefined;
+    if (group.queue.audioAssetId) {
+      const asset = await repo.audio.get(c.business.id, group.queue.audioAssetId);
+      if (asset?.kind === "hold_music") {
+        const signed = await deps.sessions.signMedia(`business-audio:${asset.id}`, 15 * 60);
+        audioUrl = `${base}/v1/business-audio/${asset.id}?token=${encodeURIComponent(signed.token)}`;
+      }
+    }
+    const inputUrl = router.pbxUrl(base, "queue-wait-input", { b: c.business.id, g: group.id, n: c.q.n, t: Math.floor(elapsedS) });
+    return sendTwiml(reply, queueWait({ elapsedS, maxWaitS: group.queue.maxWaitS, inputUrl, ...(audioUrl ? { audioUrl } : {}) }));
   });
 
   // Twilio executes this on the waiting caller immediately before bridging to the authorized agent.
