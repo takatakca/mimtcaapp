@@ -1,5 +1,37 @@
 # MIMT — File des tâches exécutables
 
+## Reprise 13 — 8 décembre 2026, 07:30 HNE
+
+### Vérification incrémentale — aucune certification antérieure rejouée
+- Main GitHub confirmé: `5e22be45474601a549515d5aee5576343612747e` (PR #148 fusionnée).
+- PR heads relues: #147 `edba1afb15c15e3deb6af243e44aa42607ef4a5d`; #149 `b1dfbce4117483b219d3eba4bd11d3e9cf7e7085`; #150 `6aeaa9d684f5d51da3e20ca35c02d41f2f73c5f8`; #151 `79b2e29585c04d1b7e9a8528e5ad96b0d5177aa8`; #152 `bf92554cc8d409366af83eab39bf7ff4209eab18`. Aucun changement de tête constaté; pas de réexécution des tests déjà certifiés.
+- Actions relues à 07:30 HNE: dernier run du dépôt #48039755287 Auto deploy MIMT website (10:26:42 UTC / 05:26 HNE) = `skipped`, jobs confirm-website et release-candidate skipped. #48029451710 (09:26:40 UTC / 04:26 HNE) = skipped. Le run manuel « Verify MIMT live release SHAs » #48035494417 (10:02:11 UTC / 05:02 HNE) reste le seul dispatch observé sur main, conclusion failure. Aucun nouveau dispatch ni nouveau run de vérification LIVE après celui-ci.
+- Logs exacts du run #48035494417: main attendu `5e22be45474601a549515d5aee5576343612747e`; `mimt.ca` = `f906bc8022c4724d6b4792578f11a6c675c7f3c6`; `app.mimt.ca` = même SHA; `api.mimt.ca/readyz` build.commit = `f906bc8022c4`. Résultat 3/3 stale au moment du run. Les tentatives de lecture HTTP directes dans les outils de cette session ne sont pas accessibles; ne pas présenter f906bc80 comme observation fraîche à 07:30. État de production actuel: **aucune nouvelle preuve depuis 05:02 HNE; dernier état observé 3/3 stale; état actuel non vérifiable**.
+- Jobs auto-deploy #48039755287 et #48029451710: `confirm-website` et `release-candidate` skipped. Aucun nouveau déploiement démontré.
+- Issue #128 reste OPEN; derniers commentaires restent ceux déjà lus, aucun retour owner attestant accès Coolify réparé, secret renouvelé ou O-14 accordé.
+
+### Correction de provenance du commit 5bd47fe4
+- Commit `5bd47fe4b133a4b963ab2052947a49c8ebfad908` existe bel et bien dans GitHub, mais **n'est pas sur main**. Le ref exact `refs/heads/claude/adoring-faraday-eu7mxd` pointe sur ce SHA, et le commit porte le message « docs: close MIMT reprise 12 as owner blocked ».
+- Compare GitHub `main...5bd47fe4`: base main `5e22be45474601a549515d5aee5576343612747e`, branche 25 commits ahead, 0 behind. Le commit est donc dans la branche documentaire/relève `claude/adoring-faraday-eu7mxd`, pas dans l'historique de main. Ne pas présenter les notes de cette branche comme fusionnées à main. Référence vérifiée: https://github.com/takatakca/mimtcaapp/commit/5bd47fe4b133a4b963ab2052947a49c8ebfad908
+- Branche courante du commit confirmée via Git ref API: `claude/adoring-faraday-eu7mxd` → `5bd47fe4...`. Il s'agit d'une branche de notes non fusionnée; pas de PR ou merge créé par cette reprise.
+
+### Blocage propriétaire confirmé
+- Issue #128 reste ouverte et documente le HTTP 401 Coolify historique; pas de preuve de résolution. La fiche maître d'hébergement Drive maintient O-19 (ancien jeton Coolify invalide, propriétaire doit opérer directement ou fournir un jeton court), O-14 (approbation explicite de publication API + clé Resend `EMAIL_API_KEY` valide) et C-11 (API auto-deploy volontairement OFF).
+- Aucun outil de cette session ne permet de réparer l'accès Coolify ou de remplacer GitHub Actions Secret. Ne pas demander ni exposer la valeur du jeton; Matt/admin doit vérifier les ressources `mimt-web`, `mimt-app`, `mimtcaapp`, la capacité vps1, renouveler le jeton, mettre à jour le secret GitHub, et autoriser séparément les publications. L'API reste non déployée sans O-14 et `EMAIL_API_KEY` valide + rollback.
+- Aucun déploiement, aucun merge, aucun changement de secret, aucun appel réel. Aucun courriel « TERMINÉ — MIMT ».
+
+### Étapes suivantes, strictement dans l'ordre
+1. Matt/admin répare Coolify, vérifie ressources/capacité et remplace le secret `COOLIFY_TOKEN` sans en communiquer la valeur.
+2. Matt donne les autorisations explicites de publication; O-14 séparé pour API, `EMAIL_API_KEY` valide et rollback.
+3. Après publication approuvée, lancer le workflow manuel Verify MIMT live release SHAs et vérifier les deux manifestes complets + API `/readyz` (SHA 12 caractères, `ok=true, db=up, schema=current, twilio=true, stripe=true`).
+4. Ensuite diagnostic administratif DID 855 par Matt; l'appel non urgent réel nécessite autorisation distincte et consentement explicite.
+5. Puis décisions Matt sur #149/#150, en respectant l'ordre migrations #147 (0037) puis #150 (0038).
+6. Choix Matt pour AI Voice #152: fournisseur, région, voix/licence, stratégie TTS et budget; pas de dépense ou secret avant décision.
+
+### Résultat
+- Notes de cette reprise mises à jour dans la branche GitHub documentaire et le document maître Google Drive.
+- Projet **NON TERMINÉ — BLOQUÉ PROPRIÉTAIRE**. Aucun courriel de clôture.
+
 ## Reprise 12 — 8 décembre 2026, 07:10 HNE
 
 - Relecture GitHub/Drive et décisions O-14/O-19/C-11. Actions récentes : dernier run #48039755287 (05:26 HNE) skipped, #48029451710 skipped. Le seul dispatch retourné sur 5e22be45 reste #48035494417 FAILED. Dernière preuve LIVE f906bc80 sur 3/3, aucune preuve postérieure; état actuel non certifié. Issue #128 ouverte. Têtes #147 edba1afb, #149 b1dfbce4, #150 6aeaa9d6, #151 79b2e295, #152 bf92554c inchangées. Aucun test acquis rejoué.
