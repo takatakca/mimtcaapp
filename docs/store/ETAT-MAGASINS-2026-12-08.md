@@ -93,3 +93,26 @@ Propriétaire : (1) créer le compte Play organisation; (2) lancer le script de 
 ## English summary
 
 As of 8 Dec 2026 MIMT (`ca.mimt.app`) shows no public listing in any store. Google Play: the public details URL returns 404 (a private test track would also 404; the console is not visible from here); the Android workflow ran once (24 Oct, run 40080169700) and failed at the signing-secrets check, so no .aab was ever built; no new run since. App Store: the iOS workflow never ran. Huawei AppGallery and Amazon Appstore: unverified (the listing pages cannot be read from here; no trace in repo, docs or the mimt.ca links). Public facts: Amazon stopped accepting new apps for Android phones on 20 Feb 2025, so only Fire tablets are realistic, with APK or AAB, targetSdk 36 on Fire OS 16, and Amazon's own IAP; Huawei needs an AppGallery Connect enterprise account, a unique package name and a privacy URL. Neither store has Google services, so the app cannot ring when closed (FCM, and Twilio Voice offers no HMS or ADM bridge as far as the repo documents) and Play Billing is unavailable. This branch adds a `STORE_TARGET` build switch (amazon/huawei: companion mode, no Firebase, no ads), APK EAS profiles, the missing upload-keystore script, tests, and the listing texts. Owner gestures: developer accounts and identity, signing key and secrets, Firebase, real-device screenshots and tests, review account, store forms, legal review, decisions on Amazon IAP and Huawei IAP/Push.
+
+
+## 5. Validation CI — 8 décembre 2026, 03:32 EST (état vérifié)
+
+La tête de PR #149 b64e7df4594df3ed87b78afb23607667b24d9201 a terminé le workflow « Mobile test builds (free, no secret) » run 48017763441 avec les quatre jobs réussis :
+- Android test APK : PASS.
+- Amazon companion smoke APK : PASS.
+- Huawei companion smoke APK : PASS.
+- iOS Simulator : PASS.
+
+Artefacts de test (GitHub Actions, expiration prévue 7 janvier 2027) :
+| Artefact | ID | SHA-256 | Interprétation |
+|---|---:|---|---|
+| mimt-android-test-apk | 16148263716 | 10fd825a5d1c26f2d3f8e1efdeb111e63eb2e1be8df13e29d67efab072a6ece7 | APK de test Android |
+| mimt-amazon-debug-smoke | 16148792658 | b142a9d6d361b7c32168a07ec4e3f4022fd15906afe6f881c1c9711e14945829 | APK debug sans Google, cible Amazon |
+| mimt-huawei-debug-smoke | 16148837236 | 3c83de8bd38f91b4f9d88d70f9d85ff17fdb6c5aabccc68032d4ed97fc01ba8c | APK debug sans Google, cible Huawei |
+| mimt-ios-simulator | 16150185571 | a52e431b5458c67649b483d6dc1099ea215dfc3b1409407e04242782e2e152b8 | App iOS pour simulateur, pas archive App Store |
+
+Les jobs Amazon/Huawei ont passé installation pnpm, build shared, typecheck, tests, Expo prebuild sans Google, Gradle assembleDebug et vérification de configuration (companion mode, push/ads désactivés, aucun fichier Google Services). Cela certifie la configuration et la compilation de fumée uniquement.
+
+Ne pas présenter ces fichiers comme des builds magasin : ils sont debug/test, non signés avec une clé upload de magasin. Pas de build Google Play AAB signé, pas de compte Play/Amazon/Huawei validé, pas d'essai sur appareil physique, pas de fiche soumise, aucune publication. L'app Amazon/Huawei sonne seulement lorsque l'app est ouverte; l'appel entrant en arrière-plan nécessite une intégration push native encore absente.
+
+La mention antérieure « aucun build de test construit » est remplacée par ce résultat CI. Les limites magasin et les gestes propriétaire restent inchangés.
