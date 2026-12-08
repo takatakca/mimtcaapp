@@ -23,17 +23,22 @@ export function dequeueCaller(input: { businessId: string; groupId: string; conn
 }
 
 /** One bounded wait iteration. The signed wait callback must renew audio and check the deadline each time. */
-export function queueWait(input: { elapsedS: number; maxWaitS: number; audioUrl?: string }) {
+export function queueWait(input: { elapsedS: number; maxWaitS: number; audioUrl?: string; inputUrl?: string }) {
   const vr = new VoiceResponse();
   if (!Number.isFinite(input.elapsedS) || input.elapsedS < 0 || !Number.isFinite(input.maxWaitS) || input.maxWaitS <= 0 || input.elapsedS >= input.maxWaitS) {
     vr.leave();
     return vr;
   }
-  if (input.audioUrl) vr.play(input.audioUrl);
+  const wait = input.inputUrl ? vr.gather({ numDigits: 1, timeout: 5, action: input.inputUrl, method: "POST" }) : vr;
+  if (input.inputUrl) {
+    wait.say({ language: "fr-CA" }, "Pour quitter la file et revenir au menu, faites le zéro.");
+    wait.say({ language: "en-CA" }, "To leave the queue and return to the menu, press zero.");
+  }
+  if (input.audioUrl) wait.play(input.audioUrl);
   else {
-    vr.say({ language: "fr-CA" }, "Veuillez patienter.");
-    vr.say({ language: "en-CA" }, "Please hold.");
-    vr.pause({ length: Math.min(10, Math.max(1, Math.floor(input.maxWaitS - input.elapsedS))) });
+    wait.say({ language: "fr-CA" }, "Veuillez patienter.");
+    wait.say({ language: "en-CA" }, "Please hold.");
+    wait.pause({ length: Math.min(10, Math.max(1, Math.floor(input.maxWaitS - input.elapsedS))) });
   }
   return vr;
 }
