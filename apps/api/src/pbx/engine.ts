@@ -242,7 +242,7 @@ export async function pbxOutbound(
       }
       if (group?.queue?.enabled && m.extension && group.memberExtensionIds.includes(m.extension.id)) {
         // Active MIMT app extension members may dial their own group number to dequeue the oldest waiting caller.
-        return dequeueCaller({ businessId: m.business.id, groupId: group.id });
+        return dequeueCaller({ businessId: m.business.id, groupId: group.id, connectUrl: router.pbxUrl(baseUrl(deps), "queue-connecting", { b: m.business.id, g: group.id }) });
       }
       return ext ? router.dialExtension(ctx, ext) : router.dialRingGroup(ctx, group!);
     }
