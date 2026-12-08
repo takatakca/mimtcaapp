@@ -4,7 +4,7 @@ import { VoiceResponse } from "../routes/twiml.js";
 export function queueName(businessId: string, groupId: string): string {
   const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   if (!uuid.test(businessId) || !uuid.test(groupId)) throw new Error("Invalid queue identity");
-  return "mimt-" + businessId.toLowerCase() + "-" + groupId.toLowerCase();
+  return (businessId + groupId).replace(/-/g, "").toLowerCase();
 }
 
 /** Pure TwiML building blocks; caller and agent admission must be authorized before use. */
