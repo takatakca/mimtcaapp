@@ -11,5 +11,7 @@ export interface AudioRepository {
   create(input: NewBusinessAudioAsset): Promise<Omit<BusinessAudioAsset, "audioBytes">>;
   list(businessId: string): Promise<Array<Omit<BusinessAudioAsset, "audioBytes">>>;
   get(businessId: string, id: string): Promise<BusinessAudioAsset | null>;
+  /** Capability-token lookup; callers must verify the asset-scoped signed token first. */
+  getById(id: string): Promise<BusinessAudioAsset | null>;
   remove(businessId: string, id: string): Promise<boolean>;
 }
