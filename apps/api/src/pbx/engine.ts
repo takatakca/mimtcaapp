@@ -281,11 +281,14 @@ async function pickBusinessLine(deps: AppDeps, userId: string, consumer: Telecom
   };
   if (requested) {
     for (const m of list) {
-      if ((requested === m.business.mainNumber || requested === m.extension?.did) && (await owns(m.business, requested))) {
+      // Any DID currently held by this business can select its PBX line. Restricting this to
+      // mainNumber/extension.did incorrectly rejected additional held DIDs before preferences
+      // could be applied. pickCallerIdentity still enforces ownership and saved preferences win.
+      if (await owns(m.business, requested)) {
         return { business: m.business, extension: m.extension, callerId: await identity(m, requested) };
       }
     }
-    // The app asked for another (personal) number: consumer rules.
+    // The app asked for a personal or otherwise unowned number: consumer rules.
     return null;
   }
   const personal = (await deps.repo.listNumbersByAccount(consumer.id)).some((n) => HELD_STATES.has(n.state));
