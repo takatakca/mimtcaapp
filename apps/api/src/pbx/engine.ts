@@ -105,13 +105,20 @@ export async function loadSnapshot(deps: AppDeps, business: BusinessRow, feature
   ]);
   // « MIMT Connect » lot B: partner members who are busy, offline or outside their windows are skipped by ring groups.
   const unavailable = partner ? await unavailableExtensions(deps, partner.id, deps.now()) : [];
+  const audioMenus = await Promise.all(ivrMenus.map(async (menu) => {
+    if (!menu.greetingAudioAssetId) return menu;
+    const asset = await deps.repo.audio.get(business.id, menu.greetingAudioAssetId);
+    if (!asset) return { ...menu, greetingAudioAssetId: null, greetingRecordingUrl: null };
+    const signed = await deps.sessions.signMedia(`business-audio:${asset.id}`, 15 * 60);
+    return { ...menu, greetingRecordingUrl: `${baseUrl(deps)}/v1/business-audio/${asset.id}?token=${encodeURIComponent(signed.token)}` };
+  }));
   return {
     ...(partner ? { legEvents: true } : {}),
     ...(unavailable.length ? { unavailableExtensionIds: unavailable } : {}),
     business,
     extensions,
     ringGroups,
-    ivrMenus,
+    ivrMenus: audioMenus,
     hours,
     schedules,
     canRecord: f.features.has("call_recording"),
