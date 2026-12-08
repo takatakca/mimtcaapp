@@ -35,7 +35,7 @@ cleanup() {
   # keytool can leave a partial file if interrupted; remove only the file this invocation began creating.
   if [[ "$created_key" == "0" ]]; then rm -f -- "$JKS"; fi
 }
-trap cleanup EXIT HUP INT TERM
+trap cleanup EXIT
 
 read -r -s -p "Mot de passe de la clé (12 caractères ou plus) / Key password (12+ chars): " PASS; echo
 read -r -s -p "Confirmez / Confirm: " PASS2; echo
