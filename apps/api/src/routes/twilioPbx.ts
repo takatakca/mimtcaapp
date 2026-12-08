@@ -5,6 +5,7 @@ import { z } from "zod";
 import type { AppDeps } from "../deps.js";
 import { addDays } from "../lib/time.js";
 import { loadSnapshot } from "../pbx/engine.js";
+import { queueWait } from "../pbx/queue.js";
 import * as router from "../pbx/router.js";
 import { NANP_E164 } from "@mimt/shared";
 import { partnerOutboundAnswered } from "../services/partnerLinks.js";
@@ -28,6 +29,7 @@ const Q = z.object({
   i: z.coerce.number().int().min(0).max(100).default(0),
   x: z.uuid().optional(),
   g: z.uuid().optional(),
+  t: z.coerce.number().int().min(0).max(1800).optional(),
   s: z.enum(["all", "on_demand"]).optional(),
   type: z.enum(["extension", "ring_group", "voicemail", "ivr", "directory", "directory_name"]).optional(),
 });
@@ -78,6 +80,75 @@ export async function twilioPbxWebhooks(app: FastifyInstance, deps: AppDeps) {
     const c = await context(req);
     if (!c?.q.k || !c.q.id) return sendTwiml(reply, hangup());
     return sendTwiml(reply, router.dialResult(c.ctx, c.q.k, c.q.id, c.q.i, twilioParams(req).DialCallStatus));
+  });
+
+  // Twilio calls waitUrl repeatedly while the caller is enqueued. Each request gets a fresh
+  // tenant-scoped capability URL so private hold music never depends on a stale signed link.
+  app.post(`${P}/queue-wait`, async (req, reply) => {
+    const c = await context(req);
+    const group = c?.q.g ? c.ctx.snap.ringGroups.find((g) => g.id === c.q.g) : undefined;
+    if (!c || !group || group.businessId !== c.business.id || !group.queue?.enabled) return sendTwiml(reply, hangup());
+    const p = twilioParams(req);
+    const elapsedS = Number(p.QueueTime ?? 0);
+    let audioUrl: string | undefined;
+    if (group.queue.audioAssetId) {
+      const asset = await repo.audio.get(c.business.id, group.queue.audioAssetId);
+      if (asset?.kind === "hold_music") {
+        const signed = await deps.sessions.signMedia(`business-audio:${asset.id}`, 15 * 60);
+        audioUrl = `${base}/v1/business-audio/${asset.id}?token=${encodeURIComponent(signed.token)}`;
+      }
+    }
+    const inputUrl = router.pbxUrl(base, "queue-wait-input", { b: c.business.id, g: group.id, n: c.q.n, t: Number.isFinite(elapsedS) && elapsedS >= 0 ? Math.floor(elapsedS) : 0 });
+    return sendTwiml(reply, queueWait({ elapsedS, maxWaitS: group.queue.maxWaitS, inputUrl, ...(audioUrl ? { audioUrl } : {}) }));
+  });
+
+  // The caller can interrupt hold music with 0. <Leave/> exits the queue and the Enqueue action
+  // callback then applies the configured overflow destination.
+  app.post(`${P}/queue-wait-input`, async (req, reply) => {
+    const c = await context(req);
+    const group = c?.q.g ? c.ctx.snap.ringGroups.find((g) => g.id === c.q.g) : undefined;
+    if (!c || !group || group.businessId !== c.business.id || !group.queue?.enabled) return sendTwiml(reply, hangup());
+    const p = twilioParams(req);
+    if (p.Digits === "0") {
+      const vr = new VoiceResponse();
+      vr.leave();
+      return sendTwiml(reply, vr);
+    }
+    const reported = Number(p.QueueTime);
+    const elapsedS = Number.isFinite(reported) && reported >= 0 ? reported : (c.q.t ?? 0);
+    let audioUrl: string | undefined;
+    if (group.queue.audioAssetId) {
+      const asset = await repo.audio.get(c.business.id, group.queue.audioAssetId);
+      if (asset?.kind === "hold_music") {
+        const signed = await deps.sessions.signMedia(`business-audio:${asset.id}`, 15 * 60);
+        audioUrl = `${base}/v1/business-audio/${asset.id}?token=${encodeURIComponent(signed.token)}`;
+      }
+    }
+    const inputUrl = router.pbxUrl(base, "queue-wait-input", { b: c.business.id, g: group.id, n: c.q.n, t: Math.floor(elapsedS) });
+    return sendTwiml(reply, queueWait({ elapsedS, maxWaitS: group.queue.maxWaitS, inputUrl, ...(audioUrl ? { audioUrl } : {}) }));
+  });
+
+  // Twilio executes this on the waiting caller immediately before bridging to the authorized agent.
+  // Queue URL callbacks only support Say/Play/Pause/Redirect, so keep this prompt intentionally simple.
+  app.post(`${P}/queue-connecting`, async (req, reply) => {
+    const c = await context(req);
+    const group = c?.q.g ? c.ctx.snap.ringGroups.find((g) => g.id === c.q.g) : undefined;
+    if (!c || !group || group.businessId !== c.business.id || !group.queue?.enabled) return sendTwiml(reply, hangup());
+    const vr = new VoiceResponse();
+    router.say(vr, { fr: "Nous vous mettons en relation avec un membre de notre équipe.", en: "We are connecting you with a member of our team." });
+    vr.pause({ length: 1 });
+    return sendTwiml(reply, vr);
+  });
+
+  // Queue action runs after a dequeue bridge disconnects or a caller leaves/fails to enqueue.
+  app.post(`${P}/queue-action`, async (req, reply) => {
+    const c = await context(req);
+    const group = c?.q.g ? c.ctx.snap.ringGroups.find((g) => g.id === c.q.g) : undefined;
+    if (!c || !group || group.businessId !== c.business.id || !group.queue?.enabled) return sendTwiml(reply, hangup());
+    const result = twilioParams(req).QueueResult;
+    if ([ "bridged", "bridging-in-process", "hangup", "redirected", "redirected-from-bridged" ].includes(result ?? "")) return sendTwiml(reply, hangup());
+    // leave, queue-full, error and system-error all use the business-configured overflow (or its voicemail).
+    return sendTwiml(reply, router.overflow(c.ctx, group));
   });
 
   app.post(`${P}/directory-input`, async (req, reply) => {

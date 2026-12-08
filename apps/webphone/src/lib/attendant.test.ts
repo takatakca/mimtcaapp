@@ -51,6 +51,13 @@ describe("assistant du réceptionniste (helpers)", () => {
     expect(fresh.options).toEqual([{ digit: "1", target: { type: "extension", extensionId: "e1" } }]);
   });
 
+
+  it("preserves a selected private audio greeting when the attendant wizard saves", () => {
+    const audioMenu = { ...menu, greetingAudioAssetId: "11111111-1111-4111-8111-111111111111" };
+    const draft = draftFrom(hours(), [audioMenu], "e1");
+    expect(menuRequest(draft).greetingAudioAssetId).toBe(audioMenu.greetingAudioAssetId);
+  });
+
   it("validates per step: hours, menu, greetings", () => {
     const d = draftFrom(hours(), [menu], "e1");
     expect(validateAttendant(d, ctx)).toEqual({ hours: [], menu: [], greetings: [], review: [] });

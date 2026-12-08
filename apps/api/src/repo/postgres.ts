@@ -3,6 +3,8 @@ import postgres from "postgres";
 import { resolvePostgresTls } from "./postgresTls.js";
 import { emptyUsage } from "./types.js";
 import { PostgresPbxRepository } from "./pbxPostgres.js";
+import { PostgresAudioRepository } from "./audioPostgres.js";
+
 import { PostgresCatalogRepository } from "./catalogPostgres.js";
 import { PostgresCallControlsRepository } from "./callControlsPostgres.js";
 import { PostgresSchedulesRepository } from "./schedulesPostgres.js";
@@ -63,6 +65,8 @@ export class PostgresRepository implements Repository {
   readonly sql: Sql;
   readonly tlsCaSource: "environment" | "file" | "none";
   readonly suppliedCaInvalid: boolean;
+  private audioRepo?: PostgresAudioRepository;
+  get audio(): PostgresAudioRepository { return (this.audioRepo ??= new PostgresAudioRepository(this.sql)); }
   private pbxRepo?: PostgresPbxRepository;
   get pbx(): PostgresPbxRepository {
     return (this.pbxRepo ??= new PostgresPbxRepository(this.sql));

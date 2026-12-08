@@ -67,7 +67,7 @@ export function validateTarget(target: RouteTarget | null | undefined, ctx: Targ
 export function validateIvrMenu(menu: IvrMenuRequest, ctx: TargetContext): ValidationIssue[] {
   const issues: ValidationIssue[] = [];
   if (!menu.name.trim()) issues.push({ field: "name", code: "required" });
-  if (!menu.greeting.fr.trim() && !menu.greetingRecordingUrl) issues.push({ field: "greeting.fr", code: "greeting_fr_required" });
+  if (!menu.greeting.fr.trim() && !menu.greetingRecordingUrl && !menu.greetingAudioAssetId) issues.push({ field: "greeting.fr", code: "greeting_fr_required" });
   if (menu.options.length === 0) issues.push({ field: "options", code: "no_options" });
   const seen = new Set<string>();
   menu.options.forEach((o, i) => {

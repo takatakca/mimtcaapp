@@ -124,6 +124,15 @@ export interface Extension {
 
 export type RingStrategy = "simultaneous" | "sequential";
 
+/** Optional Twilio-hosted FIFO queue used after the initial ring attempt. */
+export interface RingGroupQueue {
+  enabled: boolean;
+  /** Target wait before overflow; checked on each wait callback, after the current audio segment completes. */
+  maxWaitS: number;
+  /** Business-private hold music asset; null uses bilingual prompts and pauses. */
+  audioAssetId: string | null;
+}
+
 export interface RingGroup {
   id: string;
   businessId: string;
@@ -139,6 +148,8 @@ export interface RingGroup {
   overflow: RouteTarget | null;
   /** Named schedule from the library (BusinessSchedule.id): outside it the group does not ring and overflow runs. null = always on. */
   scheduleId?: string | null;
+  /** Disabled by default to preserve existing ring-group behavior. */
+  queue?: RingGroupQueue;
   createdAt: string;
 }
 
@@ -156,6 +167,8 @@ export interface IvrMenu {
   greeting: BilingualText;
   /** HTTPS URL of a recorded greeting (MP3/WAV), played instead of the text. */
   greetingRecordingUrl: string | null;
+  /** Business-private audio asset; the API signs a fresh Twilio URL when routing each call. */
+  greetingAudioAssetId?: string | null;
   options: IvrOption[];
   /** Seconds to wait for a key press. */
   timeoutS: number;
@@ -375,6 +388,7 @@ export interface RingGroupRequest {
   timeoutS?: number;
   overflow?: RouteTarget | null;
   scheduleId?: string | null;
+  queue?: RingGroupQueue;
 }
 export interface RingGroupsResponse {
   ringGroups: RingGroup[];
@@ -385,6 +399,7 @@ export interface IvrMenuRequest {
   name: string;
   greeting: BilingualText;
   greetingRecordingUrl?: string | null;
+  greetingAudioAssetId?: string | null;
   options: IvrOption[];
   timeoutS?: number;
   maxRetries?: number;
