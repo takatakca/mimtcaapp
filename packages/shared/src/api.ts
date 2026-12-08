@@ -53,8 +53,11 @@ export interface RefreshRequest {
 export type LogoutRequest = RefreshRequest;
 
 /** POST /v1/auth/otp/start → 202 OtpStartResponse. `phone` is Canada/US E.164. */
+/** `call` reads the code aloud by phone (a landline or a number that cannot receive texts); default `sms`. */
+export type OtpChannel = "sms" | "call";
 export interface OtpStartRequest {
   phone: string;
+  channel?: OtpChannel;
 }
 export interface OtpStartResponse {
   status: "pending";

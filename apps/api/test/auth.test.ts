@@ -145,6 +145,36 @@ describe("OTP fallback", () => {
   });
 });
 
+describe("OTP by voice call", () => {
+  const start = (payload: object) => ctx.app.inject({ method: "POST", url: "/v1/auth/otp/start", payload });
+
+  it("defaults to a text and reads the code by call only when asked", async () => {
+    await ctx.app.close();
+    ctx = await setup({ config: { TWILIO_VERIFY_SERVICE_SID: "VAtest" } });
+    const spy = ctx.deps.twilio!.startVerification as ReturnType<typeof vi.fn>;
+    expect((await start({ phone: "+15145550123" })).statusCode).toBe(202);
+    expect(spy).toHaveBeenLastCalledWith("+15145550123", "fr", "sms");
+    expect((await start({ phone: "+15145550124", channel: "call" })).statusCode).toBe(202);
+    expect(spy).toHaveBeenLastCalledWith("+15145550124", "fr", "call");
+    expect((await start({ phone: "+15145550125", channel: "fax" })).statusCode).toBe(400);
+  });
+
+  it("calls share the text budget and have a tighter one of their own; the check step is unchanged", async () => {
+    await ctx.app.close();
+    ctx = await setup({ config: { TWILIO_VERIFY_SERVICE_SID: "VAtest" } });
+    const p = "+15145550126";
+    expect((await start({ phone: p, channel: "call" })).statusCode).toBe(202);
+    expect((await start({ phone: p, channel: "call" })).statusCode).toBe(202);
+    expect((await start({ phone: p, channel: "call" })).statusCode).toBe(429);
+    // a third attempt on the shared budget by text is also refused once 3 were used
+    const q = "+15145550127";
+    for (let i = 0; i < 3; i++) expect((await start({ phone: q })).statusCode).toBe(202);
+    expect((await start({ phone: q, channel: "call" })).statusCode).toBe(429);
+    const res = await ctx.app.inject({ method: "POST", url: "/v1/auth/otp/verify", payload: { phone: "+15145550128", code: "123456", channel: "call" } });
+    expect(res.statusCode).toBe(200);
+  });
+});
+
 describe("Google code exchange", () => {
   const GOOGLE_CLIENT_ID = "google-test-client";
 

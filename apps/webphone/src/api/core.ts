@@ -63,7 +63,7 @@ export function coreEndpoints(request: HttpClient["request"]) {
     // Auth (flow A in docs/MIMT-MVP.md §4: the API exchanges the code server-to-server).
     takatakExchange: (body: TakatakExchangeRequest) =>
       request<AuthTokensResponse>("POST", "/v1/auth/takatak/exchange", { body, auth: false }),
-    otpStart: (phone: string) => request<OtpStartResponse>("POST", "/v1/auth/otp/start", { body: { phone }, auth: false }),
+    otpStart: (phone: string, channel: "sms" | "call" = "sms") => request<OtpStartResponse>("POST", "/v1/auth/otp/start", { body: channel === "call" ? { phone, channel } : { phone }, auth: false }),
     /** A wrong or expired code answers 401 (not a session problem: auth is false). */
     otpVerify: (phone: string, code: string) =>
       request<AuthTokensResponse>("POST", "/v1/auth/otp/verify", { body: { phone, code }, auth: false }),

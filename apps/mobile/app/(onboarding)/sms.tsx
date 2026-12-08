@@ -14,17 +14,19 @@ export default function SmsSignIn() {
   const { signIn } = useSession();
   const [phone, setPhone] = useState("");
   const [sentTo, setSentTo] = useState<string | null>(null);
+  const [via, setVia] = useState<"sms" | "call">("sms");
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [errorKey, setErrorKey] = useState<TKey | null>(null);
 
-  async function send() {
+  async function send(channel: "sms" | "call" = "sms") {
     const e164 = toDialable(phone);
     if (!e164 || e164 === "911") return setErrorKey("otp.invalidPhone");
     setBusy(true);
     setErrorKey(null);
     try {
-      await api.otpStart(e164);
+      await api.otpStart(e164, channel);
+      setVia(channel);
       setSentTo(e164);
     } catch (e) {
       setErrorKey(toErrorKey(e));
@@ -63,11 +65,13 @@ export default function SmsSignIn() {
             autoComplete="tel"
             textContentType="telephoneNumber"
           />
-          <Button label={t("otp.send")} onPress={send} loading={busy} />
+          <Button label={t("otp.send")} onPress={() => void send("sms")} loading={busy} />
+          <Button variant="ghost" label={t("otp.callMe")} onPress={() => void send("call")} disabled={busy || !phone} />
+          <Body muted>{t("otp.callHint")}</Body>
         </>
       ) : (
         <>
-          <Body muted>{t("otp.sentTo", { phone: formatPhone(sentTo) })}</Body>
+          <Body muted>{t(via === "call" ? "otp.sentCall" : "otp.sentTo", { phone: formatPhone(sentTo) })}</Body>
           <Field
             label={t("otp.codeLabel")}
             placeholder={t("otp.codePlaceholder")}
@@ -79,7 +83,8 @@ export default function SmsSignIn() {
             maxLength={8}
           />
           <Button label={t("otp.verify")} onPress={verify} loading={busy} disabled={code.trim().length < 4} />
-          <Button variant="ghost" label={t("otp.resend")} onPress={send} disabled={busy} />
+          <Button variant="ghost" label={t("otp.resend")} onPress={() => void send(via)} disabled={busy} />
+          {via === "sms" ? <Button variant="ghost" label={t("otp.callMe")} onPress={() => void send("call")} disabled={busy} /> : null}
         </>
       )}
       {errorKey ? <ErrorText>{t(errorKey)}</ErrorText> : null}
