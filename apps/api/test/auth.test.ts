@@ -123,6 +123,39 @@ describe("TAKATAK code exchange (Flow A)", () => {
   });
 });
 
+describe("TAKATAK server-to-server handoff", () => {
+  const handoff = (jti: string, lifetime: string) => new SignJWT({ workspace_id: "ws_1", business_id: "biz_1" })
+    .setProtectedHeader({ alg: "ES256", kid: "tk-1" })
+    .setIssuer(ISSUER)
+    .setAudience("mimt")
+    .setSubject("gu_42")
+    .setIssuedAt()
+    .setJti(jti)
+    .setExpirationTime(lifetime)
+    .sign(ctx.keys.privateKey);
+
+  it("accepts a short-lived handoff token once and rejects replay", async () => {
+    const oidc = new TakatakOidc(ctx.deps.config, ctx.repo, { jwks: ctx.keys.jwks });
+    const token = await handoff("handoff-once-1", "30s");
+    expect(await oidc.verifyHandoffToken(token)).toMatchObject({ sub: "gu_42", jti: "handoff-once-1", aud: "mimt" });
+    await expect(oidc.verifyHandoffToken(token)).rejects.toThrow(/already used/i);
+  });
+
+  it("rejects a handoff token whose lifetime exceeds 60 seconds", async () => {
+    const oidc = new TakatakOidc(ctx.deps.config, ctx.repo, { jwks: ctx.keys.jwks });
+    const token = await handoff("handoff-too-long", "2m");
+    await expect(oidc.verifyHandoffToken(token)).rejects.toThrow(/lifetime too long/i);
+  });
+
+  it("rejects a handoff token for another audience", async () => {
+    const oidc = new TakatakOidc(ctx.deps.config, ctx.repo, { jwks: ctx.keys.jwks });
+    const token = await new SignJWT({})
+      .setProtectedHeader({ alg: "ES256", kid: "tk-1" }).setIssuer(ISSUER).setAudience("other")
+      .setSubject("gu_42").setIssuedAt().setJti("handoff-wrong-aud").setExpirationTime("30s").sign(ctx.keys.privateKey);
+    await expect(oidc.verifyHandoffToken(token)).rejects.toThrow();
+  });
+});
+
 describe("MIMT sessions", () => {
   it("rejects missing or forged bearer tokens", async () => {
     expect((await ctx.app.inject({ url: "/v1/me" })).statusCode).toBe(401);
