@@ -23,6 +23,10 @@ Décision du propriétaire : chaque client (ex. **Ocarina**) a son propre sous-c
 ## Limites connues (honnêtes)
 
 - Après le transfert, le numéro n'apparaît plus dans les diagnostics du compte principal : la revérification des webhooks se fait par l'appel test (signature acceptée, appel enregistré), pas par `GET /v1/admin/twilio/diagnostics`.
-- Le lien client ↔ sous-compte n'est pas encore stocké en base (pas de migration dans cette PR) ; l'usage se lit par SID. Prochaine étape : table `twilio_subaccounts` (client, SID) + facture MIMT mensuelle (aucun module de facturation client n'existe encore dans l'API).
+- ~~Le lien client ↔ sous-compte n'est pas encore stocké en base~~ **Fait (2026-12-08)** : le lien utilise la colonne existante `telecom_accounts.twilio_subaccount_sid` (migration 0001, enfin écrite) — aucun nouveau schéma.
+  - `POST /v1/admin/twilio/subaccounts/:sid/link {accountId}` : lie le sous-compte au compte client (un seul lien de chaque côté ; 409 sinon) ; audit `twilio.subaccount_linked`.
+  - `GET /v1/admin/twilio/subaccounts` : liste des liens (SID, compte, présence d'un client Stripe).
+  - `POST /v1/admin/twilio/subaccounts/:sid/rebill {from,to,marginPercent}` : lit l'usage Twilio du sous-compte, le convertit en CAD (`USD_TO_CAD`), applique la marge MIMT, et ajoute **une ligne sur la prochaine facture Stripe MIMT du client** (`invoiceItems.create`, clé d'idempotence `subaccount-rebill:<sid>:<from>:<to>` : jamais de double facturation du même créneau) ; audit `twilio.subaccount_rebilled`. Usage nul → aucune ligne (`skipped: no_usage`).
+  - Reste un choix propriétaire : la cadence (mensuelle manuelle ou tâche planifiée) et le `marginPercent` standard.
 - `TODO(twilio)` : à confirmer — la clé API de MIMT peut-elle créer des sous-comptes et transférer un numéro canadien avec son adresse 9-1-1 en un seul appel ? Sinon : gestes console, le reste du code reste valide.
 - 9-1-1 inchangé : jamais bloqué ; adresse d'urgence à vérifier sur le numéro après transfert.
