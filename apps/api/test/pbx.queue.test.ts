@@ -7,6 +7,7 @@ describe("PBX queue primitives", () => {
     expect(queueName(businessId, groupId)).not.toBe(queueName(groupId, groupId));
     expect(() => queueName("shared-name", groupId)).toThrow();
     const name = queueName(businessId, groupId);
+    expect(name).toHaveLength(64);
     expect(enqueueCaller({ businessId, groupId, waitUrl: "https://example.test/wait", actionUrl: "https://example.test/result" }).toString()).toContain(name);
     expect(dequeueCaller({ businessId, groupId }).toString()).toContain(name);
   });
