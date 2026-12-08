@@ -1,4 +1,4 @@
-2026-12-08 | ChatGPT | feat/audio-library-main-20261208 → PR à ouvrir | active | reprise bibliothèque audio depuis c7231d72; branche rebasée logiquement depuis main f906bc80 pour intégrer les 7 commits manquants | terminer repository + mémoire + API + tests, vérifier CI
+2026-12-08 | ChatGPT | feat/audio-library-main-20261208 → PR #147 | active / draft | branche recréée sur main f906bc80, migration 0035, contrat + repos Memory/Postgres, injection Repository, routes API auth tenant-scope, validation magic MP3/WAV, tests isolation; PR #147 ouverte en brouillon, head b5b2ad0c | corriger erreurs CI, compléter lecture signée Twilio + UI/preview et tests PostgreSQL avant review
 # Work log
 
 Newest first, one line per piece of work. Rule: `AGENTS.md` › Work log rule.
