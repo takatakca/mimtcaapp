@@ -277,6 +277,16 @@ export class MemoryRepository implements Repository {
     const a = [...this.accounts.values()].find((x) => x.stripeCustomerId === customerId);
     return a ? clone(a) : null;
   }
+  async findAccountBySubaccountSid(subaccountSid: string) {
+    const a = [...this.accounts.values()].find((x) => x.twilioSubaccountSid === subaccountSid);
+    return a ? clone(a) : null;
+  }
+  async listAccountsWithSubaccount() {
+    return [...this.accounts.values()]
+      .filter((x) => x.twilioSubaccountSid !== null)
+      .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
+      .map(clone);
+  }
   async listAccountsPage(limit: number, offset: number) {
     return [...this.accounts.values()]
       .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())

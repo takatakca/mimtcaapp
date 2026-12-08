@@ -29,6 +29,10 @@ const ImportBody = z
 const SubaccountBody = z.object({ name: z.string().trim().min(2).max(64) });
 const TransferBody = z.object({ e164: Nanp, subaccountSid: z.string().refine(isTwilioAccountSid, "invalid subaccount SID") });
 const UsageQuery = z.object({ from: z.coerce.date(), to: z.coerce.date() });
+const SubaccountSidParam = z.object({ sid: z.string().refine(isTwilioAccountSid, "invalid subaccount SID") });
+const LinkBody = z.object({ accountId: z.uuid() });
+/** Rebill period + MIMT margin on top of the Twilio cost (percent; 0 = at cost). */
+const RebillBody = z.object({ from: z.coerce.date(), to: z.coerce.date(), marginPercent: z.number().min(0).max(100).default(0) });
 
 /** What MIMT's webhooks expect on a number; the import only reports differences, it never changes Twilio. */
 export function expectedNumberUrls(base: string) {
@@ -272,5 +276,78 @@ export async function adminTwilioRoutes(app: FastifyInstance, deps: AppDeps) {
     const usage = await deps.twilio.subaccountUsage(sid, q.from, q.to);
     // Cost to MIMT in CAD (billing base of the client's invoice: add the MIMT margin and taxes there).
     return { ...usage, totalPriceCad: Number((usage.totalPriceUsd * config.USD_TO_CAD).toFixed(2)), usdToCad: config.USD_TO_CAD };
+  });
+
+  // ── Model A, billing side: the subaccount is linked to the client's MIMT account, and its Twilio usage becomes a
+  // line on that client's next MIMT (Stripe) invoice. No Twilio secret is involved; nothing at Twilio is changed.
+
+  app.get("/v1/admin/twilio/subaccounts", admin, async (_req, reply) => {
+    void reply.header("cache-control", "no-store");
+    const accounts = await repo.listAccountsWithSubaccount();
+    return {
+      subaccounts: accounts.map((a) => ({
+        subaccountSid: a.twilioSubaccountSid,
+        accountId: a.id,
+        kind: a.kind,
+        status: a.status,
+        stripeCustomer: Boolean(a.stripeCustomerId),
+      })),
+    };
+  });
+
+  app.post("/v1/admin/twilio/subaccounts/:sid/link", admin, async (req, reply) => {
+    await requireRecentAuth(deps, req);
+    const { sid } = parse(SubaccountSidParam, req.params);
+    const body = parse(LinkBody, req.body);
+    if (sid === config.TWILIO_ACCOUNT_SID) throw badRequest("main_account", "Le compte principal MIMT n'est pas un sous-compte client.");
+    const account = await repo.getAccount(body.accountId);
+    if (!account) throw notFound("account_not_found", "Compte client introuvable.");
+    const taken = await repo.findAccountBySubaccountSid(sid);
+    if (taken && taken.id !== account.id) throw conflict("subaccount_already_linked", "Ce sous-compte est déjà lié à un autre compte client.");
+    if (account.twilioSubaccountSid && account.twilioSubaccountSid !== sid) {
+      throw conflict("account_already_linked", "Ce compte client est déjà lié à un autre sous-compte : déliez-le d'abord (décision propriétaire).");
+    }
+    const updated = await repo.updateAccount(account.id, { twilioSubaccountSid: sid });
+    await repo.audit({ actorUserId: req.userId, action: "twilio.subaccount_linked", targetType: "telecom_account", targetId: account.id, meta: { subaccountSid: sid } });
+    return reply.code(200).send({ accountId: updated.id, subaccountSid: sid, nextStep: "rebill_usage_each_period" });
+  });
+
+  app.post("/v1/admin/twilio/subaccounts/:sid/rebill", admin, async (req, reply) => {
+    await requireRecentAuth(deps, req);
+    const { sid } = parse(SubaccountSidParam, req.params);
+    const body = parse(RebillBody, req.body);
+    if (body.to <= body.from || body.to.getTime() - body.from.getTime() > 93 * 86_400_000) {
+      throw badRequest("invalid_period", "Période invalide (93 jours maximum).");
+    }
+    if (!deps.twilio?.subaccountUsage) throw notConfigured("Twilio");
+    if (!deps.billing?.addInvoiceItem) throw notConfigured("Stripe");
+    const account = await repo.findAccountBySubaccountSid(sid);
+    if (!account) throw notFound("subaccount_not_linked", "Ce sous-compte n'est lié à aucun compte client : liez-le d'abord.");
+    if (!account.stripeCustomerId) throw conflict("no_stripe_customer", "Le compte client n'a pas de client Stripe : impossible de refacturer.");
+    const usage = await deps.twilio.subaccountUsage(sid, body.from, body.to);
+    const costCadCents = Math.round(usage.totalPriceUsd * config.USD_TO_CAD * 100);
+    const amountCents = Math.round(costCadCents * (1 + body.marginPercent / 100));
+    const fromDay = body.from.toISOString().slice(0, 10);
+    const toDay = body.to.toISOString().slice(0, 10);
+    if (amountCents <= 0) {
+      return { subaccountSid: sid, accountId: account.id, amountCents: 0, skipped: "no_usage", from: fromDay, to: toDay };
+    }
+    // Stable per subaccount and period: a retry (or a second admin) never double-bills the same window.
+    const idempotencyKey = `subaccount-rebill:${sid}:${fromDay}:${toDay}`;
+    const item = await deps.billing.addInvoiceItem({
+      customerId: account.stripeCustomerId,
+      amountCents,
+      description: `Téléphonie MIMT — usage Twilio du ${fromDay} au ${toDay}`,
+      metadata: { kind: "subaccount_rebill", subaccount_sid: sid, telecom_account_id: account.id, period_from: fromDay, period_to: toDay, cost_cad_cents: String(costCadCents), margin_percent: String(body.marginPercent) },
+      idempotencyKey,
+    });
+    await repo.audit({
+      actorUserId: req.userId,
+      action: "twilio.subaccount_rebilled",
+      targetType: "telecom_account",
+      targetId: account.id,
+      meta: { subaccountSid: sid, from: fromDay, to: toDay, amountCents, costCadCents, marginPercent: body.marginPercent, invoiceItemId: item.id },
+    });
+    return { subaccountSid: sid, accountId: account.id, from: fromDay, to: toDay, costCadCents, marginPercent: body.marginPercent, amountCents, invoiceItemId: item.id, nextStep: "line_appears_on_next_mimt_invoice" };
   });
 }

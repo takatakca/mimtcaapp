@@ -41,6 +41,11 @@ export interface BillingGateway {
   invoiceIdForPayment?(paymentIntentId: string): Promise<string | null>;
   /** Adds a credit to the customer's Stripe balance (taken off the next invoice). Used for referral rewards. */
   creditBalance?(input: { customerId: string; amountCents: number; description: string; idempotencyKey: string }): Promise<void>;
+  /**
+   * One-off line on the customer's next MIMT invoice (model A: rebilling a Twilio subaccount's usage). CAD.
+   * The idempotency key is stable per subaccount and period: retries never double-bill.
+   */
+  addInvoiceItem?(input: { customerId: string; amountCents: number; description: string; metadata: Record<string, string>; idempotencyKey: string }): Promise<{ id: string }>;
   /** Resale (catalog): adds the offer's monthly price to the customer's services subscription on activation. */
   createServiceItem?(input: ServiceItemInput): Promise<{ subscriptionId: string; itemId: string }>;
   /** Resale: removes the item when the service is cancelled (prorated). */
@@ -205,6 +210,14 @@ export class StripeGateway implements BillingGateway {
       { idempotencyKey: `price:${lookupKey}` },
     );
     return price.id;
+  }
+
+  async addInvoiceItem(input: { customerId: string; amountCents: number; description: string; metadata: Record<string, string>; idempotencyKey: string }) {
+    const item = await this.stripe.invoiceItems.create(
+      { customer: input.customerId, currency: "cad", amount: input.amountCents, description: input.description, metadata: input.metadata },
+      { idempotencyKey: input.idempotencyKey },
+    );
+    return { id: item.id };
   }
 
   async createServiceItem(input: ServiceItemInput) {

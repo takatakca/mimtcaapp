@@ -410,6 +410,10 @@ export interface Repository {
   getAccount(id: string): Promise<TelecomAccount | null>;
   getAccountByOwner(userId: string): Promise<TelecomAccount | null>;
   findAccountByStripeCustomer(customerId: string): Promise<TelecomAccount | null>;
+  /** Model A (one Twilio subaccount per client): the account whose usage a subaccount's invoice item bills. */
+  findAccountBySubaccountSid(subaccountSid: string): Promise<TelecomAccount | null>;
+  /** Model A: every client account linked to a Twilio subaccount (admin list, rebilling). */
+  listAccountsWithSubaccount(): Promise<TelecomAccount[]>;
   /** Paginated accounts, newest first (experience dashboard). */
   listAccountsPage(limit: number, offset: number): Promise<TelecomAccount[]>;
   updateAccount(id: string, patch: Partial<Omit<TelecomAccount, "id" | "createdAt">>): Promise<TelecomAccount>;

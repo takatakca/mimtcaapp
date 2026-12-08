@@ -318,6 +318,12 @@ export class PostgresRepository implements Repository {
   async findAccountByStripeCustomer(customerId: string) {
     return maybe<TelecomAccount>(await this.sql`select * from telecom_accounts where stripe_customer_id = ${customerId}`);
   }
+  async findAccountBySubaccountSid(subaccountSid: string) {
+    return maybe<TelecomAccount>(await this.sql`select * from telecom_accounts where twilio_subaccount_sid = ${subaccountSid}`);
+  }
+  async listAccountsWithSubaccount() {
+    return (await this.sql`select * from telecom_accounts where twilio_subaccount_sid is not null order by created_at`) as unknown as TelecomAccount[];
+  }
   async listAccountsPage(limit: number, offset: number) {
     return (await this.sql`select * from telecom_accounts order by created_at desc limit ${limit} offset ${offset}`) as unknown as TelecomAccount[];
   }
