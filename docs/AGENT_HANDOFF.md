@@ -1,5 +1,13 @@
 # MIMT — Relève du développeur principal
 
+## 8 décembre 2026 — Magasins mobiles : état prouvé + build Amazon/Huawei (claude, session 01Hdrs2Z)
+
+- **Fait** (branche `claude/mobile-stores-20261208`, base main `f906bc8`, pas de PR) : `docs/store/ETAT-MAGASINS-2026-12-08.md` (preuves par magasin, manques en gestes propriétaire / Claude) et `docs/store/AMAZON-HUAWEI.md` (build, liste, fiches FR/EN). `STORE_TARGET=amazon|huawei` dans `apps/mobile/app.config.ts` (compagnon, sans Firebase ni pub), profils EAS APK, `apps/mobile/scripts/android/create-upload-keystore.sh` (cité par le workflow mais exclu de git par `android/` dans `.gitignore`).
+- **Preuves** : fiche Play publique 404 ; workflow Android : 1 run (40080169700) échoué avant build ; iOS : 0 run ; Amazon et Huawei : non vérifiables d'ici. Le build Play est inchangé (test dédié).
+- **Vérifié** : `pnpm --filter @mimt/shared build`, `tsc` mobile vert, 111/111 tests mobiles, `expo config` réel pour amazon/huawei/play. Aucun secret lu, rien soumis, aucun appareil.
+- **Limites** : builds Amazon/Huawei jamais essayés sur appareil ; appels app fermée impossibles sans FCM (HMS Push Kit = chantier à part).
+- **Suite (propriétaire)** : compte Play organisation, clé + 4 secrets, Firebase, captures réelles ; décision Amazon/Huawei.
+
 ## 8 décembre 2026 — Code de connexion par appel vocal (claude, session 01Hdrs2Z)
 
 - **Contexte** : main `307aebf` est servi sur les trois surfaces (run « Verify MIMT live release SHAs » 47957672540, 00:52 UTC, PASS 3/3). Le déploiement 47938763231 avait échoué (délai de 120 sondes) mais Coolify a fini par publier. `latestMigration` n'est pas imprimé par le script ; le PASS implique `schema=current` avec une API construite à 307aebf (migration 0034 incluse) — preuve indirecte.
