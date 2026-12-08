@@ -80,6 +80,43 @@ describe("TAKATAK code exchange (Flow A)", () => {
     expect((await exchange()).statusCode).toBe(401);
   });
 
+  it("rejects an ID token nonce mismatch", async () => {
+    useIdp(fakeIdp(() => idToken({ nonce: "issued-nonce" })));
+    const res = await exchange({ nonce: "different-nonce" });
+    expect(res.statusCode).toBe(401);
+  });
+
+  it("rejects a replayed TAKATAK ID token jti", async () => {
+    const token = await idToken();
+    useIdp(fakeIdp(async () => token));
+    expect((await exchange()).statusCode).toBe(200);
+    expect((await exchange()).statusCode).toBe(401);
+  });
+
+  it("enforces the configured TAKATAK redirect URI allowlist", async () => {
+    const f = fakeIdp(() => idToken());
+    ctx.deps.takatak = new TakatakOidc({ ...ctx.deps.config, TAKATAK_REDIRECT_URIS: ["https://app.mimt.ca/auth/callback"] }, ctx.repo, { jwks: ctx.keys.jwks, fetch: f as unknown as typeof fetch });
+    const res = await exchange({ redirectUri: "https://attacker.example/callback" });
+    expect(res.statusCode).toBe(400);
+    expect(f).not.toHaveBeenCalled();
+  });
+
+  it("does not replace an already-bound tenant with workspace claims from a later ID token", async () => {
+    const user = await ctx.repo.createUser({ globalUserId: "gu_42", locale: "fr-CA", displayName: "Marie" });
+    const account = await ctx.repo.createAccount({ ownerUserId: user.id, kind: "business", status: "ACTIVE_INDEPENDENT", riskTier: "standard" });
+    await ctx.repo.updateAccount(account.id, { workspaceId: "ws_original", businessId: "biz_original" });
+    useIdp(fakeIdp(() => idToken({ workspace_id: "ws_attacker", business_id: "biz_attacker" })));
+    expect((await exchange()).statusCode).toBe(200);
+    expect(await ctx.repo.getAccountByOwner(user.id)).toMatchObject({ workspaceId: "ws_original", businessId: "biz_original" });
+  });
+
+  it("refuses TAKATAK sign-in for an account pending deletion", async () => {
+    const user = await ctx.repo.createUser({ globalUserId: "gu_42", locale: "fr-CA", displayName: "Marie" });
+    await ctx.repo.updateUser(user.id, { status: "pending_deletion" });
+    useIdp(fakeIdp(() => idToken()));
+    expect((await exchange()).statusCode).toBe(401);
+  });
+
   it("validates the PKCE verifier format", async () => {
     const res = await ctx.app.inject({ method: "POST", url: "/v1/auth/takatak/exchange", payload: { code: "x", codeVerifier: "short", redirectUri: "https://app.mimt.ca/cb" } });
     expect(res.statusCode).toBe(400);
@@ -250,6 +287,13 @@ describe("Google code exchange", () => {
     expect(user?.googleSub).toBe("google-sub-42");
     expect(user?.emailVerifiedAt).toBeInstanceOf(Date);
     expect(await ctx.repo.findUserByEmail("MARIE@EXAMPLE.CA")).toMatchObject({ id: existing.id });
+  });
+
+  it("refuses Google sign-in for an account pending deletion", async () => {
+    const existing = await ctx.repo.createUser({ globalUserId: null, locale: "fr-CA", displayName: "Marie", email: "marie@example.ca" });
+    await ctx.repo.updateUser(existing.id, { status: "pending_deletion" });
+    const g = await setupGoogle(() => googleIdToken(g));
+    expect((await exchange()).statusCode).toBe(401);
   });
 
   it("rejects a replayed ID token", async () => {
