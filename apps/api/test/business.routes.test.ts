@@ -182,14 +182,21 @@ describe("business: extensions, ring groups, IVR, hours, DIDs", () => {
     const body = { name: "Ventes", number: "200", strategy: "sequential", memberExtensionIds: [ext.id], overflow: { type: "voicemail" } };
     const created = await req("POST", b, owner.auth, body);
     expect(created.statusCode).toBe(201);
-    expect(created.json()).toMatchObject({ timeoutS: 20, memberExtensionIds: [ext.id] });
+    expect(created.json()).toMatchObject({ timeoutS: 20, memberExtensionIds: [ext.id], queue: { enabled: false, maxWaitS: 300, audioAssetId: null } });
+    const queued = await req("POST", b, owner.auth, { ...body, name: "Ventes avec file", number: "201", queue: { enabled: true, maxWaitS: 120, audioAssetId: null } });
+    expect(queued.statusCode).toBe(201);
+    expect(queued.json().queue).toEqual({ enabled: true, maxWaitS: 120, audioAssetId: null });
+    const noNumber = await req("POST", b, owner.auth, { ...body, number: null, queue: { enabled: true, maxWaitS: 120, audioAssetId: null } });
+    expect(noNumber.statusCode).toBe(400);
+    const tooShort = await req("POST", b, owner.auth, { ...body, number: "202", queue: { enabled: true, maxWaitS: 10, audioAssetId: null } });
+    expect(tooShort.statusCode).toBe(400);
     // Dial plan shared with extensions.
     expect((await req("POST", `/v1/business/${business.id}/extensions`, owner.auth, { number: "200", displayName: "x" })).statusCode).toBe(409);
     // Self overflow refused on update.
     const self = await req("PUT", `${b}/${created.json().id}`, owner.auth, { ...body, overflow: { type: "ring_group", ringGroupId: created.json().id } });
     expect(self.statusCode).toBe(400);
     expect((await req("PUT", `${b}/${created.json().id}`, owner.auth, { ...body, strategy: "simultaneous" })).json().strategy).toBe("simultaneous");
-    expect((await req("GET", b, owner.auth)).json().ringGroups).toHaveLength(1);
+    expect((await req("GET", b, owner.auth)).json().ringGroups).toHaveLength(2);
 
     // Free plan: no ring groups.
     const free = await makeUser(ctx);
