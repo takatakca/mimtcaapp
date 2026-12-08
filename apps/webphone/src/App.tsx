@@ -34,6 +34,7 @@ import { MeetingRoom } from "./pages/meetings/MeetingRoom";
 import { Meetings } from "./pages/meetings/Meetings";
 import { BusinessLayout } from "./pages/business/BusinessLayout";
 import { Extensions } from "./pages/business/Extensions";
+import { Attendant } from "./pages/business/Attendant";
 import { Hours } from "./pages/business/Hours";
 import { IvrMenus } from "./pages/business/IvrMenus";
 import { Members } from "./pages/business/Members";
@@ -132,6 +133,7 @@ export function AppRoutes() {
           <Route path="postes" element={<Extensions />} />
           <Route path="groupes" element={<RingGroups />} />
           <Route path="accueil" element={<IvrMenus />} />
+          <Route path="assistant" element={<Attendant />} />
           <Route path="heures" element={<Hours />} />
           <Route path="numeros" element={<Numbers />} />
           <Route path="membres" element={<Members />} />
