@@ -16,7 +16,7 @@ import { classifyDestination } from "../lib/phone.js";
 import type { BusinessRow, ExtensionRow, IvrMenuRow, RingGroupRow } from "../repo/pbxTypes.js";
 import type { ScheduleRow } from "../repo/schedules.js";
 import { VoiceResponse } from "../routes/twiml.js";
-import { enqueueCaller, queueName } from "./queue.js";
+import { enqueueCaller } from "./queue.js";
 
 type VR = twilio.twiml.VoiceResponse;
 type DialAttrs = Parameters<VR["dial"]>[0];
