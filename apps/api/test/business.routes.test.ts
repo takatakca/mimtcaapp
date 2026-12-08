@@ -186,7 +186,8 @@ describe("business: extensions, ring groups, IVR, hours, DIDs", () => {
     const queued = await req("POST", b, owner.auth, { ...body, name: "Ventes avec file", number: "201", queue: { enabled: true, maxWaitS: 120, audioAssetId: null } });
     expect(queued.statusCode).toBe(201);
     expect(queued.json().queue).toEqual({ enabled: true, maxWaitS: 120, audioAssetId: null });
-    const legacyUpdate = await req("PUT", `${b}/${queued.json().id}`, owner.auth, { ...body, name: "Ventes modifiées" });
+    const legacyUpdate = await req("PUT", `${b}/${queued.json().id}`, owner.auth, { ...body, name: "Ventes modifiées", number: "201" });
+    expect(legacyUpdate.statusCode).toBe(200);
     expect(legacyUpdate.json().queue).toEqual({ enabled: true, maxWaitS: 120, audioAssetId: null });
     const noNumber = await req("POST", b, owner.auth, { ...body, number: null, queue: { enabled: true, maxWaitS: 120, audioAssetId: null } });
     expect(noNumber.statusCode).toBe(400);
