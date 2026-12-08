@@ -1,5 +1,47 @@
 # MIMT — État vérifié du projet
 
+
+## Reprise 9 — 8 décembre 2026, 06:05 EST (11:05 UTC)
+
+Source de synchro demandée par Matt: main `5e22be45474601a549515d5aee5576343612747e`.
+
+### PR #147 — audio library / FIFO ring queue
+- OPEN/DRAFT, head `edba1afb15c15e3deb6af243e44aa42607ef4a5d`, base main `5e22be45474601a549515d5aee5576343612747e`, mergeable=true. Compare branche contre main: diverged, 140 ahead / 2 behind, merge-base f906bc80. Ne pas modifier, un autre agent est propriétaire de la branche.
+- Runs sur la tête exacte: CI `48028906702` PASS (check + e2e); PostgreSQL `48028906242` PASS (postgres-schema + repo-contract-tests); backup drill `48028906256` PASS (synthetic dump, real restore SKIPPED); mobile `48028906457` PASS (Android + iOS Simulator). Artifacts `16153858517` Android et `16154992613` iOS non expirés. Les jobs Android/iOS terminés/success. PR body ancien note les jobs mobiles « en cours »; les jobs sont maintenant PASS.
+- Fonctionnalités décrites: bibliothèque audio privée tenant-scoped, upload MP3/WAV, URLs signées, sélection IVR, FIFO Enqueue/Dial Queue, callback, DTMF 0, overflow et prompt bilingue. Limites restantes: vrai restore, live release SHA, appels réels, règles file pleine/horaires analytics, tests de charge et validation opérateur. Aucun merge/deploy.
+
+### PR #149 — Amazon/Huawei
+- OPEN, non fusionnée, head documentaire `b1dfbce4117483b219d3eba4bd11d3e9cf7e7085`; base f906bc80 (PR base main), compare contre main diverged 5 ahead / 2 behind, mergeable=false. `b1dfbce4` n'ajoute que la documentation état magasins.
+- Le code parent `b64e7df4594df3ed87b78afb23607667b24d9201` est certifié par run `48017763441` 4/4 jobs: Android test APK, iOS Simulator, Amazon companion smoke, Huawei companion smoke. Artefacts non expirés: `16148263716` Android, `16150185571` iOS Simulator, `16148792658` Amazon debug, `16148837236` Huawei debug; tous expirent 7 janvier 2027. Ce sont debug/test, non signés magasin. Aucun build signé, appareil physique, compte dev ou soumission. Aucun run pour la tête documentaire exacte b1dfbce4. Le corps de PR indique encore « aucun APK construit », contredit par la note de documentation et les artefacts; commentaires ajoutés.
+- Aucun merge sans Matt. Après autorisation: retarget/synchroniser main 5e22be45, recertifier la tête exacte et vérifier la CI mobile; pas de publication magasin avant les gestes owner.
+
+### PR #150 — identité d'appel par membre
+- OPEN, non fusionnée, head `6aeaa9d684f5d51da3e20ca35c02d41f2f73c5f8`, base main `5e22be45`, diverged 3 ahead / 2 behind, mergeable=false, merge-base f906bc80. Migration `0038_member_caller_identity.sql` présente; migration 0037 supprimée de cette branche pour éviter collision avec #147 `0037_ring_group_queue`.
+- Aucun workflow PR/push et aucun combined status associé à la tête exacte 6aeaa9d6. 1058 tests PostgreSQL mentionnés sont locaux seulement. Pas d'appel Twilio réel/CNAM ni de vérification second numéro. Ordre final après #147: 0035, 0036, 0037 ring_group_queue, 0038 member_caller_identity. Ne pas merge/rebase avant approbation Matt et intégration #147.
+
+### PR #151 — pending deletion / OIDC
+- OPEN/DRAFT, head exact `79b2e29585c04d1b7e9a8528e5ad96b0d5177aa8`, base main `5e22be45`, 5 commits ahead / 0 behind, mergeable=true. 2 fichiers: `apps/api/src/routes/auth.ts`, `apps/api/test/auth.test.ts`.
+- CI `48017300459` PASS (check + e2e); PostgreSQL `48017300571` PASS (repo-contract-tests + postgres-schema). Test additions: pending_deletion refus TAKATAK et Google, nonce mismatch, jti replay, redirect allowlist, workspace binding immuable, S2S handoff audience/lifetime/one-time. Aucun IdP live, aucun deploy. Corps PR dit encore CI pending; commentaire correctif ajouté.
+
+### PR #152 — AI Voice TTS
+- OPEN/DRAFT, head `bf92554cc8d409366af83eab39bf7ff4209eab18`, base main `5e22be45`, 1 ahead / 0 behind, mergeable=true. Un fichier doc `docs/MIMT-VOICE-TTS-DESIGN.md`, 80 lignes. CI `48039395754` PASS (check + e2e).
+- Plan d'implémentation détaillé ajouté en commentaire PR: Phase 0 décisions owner; Phase 1 port `TtsProvider`; Phase 2 génération asynchrone/tenant-scoped, validation et stockage avec idempotence/budget/usage; Phase 3 UI AudioLibrary preview + activation manuelle; Phase 4 tests multi-tenant, quota, consentement, failure modes, CI/PG/E2E/backup. Ne pas créer de provider/secret, générer de l'audio ou engager de coûts sans décision de Matt.
+- Choix owner: TTS dynamique vs asset audio stocké vs les deux; fournisseur/région/licence; voix fr-CA et confirmation de la disponibilité en-CA; consentement/résidence/rétention; budget mensuel et prix par génération.
+
+### Production LIVE — recertification non obtenue
+- Uptime workflow run `48019507470` sur main `5e22be45` terminé success; log `scripts/monitor/uptime.sh` dit `UP mimt.ca`, `UP app.mimt.ca`, `UP api.mimt.ca`, services down 0 à `2026-12-08T08:26:06–08:26:08Z` (03:26 EST). Ce run est environ 2h39 avant la demande de 06:05 EST et vérifie uniquement la disponibilité, pas les SHA release ni les états /readyz, DB, schéma, Twilio/Stripe.
+- Contrôles GET directs tentés depuis web et runtime container: `https://mimt.ca/mimt-release.json`, `https://app.mimt.ca/mimt-release.json`, `https://api.mimt.ca/healthz`, `https://api.mimt.ca/readyz`. Web tool inaccessible et runtime DNS `Temporary failure in name resolution`. Browser connector unavailable without originating browser context. Donc on ne peut pas certifier le SHA live ni même répéter le statut UP à 06:05 EST. Ne pas prétendre panne, mais état LIVE SHA = NOT RECERTIFIED.
+- Aucune action de déploiement ni de workflow manuel déclenchée. Prochaine étape: exécuter le contrôle release SHA (`mimt-release.json` sur site/app et `/healthz` + `/readyz` sur API) depuis un environnement DNS/réseau fonctionnel ou par opérateur, comparer au main `5e22be45`, vérifier DB/schema/Twilio/Stripe; n'appeler aucune route qui déclenche une téléphonie.
+
+### Owner gates et état global
+- Diagnostic administratif du DID 855: geste Matt seulement; état antérieur issues[] vide ne remplace pas une lecture live actuelle. Appel réel non urgent: aucune autorisation reçue, aucun appel fait.
+- Décision Matt requise avant merge #149/#150; #147 est à l'autre agent. Fournisseur + budget TTS = Matt. Publication API O-14/Coolify et Twilio Branded Calling O-16 restent owner gates.
+- Aucun merge, déploiement, appel réel ou courriel TERMINÉ. MIMT reste NOT FINISHED.
+
+### Notes de suivi
+- Commentaires d'audit indépendants ajoutés sur PR #147, #149, #150, #151, #152 (comment IDs 7514968138, 7514968888, 7514969573, 7514970472, 7514971288).
+- Aucun email « TERMINÉ — MIMT » envoyé.
+
 ## 5 décembre 2026, 20 h 27 HNE — P0 production bloquée; contrôle reproductible des versions
 
 **Source vérifiée :** `takatakca/mimtcaapp`, `main` **`8481cacc2773f5833d19b232280d5d4c5addf1a4`**, PR #127 fusionnée (test chiffré affilié non probabiliste), PR #126 fusionnée (finalisation financière atomique). Actions [CI #47576048856](https://github.com/takatakca/mimtcaapp/actions/runs/47576048856) et [PostgreSQL #47576048857](https://github.com/takatakca/mimtcaapp/actions/runs/47576048857) `completed/success`. Aucune PR ouverte au début de cette reprise.
