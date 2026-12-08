@@ -2,6 +2,17 @@
 // fr.ts; chaque clé existe aussi dans en.biz.ts. Fichier séparé pour limiter les conflits de fusion.
 
 export const frBiz = {
+  "biz.rg.queueTitle": "File d’attente",
+  "biz.rg.queueEnabled": "Activer la file après la première sonnerie",
+  "biz.rg.queueHint": "Les membres disposant d’une extension MIMT active peuvent composer le numéro du groupe pour prendre le prochain appel. La musique privée est rejouée pendant l’attente.",
+  "biz.rg.queueNeedsNumber": "Attribuez un numéro interne au groupe pour permettre aux agents de prendre les appels.",
+  "biz.rg.queueNeedsAgent": "Au moins un membre doit avoir une extension MIMT active pour répondre aux appels en attente.",
+  "biz.rg.queueMaxWait": "Attente maximale : {seconds} s",
+  "biz.rg.queueMaxWaitLabel": "Attente maximale (secondes)",
+  "biz.rg.queueMaxWaitInvalid": "Choisissez une durée entre 30 et 1 800 secondes.",
+  "biz.rg.queueAudio": "Musique d’attente",
+  "biz.rg.queueAudioHint": "Choisissez un fichier « Musique d’attente » dans la bibliothèque audio de cette entreprise.",
+  "biz.rg.queueAudioDefault": "Annonce bilingue par défaut",
   "biz.new.nav": "Créer mon standard",
   "biz.new.title": "Votre standard en 5 minutes",
   "biz.new.lead": "Nom, heures, accueil bilingue, réceptionniste IA et numéro : on s'occupe du reste.",
