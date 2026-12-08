@@ -119,7 +119,7 @@ describe("business: access control", () => {
 
 describe("business: members and invitations", () => {
   it("invites by email; the invited user claims after sign-in", async () => {
-    const { business } = await makeBusiness(ctx);
+    const { business, owner } = await makeBusiness(ctx);
     const inv = await req("POST", `/v1/business/${business.id}/members`, owner.auth, { email: "Nouvelle@Test.ca", role: "admin" });
     expect(inv.statusCode).toBe(201);
     expect(inv.json()).toMatchObject({ status: "invited", role: "admin", userId: null });
@@ -363,7 +363,7 @@ describe("business: private audio library", () => {
       audioBytes: Buffer.from("ID3\\x04\\x00\\x00\\x00\\x00\\x00\\x00"),
     });
     const bad = await req("POST", `/v1/business/${a.business.id}/ivr`, a.owner.auth, {
-      name: "Menu", greeting: { fr: "", en: "" }, greetingAudioAssetId: asset.id,
+      name: "Menu", greeting: { fr: "Bonjour", en: "Hello" }, greetingAudioAssetId: asset.id,
       options: [{ digit: "1", target: { type: "voicemail" } }],
     });
     expect(bad.statusCode).toBe(400);
