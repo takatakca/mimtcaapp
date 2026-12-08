@@ -297,3 +297,56 @@ describe("business: recording policy, seats, usage, calls", () => {
     expect(ctx.twilio!.purchaseNumber).toHaveBeenCalledTimes(1);
   });
 });
+
+
+describe("business: private audio library", () => {
+  it("uploads audio, returns a short-lived signed playback URL, and never exposes another tenant's asset", async () => {
+    const a = await makeBusiness(ctx);
+    const other = await makeBusiness(ctx, { did: "+15145550333" });
+    const bytes = Buffer.from("ID3\\x04\\x00\\x00\\x00\\x00\\x00\\x00");
+    const upload = await ctx.app.inject({
+      method: "POST",
+      url: `/v1/business/${a.business.id}/audio`,
+      headers: { ...a.owner.auth, "content-type": "audio/mpeg", "x-audio-name": "Accueil FR", "x-audio-kind": "greeting" },
+      payload: bytes,
+    });
+    expect(upload.statusCode).toBe(201);
+    const created = upload.json();
+    expect(created).toMatchObject({ name: "Accueil FR", kind: "greeting", contentType: "audio/mpeg" });
+    expect(created).not.toHaveProperty("audioBytes");
+
+    const list = await req("GET", `/v1/business/${a.business.id}/audio`, a.owner.auth);
+    expect(list.statusCode).toBe(200);
+    expect(list.json().assets).toHaveLength(1);
+    const url = new URL(list.json().assets[0].audioUrl);
+    const playback = await ctx.app.inject({ method: "GET", url: url.pathname + url.search });
+    expect(playback.statusCode).toBe(200);
+    expect(playback.headers["content-type"]).toContain("audio/mpeg");
+    expect(playback.rawPayload).toEqual(bytes);
+
+    expect((await req("GET", `/v1/business/${other.business.id}/audio`, other.owner.auth)).json().assets).toEqual([]);
+    expect((await req("DELETE", `/v1/business/${other.business.id}/audio/${created.id}`, other.owner.auth)).statusCode).toBe(404);
+    expect((await req("GET", `/v1/business/${a.business.id}/audio`, a.staff.auth)).statusCode).toBe(200);
+    expect((await req("DELETE", `/v1/business/${a.business.id}/audio/${created.id}`, a.staff.auth)).statusCode).toBe(403);
+  });
+
+  it("only accepts an IVR greeting asset owned by the same business", async () => {
+    const a = await makeBusiness(ctx);
+    const other = await makeBusiness(ctx, { did: "+15145550444" });
+    const asset = await ctx.repo.audio.create({
+      businessId: other.business.id, name: "Other", kind: "greeting", contentType: "audio/mpeg",
+      audioBytes: Buffer.from("ID3\\x04\\x00\\x00\\x00\\x00\\x00\\x00"),
+    });
+    const bad = await req("POST", `/v1/business/${a.business.id}/ivr`, a.owner.auth, {
+      name: "Menu", greeting: { fr: "", en: "" }, greetingAudioAssetId: asset.id,
+      options: [{ digit: "1", target: { type: "voicemail" } }],
+    });
+    expect(bad.statusCode).toBe(400);
+    expect(bad.json().error).toBe("invalid_audio_asset");
+    const good = await req("POST", `/v1/business/${a.business.id}/ivr`, a.owner.auth, {
+      name: "Menu", greeting: { fr: "", en: "" }, greetingAudioAssetId: null,
+      options: [{ digit: "1", target: { type: "voicemail" } }],
+    });
+    expect(good.statusCode).toBe(201);
+  });
+});
