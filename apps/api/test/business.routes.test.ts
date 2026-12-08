@@ -373,7 +373,7 @@ describe("business: private audio library", () => {
       audioBytes: Buffer.from("ID3\\x04\\x00\\x00\\x00\\x00\\x00\\x00"),
     });
     const good = await req("POST", `/v1/business/${a.business.id}/ivr`, a.owner.auth, {
-      name: "Menu", greeting: { fr: "", en: "" }, greetingAudioAssetId: ownAsset.id,
+      name: "Menu", greeting: { fr: "Bonjour", en: "Hello" }, greetingAudioAssetId: ownAsset.id,
       options: [{ digit: "1", target: { type: "voicemail" } }],
     });
     expect(good.statusCode).toBe(201);
