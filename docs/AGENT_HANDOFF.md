@@ -1,5 +1,41 @@
 # MIMT — Relève du développeur principal
 
+## Reprise 14 — 8 décembre 2026, 07:55 HNE
+
+### État GitHub frais avant modification
+- Main confirmé: `5e22be45474601a549515d5aee5576343612747e`; production dernier état observé `f906bc80` sur les trois surfaces, sans nouvelle preuve LIVE. Aucun geste de déploiement.
+- PR #149 ouverte, branche `claude/mobile-stores-20261208`. Tête finale de cette reprise: `fca6aa49b9b3d3d7ebd2cbe91eba240d757d8108`. Le travail existant a été conservé.
+- PR #150 ouverte, branche `claude/call-identity-20261208`. Tête finale: `d845fbd1ba55c87d5c57498f9f33d08b1af020c2`. PR non fusionnable (mergeable=false), dépendance de migration #147 et branche à resynchroniser après #147.
+- PR #152 ouverte en brouillon, tête `bf92554cc8d409366af83eab39bf7ff4209eab18`, CI #48039395754 PASS sur cette tête. Document seulement.
+- Pas de certifications antérieures rejouées.
+
+### Code livré — PR #149 (Android/Amazon/Huawei/iOS build helper)
+- Durcissement de `apps/mobile/scripts/android/create-upload-keystore.sh`: umask privé dès le départ; refuse les chemins de dossier symlinkés, les fichiers JKS/base64 existants et les worktrees Git; dossier existant accepté seulement si ses permissions groupe/autres sont déjà nulles (le script ne modifie plus les permissions d'un dossier existant); dossier nouvellement créé en mode 700; clé et base64 en mode 600; refuse d'écraser une clé; mot de passe non passé dans argv, variables sensibles nettoyées par trap EXIT; nettoie un fichier de clé partiel après échec; base64 GNU/macOS pris en charge.
+- Workflow `.github/workflows/mobile-test-builds.yml`: étape `bash -n` ajoutée pour valider la syntaxe du script.
+- Tête finale `fca6aa49...`: run #48065647309 est PENDING au dernier contrôle. Ancien run #48065143004 sur tête précédente `2e11ea62` était encore IN_PROGRESS; #48064921671 et #48064914855 ont été CANCELLED. Aucun PASS de la nouvelle tête; ancien succès #48017763441 sur `b64e7df4` ne certifie pas ces modifications. Aucun keystore généré, aucun secret configuré, aucune soumission magasin.
+
+### Code livré — PR #150 (identité d'appel membre)
+- `pickBusinessLine` reconnaît désormais tout DID actif détenu par le compte d'entreprise comme sélection possible de la ligne PBX; la préférence enregistrée du membre continue de prévaloir sur le DID envoyé par l'app; un numéro non détenu reste rejeté et retombe dans les règles consommateur.
+- Test d'intégration ajouté: DID secondaire détenu mais ni principal ni extension accepté sans préférence; avec préférence enregistrée, celle-ci gagne.
+- Correction d'une incohérence bloquante: le migrateur standalone pointait encore vers `0037_member_caller_identity.sql`, alors que le vrai fichier de la PR est `0038_member_caller_identity.sql`. Mise à jour de MIGRATION_ORDER, commentaires et test explicite que l'ancien nom est absent.
+- Tête `d845fbd1...`. Aucun run CI/PG/backup visible pour cette nouvelle tête. Seul check GitHub: Cursor Approval Agent `neutral`, agent non démarré faute de solde prépayé. PR reste `mergeable=false`; ordre de migration doit être resynchronisé après #147 (0035/0036/0037 puis 0038). Aucune migration exécutée sur base réelle, aucun appel réel, aucun merge.
+
+### PR #152 — décision de ne pas écrire un fournisseur prématurément
+- Head `bf92554c` et CI #48039395754 PASS inchangés. Le design distingue TTS dynamique Twilio <Say>, réceptionniste AI et véritable fichier audio réutilisable.
+- Aucun runtime/provider code ajouté: la section 6 du design exige une décision de Matt sur le mode, fournisseur, langue/voix et droits, résidence/consentement, budget. Un adapter fournisseur ou une route de génération avant cette décision pourrait engager coût et transfert de données. Le travail implémentable sans propriétaire est donc actuellement la préparation de contrat/documentation déjà présente; le code d'exécution reste bloqué par décision, pas par manque d'effort.
+
+### Audit des directives transversales MIMT (main)
+- Site public est actuellement FR/EN seulement: `Lang = "fr" | "en"`, routes et labels FR/EN; pas de parcours espagnol repéré. Le sélecteur actuel bascule seulement entre deux langues; détection navigateur et mémorisation globale du choix non démontrées.
+- `PromoModal` est un « Essayez MIMT » / points / annuel, limité à une apparition par 7 jours; ce n'est pas le popup d'inscription avec rabais nouveau client et n'est pas désactivé après inscription. Aucun montant de rabais nouveau client n'a été trouvé dans les notes de lancement/économie consultées; ne pas inventer de montant. Mécanique demandée reste à concevoir/implémenter.
+- `AiLauncher` existe comme bulle flottante d'IA. Son absence de chevauchement avec les CTA sur les vrais mobiles n'a pas été vérifiée.
+- `ConsentBanner` gère le consentement Google Ads/mesure uniquement. Le responsable affiché dans `apps/web/lib/site.ts` est encore « le président de GROUPE TAKATAK », pas « Pierre Lévesque ». La conformité complète de la politique bilingue, le consentement témoins réel et les droits d'accès/correction/suppression ne sont pas certifiés par cet audit.
+- Ces écarts transversaux ne sont pas inclus dans #149/#150/#152 et nécessitent un chantier web/legal distinct. Aucune modification de main ou publication n'a été faite dans cette reprise.
+
+### Garde-fous et résultat
+- Aucun déploiement, merge, changement de secret, génération audio, appel réel, achat fournisseur ou courriel « TERMINÉ — MIMT ».
+- Issue #128 et blocage propriétaire Coolify/O-14/COOLIFY_TOKEN/EMAIL_API_KEY inchangés.
+- Projet NON TERMINÉ. Prochaine étape: attendre la fin du run #48065647309 sur la tête finale #149; obtenir une CI complète sur #150 après réactivation du routeur CI/approval, puis resynchroniser la migration après #147; obtenir la décision TTS; ouvrir un chantier séparé pour les écarts FR/EN/ES, popup d'inscription, bulle mobile et Loi 25.
+
 ## Reprise 13 — 8 décembre 2026, 07:30 HNE
 
 ### Vérification incrémentale — aucune certification antérieure rejouée
