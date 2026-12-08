@@ -188,3 +188,8 @@ Suivi actif : [issue #5](https://github.com/takatakca/mimtcaapp/issues/5), [GitH
 **Certification:** exact SHA workflows 48010562845 (CI), 48010562743 (PostgreSQL), 48010562679 (backup drill), 48010562647 (mobile) were queued at last inspection. No certification yet on dbab44de. No production changes. PR #147 remains draft; main at 5e22be45 and branch two commits behind, with the new main outbound caller-ID test copied into the branch.
 
 **Remaining:** Branded Calling ISV Trust Hub API access (private beta) + customer LOAs; actual Twilio configuration and consented calls; legal review FR/EN/ES and owner-confirmed legal facts; real backup restore; owner-approved API deployment and Resend key (O-14); live release SHA checks for all three domains; physical-device VoIP/push and store releases. MIMT is NOT finished.
+
+
+## 2026-12-08 02:33 EST — Auth security correction
+
+PR #151 opened as draft (branch fix/auth-pending-deletion-isolation-20261208, head 8617b20a). Prevents TAKATAK/Google OIDC exchange from issuing sessions to accounts pending deletion. Adds tests for nonce, replay, redirect URI allowlist, existing tenant binding, pending deletion, and handoff JWT audience/TTL/one-time use. CI 48011460474 + 48011460478 queued; no certification yet. Real provider, consent and entitlements verification remains open.
