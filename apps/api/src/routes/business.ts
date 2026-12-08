@@ -786,9 +786,30 @@ export async function businessRoutes(app: FastifyInstance, deps: AppDeps) {
     return bytes.length >= 4 && (bytes.toString("ascii", 0, 3) === "ID3" || (bytes[0] === 0xff && (bytes[1]! & 0xe0) === 0xe0));
   };
 
+  const AUDIO_URL_TTL_S = 15 * 60;
+  const audioResource = (assetId: string) => `business-audio:${assetId}`;
   app.get("/v1/business/:id/audio", auth, async (req) => {
     const ctx = await businessAccess(deps, req, "member");
-    return { assets: await repo.audio.list(ctx.business.id) };
+    const assets = await repo.audio.list(ctx.business.id);
+    return { assets: await Promise.all(assets.map(async (asset) => {
+      const signed = await deps.sessions.signMedia(audioResource(asset.id), AUDIO_URL_TTL_S);
+      return { ...asset, audioUrl: `${base}/v1/business-audio/${asset.id}?token=${encodeURIComponent(signed.token)}`, audioUrlExpiresAt: signed.expiresAt.toISOString() };
+    })) };
+  });
+
+  // Twilio and native audio players cannot attach the user's Bearer token. This capability is
+  // signed for one asset only and expires after 15 minutes; no storage credentials are exposed.
+  app.get("/v1/business-audio/:assetId", async (req, reply) => {
+    const { assetId } = parse(z.object({ assetId: z.uuid() }), req.params);
+    const { token } = parse(z.object({ token: z.string().min(1).max(2048) }), req.query);
+    if (!(await deps.sessions.verifyMedia(token, audioResource(assetId)))) throw new HttpError(403, "invalid_media_token", "Audio link expired or invalid");
+    const asset = await repo.audio.getById(assetId);
+    if (!asset) throw notFound();
+    reply.header("content-type", asset.contentType);
+    reply.header("content-length", String(asset.audioBytes.length));
+    reply.header("content-disposition", `inline; filename="mimt-audio-${asset.id}"`);
+    reply.header("cache-control", "private, no-store");
+    return reply.send(asset.audioBytes);
   });
 
   app.post("/v1/business/:id/audio", auth, async (req, reply) => {
