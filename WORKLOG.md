@@ -35,6 +35,8 @@
 Newest first, one line per piece of work. Rule: `AGENTS.md` › Work log rule.
 Format: `YYYY-MM-DD | agent | branch → PR | status | what | next step`
 
+- 2026-12-08 | claude (session 013t9Lv1, finalisation) | file #149→#153 → fusionnées sur main | done : 5 PR fusionnées (mobile stores, identité d'appel 0038, fix auth, docs TTS, modèle A refacturation) ; 3 surfaces servent 818bea53 (run 48170510317) ; relance verify après tête documentaire | gestes propriétaire : webhooks 855 + Verify (console Twilio), BESOINAVOCAT_TEAM_MEMBERS, appel réel (6 preuves), TWILIO_SUBACCOUNT_TOKENS, comptes magasins
+
 - 2026-12-08 | claude (session 013t9Lv1, finalisation) | claude/subaccount-rebill-20261208 → PR à ouvrir | prêt, poussé : modèle A complété côté facturation — lien client↔sous-compte (colonne existante twilio_subaccount_sid, routes admin link/list) + refacturation de l'usage Twilio en CAD avec marge sur la facture Stripe MIMT (invoice item idempotent par période) ; tests 9/9 (twilioSubaccounts), tsc vert | fusion après la file 149–152 ; gestes propriétaire : jeton sous-compte dans Coolify, cadence et marge standard
 
 - 2026-12-08 | claude (session 01Hdrs2Z) | claude/call-identity-20261208 → PR à ouvrir (pas de PR, pas de fusion) | prêt, poussé : identité d'appel — `pickCallerIdentity` pur (afficheur par membre + double identité avec horaire, toujours un numéro détenu, repli numéro principal), migration 0037 `member_caller_identities`, dépôt mémoire+Postgres, routes `/caller-identity/me` et `/members/:mid/caller-identity`, branchée dans `pickBusinessLine` ; aucun appel réel ; migration 0035/0036 = PR #147 (conflit trivial attendu dans `MIGRATION_ORDER`) | revue ; ensuite UI webphone, appel en attente, CNAM (geste propriétaire)
