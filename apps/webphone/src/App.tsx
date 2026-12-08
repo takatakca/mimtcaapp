@@ -43,6 +43,7 @@ import { BusinessOverview } from "./pages/business/Overview";
 import { RingGroups } from "./pages/business/RingGroups";
 import { AiReceptionist } from "./pages/business/AiReceptionist";
 import { Recordings } from "./pages/business/Recordings";
+import { AudioLibrary } from "./pages/business/AudioLibrary";
 import { Partner } from "./pages/business/Partner";
 import { NewBusiness } from "./pages/business/NewBusiness";
 import { Offers } from "./pages/services/Offers";
@@ -138,6 +139,7 @@ export function AppRoutes() {
           <Route path="numeros" element={<Numbers />} />
           <Route path="membres" element={<Members />} />
           <Route path="enregistrements" element={<Recordings />} />
+          <Route path="audio" element={<AudioLibrary />} />
           <Route path="receptionniste-ia" element={<AiReceptionist />} />
           <Route path="partenaire" element={<Partner />} />
         </Route>
