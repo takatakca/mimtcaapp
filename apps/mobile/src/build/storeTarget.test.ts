@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import appConfig from "../../app.config";
 import { adsAllowed } from "../lib/storeMode";
 
@@ -18,6 +18,12 @@ function build(env: Record<string, string>) {
     }
   }
 }
+
+beforeEach(() => {
+  // The test suite also runs inside the Amazon/Huawei build matrix, whose job env sets STORE_TARGET.
+  // Each test must start from the Play default unless it explicitly passes a store target.
+  delete process.env.STORE_TARGET;
+});
 
 afterEach(() => {
   delete process.env.STORE_TARGET;
