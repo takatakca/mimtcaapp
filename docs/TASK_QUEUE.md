@@ -1,5 +1,50 @@
 # MIMT — File des tâches exécutables
 
+## Reprise 10 — 8 décembre 2026, 06:25 EST (11:25 UTC)
+
+Source de synchro confirmée : main `5e22be45474601a549515d5aee5576343612747e`. PR heads #147/#149/#150/#151/#152 revérifiées : identiques à la synchro Matt. Travaux déjà certifiés #147, #149, #151, #152 non rejoués.
+
+### Preuve LIVE — échec exact des trois surfaces
+- Workflow officiel actif `.github/workflows/verify-live-shas.yml` (workflow id 443004393), présent sur main depuis la fusion de #129. Il est manuel `workflow_dispatch`, read-only, sans secret, sans déploiement et sans appel.
+- Run GitHub Actions **48035494417**, déclenché le 8 décembre à 10:02:11 UTC (05:02 EST), main exact `5e22be45474601a549515d5aee5576343612747e`, terminé FAILURE. Le job `inspect` a réussi le garde-fou branche main + SHA actuel, puis l'étape de vérification a fait les 3 GET publics.
+- Résultats issus des logs du runner GitHub:
+  - `mimt.ca/mimt-release.json` = `f906bc8022c4724d6b4792578f11a6c675c7f3c6` — FAIL stale deployment.
+  - `app.mimt.ca/mimt-release.json` = `f906bc8022c4724d6b4792578f11a6c675c7f3c6` — FAIL stale deployment.
+  - `api.mimt.ca/readyz` build.commit = `f906bc8022c4` — FAIL stale deployment.
+- Run [48035494417](https://github.com/takatakca/mimtcaapp/actions/runs/48035494417). Il prouve que les trois surfaces servaient le build f906bc80 au moment de l'exécution. Le vérificateur arrête l'analyse API sur le SHA stale avant d'évaluer la santé DB/schema/Twilio/Stripe; ne pas conclure ces états depuis ce run.
+- Runs Auto deploy MIMT website postérieurs sur main 5e22be45: #48039755287 et #48029451710; jobs confirm-website et release-candidate sont `skipped`. Ils ne certifient aucun nouveau manifeste.
+- À 06:25 EST, le runtime container et les ouvertures HTTP des 4 URL ont échoué en résolution DNS / URL inaccessible. Aucun nouveau workflow dispatch n'a été lancé depuis cette session : les outils GitHub disponibles sont GET-only et ne proposent pas l'action dispatch. Pas de preuve fraîche après 05:02 EST. État : **3 SHA confirmés stale au dernier run; état actuel à rééchantillonner après geste owner**.
+- Issue #128 reste OPEN, mise à jour le 6 décembre seulement; le commentaire 7515411582 ajoute la preuve #480354 et le geste owner. Ne pas toucher à Coolify, secret, volumes ou API.
+
+### Prochaine action production — propriétaire
+1. Administrateur confirme ressources Coolify/vps1, capacité et token API neuf avec droits lecture + déploiement; remplace le secret GitHub `COOLIFY_TOKEN` sans révéler la valeur.
+2. Matt autorise explicitement les publications. API auto-deploy reste désactivé (O-14/C-11); ne pas publier l'API sans l'autorisation O-14, Resend EMAIL_API_KEY valide et préparation rollback/contrats.
+3. Après publication approuvée, lancer manuellement le workflow « Verify MIMT live release SHAs » sur main courant. Critères: les 2 manifestes complets = SHA main; API readyz.build.commit = 12 premiers caractères et `ok=true, db=up, schema=current, twilio=true, stripe=true`.
+4. Diagnostic administratif DID 855 via session admin (owner only), `issues: []`; l'appel réel non urgent exige encore autorisation explicite distincte. Aucun test 9-1-1.
+
+### PR #150 — revue statique additionnelle, sans certification CI
+- Head exact `6aeaa9d684f5d51da3e20ca35c02d41f2f73c5f8`, OPEN, diverged 3 ahead / 2 behind, mergeable=false. Aucun workflow ni status check distant sur ce SHA.
+- Lecture de migration 0038, repo PostgreSQL, service, routes, moteur PBX et tests : les choix restent limités aux numéros détenus; préférence membre prioritaire; fallback principal détenu/null; routes admin protégées; vérification business des numéros et horaires; tests couvrent rôles, cross-business, horaires et invariant détenu/null. Aucun défaut fonctionnel confirmé dans la revue statique.
+- Corrections recommandées en commentaire PR #150 (comment id 7515390180): les commentaires de tests citent encore migration 0037 au lieu de 0038; envisager FK composite pour l'appartenance de l'horaire au business en défense en profondeur (la route API valide déjà le périmètre). Ne pas modifier la branche sans coordonner son agent; aucun merge/rebase avant Matt et #147.
+- 1058 tests PostgreSQL annoncés dans le corps PR sont locaux, pas une CI distante. La certification reste NOT DONE.
+
+### État des autres PR — reprise sans rejouer les preuves
+- #147 edba1afb : 4 workflows PASS (CI, PG, backup synthétique, Android/iOS); #147 autre agent. Restauration réelle SKIPPED.
+- #149 b1dfbce4 : tête documentaire; builds 4/4 sur code parent b64e7df4; artefacts debug/test non signés; 5 ahead / 2 behind, mergeable=false. Décision Matt.
+- #151 79b2e295 : CI + PostgreSQL PASS sur tête exacte; brouillon.
+- #152 bf92554c : CI PASS; un fichier de conception TTS; fournisseur et budget Matt.
+- Aucun nouveau run de ces validations déclenché.
+
+### Owner gates / résultat
+- Diagnostic administratif 855 : Matt.
+- Appel réel : autorisation Matt, non reçue.
+- Merge #149/#150 : décision Matt.
+- Fournisseur + budget TTS : décision Matt.
+- Publication API : O-14, approbation Matt et clé Resend valide.
+- Aucun merge, déploiement, appel réel ou courriel « TERMINÉ — MIMT ». Projet **NOT FINISHED**.
+- Commentaire ajouté à issue #128 : 7515411582. Commentaire de revue statique #150 : 7515390180.
+
+
 ## 5 décembre 2026, 20 h 27 HNE — P0 production bloquée; contrôle reproductible des versions
 
 **Source vérifiée :** `takatakca/mimtcaapp`, `main` **`8481cacc2773f5833d19b232280d5d4c5addf1a4`**, PR #127 fusionnée (test chiffré affilié non probabiliste), PR #126 fusionnée (finalisation financière atomique). Actions [CI #47576048856](https://github.com/takatakca/mimtcaapp/actions/runs/47576048856) et [PostgreSQL #47576048857](https://github.com/takatakca/mimtcaapp/actions/runs/47576048857) `completed/success`. Aucune PR ouverte au début de cette reprise.
