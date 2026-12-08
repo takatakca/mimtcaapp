@@ -127,7 +127,7 @@ export type RingStrategy = "simultaneous" | "sequential";
 /** Optional Twilio-hosted FIFO queue used after the initial ring attempt. */
 export interface RingGroupQueue {
   enabled: boolean;
-  /** Maximum time a caller may wait before the configured overflow target runs. */
+  /** Target wait before overflow; checked on each wait callback, after the current audio segment completes. */
   maxWaitS: number;
   /** Business-private hold music asset; null uses bilingual prompts and pauses. */
   audioAssetId: string | null;
