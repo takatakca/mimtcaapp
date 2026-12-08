@@ -31,6 +31,13 @@
 
 # MIMT — Relève du développeur principal
 
+## 8 décembre 2026 — Magasins mobiles : état prouvé + build Amazon/Huawei (claude, session 01Hdrs2Z)
+
+- **Fait** (branche `claude/mobile-stores-20261208`, base main `f906bc8`, pas de PR) : `docs/store/ETAT-MAGASINS-2026-12-08.md` (preuves par magasin, manques en gestes propriétaire / Claude) et `docs/store/AMAZON-HUAWEI.md` (build, liste, fiches FR/EN). `STORE_TARGET=amazon|huawei` dans `apps/mobile/app.config.ts` (compagnon, sans Firebase ni pub), profils EAS APK, `apps/mobile/scripts/android/create-upload-keystore.sh` (cité par le workflow mais exclu de git par `android/` dans `.gitignore`).
+- **Preuves** : fiche Play publique 404 ; workflow Android : 1 run (40080169700) échoué avant build ; iOS : 0 run ; Amazon et Huawei : non vérifiables d'ici. Le build Play est inchangé (test dédié).
+- **Vérifié** : `pnpm --filter @mimt/shared build`, `tsc` mobile vert, 111/111 tests mobiles, `expo config` réel pour amazon/huawei/play. Aucun secret lu, rien soumis, aucun appareil.
+- **Limites** : builds Amazon/Huawei jamais essayés sur appareil ; appels app fermée impossibles sans FCM (HMS Push Kit = chantier à part).
+- **Suite (propriétaire)** : compte Play organisation, clé + 4 secrets, Firebase, captures réelles ; décision Amazon/Huawei.
 ## 8 décembre 2026 — Tests des appels sortants Affaires (claude, session 01Hdrs2Z, section b)
 
 - **Constat** : `pbxOutbound` / `pickBusinessLine` / `businessPstn` (pbx/engine.ts) n'avaient de test que pour le cas nominal et l'abonnement annulé (`business.seats.test.ts`). Aucune couverture de l'ownership de l'afficheur ni des refus `account_restricted`, `e911_required`, `destination_blocked`, `invalid_number`, `rate_limited`.

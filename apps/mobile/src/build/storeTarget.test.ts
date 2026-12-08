@@ -1,0 +1,86 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import appConfig from "../../app.config";
+import { adsAllowed } from "../lib/storeMode";
+
+const root = join(__dirname, "..", "..");
+
+function build(env: Record<string, string>) {
+  const saved = { ...process.env };
+  Object.assign(process.env, env);
+  try {
+    return appConfig({ config: {} } as Parameters<typeof appConfig>[0]);
+  } finally {
+    for (const k of Object.keys(env)) {
+      if (saved[k] === undefined) delete process.env[k];
+      else process.env[k] = saved[k];
+    }
+  }
+}
+
+beforeEach(() => {
+  // The test suite also runs inside the Amazon/Huawei build matrix, whose job env sets STORE_TARGET.
+  // Each test must start from the Play default unless it explicitly passes a store target.
+  delete process.env.STORE_TARGET;
+});
+
+afterEach(() => {
+  delete process.env.STORE_TARGET;
+});
+
+describe("store target (Google Play, Amazon Appstore, Huawei AppGallery)", () => {
+  it("defaults to Google Play and rejects unknown values", () => {
+    expect(build({}).extra?.storeTarget).toBe("play");
+    expect(build({ STORE_TARGET: "galaxy" }).extra?.storeTarget).toBe("play");
+    expect(build({ STORE_TARGET: "amazon" }).extra?.storeTarget).toBe("amazon");
+    expect(build({ STORE_TARGET: "huawei" }).extra?.storeTarget).toBe("huawei");
+  });
+
+  it("keeps the Google Play build exactly as before (in-app purchase, push, ads)", () => {
+    const { extra, android } = build({ GOOGLE_SERVICES_JSON: "/tmp/google-services.json" });
+    expect(extra?.storeTarget).toBe("play");
+    expect(extra?.storePurchases).toBe("iap");
+    expect(extra?.androidPush).toBe(true);
+    expect(extra?.adsEnabled).toBe(true);
+    expect(android?.googleServicesFile).toBe("/tmp/google-services.json");
+    expect(android?.package).toBe("ca.mimt.app");
+  });
+
+  it.each(["amazon", "huawei"])("%s build: companion mode, no Firebase, no push, no ads, same package", (target) => {
+    // Even if the Firebase file and iap mode leak into the environment, a store without Google services ignores them.
+    const { extra, android } = build({
+      STORE_TARGET: target,
+      STORE_PURCHASES: "iap",
+      GOOGLE_SERVICES_JSON: "/tmp/google-services.json",
+    });
+    expect(extra?.storeTarget).toBe(target);
+    expect(extra?.storePurchases).toBe("companion");
+    expect(extra?.androidPush).toBe(false);
+    expect(extra?.adsEnabled).toBe(false);
+    expect(android?.googleServicesFile).toBeUndefined();
+    expect(android?.package).toBe("ca.mimt.app");
+    // Never weakens the calling permissions.
+    expect(android?.permissions).toContain("android.permission.RECORD_AUDIO");
+    expect(android?.blockedPermissions ?? []).not.toContain("android.permission.RECORD_AUDIO");
+  });
+
+  it("ads stay allowed unless the build turns them off", () => {
+    expect(adsAllowed(undefined)).toBe(true);
+    expect(adsAllowed({})).toBe(true);
+    expect(adsAllowed({ adsEnabled: true })).toBe(true);
+    expect(adsAllowed({ adsEnabled: false })).toBe(false);
+  });
+
+  it("eas.json has an APK profile per store, with the matching STORE_TARGET, and keeps the Play app bundle", () => {
+    const eas = JSON.parse(readFileSync(join(root, "eas.json"), "utf8")) as {
+      build: Record<string, { android?: { buildType?: string }; env?: Record<string, string> } | undefined>;
+    };
+    expect(eas.build.production?.android?.buildType).toBe("app-bundle");
+    expect(eas.build.production?.env?.STORE_TARGET).toBeUndefined();
+    for (const target of ["amazon", "huawei"]) {
+      expect(eas.build[target]?.android?.buildType).toBe("apk");
+      expect(eas.build[target]?.env?.STORE_TARGET).toBe(target);
+    }
+  });
+});
