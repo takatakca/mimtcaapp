@@ -4,7 +4,7 @@ import { PostgresRepository } from "../src/repo/postgres.js";
 import type { Repository } from "../src/repo/types.js";
 import type { CallerIdentityInput } from "../src/repo/callerIdentity.js";
 
-// Same behaviour from the memory and Postgres repositories (supabase/migrations/0037_member_caller_identity.sql).
+// Same behaviour from the memory and Postgres repositories (supabase/migrations/0038_member_caller_identity.sql).
 // The Postgres half only runs with TEST_DATABASE_URL (CI); locally it is skipped.
 const pgUrl = process.env.TEST_DATABASE_URL;
 const impls: Array<[string, () => Repository, boolean]> = [
