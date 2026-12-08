@@ -20,6 +20,7 @@ import { unavailableExtensions } from "../services/partnerMembers.js";
 import * as router from "./router.js";
 import { pickCallerIdentity } from "./identity.js";
 import { heldBusinessNumbers, loadIdentityPrefs } from "./identityService.js";
+import { dequeueCaller } from "./queue.js";
 
 type VR = twilio.twiml.VoiceResponse;
 type Log = { warn: (obj: object, msg: string) => void; error: (obj: object, msg: string) => void };
@@ -107,13 +108,20 @@ export async function loadSnapshot(deps: AppDeps, business: BusinessRow, feature
   ]);
   // « MIMT Connect » lot B: partner members who are busy, offline or outside their windows are skipped by ring groups.
   const unavailable = partner ? await unavailableExtensions(deps, partner.id, deps.now()) : [];
+  const audioMenus = await Promise.all(ivrMenus.map(async (menu) => {
+    if (!menu.greetingAudioAssetId) return menu;
+    const asset = await deps.repo.audio.get(business.id, menu.greetingAudioAssetId);
+    if (!asset) return { ...menu, greetingAudioAssetId: null, greetingRecordingUrl: null };
+    const signed = await deps.sessions.signMedia(`business-audio:${asset.id}`, 15 * 60);
+    return { ...menu, greetingRecordingUrl: `${baseUrl(deps)}/v1/business-audio/${asset.id}?token=${encodeURIComponent(signed.token)}` };
+  }));
   return {
     ...(partner ? { legEvents: true } : {}),
     ...(unavailable.length ? { unavailableExtensionIds: unavailable } : {}),
     business,
     extensions,
     ringGroups,
-    ivrMenus,
+    ivrMenus: audioMenus,
     hours,
     schedules,
     canRecord: f.features.has("call_recording"),
@@ -233,6 +241,10 @@ export async function pbxOutbound(
           status: "initiated",
           startedAt: ctx.now,
         });
+      }
+      if (group?.queue?.enabled && m.extension && group.memberExtensionIds.includes(m.extension.id)) {
+        // Active MIMT app extension members may dial their own group number to dequeue the oldest waiting caller.
+        return dequeueCaller({ businessId: m.business.id, groupId: group.id, connectUrl: router.pbxUrl(baseUrl(deps), "queue-connecting", { b: m.business.id, g: group.id }) });
       }
       return ext ? router.dialExtension(ctx, ext) : router.dialRingGroup(ctx, group!);
     }

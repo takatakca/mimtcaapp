@@ -17,3 +17,6 @@ GoogleService-Info.plist
 *.aab
 *.apk
 play-service-account.json
+# The Android signing helper script lives in scripts/android (the generated native project is android/ above).
+!/scripts/android/
+*.base64

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { isValidExtension, DEFAULT_RECORDING_POLICY, DEFAULT_WEEKLY_SCHEDULE, quebecStatutoryHolidays, type BusinessHours, type RouteTarget } from "@mimt/shared";
 import * as router from "../src/pbx/router.js";
+import { queueName } from "../src/pbx/queue.js";
 import type { ExtensionRow, IvrMenuRow, RingGroupRow } from "../src/repo/pbxTypes.js";
 import { setup, twilioPost, type Ctx } from "./helpers.js";
 import { makeBusiness } from "./pbxFixtures.js";
@@ -212,6 +213,27 @@ describe("PBX ring groups", () => {
     const over = xml(router.dialResult(ctx, "rg", g.id, 0, "no-answer"));
     expect(over).toContain("<Client>user-2</Client>");
     expect(over).toContain("k=ext");
+  });
+
+  it("queues callers after an unanswered ring group when queueing is explicitly enabled", () => {
+    const g = group({ queue: { enabled: true, maxWaitS: 120, audioAssetId: null } });
+    const ctx = ctxOf({ ringGroups: [g] });
+    const first = xml(router.dialRingGroup(ctx, g));
+    expect(first).toContain("<Client>user-1</Client>");
+    const second = xml(router.dialResult(ctx, "rg", g.id, 0, "no-answer"));
+    expect(second).toContain("<Client>user-2</Client>");
+    const queued = xml(router.dialResult(ctx, "rg", g.id, 1, "no-answer"));
+    expect(queued).toContain("<Enqueue");
+    expect(queued).toContain("queue-wait");
+    expect(queued).toContain("queue-action");
+    expect(queued).toContain(g.id);
+  });
+
+  it("preserves the old overflow behavior when queueing is disabled", () => {
+    const g = group({ queue: { enabled: false, maxWaitS: 300, audioAssetId: null } });
+    const queued = xml(router.dialResult(ctxOf({ ringGroups: [g] }), "rg", g.id, 1, "no-answer"));
+    expect(queued).not.toContain("<Enqueue");
+    expect(queued).toContain("<Record");
   });
 
   it("an answered call ends without voicemail", () => {
@@ -542,6 +564,49 @@ describe("PBX through the Twilio webhooks", () => {
     const res = await twilioPost(ctx, "/webhooks/twilio/voice/outbound", { CallSid: "CA-int-1", From: `client:${owner.user.id}`, To: "101" });
     expect(res.body).toContain(`<Client>${staff.user.id}</Client>`);
     expect(await ctx.repo.getCallBySid("CA-int-1")).toMatchObject({ kind: "app", toNumber: "ext:101" });
+  });
+
+  it("runs the signed Twilio hold queue end-to-end and lets an authorized group member dequeue", async () => {
+    const { business, owner, staff, ext, didNumber } = await makeBusiness(ctx);
+    const asset = await ctx.repo.audio.create({ businessId: business.id, name: "Musique d'attente", kind: "hold_music", contentType: "audio/mpeg", audioBytes: Buffer.from("ID3-test-audio") });
+    const group = await ctx.repo.pbx.createRingGroup({
+      businessId: business.id, name: "Réception", number: "200", strategy: "sequential", memberExtensionIds: [ext.id], timeoutS: 5,
+      overflow: null, scheduleId: null, queue: { enabled: true, maxWaitS: 60, audioAssetId: asset.id },
+    });
+    await ctx.repo.pbx.upsertDidRoute({ businessId: business.id, phoneNumberId: didNumber.id, e164: didNumber.e164, target: { type: "ring_group", ringGroupId: group.id } });
+    const inbound = await twilioPost(ctx, "/webhooks/twilio/voice/inbound", { CallSid: "CA-queue-1", From: "+14185550199", To: didNumber.e164 });
+    const dialAction = /action="([^"]+)"/.exec(inbound.body)![1]!.replace(/&amp;/g, "&").replace("https://api.test.mimt.ca", "");
+    const queued = await twilioPost(ctx, dialAction, { CallSid: "CA-queue-1", DialCallStatus: "no-answer" });
+    expect(queued.body).toContain("<Enqueue");
+    const waitUrl = /waitUrl="([^"]+)"/.exec(queued.body)![1]!.replace(/&amp;/g, "&").replace("https://api.test.mimt.ca", "");
+    const wait = await twilioPost(ctx, waitUrl, { CallSid: "CA-queue-1", QueueTime: "10", QueuePosition: "1" });
+    expect(wait.body).toContain("/v1/business-audio/");
+    expect(wait.body).toContain("token=");
+    expect(wait.body).toContain(asset.id);
+    expect(wait.body).toContain("<Gather");
+    expect(wait.body).toContain("queue-wait-input");
+    expect(wait.body).toContain("press zero");
+    const inputUrl = /action="([^"]+)"/.exec(wait.body)![1]!.replace(/&amp;/g, "&").replace("https://api.test.mimt.ca", "");
+    const leave = await twilioPost(ctx, inputUrl, { CallSid: "CA-queue-1", Digits: "0", QueueTime: "10" });
+    expect(leave.body).toContain("<Leave");
+    const deadline = await twilioPost(ctx, waitUrl, { CallSid: "CA-queue-1", QueueTime: "60", QueuePosition: "1" });
+    expect(deadline.body).toContain("<Leave");
+    const actionUrl = /action="([^"]+)"/.exec(queued.body)![1]!.replace(/&amp;/g, "&").replace("https://api.test.mimt.ca", "");
+    const overflow = await twilioPost(ctx, actionUrl, { CallSid: "CA-queue-1", QueueResult: "leave", QueueTime: "60" });
+    expect(overflow.body).toContain("<Record");
+    const forged = await twilioPost(ctx, waitUrl, { CallSid: "CA-queue-1", QueueTime: "10" }, "bad-signature");
+    expect(forged.statusCode).toBe(403);
+
+    const agent = await twilioPost(ctx, "/webhooks/twilio/voice/outbound", { CallSid: "CA-queue-agent-1", From: `client:${staff.user.id}`, To: "200" });
+    expect(agent.body).toContain("<Queue ");
+    expect(agent.body).toContain(queueName(business.id, group.id));
+    expect(agent.body).toContain("queue-connecting");
+    const connectUrl = /url="([^"]+)"/.exec(agent.body)![1]!.replace(/&amp;/g, "&").replace("https://api.test.mimt.ca", "");
+    const connecting = await twilioPost(ctx, connectUrl, { CallSid: "CA-queue-agent-1", QueueTime: "10", QueueSid: "QU-test" });
+    expect(connecting.body).toContain("Nous vous mettons en relation");
+    expect(connecting.body).toContain("We are connecting you");
+    expect(agent.body).not.toContain("<Client>");
+    expect(await ctx.repo.getCallBySid("CA-queue-agent-1")).toMatchObject({ kind: "app", userId: staff.user.id, toNumber: "ext:200" });
   });
 
   it("9-1-1 from a business extension goes straight to 9-1-1, even with the business suspended", async () => {

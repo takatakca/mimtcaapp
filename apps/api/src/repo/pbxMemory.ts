@@ -157,7 +157,7 @@ export class MemoryPbxRepository implements PbxRepository {
 
   // ring groups
   async createRingGroup(g: Parameters<PbxRepository["createRingGroup"]>[0]) {
-    const row: RingGroupRow = { ...clone(g), id: randomUUID(), createdAt: new Date() };
+    const row: RingGroupRow = { ...clone(g), queue: clone(g.queue ?? { enabled: false, maxWaitS: 300, audioAssetId: null }), id: randomUUID(), createdAt: new Date() };
     this.ringGroups.set(row.id, row);
     return clone(row);
   }

@@ -328,6 +328,8 @@ export interface PurgeResult {
 }
 
 export interface Repository {
+  /** Private tenant-scoped PBX greetings and hold music. */
+  readonly audio: import("./audio.js").AudioRepository;
   /** MIMT Affaires (business PBX) storage: src/repo/pbxTypes.ts. */
   readonly pbx: PbxRepository;
   /** Catalog / internet + mobile resale storage: src/repo/catalog.ts. */

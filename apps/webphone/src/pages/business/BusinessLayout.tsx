@@ -18,6 +18,7 @@ const SECTIONS: Array<{ to: string; label: TKey; end?: boolean; ownerOnly?: bool
   { to: "numeros", label: "biz.nav.numbers" },
   { to: "membres", label: "biz.nav.members" },
   { to: "enregistrements", label: "biz.nav.recordings" },
+  { to: "audio", label: "biz.nav.audio" },
   { to: "receptionniste-ia", label: "biz.nav.ai" },
   // « MIMT Connect » keys and webhook: owner only (the API refuses anyone else).
   { to: "partenaire", label: "biz.nav.partner", ownerOnly: true },

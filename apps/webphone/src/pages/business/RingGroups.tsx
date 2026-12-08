@@ -86,6 +86,7 @@ export function RingGroups() {
               <span className="list__sub">
                 {t("biz.rg.overflow")} : {g.overflow ? describe(g.overflow) : t("biz.rg.overflowDefault")}
               </span>
+              {g.queue?.enabled ? <span className="list__sub">{t("biz.rg.queueEnabled")} · {t("biz.rg.queueMaxWait", { seconds: g.queue.maxWaitS })}</span> : null}
             </span>
             {canAdmin ? (
               <span className="row">
@@ -119,6 +120,11 @@ function RingGroupForm({
 }) {
   const { t } = useI18n();
   const { id } = useBusiness();
+  const audio = useAsync(() => api.businessAudio(id), [id]);
+  const holdMusic = audio.data?.assets.filter((asset) => asset.kind === "hold_music") ?? [];
+  const [queueEnabled, setQueueEnabled] = useState(initial?.queue?.enabled ?? false);
+  const [queueMaxWaitS, setQueueMaxWaitS] = useState(initial?.queue?.maxWaitS ?? 300);
+  const [queueAudioAssetId, setQueueAudioAssetId] = useState(initial?.queue?.audioAssetId ?? "");
   const [name, setName] = useState(initial?.name ?? "");
   const [number, setNumber] = useState(initial?.number ?? "");
   const [strategy, setStrategy] = useState<RingStrategy>(initial?.strategy ?? "simultaneous");
@@ -151,9 +157,12 @@ function RingGroupForm({
     if (timeoutS < 5 || timeoutS > 300) found.timeoutS = t("validation.ringTimeout");
     const overflowIssue = issueText("overflow");
     if (overflowIssue) found.overflow = overflowIssue;
+    if (queueEnabled && !number.trim()) found.queue = t("biz.rg.queueNeedsNumber");
+    if (queueEnabled && !members.some((memberId) => Boolean(dir.extensions.find((x) => x.id === memberId)?.userId))) found.queueAgent = t("biz.rg.queueNeedsAgent");
+    if (queueEnabled && (queueMaxWaitS < 30 || queueMaxWaitS > 1800)) found.queueMaxWait = t("biz.rg.queueMaxWaitInvalid");
     setErrors(found);
     if (Object.keys(found).length) return;
-    const body: RingGroupRequest = { name: name.trim(), number: number.trim() || null, strategy, memberExtensionIds: members, timeoutS, overflow, scheduleId: scheduleId || null };
+    const body: RingGroupRequest = { name: name.trim(), number: number.trim() || null, strategy, memberExtensionIds: members, timeoutS, overflow, scheduleId: scheduleId || null, queue: { enabled: queueEnabled, maxWaitS: queueMaxWaitS, audioAssetId: queueAudioAssetId || null } };
     setBusy(true);
     setError(null);
     try {
@@ -243,6 +252,29 @@ function RingGroupForm({
         error={errors.overflow}
       />
       <p className="field__hint">{t("biz.rg.overflowHint")}</p>
+      <fieldset className="fieldset">
+        <legend>{t("biz.rg.queueTitle")}</legend>
+        <label className="check">
+          <input type="checkbox" checked={queueEnabled} onChange={(e) => setQueueEnabled(e.target.checked)} />
+          <span>{t("biz.rg.queueEnabled")}</span>
+        </label>
+        <p className="field__hint">{t("biz.rg.queueHint")}</p>
+        {queueEnabled ? (
+          <div className="form-grid">
+            <Field id="rg-queue-max-wait" label={t("biz.rg.queueMaxWaitLabel")} error={errors.queueMaxWait}>
+              <input id="rg-queue-max-wait" className="input" type="number" min={30} max={1800} step={30} value={queueMaxWaitS} onChange={(e) => setQueueMaxWaitS(Number(e.target.value) || 0)} />
+            </Field>
+            <Field id="rg-queue-audio" label={t("biz.rg.queueAudio")} hint={t("biz.rg.queueAudioHint")}>
+              <select id="rg-queue-audio" className="input" value={queueAudioAssetId} onChange={(e) => setQueueAudioAssetId(e.target.value)}>
+                <option value="">{t("biz.rg.queueAudioDefault")}</option>
+                {holdMusic.map((asset) => <option key={asset.id} value={asset.id}>{asset.name}</option>)}
+              </select>
+            </Field>
+          </div>
+        ) : null}
+        {errors.queue ? <p className="field__error" role="alert">{errors.queue}</p> : null}
+        {errors.queueAgent ? <p className="field__error" role="alert">{errors.queueAgent}</p> : null}
+      </fieldset>
       <ErrorNote error={error} />
       <div className="row">
         <button type="submit" className="btn btn--primary" disabled={busy}>

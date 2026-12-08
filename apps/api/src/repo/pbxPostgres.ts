@@ -94,6 +94,7 @@ const toRingGroup = (r: Row): RingGroupRow => ({
   timeoutS: r.timeoutS,
   overflow: (r.overflow as RouteTarget | null) ?? null,
   scheduleId: (r.scheduleId as string | null) ?? null,
+  queue: { enabled: Boolean(r.queueEnabled), maxWaitS: Number(r.queueMaxWaitS ?? 300), audioAssetId: (r.queueAudioAssetId as string | null) ?? null },
   createdAt: r.createdAt,
 });
 
@@ -103,6 +104,7 @@ const toIvr = (r: Row): IvrMenuRow => ({
   name: r.name,
   greeting: { fr: r.greetingFr, en: r.greetingEn },
   greetingRecordingUrl: r.greetingRecordingUrl,
+  greetingAudioAssetId: (r.greetingAudioAssetId as string | null) ?? null,
   options: ((r.options as Array<{ digit: string; target: RouteTarget }> | null) ?? []).sort((a, b) => a.digit.localeCompare(b.digit)),
   timeoutS: r.timeoutS,
   maxRetries: r.maxRetries,
@@ -271,8 +273,8 @@ export class PostgresPbxRepository implements PbxRepository {
   private async insertRingGroup(g: Parameters<PbxRepository["createRingGroup"]>[0]): Promise<string> {
     return this.sql.begin(async (tx) => {
       const row = first(
-        await tx`insert into ring_groups (business_id, name, number, strategy, timeout_s, overflow, schedule_id)
-          values (${g.businessId}, ${g.name}, ${g.number}, ${g.strategy}, ${g.timeoutS}, ${g.overflow ? tx.json(g.overflow as postgres.JSONValue) : null}, ${g.scheduleId ?? null})
+        await tx`insert into ring_groups (business_id, name, number, strategy, timeout_s, overflow, schedule_id, queue_enabled, queue_max_wait_s, queue_audio_asset_id)
+          values (${g.businessId}, ${g.name}, ${g.number}, ${g.strategy}, ${g.timeoutS}, ${g.overflow ? tx.json(g.overflow as postgres.JSONValue) : null}, ${g.scheduleId ?? null}, ${g.queue?.enabled ?? false}, ${g.queue?.maxWaitS ?? 300}, ${g.queue?.audioAssetId ?? null})
           returning id`,
       );
       await this.replaceMembers(tx, row.id as string, g.memberExtensionIds);
@@ -296,7 +298,7 @@ export class PostgresPbxRepository implements PbxRepository {
   }
   async updateRingGroup(id: string, patch: Parameters<PbxRepository["updateRingGroup"]>[1]) {
     await this.sql.begin(async (tx) => {
-      const cols = defined({ name: patch.name, number: patch.number, strategy: patch.strategy, timeoutS: patch.timeoutS });
+      const cols = defined({ name: patch.name, number: patch.number, strategy: patch.strategy, timeoutS: patch.timeoutS, queueEnabled: patch.queue?.enabled, queueMaxWaitS: patch.queue?.maxWaitS, queueAudioAssetId: patch.queue?.audioAssetId });
       if (Object.keys(cols).length) await tx`update ring_groups set ${tx(cols)} where id = ${id}`;
       if (patch.overflow !== undefined) {
         await tx`update ring_groups set overflow = ${patch.overflow ? tx.json(patch.overflow as postgres.JSONValue) : null} where id = ${id}`;
@@ -330,8 +332,8 @@ export class PostgresPbxRepository implements PbxRepository {
   async createIvrMenu(m: Parameters<PbxRepository["createIvrMenu"]>[0]) {
     const id = (await this.sql.begin(async (tx) => {
       const row = first(
-        await tx`insert into ivr_menus (business_id, name, greeting_fr, greeting_en, greeting_recording_url, timeout_s, max_retries, timeout_target, invalid_target, schedule_id, closed_target)
-          values (${m.businessId}, ${m.name}, ${m.greeting.fr}, ${m.greeting.en}, ${m.greetingRecordingUrl}, ${m.timeoutS}, ${m.maxRetries},
+        await tx`insert into ivr_menus (business_id, name, greeting_fr, greeting_en, greeting_recording_url, greeting_audio_asset_id, timeout_s, max_retries, timeout_target, invalid_target, schedule_id, closed_target)
+          values (${m.businessId}, ${m.name}, ${m.greeting.fr}, ${m.greeting.en}, ${m.greetingRecordingUrl}, ${m.greetingAudioAssetId ?? null}, ${m.timeoutS}, ${m.maxRetries},
                   ${m.timeoutTarget ? tx.json(m.timeoutTarget as postgres.JSONValue) : null},
                   ${m.invalidTarget ? tx.json(m.invalidTarget as postgres.JSONValue) : null},
                   ${m.scheduleId ?? null},
@@ -362,6 +364,7 @@ export class PostgresPbxRepository implements PbxRepository {
         greetingFr: patch.greeting?.fr,
         greetingEn: patch.greeting?.en,
         greetingRecordingUrl: patch.greetingRecordingUrl,
+        greetingAudioAssetId: patch.greetingAudioAssetId,
         timeoutS: patch.timeoutS,
         maxRetries: patch.maxRetries,
       });
