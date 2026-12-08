@@ -169,6 +169,7 @@ export const frBiz = {
   "biz.audio.delete": "Supprimer",
   "biz.audio.deleteConfirm": "Supprimer ce fichier audio ?",
   "biz.audio.saved": "Fichier audio importé.",
+  "biz.audio.refresh": "Actualiser les liens audio expirés",
   "biz.audio.invalid": "Choisissez un fichier MP3 ou WAV de 10 Mio maximum.",
   "biz.ivr.audioAsset": "Accueil audio enregistré",
   "biz.ivr.audioAssetHint": "Le message audio privé sera joué à chaque appel. Laissez vide pour utiliser le texte.",
