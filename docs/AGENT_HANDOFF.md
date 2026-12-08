@@ -1,5 +1,13 @@
 # MIMT — Relève du développeur principal
 
+## 8 décembre 2026 — Tests des appels sortants Affaires (claude, session 01Hdrs2Z, section b)
+
+- **Constat** : `pbxOutbound` / `pickBusinessLine` / `businessPstn` (pbx/engine.ts) n'avaient de test que pour le cas nominal et l'abonnement annulé (`business.seats.test.ts`). Aucune couverture de l'ownership de l'afficheur ni des refus `account_restricted`, `e911_required`, `destination_blocked`, `invalid_number`, `rate_limited`.
+- **Fait** (branche `claude/finalize-gaps-20261208`, base main f906bc8, aucun code source modifié) : `apps/api/test/pbxOutbound.test.ts`, 12 tests. Mutation vérifiée : si `pickBusinessLine` accepte un afficheur non détenu, 3 tests échouent. 9-1-1 testé avec compte suspendu et limite de taux épuisée.
+- **Vérifié localement** : `pnpm --filter @mimt/shared build`, `tsc --noEmit` API, vitest API 944 passés / 94 ignorés (contrats Postgres, aucun Postgres local). La CI fait foi.
+- **Non couvert** : `too_many_calls` et `intl_no_credit` (cas `minutes_exhausted` couvert par l'usage mensuel ; `too_many_calls` observé en cours de rédaction mais non testé explicitement).
+- **Suite** : voir la liste classée remise à Matt (identité d'appel, accueils #147).
+
 ## 8 décembre 2026 — Code de connexion par appel vocal (claude, session 01Hdrs2Z)
 
 - **Contexte** : main `307aebf` est servi sur les trois surfaces (run « Verify MIMT live release SHAs » 47957672540, 00:52 UTC, PASS 3/3). Le déploiement 47938763231 avait échoué (délai de 120 sondes) mais Coolify a fini par publier. `latestMigration` n'est pas imprimé par le script ; le PASS implique `schema=current` avec une API construite à 307aebf (migration 0034 incluse) — preuve indirecte.
