@@ -16,6 +16,7 @@ import { classifyDestination } from "../lib/phone.js";
 import type { BusinessRow, ExtensionRow, IvrMenuRow, RingGroupRow } from "../repo/pbxTypes.js";
 import type { ScheduleRow } from "../repo/schedules.js";
 import { VoiceResponse } from "../routes/twiml.js";
+import { enqueueCaller, queueName } from "./queue.js";
 
 type VR = twilio.twiml.VoiceResponse;
 type DialAttrs = Parameters<VR["dial"]>[0];
@@ -269,6 +270,16 @@ export function dialExtension(ctx: RouteContext, ext: ExtensionRow, vr: VR = new
  * Ring group. Simultaneous: one <Dial> with every member. Sequential: member `index` only; the dial-result
  * webhook moves to index + 1, and past the last member to the overflow target (default: the group's voicemail).
  */
+function enqueueRingGroup(ctx: RouteContext, group: RingGroupRow): VR {
+  const params = { b: ctx.snap.business.id, g: group.id, n: ctx.numberId };
+  return enqueueCaller({
+    businessId: ctx.snap.business.id,
+    groupId: group.id,
+    waitUrl: pbxUrl(ctx.base, "queue-wait", params),
+    actionUrl: pbxUrl(ctx.base, "queue-action", params),
+  });
+}
+
 export function dialRingGroup(ctx: RouteContext, group: RingGroupRow, index = 0, vr: VR = new VoiceResponse(), hops = 0): VR {
   // Group schedule (library): outside it the group does not ring; the no-answer fallback runs at once. A missing
   // schedule (deleted, not loaded) means always on, so a configuration gap never silences a group. Entry only.
@@ -283,7 +294,7 @@ export function dialRingGroup(ctx: RouteContext, group: RingGroupRow, index = 0,
 
   if (group.strategy === "simultaneous") {
     const ringing = members.filter(available);
-    if (!ringing.length || index > 0) return overflow(ctx, group, vr, hops);
+    if (!ringing.length || index > 0) return group.queue?.enabled ? enqueueRingGroup(ctx, group) : overflow(ctx, group, vr, hops);
     const dial = vr.dial({ timeout: group.timeoutS, answerOnBridge: true, action: action(0), method: "POST", ...recordAttrs(ctx) });
     for (const m of ringing) addLegs(ctx, dial, m);
     return vr;
@@ -292,7 +303,7 @@ export function dialRingGroup(ctx: RouteContext, group: RingGroupRow, index = 0,
   let at = index;
   while (members[at] && !available(members[at]!)) at++;
   const member = members[at];
-  if (!member) return overflow(ctx, group, vr, hops);
+  if (!member) return group.queue?.enabled ? enqueueRingGroup(ctx, group) : overflow(ctx, group, vr, hops);
   const dial = vr.dial({ timeout: group.timeoutS, answerOnBridge: true, action: action(at), method: "POST", ...recordAttrs(ctx, member.id) });
   addLegs(ctx, dial, member);
   return vr;
@@ -522,7 +533,7 @@ export function dialResult(ctx: RouteContext, kind: "ext" | "rg", id: string, in
   if (kind === "ext") return voicemail(ctx, { extensionId: id }, vr);
   const group = ctx.snap.ringGroups.find((g) => g.id === id);
   if (!group) return voicemail(ctx, {}, vr);
-  return group.strategy === "sequential" ? dialRingGroup(ctx, group, index + 1, vr) : overflow(ctx, group, vr);
+  return group.strategy === "sequential" ? dialRingGroup(ctx, group, index + 1, vr) : group.queue?.enabled ? enqueueRingGroup(ctx, group) : overflow(ctx, group, vr);
 }
 
 /** Played to the mobile leg of a forwarded call: press 1 to accept, so carrier voicemail never takes the call. */
