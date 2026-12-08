@@ -104,6 +104,11 @@ export function businessEndpoints(request: HttpClient["request"]) {
 
     /** Each item carries a 15-minute signed audioUrl (no header needed); re-list for a fresh one. */
     recordings: (id: string) => request<BusinessRecordingsResponse>("GET", `${b(id)}/recordings`),
+    /** Private greetings and hold music; audio URLs are short-lived signed capabilities. */
+    businessAudio: (id: string) => request<{ assets: Array<{ id: string; name: string; kind: "greeting" | "hold_music"; contentType: string; createdAt: string; audioUrl: string; audioUrlExpiresAt: string }> }>("GET", `${b(id)}/audio`),
+    uploadBusinessAudio: (id: string, file: Blob, name: string, kind: "greeting" | "hold_music") =>
+      request<{ id: string; name: string; kind: "greeting" | "hold_music" }>("POST", `${b(id)}/audio`, { rawBody: file, headers: { "Content-Type": file.type, "X-Audio-Name": name, "X-Audio-Kind": kind } }),
+    deleteBusinessAudio: (id: string, assetId: string) => request<void>("DELETE", `${b(id)}/audio/${seg(assetId)}`),
     /** On-demand recording of one of the user's own calls (Affaires Pro, policy all/on_demand). */
     callRecording: (callSid: string, action: "start" | "stop") =>
       request<CallRecordingResponse>("POST", `/v1/calls/${seg(callSid)}/recording`, { body: { action } }),
