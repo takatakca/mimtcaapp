@@ -95,6 +95,7 @@ const RingGroupBody = z.object({
   timeoutS: z.number().int().min(5).max(120).optional(),
   overflow: RouteTargetSchema.nullable().optional(),
   scheduleId: z.uuid().nullable().optional(),
+  queue: z.object({ enabled: z.boolean(), maxWaitS: z.number().int().min(30).max(1800), audioAssetId: z.uuid().nullable() }).optional(),
 });
 const IvrBody = z.object({
   name: z.string().trim().min(1).max(80),
@@ -392,10 +393,19 @@ export async function businessRoutes(app: FastifyInstance, deps: AppDeps) {
 
   async function ringGroupFields(ctx: BusinessContext, body: z.infer<typeof RingGroupBody>, self?: string) {
     if (body.number) await assertDialable(ctx.business.id, body.number, self ? { ringGroupId: self } : undefined);
-    for (const id of body.memberExtensionIds) await ownExtension(ctx, id).catch(() => Promise.reject(badRequest("invalid_target", "Unknown extension")));
+    const selectedExtensions = await Promise.all(body.memberExtensionIds.map((id) => ownExtension(ctx, id).catch(() => Promise.reject(badRequest("invalid_target", "Unknown extension")))));
     await assertTarget(deps, ctx.business.id, body.overflow);
     if (body.scheduleId && !(await repo.schedules.get(ctx.business.id, body.scheduleId))) throw badRequest("invalid_schedule", "Unknown schedule");
     if (self && body.overflow?.type === "ring_group" && body.overflow.ringGroupId === self) throw badRequest("invalid_target", "A ring group cannot overflow to itself");
+    const queue = body.queue ?? { enabled: false, maxWaitS: 300, audioAssetId: null };
+    if (queue.enabled) {
+      if (!body.number) throw badRequest("queue_requires_number", "A dialable ring-group number is required when queueing is enabled.");
+      if (!selectedExtensions.some((e) => Boolean(e.userId))) throw badRequest("queue_requires_agent", "At least one ring-group member must have an active MIMT app extension to dequeue callers.");
+      if (queue.audioAssetId) {
+        const asset = await repo.audio.get(ctx.business.id, queue.audioAssetId);
+        if (!asset || asset.kind !== "hold_music") throw badRequest("invalid_audio_asset", "Select a hold-music asset belonging to this business.");
+      }
+    }
     return {
       name: body.name,
       number: body.number ?? null,
@@ -404,6 +414,7 @@ export async function businessRoutes(app: FastifyInstance, deps: AppDeps) {
       timeoutS: body.timeoutS ?? 20,
       overflow: body.overflow ?? null,
       scheduleId: body.scheduleId ?? null,
+      queue,
     };
   }
 
