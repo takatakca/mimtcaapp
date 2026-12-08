@@ -55,9 +55,9 @@ Sources officielles :
 - https://www.twilio.com/docs/trust-hub/registrations
 
 ## Priorités recommandées
-P0 : concevoir et tester une vraie file MIMT, puis hold music signée et routée.
-P1 : connecting audio, interrupt prompts, audio par horaire.
-P2 : Branded Calling Trust Hub, après autorisation du propriétaire et vérification du profil Twilio.
+P0 : finaliser l'intégration de la PR #147 après accord du propriétaire, puis valider la file sur un appel réel autorisé et en environnement de production.
+P1 : capacité de file configurable, règles par heures ouvrables/fermeture/jours fériés et prompts distincts par période.
+P2 : tableau de bord temps réel des files, métriques d'attente/abandon/SLA et supervision agents. Branded Calling reste un chantier distinct soumis à O-16.
 Aucune comparaison de prix n'est faite : les sources utilisées décrivent des fonctionnalités et non des offres équivalentes chiffrées.
 
 
