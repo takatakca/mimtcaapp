@@ -100,6 +100,7 @@ const IvrBody = z.object({
   name: z.string().trim().min(1).max(80),
   greeting: Bilingual,
   greetingRecordingUrl: z.url().startsWith("https://").max(1000).nullable().optional(),
+  greetingAudioAssetId: z.uuid().nullable().optional(),
   options: z
     .array(z.object({ digit: z.string().regex(/^[0-9*#]$/), target: RouteTargetSchema }))
     .max(12)
@@ -451,10 +452,12 @@ export async function businessRoutes(app: FastifyInstance, deps: AppDeps) {
     await assertTarget(deps, ctx.business.id, body.invalidTarget);
     await assertTarget(deps, ctx.business.id, body.closedTarget);
     if (body.scheduleId && !(await repo.schedules.get(ctx.business.id, body.scheduleId))) throw badRequest("invalid_schedule", "Unknown schedule");
+    if (body.greetingAudioAssetId && !(await repo.audio.get(ctx.business.id, body.greetingAudioAssetId))) throw badRequest("invalid_audio_asset", "Audio asset not found in this business.");
     return {
       name: body.name,
       greeting: body.greeting,
-      greetingRecordingUrl: body.greetingRecordingUrl ?? null,
+      greetingRecordingUrl: body.greetingAudioAssetId ? null : (body.greetingRecordingUrl ?? null),
+      greetingAudioAssetId: body.greetingAudioAssetId ?? null,
       options: body.options,
       timeoutS: body.timeoutS ?? 6,
       maxRetries: body.maxRetries ?? 2,
