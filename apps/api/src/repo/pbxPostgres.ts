@@ -103,6 +103,7 @@ const toIvr = (r: Row): IvrMenuRow => ({
   name: r.name,
   greeting: { fr: r.greetingFr, en: r.greetingEn },
   greetingRecordingUrl: r.greetingRecordingUrl,
+  greetingAudioAssetId: (r.greetingAudioAssetId as string | null) ?? null,
   options: ((r.options as Array<{ digit: string; target: RouteTarget }> | null) ?? []).sort((a, b) => a.digit.localeCompare(b.digit)),
   timeoutS: r.timeoutS,
   maxRetries: r.maxRetries,
@@ -330,8 +331,8 @@ export class PostgresPbxRepository implements PbxRepository {
   async createIvrMenu(m: Parameters<PbxRepository["createIvrMenu"]>[0]) {
     const id = (await this.sql.begin(async (tx) => {
       const row = first(
-        await tx`insert into ivr_menus (business_id, name, greeting_fr, greeting_en, greeting_recording_url, timeout_s, max_retries, timeout_target, invalid_target, schedule_id, closed_target)
-          values (${m.businessId}, ${m.name}, ${m.greeting.fr}, ${m.greeting.en}, ${m.greetingRecordingUrl}, ${m.timeoutS}, ${m.maxRetries},
+        await tx`insert into ivr_menus (business_id, name, greeting_fr, greeting_en, greeting_recording_url, greeting_audio_asset_id, timeout_s, max_retries, timeout_target, invalid_target, schedule_id, closed_target)
+          values (${m.businessId}, ${m.name}, ${m.greeting.fr}, ${m.greeting.en}, ${m.greetingRecordingUrl}, ${m.greetingAudioAssetId ?? null}, ${m.timeoutS}, ${m.maxRetries},
                   ${m.timeoutTarget ? tx.json(m.timeoutTarget as postgres.JSONValue) : null},
                   ${m.invalidTarget ? tx.json(m.invalidTarget as postgres.JSONValue) : null},
                   ${m.scheduleId ?? null},
@@ -362,6 +363,7 @@ export class PostgresPbxRepository implements PbxRepository {
         greetingFr: patch.greeting?.fr,
         greetingEn: patch.greeting?.en,
         greetingRecordingUrl: patch.greetingRecordingUrl,
+        greetingAudioAssetId: patch.greetingAudioAssetId,
         timeoutS: patch.timeoutS,
         maxRetries: patch.maxRetries,
       });
