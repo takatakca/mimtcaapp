@@ -17,6 +17,13 @@ describe("PBX queue primitives", () => {
     expect(out.toString()).toContain("Please hold.");
     expect(out.toString()).toContain("<Pause");
   });
+  it("wraps hold music in an interruptible DTMF gather without unsupported pause verbs", () => {
+    const out = queueWait({ elapsedS: 10, maxWaitS: 60, audioUrl: "https://example.test/audio?token=signed", inputUrl: "https://example.test/leave" }).toString();
+    expect(out).toContain("<Gather");
+    expect(out).toContain("https://example.test/leave");
+    expect(out).toContain("https://example.test/audio?token=signed");
+    expect(out).not.toContain("<Pause");
+  });
   it("plays private audio while waiting and leaves at the deadline", () => {
     const audioUrl = "https://example.test/audio?token=signed";
     expect(queueWait({ elapsedS: 0, maxWaitS: 60, audioUrl }).toString()).toContain(audioUrl);
