@@ -35,6 +35,22 @@ for (const [name, make, enabled] of impls) {
       expect(await repo.audio.remove(a, created.id)).toBe(true);
       expect(await repo.audio.getById(created.id)).toBeNull();
     });
+    it("PostgreSQL rejects cross-business IVR references and clears the reference on asset deletion", async () => {
+      if (!(repo instanceof PostgresRepository)) return;
+      const a = await business("Audio owner"), b = await business("Other business");
+      const asset = await repo.audio.create({ businessId: a, name: "Greeting", kind: "greeting", contentType: "audio/mpeg", audioBytes: Buffer.from("ID3") });
+      const menuInput = {
+        name: "Main", greeting: { fr: "Bonjour", en: "Hello" }, greetingRecordingUrl: null,
+        options: [{ digit: "1", target: { type: "voicemail" as const } }],
+        timeoutS: 6, maxRetries: 2, timeoutTarget: null, invalidTarget: null, scheduleId: null, closedTarget: null,
+      };
+      await expect(repo.pbx.createIvrMenu({ businessId: b, ...menuInput, greetingAudioAssetId: asset.id })).rejects.toThrow();
+      const menu = await repo.pbx.createIvrMenu({ businessId: a, ...menuInput, greetingAudioAssetId: asset.id });
+      expect(menu.greetingAudioAssetId).toBe(asset.id);
+      expect(await repo.audio.remove(a, asset.id)).toBe(true);
+      expect((await repo.pbx.getIvrMenu(menu.id))?.greetingAudioAssetId).toBeNull();
+    });
+
     it("keeps binary data out of list summaries", async () => {
       const id = await business("Audio list");
       await repo.audio.create({ businessId: id, name: "Attente", kind: "hold_music", contentType: "audio/mpeg", audioBytes: Buffer.from("ID3") });
