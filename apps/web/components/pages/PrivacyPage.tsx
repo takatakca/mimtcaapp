@@ -1,7 +1,7 @@
 import { PageHero, Shell } from "@/components/Shell";
 import { RetentionTable } from "@/components/RetentionTable";
 import { DEFAULT_RECORDING_POLICY } from "@mimt/shared";
-import { COMPANY, CONTACT_EMAIL, LEGAL_UPDATED, PRIVACY_OFFICER, href, type Lang } from "@/lib/site";
+import { COMPANY, CONTACT_EMAIL, LEGAL_UPDATED, PRIVACY_EMAIL, PRIVACY_OFFICER, href, type Lang } from "@/lib/site";
 
 // Legal review (lawyer): AI section (ai_processing consent), AI receptionist and call recording; full policy under
 // Law 25 / P-39.1, PIPEDA and the CRTC privacy rules; provider list and transfers outside Québec.
@@ -69,7 +69,7 @@ export function PrivacyPage({ lang }: { lang: Lang }) {
           <address className="card contact-card">
             <strong>{fr ? "Responsable de la protection des renseignements personnels" : "Person in charge of the protection of personal information"}</strong>
             <br />
-            {fr ? "Le président de GROUPE TAKATAK" : "The president of GROUPE TAKATAK"}
+            {PRIVACY_OFFICER[lang]}
             {COMPANY.president ? ` : ${COMPANY.president}` : ""}
             <br />
             MIMT · GROUPE TAKATAK
@@ -90,7 +90,7 @@ export function PrivacyPage({ lang }: { lang: Lang }) {
             ) : null}
             <br />
             {fr ? "Courriel : " : "Email: "}
-            <a href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(fr ? "Confidentialité" : "Privacy")}`}>{CONTACT_EMAIL}</a>{" "}
+            <a href={`mailto:${PRIVACY_EMAIL}?subject=${encodeURIComponent(fr ? "Confidentialité" : "Privacy")}`}>{CONTACT_EMAIL}</a>{" "}
             {fr ? "(objet « Confidentialité »)" : "(subject “Privacy”)"}
           </address>
 
