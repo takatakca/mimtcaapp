@@ -90,7 +90,7 @@ export function PrivacyPage({ lang }: { lang: Lang }) {
             ) : null}
             <br />
             {fr ? "Courriel : " : "Email: "}
-            <a href={`mailto:${PRIVACY_EMAIL}?subject=${encodeURIComponent(fr ? "Confidentialité" : "Privacy")}`}>{CONTACT_EMAIL}</a>{" "}
+            <a href={`mailto:${PRIVACY_EMAIL}?subject=${encodeURIComponent(fr ? "Confidentialité" : "Privacy")}`}>{PRIVACY_EMAIL}</a>{" "}
             {fr ? "(objet « Confidentialité »)" : "(subject “Privacy”)"}
           </address>
 
