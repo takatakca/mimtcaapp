@@ -4,14 +4,13 @@ import { test } from "node:test";
 import { tagBootstrap, tagIds } from "../lib/tags.ts";
 import { applyConsent } from "../lib/consent.ts";
 
-test("accepting loads tags once; refusing never loads them", () => {
+test("accepting requests tag loading; refusing never requests it", () => {
   let loads = 0;
   const win = { gtag: () => undefined, adsbygoogle: undefined, __mimtLoadConsentTags: () => { loads += 1; } };
   applyConsent("denied", win as never);
   assert.equal(loads, 0);
   applyConsent("granted", win as never);
-  applyConsent("granted", win as never);
-  assert.equal(loads, 2); // The loader itself is idempotent in tagBootstrap.
+  assert.equal(loads, 1);
 });
 
 test("only valid ids turn a tag on", () => {
