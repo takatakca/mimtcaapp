@@ -1,3 +1,5 @@
+**10 décembre 2026, 17 h 13 HNE.** La première décision en attente est la fusion de la nº 155. Après accord, vérifier la tête et la CI, puis suivre le [plan de publication](MIMT-MERGE-PLAN-20261210.md). La preuve de production la plus récente concerne le main 614870c0. [Vérification de production du 10 décembre à 17 h 13 HNE](https://github.com/takatakca/mimtcaapp/actions/runs/48529510562/job/149557921854).
+
 ## 2026-12-08 ~22:10 UTC — Finalisation : file 149–153 fusionnée, modèle A complété, preuves LIVE (claude, session 013t9Lv1)
 
 **Fusions (pré-approuvées par ordre de Matt, file 149 → 150 puis fin de file)** :

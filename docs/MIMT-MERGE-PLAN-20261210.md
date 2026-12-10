@@ -1,6 +1,6 @@
 # MIMT — plan de fusion PR par PR (état du 10 décembre 2026)
 
-Établi en lecture seule depuis l'API GitHub : `main` = `614870c0` (inchangé), aucune PR fusionnée, aucun commentaire ni revue. **Rien n'est fusionné sans le « oui » de Matt, une PR à la fois.** Ce document ne remplace pas ce « oui » ; il le prépare.
+Le 10 décembre à 17 h 13 HNE, la vitrine, le webphone et l’API servaient le `main` `614870c0`. Les PR MIMT #155 à #178 sont ouvertes. [Preuve de production](https://github.com/takatakca/mimtcaapp/actions/runs/48529510562/job/149557921854). **Rien n'est fusionné sans le « oui » de Matt, une PR à la fois.** Ce document ne remplace pas ce « oui » ; il le prépare.
 
 ## Deux piles indépendantes
 
@@ -13,26 +13,26 @@ Ordre demandé par le propriétaire : #155, #158, #156, #157, puis #159 à #177.
 
 | PR | tête | état | portée | sujet |
 | --- | --- | --- | --- | --- |
-| #155 | `8cd61323` | prête | API + déploiement ; migration 0039_push_token_provider.sql ; mobile | feat(push): push natif Huawei HMS et Amazon ADM (fournisseur sur le jeton) |
-| #156 | `ce9eff3f` | brouillon | API + déploiement | feat(push): émetteurs serveur FCM et APNs |
+| #155 | `8cd61323` | prête | API à publier ; migration 0039_push_token_provider.sql ; mobile | feat(push): push natif Huawei HMS et Amazon ADM (fournisseur sur le jeton) |
+| #156 | `ce9eff3f` | brouillon | API à publier | feat(push): émetteurs serveur FCM et APNs |
 | #157 | `3eaccd37` | brouillon | application mobile seulement, sans déploiement API | fix(mobile): le toucher d'une notification native ouvre la conversation |
 
 ## Pile flux vocal
 
 | PR | tête | état | portée | sujet |
 | --- | --- | --- | --- | --- |
-| #158 | `e8e9f16d` | brouillon | API + déploiement | test+fix(voice): répétition des six preuves BesoinAvocat; un statut Twilio tardif ne rouvre plus un appel terminé |
+| #158 | `e8e9f16d` | brouillon | API à publier | test+fix(voice): répétition des six preuves BesoinAvocat; un statut Twilio tardif ne rouvre plus un appel terminé |
 | #159 | `ae711ae4` | brouillon | tests/docs seulement | test(api): couche 2 de répétition du flux vocal BesoinAvocat |
 | #160 | `bd1c33cb` | brouillon | tests/docs seulement | test(api): couche 3 contrat docs ↔ code du flux vocal BesoinAvocat |
 | #161 | `631d9f51` | brouillon | tests/docs seulement | test(api): couche 4 routage du groupe de chasse BesoinAvocat |
 | #162 | `214aeb87` | brouillon | tests/docs seulement | test(api): couche 5 côté appelant de la ligne BesoinAvocat |
 | #163 | `0c2f177e` | brouillon | tests/docs seulement | test(api): couche 6 livraison au portail BesoinAvocat |
-| #164 | `cbd712e7` | brouillon | API + déploiement | Couche 7 : flux vocal BesoinAvocat sur PostgreSQL réel + correctif doublons call.ringing |
-| #165 | `672606cc` | brouillon | API + déploiement | Couche 8 : concurrence du flux vocal sur PostgreSQL + alerte de solde vide atomique |
-| #166 | `840d9b32` | brouillon | API + déploiement | Couche 9 : rappel d'enregistrement Twilio repris, un seul recording.ready |
-| #167 | `6945f20a` | brouillon | API + déploiement | Couche 10 : rappel de messagerie vocale repris, un seul courriel |
-| #168 | `9df014d8` | brouillon | API + déploiement | Couche 11 : livraisons au portail qui se chevauchent, un seul envoi par événement |
-| #169 | `75748ba6` | brouillon | API + déploiement | Couche 12 : double clic clic-pour-appeler |
+| #164 | `cbd712e7` | brouillon | API à publier | Couche 7 : flux vocal BesoinAvocat sur PostgreSQL réel + correctif doublons call.ringing |
+| #165 | `672606cc` | brouillon | API à publier | Couche 8 : concurrence du flux vocal sur PostgreSQL + alerte de solde vide atomique |
+| #166 | `840d9b32` | brouillon | API à publier | Couche 9 : rappel d'enregistrement Twilio repris, un seul recording.ready |
+| #167 | `6945f20a` | brouillon | API à publier | Couche 10 : rappel de messagerie vocale repris, un seul courriel |
+| #168 | `9df014d8` | brouillon | API à publier | Couche 11 : livraisons au portail qui se chevauchent, un seul envoi par événement |
+| #169 | `75748ba6` | brouillon | API à publier | Couche 12 : double clic clic-pour-appeler |
 | #170 | `edf177d1` | brouillon | tests/docs seulement | Couche 13 : facturation et réponse une seule fois |
 | #171 | `714ee96a` | brouillon | tests/docs seulement | Couche 14 : code de liaison approuvé en double |
 | #172 | `47d51172` | brouillon | tests/docs seulement | Couche 15 : recharge de crédits idempotente |
@@ -42,11 +42,12 @@ Ordre demandé par le propriétaire : #155, #158, #156, #157, puis #159 à #177.
 | #176 | `d3f5eef7` | brouillon | tests/docs seulement | Couche 19 : stabiliser le test fortuit du NIP |
 | #177 | `92da3692` | brouillon | tests/docs seulement | Couche 20 : carte des preuves simulé / réel |
 
-## Ce que chaque fusion déclenche
+## Publication et vérification après fusion
 
-- **Déploiement API** (modifie `apps/api/src/`) : #155, #156, #158, #164, #165, #166, #167, #168, #169. Après chacune : lancer « Verify MIMT live release SHAs » (workflow 443004393, sur `main`) et exiger trois SHA identiques (mimt.ca, app.mimt.ca, api.mimt.ca). Un déploiement n'est pas prouvé avant cela.
-- **Aucun déploiement API** (tests, docs ou application mobile seulement) : #157, #159, #160, #161, #162, #163, #170, #171, #172, #173, #174, #175, #176, #177.
-- **Migration** : #155 ajoute `0039_push_token_provider.sql` ; le job `postgres-schema` de la CI l'applique sur une base vierge, mais la migration de production est un geste distinct, à constater avec `/readyz` (`schema=current`).
+- Les PR #155, #156, #158 et #164 à #169 modifient le code de l’API. Après chaque fusion approuvée, attendre la CI du **push** sur le nouveau SHA de `main`. Vérifier la version servie. Si la publication API est nécessaire et autorisée, lancer [Deploy](../.github/workflows/deploy.yml) sur le `main` courant. GitHub déclenche ce workflow uniquement sur demande. Un webhook propre à Coolify doit être vérifié dans Coolify.
+- Les PR #157, #159 à #163 et #170 à #178 portent sur le mobile, les tests ou les documents. La [vérification automatique de la vitrine](../.github/workflows/auto-deploy-website.yml) est distincte et suit les pushes de `main` ayant réussi la CI.
+- Pour la #155, vérifier la migration `0039_push_token_provider.sql` en production. Contrôler le registre des migrations avec l’accès opérateur autorisé, puis lire `/readyz` sur la version publiée et vérifier `db=up`, `schema=current` et `build.latestMigration=0039_push_token_provider.sql`. Le champ `build.latestMigration` provient du code embarqué.
+- Exécuter [Verify MIMT live release SHAs](../.github/workflows/verify-live-shas.yml) et conserver le lien du job réussi. Les manifestes de la vitrine et du webphone doivent contenir le SHA complet de `main`. L’API en expose les 12 premiers caractères. Cette vérification est en lecture seule.
 
 ## Avant chaque fusion
 
@@ -57,10 +58,10 @@ Ordre demandé par le propriétaire : #155, #158, #156, #157, puis #159 à #177.
 
 ## Option de réduction du risque, à la discrétion de Matt
 
-Chaque fusion d'une PR qui touche `apps/api/src/` redéploie l'API (neuf PR dans les deux piles). Fusionner la pointe de la pile vocale en une seule fois ne déclencherait qu'un déploiement, mais contourne le « une PR à la fois » : seulement sur demande explicite de Matt.
+Le plan prévoit neuf changements de code API et une validation de version après chaque publication. Matt peut demander un autre regroupement. L’ordre et l’accord individuel ci-dessus s’appliquent au plan actuel.
 
 ## Hors de ce plan
 
 - La PR #154 (« fix: CRYPT4 public privacy and consent gates », côté TAKATAK) est ouverte et n'appartient pas à ces deux piles ; elle n'est ni analysée ni touchée ici.
-- La PR qui porte ce plan est elle-même empilée après #177 (docs seulement, aucun déploiement) et n'est pas dans les tableaux ci-dessus.
+- La PR qui porte ce plan est elle-même empilée après #177 (docs seulement, aucun changement du code API) et n'est pas dans les tableaux ci-dessus.
 - Aucun appel réel, aucun envoi push réel, aucune soumission aux magasins n'a eu lieu : voir `docs/MIMT-BESOINAVOCAT-PROOF-MAP.md` pour les gestes du propriétaire.

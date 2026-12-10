@@ -1,3 +1,5 @@
+[Vérification de production du 10 décembre à 17 h 13 HNE](https://github.com/takatakca/mimtcaapp/actions/runs/48529510562/job/149557921854) réussie sur les trois domaines. Les deux manifestes servent `614870c04ee4bd4887f4b870e7f4f436004bcc2b` et l’API sert `614870c04ee4`. Les lectures directes depuis la session ont reçu HTTP 503. Le contrôle GitHub Actions en lecture seule a réussi ensuite. La nº 155 est ouverte sur `8cd61323` avec quatre workflows réussis. Le plan nº 178 précise la publication manuelle de l’API et la vérification de la migration 0039. Les 18 tests locaux des deux vérificateurs de publication ont réussi. Prochaine décision de Matt : fusion de la nº 155. Les appels consentis au 855, les appareils et signatures mobiles, la restauration réelle et la revue juridique restent à prouver.
+
 ## 2026-12-08 ~22:10 UTC — Finalisation : file 149–153 fusionnée, modèle A complété, preuves LIVE (claude, session 013t9Lv1)
 
 **Fusions (pré-approuvées par ordre de Matt, file 149 → 150 puis fin de file)** :
