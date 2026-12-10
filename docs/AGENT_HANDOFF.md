@@ -1,3 +1,11 @@
+## 2026-12-10 — Couche 5 : ce que vit l'appelant quand personne ne répond (claude)
+
+- Branche `claude/voice-proofs-caller-20261210`, empilée sur #161. `apps/api/test/partnerCallerRehearsal.test.ts`, 10 tests, aucun changement de `src/` ni des docs.
+- Couvre : `no-answer`/`busy`/`failed`/`canceled`/statut inconnu = messagerie vocale bilingue, français d'abord, bip, enregistrement borné; `completed`/`answered` = raccrocher sans messagerie; même résultat Twilio rejoué = même TwiML; résultat non signé = 403; entrées manquantes ou entreprise inconnue = pas de 5xx ni d'enregistrement; appel sans réponse gratuit; aucun audio, identifiant d'enregistrement ou transcription dans les événements du portail.
+- Mutation vérifiée : porter VOICEMAIL_MAX_S à 3000 fait échouer 5 tests.
+- À noter (décision du propriétaire, pas un défaut de test) : le TwiML de la messagerie demande `transcribe="true"` à Twilio; pour une ligne d'avocats (renseignements juridiques), confirmer avec la revue Loi 25 que cette transcription côté Twilio est voulue.
+- Non vérifié : appel réel, Twilio réel, PostgreSQL pour ces tests (en mémoire).
+
 ## 2026-12-10 — Couche 4 : qui est réellement composé (claude)
 
 - Branche `claude/voice-proofs-routing-20261210`, empilée sur #160. `apps/api/test/partnerRoutingRehearsal.test.ts`, 10 tests, aucun changement de `src/` ni des docs.
