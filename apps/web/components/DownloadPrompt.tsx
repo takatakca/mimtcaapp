@@ -19,7 +19,7 @@ const store: StoreGetter = () => window.localStorage;
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([tabindex="-1"]), select, textarea, [tabindex="0"]';
 
 /**
- * "Télécharger maintenant": a modal opened by any element with data-download, plus at most one
+ * "Installation de l’app Web": a modal opened by any element with data-download, plus at most one
  * automatic prompt per visitor (rules and tests in lib/download-prompt.ts).
  */
 export function DownloadPrompt({ lang, auto = true }: { lang: Lang; auto?: boolean }) {
@@ -162,7 +162,7 @@ export function DownloadPrompt({ lang, auto = true }: { lang: Lang; auto?: boole
             <button type="button" className="dl-modal__close" onClick={close} aria-label={fr ? "Fermer" : "Close"}>
               <span aria-hidden="true">×</span>
             </button>
-            <p className="dl-modal__kicker">{fr ? "Télécharger maintenant" : "Download now"}</p>
+            <p className="dl-modal__kicker">{fr ? "Installation de l’app Web" : "Web app installation"}</p>
             <h2 id={titleId} className="dl-modal__title">
               {fr ? "Utilisez MIMT tout de suite dans votre navigateur" : "Use MIMT right now in your browser"}
             </h2>

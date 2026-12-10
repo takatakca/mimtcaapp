@@ -150,7 +150,7 @@ const porting: Guide = {
             {
               h2: "Avec MIMT",
               p: [
-                `MIMT ne facture aucuns frais de transfert de numéro. Le transfert vers MIMT se fait en ligne, avec une autorisation signée électroniquement; les frais ou le contrat de votre fournisseur actuel restent de votre responsabilité. Une fois transféré, le numéro utilise l'adresse 9-1-1 inscrite dans votre compte MIMT : vérifiez-la avant la date prévue. Si vous quittez MIMT un jour, votre nouveau fournisseur pourra demander le transfert de votre numéro, selon les mêmes règles. Les réponses courtes sont dans notre [aide](${r("fr", "help")}).`,
+                `Le transfert vers MIMT n’est pas encore ouvert. Le parcours prévu comprend une autorisation électronique. Le transfert est prévu sans frais MIMT, mais les frais ou le contrat de votre fournisseur actuel restent de votre responsabilité. Une fois transféré, le numéro utilise l'adresse 9-1-1 inscrite dans votre compte MIMT : vérifiez-la avant la date prévue. Si vous quittez MIMT un jour, votre nouveau fournisseur pourra demander le transfert de votre numéro, selon les mêmes règles. Les réponses courtes sont dans notre [aide](${r("fr", "help")}).`,
               ],
             },
             {
@@ -252,7 +252,7 @@ const porting: Guide = {
             {
               h2: "With MIMT",
               p: [
-                `MIMT charges no number transfer fee. Transfers to MIMT are done online, with an electronically signed authorization; your current provider's fees or contract remain your responsibility. Once transferred, the number uses the 9-1-1 address in your MIMT account: check it before the scheduled date. If you ever leave MIMT, your new provider can request the transfer of your number under the same rules. Short answers are in our [help page](${r("en", "help")}).`,
+                `MIMT is preparing a transfer service with electronic authorization. No MIMT fee is planned, but your current provider's fees or contract remain your responsibility. Once transferred, the number uses the 9-1-1 address in your MIMT account: check it before the scheduled date. If you ever leave MIMT, your new provider can request the transfer of your number under the same rules. Short answers are in our [help page](${r("en", "help")}).`,
               ],
             },
             {

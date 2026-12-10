@@ -277,7 +277,7 @@ const compareApps: Guide = {
             {
               h2: "Avec MIMT",
               p: [
-                `Pour être transparents, voici nos propres réponses : forfaits Essentiel (${price("lock", "fr")}/mois) et Premium (${price("premium", "fr")}/mois) avec limites affichées d'avance, taxes en sus; vrai numéro canadien, transfert vers MIMT sans frais MIMT; avis 9-1-1 et adresse demandés avant le premier appel vers un numéro de téléphone, 9-1-1 jamais bloqué; publicité personnalisée et IA désactivées par défaut; français d'abord. Notre [page de comparaison](${r("fr", "compare")}) cite ses sources, et [nos forfaits](${r("fr", "plans")}) détaillent chaque limite.`,
+                `Pour être transparents, voici nos propres réponses : forfaits Essentiel (${price("lock", "fr")}/mois) et Premium (${price("premium", "fr")}/mois) avec limites affichées d'avance, taxes en sus; vrai numéro canadien, transfert de numéro en préparation; avis 9-1-1 et adresse demandés avant le premier appel vers un numéro de téléphone, 9-1-1 jamais bloqué; publicité personnalisée et IA désactivées par défaut; français d'abord. Notre [page de comparaison](${r("fr", "compare")}) cite ses sources, et [nos forfaits](${r("fr", "plans")}) détaillent chaque limite.`,
               ],
             },
           ],
@@ -366,7 +366,7 @@ const compareApps: Guide = {
             {
               h2: "With MIMT",
               p: [
-                `To be transparent, here are our own answers: Essential (${price("lock", "en")}/month) and Premium (${price("premium", "en")}/month) plans with limits shown up front, taxes extra; a real Canadian number, porting to MIMT with no MIMT fee; 9-1-1 notice and address requested before the first call to a phone number, 9-1-1 never blocked; personalized ads and AI off by default; French first. Our [comparison page](${r("en", "compare")}) cites its sources, and [our plans](${r("en", "plans")}) list every limit.`,
+                `To be transparent, here are our own answers: Essential (${price("lock", "en")}/month) and Premium (${price("premium", "en")}/month) plans with limits shown up front, taxes extra; a real Canadian number, number transfers still in development; 9-1-1 notice and address requested before the first call to a phone number, 9-1-1 never blocked; personalized ads and AI off by default; French first. Our [comparison page](${r("en", "compare")}) cites its sources, and [our plans](${r("en", "plans")}) list every limit.`,
               ],
             },
           ],

@@ -97,7 +97,7 @@ export function AboutPage({ lang }: { lang: Lang }) {
               <ul>
                 <li>Les prix et les limites de chaque forfait sont affichés avant l&apos;achat, taxes en sus clairement indiquées.</li>
                 <li>Le 9-1-1 n&apos;est jamais bloqué, même sur le forfait Gratuit.</li>
-                <li>Le transfert de votre numéro chez MIMT est sans frais MIMT, et vous pouvez repartir avec votre numéro.</li>
+                <li>Le transfert de numéro est en préparation. MIMT prévoit de le proposer sans frais.</li>
                 <li>Le site et l&apos;app sont en français d&apos;abord, aussi en anglais.</li>
                 <li>Les fonctions d&apos;IA sont facultatives et exigent votre consentement distinct.</li>
                 <li>Vos renseignements sont protégés selon la Loi 25.</li>
@@ -164,7 +164,7 @@ export function AboutPage({ lang }: { lang: Lang }) {
               <ul>
                 <li>Every plan&apos;s price and limits are shown before you buy, with taxes clearly marked as extra.</li>
                 <li>9-1-1 is never blocked, even on the Free plan.</li>
-                <li>Transferring your number to MIMT has no MIMT fee, and you can leave with your number.</li>
+                <li>Number transfers are in development. MIMT plans to offer them at no charge.</li>
                 <li>The site and app are French first, English too.</li>
                 <li>AI features are optional and need your separate consent.</li>
                 <li>Your information is protected under Québec&apos;s Law 25.</li>

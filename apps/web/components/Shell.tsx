@@ -81,7 +81,7 @@ function Header({ lang, page, paths }: { lang: Lang; page: RouteKey; paths?: Rec
                 {fr ? "Essayer l'app Web" : "Try the web app"}
               </a>
               <a className="btn btn--outline-light" href={href(lang, "webapp")} data-download="">
-                {fr ? "Télécharger l'app" : "Get the app"}
+                {fr ? "Installer l’app Web" : "Install the web app"}
               </a>
             </nav>
           </details>

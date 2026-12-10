@@ -74,15 +74,21 @@ export function AffiliateForm({ lang }: { lang: Lang }) {
   const fr = lang === "fr";
   const shownAt = useRef(Date.now());
   const [status, setStatus] = useState<Status>({ kind: "idle" });
+  const [ready, setReady] = useState(false);
+  const pending = useRef(false);
   useEffect(() => {
     shownAt.current = Date.now();
+    setReady(true);
   }, []);
   const id = (n: string) => `${uid}-${n}`;
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (!ready || pending.current) return;
     const form = e.currentTarget;
+    if (!form.reportValidity()) return;
     const data = new FormData(form);
+    if (data.get("website") || !data.has("privacy") || !data.has("adult")) return;
     const text = (k: string) => String(data.get(k) ?? "").trim();
     const channels = data.getAll("channels").map(String) as AffiliateChannel[];
     if (channels.length === 0) {
@@ -105,14 +111,19 @@ export function AffiliateForm({ lang }: { lang: Lang }) {
       website: text("website"),
       elapsedMs: Date.now() - shownAt.current,
     };
+    pending.current = true;
     setStatus({ kind: "sending" });
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 15000);
     try {
       const res = await fetch(`${API_URL}/v1/public/affiliates/applications`, {
         method: "POST",
+        signal: controller.signal,
+        redirect: "error",
         headers: { "content-type": "application/json" },
         body: JSON.stringify(body),
       });
-      if (res.status === 202 || res.ok) {
+      if (res.ok && !res.headers.get("content-type")?.includes("text/html")) {
         form.reset();
         setStatus({
           kind: "ok",
@@ -126,11 +137,15 @@ export function AffiliateForm({ lang }: { lang: Lang }) {
       setStatus({ kind: "error", message: errorText(res.status, err.error, fr) });
     } catch {
       setStatus({ kind: "error", message: errorText(0, undefined, fr) });
+    } finally {
+      window.clearTimeout(timeout);
+      pending.current = false;
     }
   }
 
   return (
-    <form className="lead-form lead-form--affiliate" onSubmit={onSubmit}>
+    <form className="lead-form lead-form--affiliate" method="post" onSubmit={onSubmit} aria-busy={status.kind === "sending"}>
+      <noscript>{fr ? "Activez JavaScript pour transmettre cette demande. Gardez vos numéros fiscaux confidentiels." : "Enable JavaScript to submit this application. Keep your tax numbers private."}</noscript>
       <div className="lead-form__grid">
         <div className="field">
           <label htmlFor={id("legalName")}>
@@ -264,7 +279,7 @@ export function AffiliateForm({ lang }: { lang: Lang }) {
         </label>
       </div>
 
-      <button className="btn btn--primary" type="submit" disabled={status.kind === "sending"}>
+      <button className="btn btn--primary" type="submit" disabled={!ready || status.kind === "sending"}>
         {status.kind === "sending" ? (fr ? "Envoi…" : "Sending…") : fr ? "Envoyer ma demande" : "Send my application"}
       </button>
       <p className={`form-status form-status--${status.kind}`} role="status" aria-live="polite">

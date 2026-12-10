@@ -1,4 +1,4 @@
-2026-12-10 | ChatGPT | fix/public-offers-20261210 | active | Vitrine FR/EN, disponibilité des offres, liens internes et formulaires sans envoi | Valider l’export, les parcours et la version publique.
+2026-12-10 | ChatGPT | fix/public-offers-20261210 | correctifs prêts pour la CI | Vitrine FR/EN, disponibilité des offres, liens internes et formulaires sans envoi | 26 essais Chromium isolés réussis. Vérifier le build, la CI et les manifestes après publication. Suivi sur #128.
 
 2026-12-08 | ChatGPT GPT-6.2 | main → aucun PR | blocked: owner mobile launch prerequisites | CI main + PostgreSQL PASS; mobile smoke builds PASS on merged SHA 13f2ba33; no signed store build/device QA/live API proof | Matt: store accounts/signing/push credentials + real-device QA; then fresh mobile build and authorized API/store release
 

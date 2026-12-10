@@ -34,11 +34,13 @@ export function LandingPage({ lang, page }: { lang: Lang; page: LandingKey }) {
     landingServiceLd(lang, page, { name: c.h1, description: meta.description, business, ...(city ? { city } : {}) }),
     faqPageLd(lang, c.faq, page),
   ];
-  const cta = business ? href(lang, "business", "numero") : href(lang, "home", "numero");
+  const cta = page === "featPorting" ? href(lang, "contact", "ecrire") : business ? href(lang, "business", "numero") : href(lang, "home", "numero");
   const button = (
     <p className="landing__cta">
       <a className="btn btn--primary btn--lg" href={cta}>
-        {fr ? "Obtenir mon numéro" : "Get my number"}
+        {page === "featPorting"
+          ? (fr ? "Poser une question sur le transfert" : "Ask about transferring a number")
+          : (fr ? "Obtenir mon numéro" : "Get my number")}
       </a>
     </p>
   );

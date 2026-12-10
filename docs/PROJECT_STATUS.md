@@ -1,3 +1,7 @@
+## 10 décembre 2026 · Vitrine FR et EN
+
+Sur les composants de la vitrine, 14 scénarios Chromium de validation et 12 essais de préparation du courriel ont réussi en français et en anglais à 390 et 1 366 px. Retours simulés uniquement. Les 66 combinaisons page et langue contrôlées dans PAGE_META ont des titres et descriptions uniques par langue. Le déploiement et la réception par un destinataire ne sont pas établis par ces essais.
+
 ## 2026-12-08 ~22:10 UTC — Finalisation : file 149–153 fusionnée, modèle A complété, preuves LIVE (claude, session 013t9Lv1)
 
 **Fusions (pré-approuvées par ordre de Matt, file 149 → 150 puis fin de file)** :

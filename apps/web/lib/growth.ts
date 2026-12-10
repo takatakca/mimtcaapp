@@ -88,7 +88,7 @@ export function formatPoints(n: number, lang: Lang): string {
 export function tickerOffers(lang: Lang): { strong: string; text: string; href: string }[] {
   const fr = lang === "fr";
   const list = [
-    { strong: fr ? "Lancement :" : "Launch:", text: fr ? "transfert de votre numéro gratuit, aucuns frais d'activation." : "free number transfer, no activation fee.", href: "#numero" },
+    { strong: fr ? "Nouveau numéro" : "New number", text: fr ? "Cherchez par ville ou par indicatif." : "Search by city or area code.", href: fr ? "/#numero" : "/en/#numero" },
     {
       strong: fr ? "Missions :" : "Missions:",
       text: fr

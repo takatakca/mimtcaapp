@@ -1,3 +1,7 @@
+## 10 décembre 2026 · Vitrine FR et EN
+
+La vitrine FR et EN distingue la recherche de nouveaux numéros du transfert en préparation. Les formulaires indiquent le mode de remise. Le contrôle d’export vérifie les ancres et les avis. Les scénarios Chromium interceptent le réseau. Relire la CI de la branche `fix/public-offers-20261210` puis le manifeste de production. Le travail sur les notifications reste isolé dans la [PR 155](https://github.com/takatakca/mimtcaapp/pull/155).
+
 ## 2026-12-08 ~22:10 UTC — Finalisation : file 149–153 fusionnée, modèle A complété, preuves LIVE (claude, session 013t9Lv1)
 
 **Fusions (pré-approuvées par ordre de Matt, file 149 → 150 puis fin de file)** :

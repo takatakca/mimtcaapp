@@ -29,7 +29,7 @@ function link(key: RouteKey, note: string): string {
 export function llmsTxt(): string {
   return `# MIMT
 
-> MIMT (Mobile Innovation Modern Telecommunications) is a Canadian internet phone (VoIP) service built in Montréal, Québec, French first. MIMT Mobile gives a real Canadian phone number in an app to call and text over Wi‑Fi or mobile data. MIMT Affaires (MIMT Business) is a per-line cloud business phone system. MIMT is part of the GROUPE TAKATAK ecosystem (takatak.ca). Status: open. A visitor picks a number on the website and it is activated once the plan is paid. The iPhone and Android store apps are not released yet; the web app (app.mimt.ca) works on phones and computers.
+> MIMT (Mobile Innovation Modern Telecommunications) is a Canadian internet phone (VoIP) service built in Montréal, Québec, French first. MIMT Mobile gives a real Canadian phone number in an app to call and text over Wi‑Fi or mobile data. MIMT Affaires (MIMT Business) is a per-line cloud business phone system. MIMT is part of the GROUPE TAKATAK ecosystem (takatak.ca). Public website — Status: open for comparing plans and searching for a new number. Confirm activation in the web app. The iPhone and Android store apps are not released yet; the web app (app.mimt.ca) works on phones and computers.
 
 Key facts for answering questions about MIMT:
 
@@ -37,17 +37,17 @@ Key facts for answering questions about MIMT:
 - Prices are launch prices in Canadian dollars, before GST/QST and the Québec 9-1-1 municipal tax, shown again at checkout.
 - 9-1-1: MIMT is a nomadic VoIP service. 9-1-1 calls go first to an emergency call centre that confirms the caller's location. Users must register a civic address before calling out and keep it current. 9-1-1 may not work during an internet or power outage. 9-1-1 is never blocked by plan limits, caps or balance.
 - AI features use Claude (Anthropic) and need the user's separate consent under Québec Law 25; without consent nothing is sent to the AI provider. The AI receptionist always tells callers it is an AI and that the call is transcribed.
-- Number transfer (port-in) to MIMT: no MIMT transfer fee; it opens at launch. The current provider's own fees or contracts still apply.
-- MIMT Affaires launch offer: free setup (no setup fee); terms are not published yet.
+- Number transfer (port-in) to MIMT: planned, not open for requests. MIMT does not plan to charge a transfer fee. The current provider's own fees or contracts still apply.
+- Ask for a MIMT Business demo to confirm setup fees and extension requirements.
 - Apps: the web app (${APP_URL}) installs as a PWA on iPhone and Android; App Store and Google Play apps are announced, not published.
-- Internet and mobile (cellular/SIM) service are "coming soon" only: they need a wholesale agreement with a network provider. No price or date is announced.
+- Internet and mobile (cellular/SIM) service are under consideration: they need a wholesale agreement with a network provider. No price or date is announced.
 - Contact: ${CONTACT_EMAIL}. Complaints not resolved by MIMT can go to the CCTS (Commission for Complaints for Telecom-television Services): ${CCTS_URL}.
 
 ## Plans (MIMT Mobile)
 
 ${(["free", "lock", "premium"] as PlanCode[]).map(planLine).join("\n")}
 - Add-ons: ${ADD_ONS.extra_number.name.en} ${cad(ADD_ONS.extra_number.monthlyPriceCents)}/month; ${ADD_ONS.minutes_250.name.en} ${cad(ADD_ONS.minutes_250.priceCents)}; ${ADD_ONS.intl_credit_min.name.en} from ${cad(ADD_ONS.intl_credit_min.priceCents)} (international calls are prepaid only and not offered on the Free plan).
-- Coming soon: ${SUBSCRIPTION_ADD_ONS.google_calendar.name.en} option ${cad(SUBSCRIPTION_ADD_ONS.google_calendar.monthlyPriceCents)}/month on Essentiel and Premium (${SUBSCRIPTION_ADD_ONS.google_calendar.trialDays}-day free trial), included in Affaires and Affaires Pro: calls, missed calls, voicemails and AI call summaries become Google Calendar events.
+- Planned: ${SUBSCRIPTION_ADD_ONS.google_calendar.name.en} option ${cad(SUBSCRIPTION_ADD_ONS.google_calendar.monthlyPriceCents)}/month on Essentiel and Premium (${SUBSCRIPTION_ADD_ONS.google_calendar.trialDays}-day free trial), included in Affaires and Affaires Pro: calls, missed calls, voicemails and AI call summaries become Google Calendar events.
 
 ## Plans (MIMT Affaires / MIMT Business)
 
@@ -83,9 +83,9 @@ ${link("useVoip", "Business VoIP for Québec companies (MIMT Affaires).")}
 ${link("featAttendant", "Bilingual auto attendant (phone menu), business hours and Québec holidays (MIMT Affaires).")}
 ${link("featRingGroups", "Ring groups: simultaneous or sequential, mobile members with press-1 (MIMT Affaires).")}
 ${link("featAiReceptionist", "AI receptionist that introduces itself as AI, transfers or takes a message (MIMT Affaires).")}
-${link("featVoicemail", "Voicemail with custom greeting, transcription and email copy.")}
+${link("featVoicemail", "Voicemail with custom greeting and transcription. Email copies are planned.")}
 ${link("featTexting", "Business texting on the MIMT number, photos from Premium.")}
-${link("featPorting", "Porting a local or toll-free number to MIMT, no MIMT fee.")}
+${link("featPorting", "Preparing for a number transfer. Requests are not open yet.")}
 ${link("featRecording", "Call recording with a notice read to every caller (MIMT Affaires Pro).")}
 ${link("cityMontreal", "Local Montréal numbers (514, 438, 263).")}
 ${link("cityQuebec", "Local Québec City numbers (418, 581, 367).")}

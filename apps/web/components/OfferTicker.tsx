@@ -28,7 +28,7 @@ export function OfferTicker({ lang }: { lang: Lang }) {
       onBlur={() => setPaused(false)}
     >
       <p key={i} className="offer-ticker__item" aria-live="polite">
-        <strong>{o.strong}</strong> {o.text} <a href={o.href}>{fr ? "En profiter" : "Get it"}</a>
+        <strong>{o.strong}</strong> {o.text} <a href={o.href}>{fr ? "Voir les détails" : "View details"}</a>
       </p>
       {offers.length > 1 ? (
         <button
