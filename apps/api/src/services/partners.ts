@@ -288,6 +288,9 @@ export async function emitPartnerEvent(deps: AppDeps, p: PartnerRow, eventType: 
  * data }`; header X-MIMT-Signature `t=<unix>,v1=<hex HMAC-SHA256 of "<t>.<body>">` with the partner's secret.
  * A 2xx is delivered; anything else (redirects included) is retried with backoff, dead after 10 attempts.
  */
+/** How long a run owns an event it is delivering: longer than WEBHOOK_TIMEOUT_MS, short enough to retry after a crash. */
+const WEBHOOK_LEASE_MS = 120_000;
+
 export async function deliverPartnerWebhooks(deps: AppDeps, log: Log, opts: { fetchImpl?: typeof fetch; now?: Date } = {}) {
   if (!partnersOn(deps)) return { delivered: 0, failed: 0 };
   const now = opts.now ?? deps.now();
@@ -296,6 +299,9 @@ export async function deliverPartnerWebhooks(deps: AppDeps, log: Log, opts: { fe
   let delivered = 0;
   let failed = 0;
   for (const ev of await deps.repo.partners.listDueEvents(now, 50)) {
+    // Overlapping runs (a slow tick, two instances during a redeploy): only the run that claims the event sends it.
+    // The lease outlives the request timeout; a run that dies leaves the event due again once it expires.
+    if (!(await deps.repo.partners.claimEventForDelivery(ev.id, now, new Date(now.getTime() + WEBHOOK_LEASE_MS)))) continue;
     if (!partners.has(ev.partnerId)) partners.set(ev.partnerId, await deps.repo.partners.getPartner(ev.partnerId));
     const p = partners.get(ev.partnerId);
     if (!p?.webhookUrl || !p.webhookSecretEncrypted || webhookUrlProblem(p.webhookUrl)) {

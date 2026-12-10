@@ -1,3 +1,13 @@
+## 2026-12-10 — Couche 11 : deux exécutions de livraison qui se chevauchent n'envoient qu'une fois (claude)
+
+- PR brouillon #168, branche `claude/voice-proofs-delivery-concurrency-20261210`, base #167. Aucun appel réel, aucun push réel, aucun secret, rien soumis aux magasins.
+- `apps/api/test/partnerDeliveryOverlap.test.ts` (mémoire + PostgreSQL) : 3 exécutions simultanées → un POST par événement ; portail en 503 sous chevauchement → une tentative, un seul palier de reprise (30 s) ; un événement dont l'exécution a échoué est retenté plus tard, jamais perdu.
+- DÉFAUT RÉEL n°5 : `deliverPartnerWebhooks` lisait les événements dus puis les envoyait sans les réserver. Le minuteur (15 s, `server.ts`) peut chevaucher un tick lent (50 événements × jusqu'à 10 s), et un redéploiement roulant fait cohabiter deux instances : le portail recevait le même événement plusieurs fois (9 POST pour 3 événements en test). Le portail dédoublonne par `X-MIMT-Delivery` selon la doc, mais ce n'est plus nécessaire d'y compter. Correctif : `claimEventForDelivery(id, now, leaseUntil)` atomique (`update … where next_attempt_at <= now returning`) ; bail de 120 s (> timeout 10 s) ; une exécution qui meurt laisse l'événement de nouveau dû à l'échéance du bail ; une tentative terminée écrase le bail (livré, ou reprise réelle).
+- Contrat ajouté (`partners.repo.contract.test.ts`) : 8 exécutions simultanées → un seul claim ; le bail cache l'événement puis le rend.
+- ATTENTION : touche `apps/api/src/` → fusion = déploiement API ; pendant le redéploiement les deux instances coexistent brièvement : le claim protège ce cas pour les instances à jour ; vérifier ensuite avec « Verify MIMT live release SHAs » (3 SHA).
+- Vérifié localement : tsc propre ; suite API complète sur PostgreSQL 16 jetable : 1186 réussis, 0 échec, 0 ignoré. Non vérifié : portail BesoinAvocat réel, appel réel au (855).
+- Prochaine action : relire la CI sur la tête exacte ; fusion seulement avec le « oui » de Matt, après #167.
+
 ## 2026-12-10 — Couche 10 : un rappel de messagerie vocale repris ne notifie qu'une fois (claude)
 
 - PR brouillon #167, branche `claude/voice-proofs-voicemail-20261210`, base #166. Aucun appel réel, aucun push réel, aucun secret, rien soumis aux magasins.

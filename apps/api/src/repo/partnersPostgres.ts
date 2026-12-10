@@ -660,6 +660,15 @@ export class PostgresPartnerRepository implements PartnerRepository {
     )) as unknown as EventRowText[]).map(eventRow);
   }
 
+  async claimEventForDelivery(id: string, now: Date, leaseUntil: Date) {
+    const rows = await this.sql.unsafe(
+      `update partner_webhook_events set next_attempt_at = $3
+       where id = $1 and delivered_at is null and next_attempt_at is not null and next_attempt_at <= $2 returning id`,
+      [id, now, leaseUntil] as never[],
+    );
+    return rows.length > 0;
+  }
+
   async markEventDelivered(id: string, at: Date) {
     await this.sql`update partner_webhook_events set delivered_at = ${at}, next_attempt_at = null, attempts = attempts + 1 where id = ${id}`;
   }

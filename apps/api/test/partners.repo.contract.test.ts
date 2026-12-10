@@ -111,6 +111,19 @@ for (const [name, make, enabled] of impls) {
       expect((await repo.partners.createCall(input)).id).toBe(results[0]!.call.id);
     });
 
+    it("claimEventForDelivery: exactly one of 8 concurrent runs gets a due event; the lease hides it, then returns it", async () => {
+      const p = await partner();
+      const ev = await repo.partners.enqueueEvent({ partnerId: p.id, eventType: "member.number_changed", payload: { member_external_id: "avocat-7" }, at });
+      const lease = new Date(at.getTime() + 120_000);
+      const got = await Promise.all(Array.from({ length: 8 }, () => repo.partners.claimEventForDelivery(ev.id, at, lease)));
+      expect(got.filter(Boolean)).toHaveLength(1);
+      expect((await repo.partners.listDueEvents(at, 10)).some((e) => e.id === ev.id)).toBe(false);
+      expect((await repo.partners.listDueEvents(lease, 10)).some((e) => e.id === ev.id)).toBe(true); // the run died: due again
+      await repo.partners.markEventDelivered(ev.id, lease);
+      expect(await repo.partners.claimEventForDelivery(ev.id, new Date(lease.getTime() + 1), lease)).toBe(false);
+      expect(await repo.partners.claimEventForDelivery("00000000-0000-0000-0000-000000000000", at, lease)).toBe(false);
+    });
+
     it("markCreditsExhausted: exactly one of 8 concurrent callers flips the flag; a top-up clearing it allows one more", async () => {
       const p = await partner();
       const results = await Promise.all(Array.from({ length: 8 }, () => repo.partners.markCreditsExhausted(p.id, at)));

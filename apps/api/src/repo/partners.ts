@@ -410,6 +410,12 @@ export interface PartnerRepository {
 
   enqueueEvent(e: { partnerId: string; eventType: PartnerEventType; payload: Record<string, unknown>; at: Date; linkId?: string | null }): Promise<PartnerWebhookEventRow>;
   listDueEvents(now: Date, limit: number): Promise<PartnerWebhookEventRow[]>;
+  /**
+   * Atomically takes an event for one delivery attempt: true only for the single caller that found it due (undelivered,
+   * next_attempt_at <= now) and pushed next_attempt_at to `leaseUntil`. A run that dies leaves the event due again at
+   * `leaseUntil`; a finished attempt overwrites it (delivered, or the real backoff).
+   */
+  claimEventForDelivery(id: string, now: Date, leaseUntil: Date): Promise<boolean>;
   markEventDelivered(id: string, at: Date): Promise<void>;
   /** nextAttemptAt null = dead (no more attempts). */
   markEventFailed(id: string, error: string, nextAttemptAt: Date | null): Promise<void>;
