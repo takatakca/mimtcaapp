@@ -1,3 +1,4 @@
+2026-12-10 | ChatGPT | fix/public-offers-20261210 → PR #179 | en revue | Réservation, formulaire et navigation au clavier | Contrôler sur réponses simulées.
 2026-12-08 | ChatGPT GPT-6.2 | main → aucun PR | blocked: owner mobile launch prerequisites | CI main + PostgreSQL PASS; mobile smoke builds PASS on merged SHA 13f2ba33; no signed store build/device QA/live API proof | Matt: store accounts/signing/push credentials + real-device QA; then fresh mobile build and authorized API/store release
 2026-12-10 | ChatGPT | fix/public-offers-20261210 → PR #179 | en revue | Vitrine FR/EN. Même lien #numero invalide sur 84 pages publiques, corrigé dans la bannière. Formulaires et sélecteur testés sans transmission. Retrait des badges inactifs et des 300 points réservés à l’installation native du total Web. | Vérifier la CI et l’accord de Matt avant publication puis relire les versions et les 88 pages publiques.
 

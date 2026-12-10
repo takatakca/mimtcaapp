@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { formatCad, formatNanp, NUMBER_HOLD_MINUTES, PLANS, type NumberHoldResponse, type PublicNumber, type PublicNumberSearchResponse } from "@mimt/shared";
+import { formatCad, formatNanp, NANP_E164, NUMBER_HOLD_MINUTES, PLANS, type NumberHoldResponse, type PublicNumber, type PublicNumberSearchResponse } from "@mimt/shared";
 import { API_URL, APP_URL, type Lang } from "@/lib/site";
 import { trackNumberHeld } from "@/lib/tags";
 import { memorable, placeName } from "@/lib/place";
@@ -14,6 +14,16 @@ function affiliateHoldFields(): { affiliateCode?: string; affiliateTouchedAt?: s
 }
 
 const CHIPS = ["514", "438", "450", "418", "819", "Toronto"];
+
+// Only the creation endpoint returns the token the app needs to resume this exact hold.
+function validHold(body: unknown, requested: string): body is NumberHoldResponse {
+  if (!body || typeof body !== "object") return false;
+  const h = body as Partial<NumberHoldResponse>;
+  return h.status === "held" && h.e164 === requested
+    && typeof h.id === "string" && /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(h.id)
+    && typeof h.token === "string" && /^[\w-]{32}$/.test(h.token)
+    && typeof h.expiresAt === "string" && Date.parse(h.expiresAt) > Date.now();
+}
 
 type State =
   | { kind: "idle" }
@@ -77,6 +87,7 @@ export function NumberPicker({ lang, plan = "lock", id = "numero" }: { lang: Lan
   const seq = useRef(0);
   const queued = useRef<number | undefined>(undefined);
   const active = useRef<AbortController | null>(null);
+  const reserving = useRef<AbortController | null>(null);
 
   function cancelSearch() {
     ++seq.current;
@@ -85,9 +96,13 @@ export function NumberPicker({ lang, plan = "lock", id = "numero" }: { lang: Lan
     active.current = null;
   }
 
-  useEffect(() => () => cancelSearch(), []);
+  useEffect(() => () => {
+    cancelSearch();
+    reserving.current?.abort();
+  }, []);
 
   async function search(query: string) {
+    if (reserving.current) return;
     cancelSearch();
     const term = query.trim();
     if (term.length < 2) return setState({ kind: "idle" });
@@ -97,12 +112,13 @@ export function NumberPicker({ lang, plan = "lock", id = "numero" }: { lang: Lan
     const timeout = window.setTimeout(() => controller.abort(), 15000);
     setState({ kind: "searching" });
     try {
-      const res = await fetch(`${API_URL}/v1/public/numbers/search?q=${encodeURIComponent(term)}`, { signal: controller.signal });
+      const res = await fetch(`${API_URL}/v1/public/numbers/search?q=${encodeURIComponent(term)}`, { signal: controller.signal, redirect: "error" });
       const body = await res.json().catch(() => ({}));
       if (mine !== seq.current) return;
       if (res.ok && (!Array.isArray(body?.numbers) || typeof body.label?.[lang] !== "string"
-        || body.numbers.some((n: PublicNumber) => typeof n?.e164 !== "string" || !/^\+1\d{10}$/.test(n.e164))
-        || (body.fallback && typeof body.fallback.message?.[lang] !== "string"))) {
+        || body.numbers.some((n: PublicNumber) => typeof n?.e164 !== "string" || !NANP_E164.test(n.e164)
+          || (n.locality != null && typeof n.locality !== "string") || (n.region != null && typeof n.region !== "string"))
+        || (body.fallback && (typeof body.fallback.message?.[lang] !== "string" || typeof body.fallback.to !== "string")))) {
         throw new Error("Invalid number search response");
       }
       setState(res.ok ? { kind: "results", data: body as PublicNumberSearchResponse } : { kind: "error", message: errorText(body.error, fr) });
@@ -134,24 +150,37 @@ export function NumberPicker({ lang, plan = "lock", id = "numero" }: { lang: Lan
   }, [hold]);
 
   async function pick(n: PublicNumber) {
+    if (reserving.current) return;
+    cancelSearch();
+    const controller = new AbortController();
+    reserving.current = controller;
+    const timeout = window.setTimeout(() => controller.abort(), 15000);
     setBusy(n.e164);
     try {
       const res = await fetch(`${API_URL}/v1/public/numbers/holds`, {
         method: "POST",
+        signal: controller.signal,
+        redirect: "error",
         headers: { "content-type": "application/json" },
         // Affiliate link the visitor arrived with: kept with the hold, the API decides at checkout.
         body: JSON.stringify({ e164: n.e164, ...affiliateHoldFields() }),
       });
-      const body = await res.json().catch(() => ({}));
+      const body = await res.json().catch(() => null);
       if (!res.ok) {
-        setState({ kind: "error", message: errorText(body.error, fr) });
+        setState({ kind: "error", message: errorText(body?.error, fr) });
         return;
       }
-      setHold(body as NumberHoldResponse);
+      if (res.status !== 201 || !validHold(body, n.e164)) throw new Error("Unconfirmed number hold");
+      setLeft(Math.ceil((Date.parse(body.expiresAt) - Date.now()) / 1000));
+      setHold(body);
       trackNumberHeld();
     } catch {
-      setState({ kind: "error", message: errorText(undefined, fr) });
+      setState({ kind: "error", message: fr
+        ? "Réservation non confirmée. Relancez la recherche pour vérifier les numéros disponibles."
+        : "Hold not confirmed. Search again to check which numbers are available." });
     } finally {
+      window.clearTimeout(timeout);
+      reserving.current = null;
       setBusy(null);
     }
   }
@@ -257,7 +286,7 @@ export function NumberPicker({ lang, plan = "lock", id = "numero" }: { lang: Lan
   }
 
   return (
-    <div className="picker" id={id}>
+    <div className="picker" id={id} aria-busy={busy !== null}>
       <form
         className="picker__form"
         role="search"
@@ -274,13 +303,14 @@ export function NumberPicker({ lang, plan = "lock", id = "numero" }: { lang: Lan
             id={`${id}-q`}
             className="picker__input"
             inputMode="search"
+            disabled={busy !== null}
             autoComplete="off"
             placeholder={fr ? "Indicatif ou ville : 514, Québec, Gatineau…" : "Area code or city: 514, Toronto, Ottawa…"}
             value={q}
             maxLength={60}
             onChange={(e) => onQueryChange(e.target.value)}
           />
-          <button className="btn btn--primary" type="submit">
+          <button className="btn btn--primary" type="submit" disabled={busy !== null}>
             {fr ? "Chercher" : "Search"}
           </button>
         </div>
@@ -291,6 +321,7 @@ export function NumberPicker({ lang, plan = "lock", id = "numero" }: { lang: Lan
             <button
               type="button"
               className="chip"
+              disabled={busy !== null}
               onClick={() => {
                 setQ(c);
                 void search(c);

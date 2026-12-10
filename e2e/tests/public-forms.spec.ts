@@ -226,3 +226,129 @@ for (const lang of ["fr", "en"] as const) {
     expect(payloads).toHaveLength(0);
   });
 }
+
+for (const lang of ["fr", "en"] as const) {
+  const fr = lang === "fr";
+  test(`number hold ${lang} — reject proxy errors, unusable holds and duplicate submissions`, async ({ page, context }) => {
+    await serveExport(context, []);
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    const e164 = "+15145550199";
+    const id = "a1234567-1234-4abc-8def-123456789abc";
+    const token = "A".repeat(32);
+    const created = { id, token, e164, status: "held", expiresAt: new Date(Date.now() + 600_000).toISOString() };
+    const failures = [
+      { status: 503, contentType: "text/html", body: "Service unavailable" },
+      { status: 200, contentType: "text/html", body: "Bad gateway" },
+      { status: 201, json: { ...created, e164: "+14385550199" } },
+      { status: 201, json: { ...created, token: null } },
+      { status: 201, json: { ...created, expiresAt: "2020-01-01T00:00:00Z" } },
+    ];
+    const requests: unknown[] = [];
+    let finish!: () => void;
+    const pending = new Promise<void>((resolve) => { finish = resolve; });
+    await context.route(origin + "/v1/public/numbers/search?*", (route) => route.fulfill({ json: {
+      label: { fr: "Montréal", en: "Montreal" }, areaCodes: ["514"], numbers: [{ e164, locality: null, region: "QC" }],
+    } }));
+    await context.route(origin + "/v1/public/numbers/holds", async (route) => {
+      requests.push(route.request().postDataJSON());
+      const failure = failures[requests.length - 1];
+      if (failure) return route.fulfill(failure);
+      await pending;
+      return route.fulfill({ status: 201, json: created });
+    });
+    await page.addInitScript(() => localStorage.setItem("mimt.promo.v1", new Date().toISOString()));
+    await page.goto(origin + (fr ? "/#numero" : "/en/#numero"));
+    await page.getByRole("button", { name: fr ? "Refuser" : "Refuse", exact: true }).click();
+    const picker = page.locator("#numero");
+    const chip = picker.getByRole("button", { name: "514", exact: true });
+    const pick = picker.locator(".picker__item");
+    for (const _failure of failures) {
+      await chip.click();
+      await pick.click();
+      await expect(picker.locator(".picker__status--error")).toBeVisible();
+      await expect(picker.locator(".picker__go")).toHaveCount(0);
+      await expect(picker.locator("input")).toHaveValue("514");
+    }
+    await chip.click();
+    await pick.evaluate((button: HTMLButtonElement) => { button.click(); button.click(); });
+    await expect.poll(() => requests.length).toBe(failures.length + 1);
+    await expect(pick).toBeDisabled();
+    await expect(chip).toBeDisabled();
+    await expect(picker.locator("input")).toBeDisabled();
+    finish();
+    await expect(picker.locator(".picker__go")).toHaveAttribute("href", `https://app.mimt.ca/numero#hold=${id}&t=${token}&plan=lock`);
+    await expect(picker.getByRole("timer")).toBeVisible();
+    expect(requests).toEqual(Array(failures.length + 1).fill({ e164 }));
+    expect(errors).toEqual([]);
+  });
+
+  test(`affiliate ${lang} — fast autofill, service outage and explicit acknowledgement`, async ({ page, context }) => {
+    await serveExport(context, []);
+    const now = Date.now();
+    await page.clock.setFixedTime(now);
+    await page.addInitScript(() => localStorage.setItem("mimt.promo.v1", new Date().toISOString()));
+    const payloads: unknown[] = [];
+    await context.route(origin + "/v1/public/affiliates/applications", (route) => {
+      payloads.push(route.request().postDataJSON());
+      if (payloads.length === 1) return route.fulfill({ status: 503, contentType: "text/html", body: "Unavailable" });
+      if (payloads.length === 2) return route.fulfill({ status: 202, json: { received: false } });
+      return route.fulfill({ status: 202, json: { received: true } });
+    });
+    await page.goto(origin + (fr ? "/affilies/#demande" : "/en/affiliates/#demande"));
+    await page.getByRole("button", { name: fr ? "Refuser" : "Refuse", exact: true }).click();
+    const form = page.locator("#demande form.lead-form--affiliate");
+    const email = form.locator('[name="email"]');
+    const submit = form.locator('[type="submit"]');
+    const status = form.getByRole("status");
+    await form.locator('[name="legalName"]').fill("Test");
+    await email.fill("qa@example.invalid");
+    await form.locator('[name="phone"]').fill("5145550199");
+    await form.locator('[name="channels"]').first().check();
+    await form.locator('[name="privacy"]').check();
+    await form.locator('[name="adult"]').check();
+    await submit.click();
+    await expect(status).toContainText(fr ? "trois secondes" : "three seconds");
+    expect(payloads).toHaveLength(0);
+    await page.clock.setFixedTime(now + 3000);
+    for (const count of [1, 2]) {
+      await submit.click();
+      await expect.poll(() => payloads.length).toBe(count);
+      await expect(form).toHaveAttribute("aria-busy", "false");
+      await expect(status).toHaveClass(/form-status--error/);
+      await expect(email).toHaveValue("qa@example.invalid");
+    }
+    await submit.click();
+    await expect(status).toHaveClass(/form-status--ok/);
+    await expect(email).toHaveValue("");
+    expect(payloads).toHaveLength(3);
+    expect(payloads[2]).toMatchObject({ elapsedMs: 3000, consents: { marketing: false, privacyNotice: true } });
+  });
+}
+
+test("desktop promotion respects form focus, cycles Tab and restores focus on Escape", async ({ page, context }) => {
+  await serveExport(context, []);
+  await page.setViewportSize({ width: 1366, height: 844 });
+  await page.goto(origin + "/#numero");
+  await page.getByRole("button", { name: "Refuser", exact: true }).click();
+  const exitIntent = () => page.evaluate(() => document.dispatchEvent(new MouseEvent("mouseout", { clientY: 0 })));
+  const input = page.locator("#numero-q");
+  await input.focus();
+  await exitIntent();
+  await expect(input).toBeFocused();
+  await expect(page.locator(".promo")).toHaveCount(0);
+  await page.reload();
+  await expect(page.locator('form.lead-form [type="submit"]').first()).toBeEnabled();
+  const opener = page.locator(".wordmark").first();
+  await opener.focus();
+  await exitIntent();
+  const close = page.locator(".promo__close");
+  await expect(close).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
+  await expect(page.locator(".promo__actions a").last()).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(close).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(close).toBeHidden();
+  await expect(opener).toBeFocused();
+});

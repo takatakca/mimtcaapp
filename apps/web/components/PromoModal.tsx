@@ -27,6 +27,9 @@ export function PromoModal({ lang }: { lang: Lang }) {
     const show = () => {
       if (done) return;
       done = true;
+      // Skip this visit rather than interrupting a form, a hold or an existing dialog.
+      if (document.activeElement?.closest('form, .picker, [contenteditable="true"]')
+        || document.querySelector('[role="dialog"], .picker--held, [aria-busy="true"]')) return;
       markPromoSeen(store);
       setMode(m);
     };
@@ -46,10 +49,28 @@ export function PromoModal({ lang }: { lang: Lang }) {
 
   useEffect(() => {
     if (!mode) return;
-    closeRef.current?.focus();
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && close();
+    const first = closeRef.current;
+    const previous = document.activeElement;
+    const modal = mode === "modal";
+    if (modal) first?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        close();
+        return;
+      }
+      if (!modal || e.key !== "Tab" || !first) return;
+      const last = first.closest(".promo")?.querySelector<HTMLElement>(".promo__actions a:last-child");
+      if (!last) return;
+      if (document.activeElement === (e.shiftKey ? first : last)) {
+        e.preventDefault();
+        (e.shiftKey ? last : first).focus();
+      }
+    };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      if (modal && previous instanceof HTMLElement && previous.isConnected) previous.focus({ preventScroll: true });
+    };
   }, [mode, close]);
 
   if (!mode) return null;
