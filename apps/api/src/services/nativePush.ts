@@ -48,7 +48,7 @@ export function nativeMessage(template: NotificationTemplate, data: Record<strin
   const urgent = template === "incoming_call";
   let body = p.body;
   if (urgent) {
-    const hint = fr ? "Touchez pour répondre." : "Tap to answer.";
+    const hint = fr ? "Touchez pour ouvrir MIMT." : "Tap to open MIMT.";
     body = body ? `${body} · ${hint}` : hint;
   }
   return { template, title: p.title, body, url: p.url, tag: p.tag, urgent, ttlSeconds: p.ttl ?? DEFAULT_TTL_S };
@@ -212,9 +212,9 @@ export class AdmPushSender implements NativePushSender {
       signal: AbortSignal.timeout(this.timeoutMs),
     });
     if (res.ok) return "sent";
-    if (res.status === 404) return "stale";
-    const reason = String((await json(res)).reason ?? "");
-    if (res.status === 400 && /^(InvalidRegistrationId|Unregistered)$/.test(reason)) return "stale";
+    // ADM: InvalidRegistrationId may mean a sender mismatch. A generic 404 proves nothing about the device.
+    const reason = (await json(res)).reason;
+    if (res.status === 400 && reason === "Unregistered") return "stale";
     if (res.status === 401 && !retried) {
       this.tokens.invalidate();
       return this.send(registrationId, msg, true);

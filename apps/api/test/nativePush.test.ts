@@ -22,9 +22,9 @@ describe("nativeMessage (what a Huawei/Amazon lock screen may show)", () => {
   it("incoming call is urgent, French first, handle/number only, never a user id or text", () => {
     const m = msgOf("incoming_call", { from: "@camille", text: "secret", userId: "u-123" });
     expect(m).toMatchObject({ title: "Appel entrant", urgent: true, ttlSeconds: 60, url: "/appels" });
-    expect(m.body).toBe("@camille · Touchez pour répondre.");
+    expect(m.body).toBe("@camille · Touchez pour ouvrir MIMT.");
     expect(JSON.stringify(m)).not.toMatch(/secret|u-123/);
-    expect(nativeMessage("incoming_call", { from: "client:abc" }, "en-CA")!.body).toBe("Tap to answer.");
+    expect(nativeMessage("incoming_call", { from: "client:abc" }, "en-CA")!.body).toBe("Tap to open MIMT.");
   });
   it("a text notification is not urgent and carries the sender only", () => {
     const m = msgOf("message_received", { from: "+15145550123", text: "mot de passe 1234" });
@@ -109,11 +109,12 @@ describe("AdmPushSender", () => {
     expect(JSON.stringify(sent)).not.toContain(SECRET);
   });
 
-  it("maps unknown registrations to stale, other errors to failed, and retries a 401 once", async () => {
+  it("only removes unregistered ADM devices and retries a 401 once", async () => {
     const m = msgOf("message_received", { from: "@a" });
     const status = (s: number, b: unknown) => fakeFetch((c) => (c.url === ADM_TOKEN_URL ? res(200, { access_token: "t", expires_in: 3600 }) : res(s, b)));
-    expect(await new AdmPushSender(cfg, status(400, { reason: "InvalidRegistrationId" }).fn).send("reg-1", m)).toBe("stale");
-    expect(await new AdmPushSender(cfg, status(404, {}).fn).send("reg-1", m)).toBe("stale");
+    expect(await new AdmPushSender(cfg, status(400, { reason: "Unregistered" }).fn).send("reg-1", m)).toBe("stale");
+    expect(await new AdmPushSender(cfg, status(400, { reason: "InvalidRegistrationId" }).fn).send("reg-1", m)).toBe("failed");
+    expect(await new AdmPushSender(cfg, status(404, {}).fn).send("reg-1", m)).toBe("failed");
     expect(await new AdmPushSender(cfg, status(429, { reason: "MaxRateExceeded" }).fn).send("reg-1", m)).toBe("failed");
     expect(await new AdmPushSender(cfg, status(500, {}).fn).send("reg-1", m)).toBe("failed");
     const f = status(401, {});
@@ -185,6 +186,18 @@ describe("NativePushNotifier", () => {
     await new NativePushNotifier({ repo, senders: [sender("hms", "stale"), sender("adm", "throw")], log: l }).notify(user.id, "incoming_call", { from: "@camille" });
     expect((await repo.listPushTokens(user.id)).map((t) => t.token).sort()).toEqual(["a".repeat(64), "adm-reg-1", "fcm-tok-1"]);
     expect(l.info).toHaveBeenCalledWith({ template: "incoming_call", sent: 0, stale: 1, failed: 1 }, "native push attempted");
+  });
+
+  it("keeps the ADM registration if a proxy returns an HTML 404", async () => {
+    const { repo, user } = await seed();
+    const f = fakeFetch((c) => c.url === ADM_TOKEN_URL
+      ? res(200, { access_token: "t", expires_in: 3600 })
+      : new Response("<html>Not found</html>", { status: 404 }));
+    const adm = new AdmPushSender({ clientId: "app", clientSecret: SECRET }, f.fn);
+    const l = log();
+    await new NativePushNotifier({ repo, senders: [adm], log: l }).notify(user.id, "message_received", {});
+    expect(l.info).toHaveBeenCalledWith({ template: "message_received", sent: 0, stale: 0, failed: 1 }, "native push attempted");
+    expect((await repo.listPushTokens(user.id)).some((t) => t.token === "adm-reg-1")).toBe(true);
   });
 
   it("keeps a fresh registration when the previous delivery reports stale after a transfer", async () => {

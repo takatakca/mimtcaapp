@@ -1,3 +1,9 @@
+## 10 décembre 2026 — Alertes et inscriptions ADM, nº 155
+
+Le [contrôle de 18 h 48 HNE](https://github.com/takatakca/mimtcaapp/actions/runs/48668490554/job/149612569913) confirme le main `614870c0` sur les trois domaines. Le suivi des 503 reste ouvert. Sur la base `ea6a0bee`, nativePush.ts et nativePush.test.ts distinguent désormais la désinscription ADM (400 Unregistered) d’une erreur de routage ou d’identité de l’émetteur. L’alerte HMS et ADM propose d’ouvrir MIMT en français et en anglais. Elle ne promet plus de décrocher. [Contrat ADM](https://developer.amazon.com/docs/adm/send-message)
+
+Relire la CI, les tests PostgreSQL et l’essai mobile sur la nouvelle tête. Vérifier les alertes sur appareils après configuration. Conserver 0039 puis 0040 et le nettoyage conditionnel dans les branches suivantes. Accord individuel et autorisation O-14 requis avant publication. Aucune livraison réelle.
+
 ## 10 décembre 2026, 18 h 32 HNE — Notifications natives, PR nº 155
 
 Base vérifiée `a52796cb`. Un accusé tardif de jeton périmé pouvait supprimer une réinscription ou un transfert récent. Le nettoyage compare désormais l’inscription utilisée lors de l’envoi, atomiquement sur PostgreSQL et en mémoire. Aucun changement de migration. Voir apps/api/src/services/nativePush.ts et le contrat des dépôts.
