@@ -28,7 +28,7 @@ Branche : `agent/fongo-voicemail-share-20261210`.
 - Aucun changement de prix, d'appel, de 9-1-1, de Twilio, de Stripe, de stockage ou de politique de rétention.
 
 ## Preuve LIVE avant cette amélioration
-Run GitHub Actions `Verify MIMT live release SHAs` #48653599643, 2026-12-10 21:38 UTC :
+Run GitHub Actions `Verify MIMT live release SHAs` #48668490554, 2026-12-10 23:32 UTC :
 - `mimt.ca` -> `614870c04ee4bd4887f4b870e7f4f436004bcc2b`
 - `app.mimt.ca` -> `614870c04ee4bd4887f4b870e7f4f436004bcc2b`
 - `api.mimt.ca` -> `614870c04ee4`
