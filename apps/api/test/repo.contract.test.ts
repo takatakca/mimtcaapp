@@ -259,6 +259,33 @@ for (const [name, make, enabled] of impls) {
       expect((await repo.listPushTokens(user.id)).map((x) => x.token).sort()).toEqual(["p-adm", "p-and", "p-ios"]);
     });
 
+    if (name === "postgres") {
+      it("accepts pre-0039 API inserts and retries without allowing invalid explicit push providers", async () => {
+        if (!(repo instanceof PostgresRepository)) throw new Error("Expected PostgreSQL");
+        const { sql } = repo;
+        const { user } = await seed();
+        const other = await repo.createUser({ globalUserId: "gu_2", locale: "en-CA", displayName: "B" });
+        // Use the exact old SQL shape: the new repository fills provider before calling SQL.
+        const legacy = (userId: string, platform: "ios" | "android", token: string) =>
+          sql`insert into push_tokens (user_id, platform, kind, token) values (${userId}, ${platform}, 'messages', ${token})
+            on conflict (token) do update set user_id = excluded.user_id, platform = excluded.platform, kind = excluded.kind, updated_at = now()
+            returning id, user_id, provider`;
+        const [ios] = await legacy(user.id, "ios", "legacy-ios");
+        expect(ios).toMatchObject({ provider: "apns", userId: user.id });
+        expect((await legacy(other.id, "ios", "legacy-ios"))[0]).toMatchObject({ id: ios!.id, provider: "apns", userId: other.id });
+        expect((await legacy(user.id, "android", "legacy-android"))[0]).toMatchObject({ provider: "fcm" });
+        for (const provider of ["hms", "adm"] as const) {
+          const token = `native-${provider}`;
+          await repo.upsertPushToken({ userId: user.id, platform: "android", kind: "messages", token, provider });
+          expect((await legacy(user.id, "android", token))[0]).toMatchObject({ provider });
+        }
+        for (const [platform, provider] of [["ios", "fcm"], ["android", "apns"]] as const) {
+          await expect(sql`insert into push_tokens (user_id, platform, token, provider)
+            values (${user.id}, ${platform}, 'invalid-explicit', ${provider})`).rejects.toMatchObject({ code: "23514" });
+        }
+      });
+    }
+
     it("handoffs, single-use keys, opt-outs, outbox, audit", async () => {
       const { user } = await seed();
       const h = await repo.createHandoff({ tokenHash: "th", globalUserId: "gu_1", workspaceId: "ws", businessId: null, planHint: null, locale: "fr-CA", jti: "j1", expiresAt: new Date(Date.now() + 60_000) });
