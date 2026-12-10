@@ -21,7 +21,7 @@ Ordre demandé par le propriétaire : #155, #158, #156, #157, puis #159 à #177.
 
 | PR | tête | état | portée | sujet |
 | --- | --- | --- | --- | --- |
-| #158 | `e8e9f16d` | brouillon | API à publier | test+fix(voice): répétition des six preuves BesoinAvocat; un statut Twilio tardif ne rouvre plus un appel terminé |
+| #158 | [`733814a5`](https://github.com/takatakca/mimtcaapp/commit/733814a572c8fae028eb55966d733bc69a0bc30f) | brouillon | API à publier | test+fix(voice): répétition des six preuves BesoinAvocat; un statut Twilio tardif ne rouvre plus un appel terminé |
 | #159 | `ae711ae4` | brouillon | tests/docs seulement | test(api): couche 2 de répétition du flux vocal BesoinAvocat |
 | #160 | `bd1c33cb` | brouillon | tests/docs seulement | test(api): couche 3 contrat docs ↔ code du flux vocal BesoinAvocat |
 | #161 | `631d9f51` | brouillon | tests/docs seulement | test(api): couche 4 routage du groupe de chasse BesoinAvocat |
@@ -31,7 +31,7 @@ Ordre demandé par le propriétaire : #155, #158, #156, #157, puis #159 à #177.
 | #165 | `672606cc` | brouillon | API à publier | Couche 8 : concurrence du flux vocal sur PostgreSQL + alerte de solde vide atomique |
 | #166 | `840d9b32` | brouillon | API à publier | Couche 9 : rappel d'enregistrement Twilio repris, un seul recording.ready |
 | #167 | `6945f20a` | brouillon | API à publier | Couche 10 : rappel de messagerie vocale repris, un seul courriel |
-| #168 | `9df014d8` | brouillon | API à publier | Couche 11 : livraisons au portail qui se chevauchent, un seul envoi par événement |
+| #168 | [`17f0ba6d`](https://github.com/takatakca/mimtcaapp/commit/17f0ba6dd67f87cfbb76f8ff8d80aa1028880fe8) | brouillon | API à publier | Couche 11 : livraisons au portail qui se chevauchent, un seul envoi par événement |
 | #169 | `75748ba6` | brouillon | API à publier | Couche 12 : double clic clic-pour-appeler |
 | #170 | `edf177d1` | brouillon | tests/docs seulement | Couche 13 : facturation et réponse une seule fois |
 | #171 | `714ee96a` | brouillon | tests/docs seulement | Couche 14 : code de liaison approuvé en double |
@@ -41,6 +41,15 @@ Ordre demandé par le propriétaire : #155, #158, #156, #157, puis #159 à #177.
 | #175 | `c4c2cf25` | brouillon | tests/docs seulement | Couche 18 : clic-pour-appeler, deux membres sur petit solde |
 | #176 | `d3f5eef7` | brouillon | tests/docs seulement | Couche 19 : stabiliser le test fortuit du NIP |
 | #177 | `92da3692` | brouillon | tests/docs seulement | Couche 20 : carte des preuves simulé / réel |
+
+## Reprise du 10 décembre à 17 h 45 HNE
+
+- La [vitrine](https://mimt.ca/mimt-release.json), le [webphone](https://app.mimt.ca/mimt-release.json) et [l’API](https://api.mimt.ca/readyz) servent encore `614870c0` avec la migration 0038. Le [portail partenaire](https://portail.besoinavocat.ca/api/health) répond avec `telephonyConfigured=true` et `publicLine=false`.
+- La nº 155 a passé [1 126 tests PostgreSQL](https://github.com/takatakca/mimtcaapp/actions/runs/48661513579/job/149563365160) sur `a52796cb`. Les deux migrations se préparent ensemble. Le test de restauration utilise une base jetable.
+- La nº 158 empêche un état provisoire lu avant la fin de l’appel d’écraser sa durée et son statut après la clôture. [CI](https://github.com/takatakca/mimtcaapp/actions/runs/48665403638) et [PostgreSQL](https://github.com/takatakca/mimtcaapp/actions/runs/48665402881).
+- La nº 168 recalcule le bail de livraison, l’horodatage de la signature et le délai de reprise à chaque tentative. L’essai de chevauchement couvre le dernier des 50 événements d’un lot lent. [CI](https://github.com/takatakca/mimtcaapp/actions/runs/48665397447) et [PostgreSQL](https://github.com/takatakca/mimtcaapp/actions/runs/48665397461).
+- Après les fusions autorisées, vérifier que les nº 156, 159 et 169 intègrent respectivement les correctifs des nº 155, 158 et 168. Une CI sur une base antérieure ne prouve pas cette intégration.
+- La nº 179 a sa [CI verte](https://github.com/takatakca/mimtcaapp/actions/runs/48663979502) sur `5cd84ab9`. Après accord individuel et publication, vérifier les 88 pages, les liens vers les sections et les formulaires sans transmettre de données réelles. Vérifier la version de l’API séparément si le SHA de la vitrine avance seul.
 
 ## Publication et vérification après fusion
 

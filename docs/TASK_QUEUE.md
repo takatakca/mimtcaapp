@@ -1,3 +1,5 @@
+**10 décembre 2026, 17 h 45 HNE.** Relire les compilations mobiles de #155 et les contrôles CI et PostgreSQL de #158 et #168. Pour #155, obtenir l’accord individuel, préparer la pause des inscriptions et contrôler les deux migrations selon le [plan](MIMT-MERGE-PLAN-20261210.md). #179 attend son propre accord. Garder la ligne partenaire, la recette sur appareils, la restauration réelle et la revue juridique ouvertes.
+
 **10 décembre 2026, 17 h 13 HNE.** La première décision en attente est la fusion de la nº 155. Après accord, vérifier la tête et la CI, puis suivre le [plan de publication](MIMT-MERGE-PLAN-20261210.md). La preuve de production la plus récente concerne le main 614870c0. [Vérification de production du 10 décembre à 17 h 13 HNE](https://github.com/takatakca/mimtcaapp/actions/runs/48529510562/job/149557921854).
 
 ## 2026-12-08 ~22:10 UTC — Finalisation : file 149–153 fusionnée, modèle A complété, preuves LIVE (claude, session 013t9Lv1)
