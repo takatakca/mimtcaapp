@@ -1,3 +1,12 @@
+## 2026-12-10 — Couche 19 : le test fortuit « 4321 » est stabilisé (claude)
+
+- PR brouillon #176, branche `claude/voice-proofs-flaky-20261210`, base #175. Aucun appel réel, aucun push réel, aucun secret, rien soumis aux magasins.
+- Cause : dans `apps/api/test/partnerMembers.test.ts` (« lot B : number transfers… »), la vérification « aucun secret dans la réponse » cherchait le NIP `4321` comme simple sous-chaîne ; un UUID aléatoire de la réponse le contenait parfois (échec observé une fois, couche 12 ; repasse 3/3 ensuite).
+- Correctif de TEST seulement : le NIP est maintenant cherché comme jeton entier (`(?<![0-9A-Za-z-])4321(?![0-9A-Za-z-])`), jamais à l'intérieur d'un identifiant ; les autres secrets restent vérifiés par sous-chaîne. Vérifié directement : un UUID contenant 4321 est ignoré ; `"pin":"4321"`, `"pin":4321`, `[4321,1]` sont toujours détectés. Le test n'est ni sauté ni affaibli. 12 passages sur 12.
+- Aucun changement dans `apps/api/src/` → pas de déploiement API à la fusion.
+- Vérifié localement : tsc propre ; suite complète sur PostgreSQL 16 jetable : 1222 réussis, 0 échec, 0 ignoré. Index des skills TAKATAK absent : règles du dépôt appliquées.
+- Prochaine action : relire la CI sur la tête exacte ; fusion seulement avec le « oui » de Matt, après #175.
+
 ## 2026-12-10 — Couche 18 : clic-pour-appeler de deux membres sur un petit solde (claude)
 
 - PR brouillon #175, branche `claude/voice-proofs-c2c-balance-20261210`, base #174. Aucun appel réel, aucun push réel, aucun secret, rien soumis aux magasins.
