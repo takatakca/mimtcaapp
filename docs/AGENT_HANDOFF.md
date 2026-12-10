@@ -1,3 +1,12 @@
+## 2026-12-10 — Couche 20 : carte des preuves simulé / réel (claude)
+
+- PR brouillon #177, branche `claude/voice-proofs-checklist-20261210`, base #176. Aucun appel réel, aucun push réel, aucun secret, rien soumis aux magasins.
+- `docs/MIMT-BESOINAVOCAT-PROOF-MAP.md` : pour chacune des six preuves de l'appel réel (`docs/MIMT-BESOINAVOCAT-LIVE-VERIFICATION.md`), les fichiers de test qui la couvrent en simulation et ce que le propriétaire doit encore constater en vrai ; garde-fous prouvés ; limite de conception du solde (couche 18) ; rappel : aucun appel réel n'a eu lieu. Le document de vérification existant n'est pas modifié.
+- `apps/api/test/partnerProofMap.test.ts` : la carte nomme six preuves, chaque fichier de test cité existe (≥ 10), et « LIVE VALIDÉ » n'apparaît que dans l'avertissement « Ne jamais afficher ».
+- Aucun changement dans `apps/api/src/` → pas de déploiement API à la fusion.
+- Vérifié localement : tsc propre ; suite complète sur PostgreSQL 16 jetable : 1224 réussis, 0 échec, 0 ignoré. Index des skills TAKATAK absent : règles du dépôt appliquées.
+- Prochaine action : relire la CI sur la tête exacte ; fusion seulement avec le « oui » de Matt, après #176. Le propriétaire peut utiliser la carte comme feuille de route pour l'appel réel.
+
 ## 2026-12-10 — Couche 19 : le test fortuit « 4321 » est stabilisé (claude)
 
 - PR brouillon #176, branche `claude/voice-proofs-flaky-20261210`, base #175. Aucun appel réel, aucun push réel, aucun secret, rien soumis aux magasins.
