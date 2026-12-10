@@ -1,3 +1,10 @@
+## 2026-12-10 — Couche 4 : qui est réellement composé (claude)
+
+- Branche `claude/voice-proofs-routing-20261210`, empilée sur #160. `apps/api/test/partnerRoutingRehearsal.test.ts`, 10 tests, aucun changement de `src/` ni des docs.
+- Couvre : simultané = un seul `<Dial>` à deux `<Number>`; séquentiel = seul le premier avocat déclaré sonne, le suivant par le rappel `pbx/dial-result` (`no-answer`); avocat hors ligne ou désactivé jamais composé; personne de joignable = TwiML valide, appel enregistré, aucun débit, retour à la normale dès qu'un avocat revient; `ringTimeoutS` refusé hors 5–120 et reflété dans le TwiML; téléphones 911 refusés ou jamais composés comme urgence; téléphones mal formés = 4xx sans création; un nom d'avocat avec balises n'injecte pas de TwiML.
+- Constat : `strategy` est obligatoire dans le PUT du groupe de chasse (400 sinon); ce n'est pas un défaut, juste à savoir pour BesoinAvocat.
+- Non vérifié : appel réel, Twilio réel, PostgreSQL pour ces tests (en mémoire).
+
 ## 2026-12-10 — Couche 3 : contrat docs ↔ code du flux partenaire (claude)
 
 - Branche `claude/voice-proofs-docs-contract-20261210`, empilée sur #159. `apps/api/test/partnerDocsContract.test.ts`, 5 tests, aucun changement de `src/` ni des docs.
