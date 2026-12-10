@@ -1,3 +1,13 @@
+## 2026-12-10 — Couche 9 : un rappel d'enregistrement Twilio repris n'annonce qu'une fois (claude)
+
+- PR brouillon #166, branche `claude/voice-proofs-recording-20261210`, base #165. Aucun appel réel, aucun push réel, aucun secret, rien soumis aux magasins.
+- `apps/api/test/partnerRecordingCallbacks.test.ts` (mémoire + PostgreSQL) : même rappel envoyé 5 fois en parallèle + une reprise → un seul `recording.ready` (clés documentées présentes, aucune URL Twilio) ; deux enregistrements distincts d'un appel → deux avis ; statut non « completed » → aucun avis.
+- DÉFAUT RÉEL n°3 : `POST /webhooks/twilio/pbx/recording` appelait `partnerRecordingReady` à chaque livraison, même quand l'enregistrement existait déjà (6 `recording.ready` pour un seul enregistrement, en mémoire comme sur PG). Correctif : `createRecordingOnce` (`{recording, created}`, mémoire + PG `on conflict do nothing returning`) ; seul le premier annonce. Le résumé IA reste déclenché à chaque livraison (comportement inchangé).
+- Constat doc : la charge utile contient aussi `partner_id` (clé d'enveloppe), non listée dans MIMT-CONNECT.md ; non modifié.
+- ATTENTION : touche `apps/api/src/` → fusion = déploiement API ; vérifier avec « Verify MIMT live release SHAs » (3 SHA).
+- Vérifié localement : tsc propre ; suite API complète sur PostgreSQL 16 jetable : 1175 réussis, 0 échec, 0 ignoré. Non vérifié : appel réel au (855), Twilio réel, appareils.
+- Prochaine action : relire la CI sur la tête exacte ; fusion seulement avec le « oui » de Matt, après #165.
+
 ## 2026-12-10 — Couche 8 : événements qui doivent arriver une seule fois, même simultanés (claude)
 
 - PR brouillon #165, branche `claude/voice-proofs-concurrency-20261210`, base #164. Aucun appel réel, aucun push réel, aucun secret, rien soumis aux magasins.
