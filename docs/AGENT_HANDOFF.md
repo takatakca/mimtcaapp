@@ -1,3 +1,10 @@
+## 2026-12-10 — Push natif Amazon (ADM) et Huawei (HMS), tranche vérifiable sans appareil (claude, branche claude/native-push-hms-adm-20261210, non fusionnée, sans PR)
+
+- **Fait** : `provider` (`fcm|apns|hms|adm`) sur `POST /v1/push/register` (partagé, route, dépôts mémoire + PostgreSQL, migration `0039_push_token_provider.sql` + `MIGRATION_ORDER`); `apps/api/src/services/nativePush.ts` (envoi REST HMS et ADM, `NativePushNotifier`, `CompositeNotifier` branché dans `bootstrap.ts`); variables optionnelles `HMS_PUSH_APP_ID/SECRET`, `ADM_CLIENT_ID/SECRET` (noms seulement); mobile `src/lib/nativePushProvider.ts` + `services/push.ts`; section « Notifications natives » dans `docs/store/AMAZON-HUAWEI.md`.
+- **Constat** : le serveur ne contient AUCUN envoi APNs/FCM natif (les jetons sont stockés, `deps.notifier` n'envoie que Web Push avant cette tranche). Les jetons `fcm`/`apns` ne reçoivent donc toujours rien; ce n'est pas corrigé ici.
+- **Non vérifié** : aucun envoi réel vers Huawei/Amazon (formats d'après la documentation fournisseur), aucun appareil, aucune réponse à un appel app fermée. Module natif `MimtHmsPush`/`MimtAdmPush` absent : l'app ne s'enregistre pas sur ces builds. 9-1-1 non touché.
+- **Prochaine action** : CI (dont PostgreSQL) sur la tête de branche, puis revue; ensuite étapes natives du document (SDK HMS/ADM, fichiers `agconnect-services.json` / `api_key.txt`, plugins réservés à `STORE_TARGET`) et essai sur tablette Fire + appareil Huawei.
+
 ## 2026-12-08 ~22:10 UTC — Finalisation : file 149–153 fusionnée, modèle A complété, preuves LIVE (claude, session 013t9Lv1)
 
 **Fusions (pré-approuvées par ordre de Matt, file 149 → 150 puis fin de file)** :

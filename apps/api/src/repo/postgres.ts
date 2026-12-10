@@ -1,4 +1,4 @@
-import type { NumberState } from "@mimt/shared";
+import { defaultPushProvider, type NumberState } from "@mimt/shared";
 import postgres from "postgres";
 import { resolvePostgresTls } from "./postgresTls.js";
 import { emptyUsage } from "./types.js";
@@ -540,9 +540,10 @@ export class PostgresRepository implements Repository {
 
   // push tokens
   async upsertPushToken(t: Parameters<Repository["upsertPushToken"]>[0]) {
+    const row = { ...t, provider: t.provider ?? defaultPushProvider(t.platform) };
     return one<PushToken>(
-      await this.sql`insert into push_tokens ${this.sql(t)}
-        on conflict (token) do update set user_id = excluded.user_id, platform = excluded.platform, kind = excluded.kind, updated_at = now()
+      await this.sql`insert into push_tokens ${this.sql(row)}
+        on conflict (token) do update set user_id = excluded.user_id, platform = excluded.platform, kind = excluded.kind, provider = excluded.provider, updated_at = now()
         returning *`,
     );
   }
@@ -551,6 +552,9 @@ export class PostgresRepository implements Repository {
   }
   async deletePushTokensForUser(userId: string) {
     await this.sql`delete from push_tokens where user_id = ${userId}`;
+  }
+  async deletePushToken(token: string) {
+    await this.sql`delete from push_tokens where token = ${token}`;
   }
 
   // consents

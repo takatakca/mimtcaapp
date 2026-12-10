@@ -245,6 +245,20 @@ for (const [name, make, enabled] of impls) {
       expect(await repo.listPushTokens(other.id)).toEqual([]);
     });
 
+    it("push token provider (default by platform, hms/adm on android, stale delete)", async () => {
+      const { user } = await seed();
+      // No provider (older client): ios = apns, android = fcm.
+      expect((await repo.upsertPushToken({ userId: user.id, platform: "ios", kind: "messages", token: "p-ios" })).provider).toBe("apns");
+      expect((await repo.upsertPushToken({ userId: user.id, platform: "android", kind: "messages", token: "p-and" })).provider).toBe("fcm");
+      expect((await repo.upsertPushToken({ userId: user.id, platform: "android", kind: "messages", token: "p-hms", provider: "hms" })).provider).toBe("hms");
+      expect((await repo.upsertPushToken({ userId: user.id, platform: "android", kind: "messages", token: "p-adm", provider: "adm" })).provider).toBe("adm");
+      // Same token re-registered with another provider: the row follows.
+      expect((await repo.upsertPushToken({ userId: user.id, platform: "android", kind: "messages", token: "p-adm", provider: "fcm" })).provider).toBe("fcm");
+      await repo.deletePushToken("p-hms");
+      await repo.deletePushToken("p-hms"); // already gone: no-op
+      expect((await repo.listPushTokens(user.id)).map((x) => x.token).sort()).toEqual(["p-adm", "p-and", "p-ios"]);
+    });
+
     it("handoffs, single-use keys, opt-outs, outbox, audit", async () => {
       const { user } = await seed();
       const h = await repo.createHandoff({ tokenHash: "th", globalUserId: "gu_1", workspaceId: "ws", businessId: null, planHint: null, locale: "fr-CA", jti: "j1", expiresAt: new Date(Date.now() + 60_000) });

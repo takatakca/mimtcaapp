@@ -36,6 +36,7 @@ describe("isolated self-hosted MIMT migration guard", () => {
     expect(MIGRATION_ORDER).toContain("0020_ai_pilot.sql");
     expect(MIGRATION_ORDER).toContain("0038_member_caller_identity.sql");
     expect(MIGRATION_ORDER).not.toContain("0037_member_caller_identity.sql");
+    expect(MIGRATION_ORDER.indexOf("0039_push_token_provider.sql")).toBe(MIGRATION_ORDER.indexOf("0038_member_caller_identity.sql") + 1);
     expect(MIGRATION_ORDER[0]).toBe("0001_init.sql");
     expect(MIGRATION_ORDER[9]).toBe("0009_port_in.sql");
     expect(MIGRATION_ORDER[10]).toBe("0010_meetings.sql");

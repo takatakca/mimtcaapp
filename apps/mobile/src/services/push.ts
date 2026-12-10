@@ -10,8 +10,10 @@
 // else to expo-notifications, whose service implementation it extends unchanged.
 import * as Device from "expo-device";
 import * as Notifications from "expo-notifications";
-import { Platform } from "react-native";
+import Constants from "expo-constants";
+import { NativeModules, Platform } from "react-native";
 import { api } from "../api/client";
+import { getNonGoogleToken, isNonGoogleProvider, pushProviderFor, storeTargetFrom } from "../lib/nativePushProvider";
 import { canRegisterPush } from "../lib/pushConfig";
 
 Notifications.setNotificationHandler({
@@ -24,7 +26,21 @@ Notifications.setNotificationHandler({
 });
 
 export async function registerForMessagePush(channelName: string): Promise<boolean> {
-  if (!Device.isDevice || !canRegisterPush(Platform.OS)) return false;
+  if (Platform.OS === "web" || !Device.isDevice) return false;
+  const provider = pushProviderFor(Platform.OS, storeTargetFrom(Constants.expoConfig?.extra));
+  if (isNonGoogleProvider(provider)) {
+    // Amazon (adm) / Huawei (hms): no FCM, so expo-notifications is not touched. The token comes from a native module
+    // that is not installed yet (docs/store/AMAZON-HUAWEI.md): without it this is a silent no-op.
+    const token = await getNonGoogleToken(provider, (name) => (NativeModules as Record<string, unknown>)[name]);
+    if (!token) return false;
+    try {
+      await api.registerPush({ token, platform: "android", kind: "messages", provider });
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  if (!canRegisterPush(Platform.OS)) return false;
   if (Platform.OS === "android") {
     await Notifications.setNotificationChannelAsync("messages", {
       name: channelName,
@@ -38,7 +54,7 @@ export async function registerForMessagePush(channelName: string): Promise<boole
   try {
     // Native APNs/FCM token: the API sends message notifications directly (no Expo push relay).
     const { data } = await Notifications.getDevicePushTokenAsync();
-    await api.registerPush({ token: String(data), platform: Platform.OS === "ios" ? "ios" : "android", kind: "messages" });
+    await api.registerPush({ token: String(data), platform: Platform.OS === "ios" ? "ios" : "android", kind: "messages", provider });
     return true;
   } catch {
     return false;
