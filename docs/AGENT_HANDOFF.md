@@ -1,3 +1,11 @@
+## 2026-12-10 — Plan de fusion PR par PR (claude)
+
+- PR brouillon #178, branche `claude/merge-plan-20261210`, base #177. Docs seulement : aucun changement de code, aucun appel réel, aucun secret, rien soumis aux magasins.
+- `docs/MIMT-MERGE-PLAN-20261210.md` : deux piles indépendantes (push natif #155 → #157 ; flux vocal #158 → #177), table PR par PR (tête, portée, migration), ce que chaque fusion déclenche (déploiement API : #155, #156, #158, #164 à #169 ; aucun : les autres), vérification « Verify MIMT live release SHAs » (3 SHA), règle de changement de base des PR empilées, option de réduction du nombre de déploiements à la seule discrétion de Matt.
+- Source : API GitHub en lecture seule à la rédaction : `main` = `614870c0`, 23 PR ouvertes (#155 à #177) sans fusion, sans commentaire ni revue ; la PR #154 (CRYPT4, côté TAKATAK) est hors périmètre.
+- Aucun changement dans `apps/api/src/` → aucun déploiement à la fusion de #178. Index des skills TAKATAK absent : règles du dépôt appliquées.
+- Prochaine action : relire la CI sur la tête exacte ; Matt choisit l'ordre et donne son « oui » PR par PR ; aucune nouvelle couche de preuve n'est nécessaire avant cela.
+
 ## 2026-12-10 — Couche 20 : carte des preuves simulé / réel (claude)
 
 - PR brouillon #177, branche `claude/voice-proofs-checklist-20261210`, base #176. Aucun appel réel, aucun push réel, aucun secret, rien soumis aux magasins.
