@@ -1,3 +1,13 @@
+## 2026-12-10 — Couche 8 : événements qui doivent arriver une seule fois, même simultanés (claude)
+
+- PR brouillon #165, branche `claude/voice-proofs-concurrency-20261210`, base #164. Aucun appel réel, aucun push réel, aucun secret, rien soumis aux magasins.
+- `apps/api/test/partnerPostgresConcurrency.test.ts` (mémoire + PostgreSQL) : alerte de solde vide unique pour 4 appels simultanés ; un « 1 » tardif après la fin d'appel ne change rien (ni call.answered, ni débit) ; callbacks no-answer + completed simultanés → un seul call.completed gratuit.
+- DÉFAUT RÉEL n°2 sur PostgreSQL : `creditsExhausted` lisait `creditsExhaustedAt` puis écrivait ; 4 appels simultanés ont produit 4 alertes (journal d'erreur + audit `partner.credits_exhausted`). Correctif : `markCreditsExhausted(id, at)` atomique (`update … where credits_exhausted_at is null returning id`), mémoire et PostgreSQL ; test de contrat ajouté.
+- ATTENTION : touche `apps/api/src/` → fusion = déploiement API ; vérifier avec « Verify MIMT live release SHAs » (3 SHA).
+- Vérifié localement : tsc propre ; suite API complète sur PostgreSQL 16 jetable : 1171 réussis, 0 échec, 0 ignoré. Non vérifié : appel réel au (855), Twilio réel, appareils.
+- L'index TAKATAK-SKILLS-INDEX.md est absent de cet environnement : règles du dépôt (AGENTS.md, handoff) appliquées.
+- Prochaine action : relire la CI sur la tête exacte ; fusion seulement avec le « oui » de Matt, après #164.
+
 ## 2026-12-10 — Couche 7 : le flux vocal rejoué sur PostgreSQL réel + défaut de doublons trouvé et corrigé (claude)
 
 - PR brouillon #164, branche `claude/voice-proofs-postgres-20261210`, base #163. Aucun appel réel, aucun push réel, aucun secret, rien soumis aux magasins.
