@@ -4,8 +4,10 @@ import type { NotificationTemplate, Notifier } from "./notifier.js";
 import { pushPayload } from "./webPush.js";
 
 /**
- * Native push for the stores WITHOUT Google services: Huawei Push Kit (hms, AppGallery) and Amazon Device Messaging
+ * Native push. This file: the transport-neutral parts plus the stores WITHOUT Google services: Huawei Push Kit (hms, AppGallery) and Amazon Device Messaging
  * (adm, Fire tablets). Both are plain REST: an OAuth client-credentials token, then one POST per device token.
+ *
+ * FCM and APNs live in fcmApnsPush.ts and plug into the same NativePushNotifier.
  *
  * What this is NOT: Twilio Voice only delivers its incoming-call invite through FCM and APNs, so these providers can
  * never carry Twilio's invite. For an incoming call they get a high-priority « Appel entrant » ALERT that opens the app
@@ -32,13 +34,19 @@ export interface NativePushMessage {
 }
 
 export interface NativePushSender {
-  readonly provider: Extract<PushProvider, "hms" | "adm">;
+  readonly provider: PushProvider;
+  /**
+   * What this provider does for an incoming call. "alert": a high-priority « Appel entrant » alert (hms/adm, which Twilio
+   * cannot reach). "skip": nothing, because Twilio Voice already delivers the invite on this channel (fcm/apns) and a
+   * second alert would ring twice (docs/DECISIONS.md, 2026-12-10 FCM/APNs).
+   */
+  readonly incomingCall: "alert" | "skip";
   send(token: string, msg: NativePushMessage): Promise<SendOutcome>;
 }
 
 export const NATIVE_PUSH_TIMEOUT_MS = 5000;
 const DEFAULT_TTL_S = 3600;
-const TOKEN_SAFETY_MARGIN_S = 60;
+export const TOKEN_SAFETY_MARGIN_S = 60;
 
 /** The text a non-FCM device shows. Reuses the Web Push wording (no message text), French first. */
 export function nativeMessage(template: NotificationTemplate, data: Record<string, unknown>, locale: Locale): NativePushMessage | null {
@@ -60,7 +68,7 @@ interface Cached {
 }
 
 /** OAuth client-credentials token, cached until shortly before it expires, shared by concurrent senders. */
-class TokenCache {
+export class TokenCache {
   private cached: Cached | null = null;
   private inflight: Promise<string | null> | null = null;
   constructor(
@@ -85,7 +93,7 @@ class TokenCache {
   }
 }
 
-async function json(res: Response): Promise<Record<string, unknown>> {
+export async function json(res: Response): Promise<Record<string, unknown>> {
   try {
     const v: unknown = await res.json();
     return v && typeof v === "object" ? (v as Record<string, unknown>) : {};
@@ -94,7 +102,7 @@ async function json(res: Response): Promise<Record<string, unknown>> {
   }
 }
 
-const form = (o: Record<string, string>) => new URLSearchParams(o).toString();
+export const form = (o: Record<string, string>) => new URLSearchParams(o).toString();
 
 export const HMS_TOKEN_URL = "https://oauth-login.cloud.huawei.com/oauth2/v3/token";
 export const hmsSendUrl = (appId: string) => `https://push-api.cloud.huawei.com/v1/${encodeURIComponent(appId)}/messages:send`;
@@ -102,6 +110,7 @@ export const hmsSendUrl = (appId: string) => `https://push-api.cloud.huawei.com/
 /** Huawei Push Kit, Android "notification message" (https://developer.huawei.com/consumer/en/doc/HMSCore-References/https-send-api-0000001050986197). */
 export class HmsPushSender implements NativePushSender {
   readonly provider = "hms" as const;
+  readonly incomingCall = "alert" as const;
   private readonly tokens: TokenCache;
   constructor(
     private readonly cfg: { appId: string; appSecret: string },
@@ -169,6 +178,7 @@ export const admSendUrl = (registrationId: string) => `https://api.amazon.com/me
  */
 export class AdmPushSender implements NativePushSender {
   readonly provider = "adm" as const;
+  readonly incomingCall = "alert" as const;
   private readonly tokens: TokenCache;
   constructor(
     private readonly cfg: { clientId: string; clientSecret: string },
@@ -251,7 +261,10 @@ export class NativePushNotifier implements Notifier {
     if (!senders.length) return;
     try {
       const byProvider = new Map(senders.map((s) => [s.provider, s]));
-      const tokens = (await repo.listPushTokens(userId)).filter((t) => byProvider.has(t.provider as "hms" | "adm"));
+      const tokens = (await repo.listPushTokens(userId)).filter((t) => {
+        const s = byProvider.get(t.provider);
+        return s && !(template === "incoming_call" && s.incomingCall === "skip");
+      });
       if (!tokens.length) return;
       const user = await repo.getUser(userId);
       const msg = nativeMessage(template, data, user?.locale ?? "fr-CA");
@@ -259,7 +272,7 @@ export class NativePushNotifier implements Notifier {
       const outcomes = await Promise.all(
         tokens.map(async (t) => {
           try {
-            const outcome = await byProvider.get(t.provider as "hms" | "adm")!.send(t.token, msg);
+            const outcome = await byProvider.get(t.provider)!.send(t.token, msg);
             if (outcome === "stale") await repo.deletePushToken(t.token);
             return outcome;
           } catch {
