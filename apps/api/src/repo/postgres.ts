@@ -174,8 +174,10 @@ export class PostgresRepository implements Repository {
   async appliedMigrations() {
     try {
       return (await this.sql<{ name: string }[]>`select name from mimt_schema_migrations`).map((r) => r.name);
-    } catch {
-      return [];
+    } catch (error) {
+      // Only a missing ledger table means no migrations were recorded.
+      if (error && typeof error === "object" && "code" in error && error.code === "42P01") return [];
+      throw error;
     }
   }
 
@@ -381,6 +383,12 @@ export class PostgresRepository implements Repository {
   }
   async getNumberByE164(e164: string) {
     return maybe<PhoneNumber>(await this.sql`select * from phone_numbers where e164 = ${e164}`);
+  }
+  async unreleasedNumbers(e164s: readonly string[]) {
+    if (!e164s.length) return new Set<string>();
+    const rows = await this.sql<{ e164: string }[]>`select e164 from phone_numbers
+      where e164 in ${this.sql([...e164s])} and state is distinct from 'released'`;
+    return new Set(rows.map((r) => r.e164));
   }
   async listNumbersByAccount(accountId: string) {
     return (await this.sql`select * from phone_numbers where telecom_account_id = ${accountId} order by created_at`) as unknown as PhoneNumber[];

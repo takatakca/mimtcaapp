@@ -355,6 +355,10 @@ export class MemoryRepository implements Repository {
     const n = [...this.numbers.values()].find((x) => x.e164 === e164);
     return n ? clone(n) : null;
   }
+  async unreleasedNumbers(e164s: readonly string[]) {
+    const requested = new Set(e164s);
+    return new Set([...this.numbers.values()].filter((n) => n.state !== "released" && requested.has(n.e164)).map((n) => n.e164));
+  }
   async listNumbersByAccount(accountId: string) {
     return [...this.numbers.values()].filter((n) => n.telecomAccountId === accountId).map(clone);
   }
