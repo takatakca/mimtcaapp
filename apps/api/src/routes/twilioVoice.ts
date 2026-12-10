@@ -25,6 +25,7 @@ import { FREE_OUTBOUND_PAUSED_TWIML, freeOutboundBlock } from "../services/freeT
 import { e911Ready } from "./e911.js";
 import { NOT_IN_SERVICE, sayBilingual, sendTwiml, twilioParams, VoiceResponse } from "./twiml.js";
 
+const TERMINAL_CALL_STATUSES = ["completed", "busy", "failed", "no-answer", "canceled"];
 const RING_TIMEOUT_S = 25;
 const VOICEMAIL_MAX_S = 120;
 const MAX_CALL_S = 4 * 3600;
@@ -434,7 +435,10 @@ export async function twilioVoiceWebhooks(app: FastifyInstance, deps: AppDeps) {
     const call = p.CallSid ? await repo.getCallBySid(p.CallSid) : null;
     if (!call) return reply.code(204).send();
     const status = p.CallStatus ?? call.status;
-    const terminal = ["completed", "busy", "failed", "no-answer", "canceled"].includes(status);
+    const terminal = TERMINAL_CALL_STATUSES.includes(status);
+    // Twilio does not order its callbacks: a late « ringing »/« in-progress » after the end must not reopen the call
+    // (it would count as active again and no later callback would ever close it).
+    if (!terminal && TERMINAL_CALL_STATUSES.includes(call.status)) return reply.code(204).send();
     const durationS = p.CallDuration ? Number(p.CallDuration) : call.durationS;
     const price = p.Price ? Math.abs(Number(p.Price)) : null;
     const priceUnit = p.PriceUnit ?? null;
