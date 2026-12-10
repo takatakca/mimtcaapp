@@ -1,3 +1,10 @@
+## 2026-12-10 — Couche de répétition 2 : doublons simultanés, entrées mal formées, isolation (claude)
+
+- Branche `claude/voice-proofs-hardening-20261210`, empilée sur #158 (e8e9f16d). Fichier `apps/api/test/partnerRehearsalEdges.test.ts`, 7 tests, tests seulement, aucun changement de `src/`.
+- Couvre : statut terminal x8 en parallèle = un seul `call.completed` et un seul débit; deux « 1 » simultanés = un seul `call.answered`; inbound x5 = un appel et un `call.ringing`; champs vides/étranges sans 5xx ni trace; `CallDuration` négative sans charge négative; aucune clé/secret dans le TwiML; un appel vers un autre numéro ne touche pas le partenaire.
+- Vérifié : api tsc propre, suite complète 86 fichiers, 1021 réussis, 103 ignorés (mémoire). Non vérifié : concurrence réelle PostgreSQL (le dépôt en mémoire est mono-fil), appel réel, Twilio réel.
+- Prochaine action : sur « oui » de Matt, fusionner dans l'ordre #155, #158, #156, #157 (runbook Drive); cette branche suit #158 sur demande.
+
 ## 2026-12-10 — Répétition en processus du flux webhook Twilio + partenaire BesoinAvocat (claude, session 01Hdrs2Ze8tcQT4tk63b1KvK)
 
 - **Tâche** : prouver sans le propriétaire tout ce qui peut l'être avant l'arrivée du (855) 328-6228. Branche `claude/voice-partner-rehearsal-20261210` (depuis main 614870c), poussée, **aucun PR, aucune fusion**.
