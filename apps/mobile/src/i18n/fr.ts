@@ -166,6 +166,8 @@ export const fr = {
   "voicemail.transcript": "Transcription",
   "voicemail.noTranscript": "La transcription est incluse dans Premium.",
   "voicemail.callBack": "Rappeler",
+  "voicemail.share": "Partager",
+  "voicemail.shareMessage": "Lien privé temporaire vers ce message vocal :",
   "voicemail.duration": "{seconds} s",
   "voicemail.deleteConfirm": "Supprimer ce message vocal?",
   "voicemail.noAudio": "L'enregistrement n'est pas disponible.",
