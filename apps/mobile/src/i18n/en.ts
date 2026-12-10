@@ -145,6 +145,8 @@ export const en: Record<TKey, string> = {
   "voicemail.transcript": "Transcript",
   "voicemail.noTranscript": "Transcription is included with Premium.",
   "voicemail.callBack": "Call back",
+  "voicemail.share": "Share",
+  "voicemail.shareMessage": "Temporary private link to this voicemail:",
   "voicemail.duration": "{seconds} s",
   "voicemail.deleteConfirm": "Delete this voicemail?",
   "voicemail.noAudio": "The recording is not available.",
