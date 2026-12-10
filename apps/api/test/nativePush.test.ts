@@ -187,6 +187,20 @@ describe("NativePushNotifier", () => {
     expect(l.info).toHaveBeenCalledWith({ template: "incoming_call", sent: 0, stale: 1, failed: 1 }, "native push attempted");
   });
 
+  it("keeps a fresh registration when the previous delivery reports stale after a transfer", async () => {
+    const { repo, user } = await seed();
+    const other = await repo.createUser({ globalUserId: "gu_2", locale: "en-CA", displayName: "B" });
+    const hms = sender("hms", "stale");
+    hms.send.mockImplementationOnce(async (token: string) => {
+      await repo.upsertPushToken({ userId: other.id, platform: "android", kind: "messages", token, provider: "fcm" });
+      return "stale" as const;
+    });
+    const l = log();
+    await new NativePushNotifier({ repo, senders: [hms], log: l }).notify(user.id, "message_received", {});
+    expect(l.info).toHaveBeenCalledWith({ template: "message_received", sent: 0, stale: 1, failed: 0 }, "native push attempted");
+    expect(await repo.listPushTokens(other.id)).toEqual([expect.objectContaining({ token: "hms-tok-1", provider: "fcm" })]);
+  });
+
   it("never logs tokens, secrets, caller ids or error text", async () => {
     const { repo, user } = await seed();
     const l = log();

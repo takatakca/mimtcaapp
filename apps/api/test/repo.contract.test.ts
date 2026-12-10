@@ -250,13 +250,40 @@ for (const [name, make, enabled] of impls) {
       // No provider (older client): ios = apns, android = fcm.
       expect((await repo.upsertPushToken({ userId: user.id, platform: "ios", kind: "messages", token: "p-ios" })).provider).toBe("apns");
       expect((await repo.upsertPushToken({ userId: user.id, platform: "android", kind: "messages", token: "p-and" })).provider).toBe("fcm");
-      expect((await repo.upsertPushToken({ userId: user.id, platform: "android", kind: "messages", token: "p-hms", provider: "hms" })).provider).toBe("hms");
+      const hms = await repo.upsertPushToken({ userId: user.id, platform: "android", kind: "messages", token: "p-hms", provider: "hms" });
+      expect(hms.provider).toBe("hms");
       expect((await repo.upsertPushToken({ userId: user.id, platform: "android", kind: "messages", token: "p-adm", provider: "adm" })).provider).toBe("adm");
       // Same token re-registered with another provider: the row follows.
       expect((await repo.upsertPushToken({ userId: user.id, platform: "android", kind: "messages", token: "p-adm", provider: "fcm" })).provider).toBe("fcm");
-      await repo.deletePushToken("p-hms");
-      await repo.deletePushToken("p-hms"); // already gone: no-op
+      await repo.deletePushTokenIfCurrent(hms);
+      await repo.deletePushTokenIfCurrent(hms); // already gone: no-op
       expect((await repo.listPushTokens(user.id)).map((x) => x.token).sort()).toEqual(["p-adm", "p-and", "p-ios"]);
+    });
+
+    it("stale delivery cleanup respects refreshes, transfers and replacements across providers", async () => {
+      const { user } = await seed();
+      const other = await repo.createUser({ globalUserId: "gu_2", locale: "en-CA", displayName: "B" });
+      for (const provider of ["hms", "adm", "fcm", "apns"] as const) {
+        const platform = provider === "apns" ? "ios" : "android";
+        const input = { userId: user.id, platform, kind: "messages", provider, token: `refresh-${provider}` } as const;
+        const original = await repo.upsertPushToken(input);
+        const [sent] = await repo.listPushTokens(user.id);
+        expect(sent).toEqual(original);
+        const renewed = await repo.upsertPushToken(input);
+        expect(renewed.id).toBe(original.id);
+        expect(renewed.registrationVersion).not.toBe(original.registrationVersion);
+        await repo.deletePushTokenIfCurrent(sent!);
+        expect(await repo.listPushTokens(user.id)).toEqual([renewed]);
+        const moved = await repo.upsertPushToken({ ...input, userId: other.id });
+        await repo.deletePushTokenIfCurrent(renewed);
+        expect(await repo.listPushTokens(other.id)).toEqual([moved]);
+        await repo.deletePushTokensForUser(other.id);
+        const replacement = await repo.upsertPushToken({ ...input, userId: other.id });
+        await repo.deletePushTokenIfCurrent(moved);
+        expect(await repo.listPushTokens(other.id)).toEqual([replacement]);
+        await repo.deletePushTokenIfCurrent((await repo.listPushTokens(other.id))[0]!);
+        expect(await repo.listPushTokens(other.id)).toEqual([]);
+      }
     });
 
     if (name === "postgres") {
@@ -276,8 +303,10 @@ for (const [name, make, enabled] of impls) {
         expect((await legacy(user.id, "android", "legacy-android"))[0]).toMatchObject({ provider: "fcm" });
         for (const provider of ["hms", "adm"] as const) {
           const token = `native-${provider}`;
-          await repo.upsertPushToken({ userId: user.id, platform: "android", kind: "messages", token, provider });
+          const sent = await repo.upsertPushToken({ userId: user.id, platform: "android", kind: "messages", token, provider });
           expect((await legacy(user.id, "android", token))[0]).toMatchObject({ provider });
+          await repo.deletePushTokenIfCurrent(sent);
+          expect((await repo.listPushTokens(user.id)).some((t) => t.token === token && t.provider === provider)).toBe(true);
         }
         for (const [platform, provider] of [["ios", "fcm"], ["android", "apns"]] as const) {
           await expect(sql`insert into push_tokens (user_id, platform, token, provider)

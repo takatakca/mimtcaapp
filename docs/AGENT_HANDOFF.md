@@ -1,3 +1,11 @@
+## 10 décembre 2026, 18 h 32 HNE — Notifications natives, PR nº 155
+
+Base vérifiée `a52796cb`. Un accusé tardif de jeton périmé pouvait supprimer une réinscription ou un transfert récent. Le nettoyage compare désormais l’inscription utilisée lors de l’envoi, atomiquement sur PostgreSQL et en mémoire. Aucun changement de migration. Voir apps/api/src/services/nativePush.ts et le contrat des dépôts.
+
+Contrôler la CI PostgreSQL et mobile, puis obtenir le oui de Matt pour la nº 155. Maintenir la pause des inscriptions pendant 0039 et 0040. Pour la nº 156, conserver le routage par fournisseur et deletePushTokenIfCurrent(t).
+
+Le [contrôle des trois versions à 18 h 28 HNE](https://github.com/takatakca/mimtcaapp/actions/runs/48668490554/job/149602656957) confirme `614870c0` en production. Les ajouts de cette branche ne sont pas déployés. Aucun appel, envoi externe ou paiement. Voir [le suivi nº 128](https://github.com/takatakca/mimtcaapp/issues/128).
+
 ## 2026-12-10 — Push natif Amazon (ADM) et Huawei (HMS), tranche vérifiable sans appareil (claude, branche claude/native-push-hms-adm-20261210, non fusionnée, sans PR)
 
 - **Fait** : `provider` (`fcm|apns|hms|adm`) sur `POST /v1/push/register` (partagé, route, dépôts mémoire + PostgreSQL, migration `0039_push_token_provider.sql` + `MIGRATION_ORDER`); `apps/api/src/services/nativePush.ts` (envoi REST HMS et ADM, `NativePushNotifier`, `CompositeNotifier` branché dans `bootstrap.ts`); variables optionnelles `HMS_PUSH_APP_ID/SECRET`, `ADM_CLIENT_ID/SECRET` (noms seulement); mobile `src/lib/nativePushProvider.ts` + `services/push.ts`; section « Notifications natives » dans `docs/store/AMAZON-HUAWEI.md`.

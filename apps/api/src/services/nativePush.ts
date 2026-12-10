@@ -260,7 +260,7 @@ export class NativePushNotifier implements Notifier {
         tokens.map(async (t) => {
           try {
             const outcome = await byProvider.get(t.provider as "hms" | "adm")!.send(t.token, msg);
-            if (outcome === "stale") await repo.deletePushToken(t.token);
+            if (outcome === "stale") await repo.deletePushTokenIfCurrent(t);
             return outcome;
           } catch {
             return "failed" as const; // timeout, network, bad JSON: never log the error object (it can carry the URL/token)
