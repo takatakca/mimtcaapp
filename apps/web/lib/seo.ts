@@ -178,7 +178,7 @@ export function softwareApplicationLd(lang: Lang): JsonLdObject {
     name: "MIMT",
     applicationCategory: "CommunicationApplication",
     applicationSubCategory: fr ? "Téléphonie par Internet (VoIP)" : "Internet phone (VoIP)",
-    operatingSystem: fr ? "Navigateur Web (iOS et Android : bientôt)" : "Web browser (iOS and Android: coming soon)",
+    operatingSystem: fr ? "Navigateur Web" : "Web browser",
     url: APP_URL,
     installUrl: APP_URL,
     inLanguage: ["fr-CA", "en-CA"],

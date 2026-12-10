@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { isExitIntent, promptModeFor, scrolledEnough, type StoreGetter } from "@/lib/download-prompt";
-import { PROMO_DESKTOP_DELAY_MS, formatPoints, markPromoSeen, missionPointsTotal, promoDue, yearlyOfferLive } from "@/lib/growth";
+import { WEB_MISSIONS, PROMO_DESKTOP_DELAY_MS, formatPoints, markPromoSeen, missionPointsTotal, promoDue, yearlyOfferLive } from "@/lib/growth";
 import { href, type Lang } from "@/lib/site";
 
 const store: StoreGetter = () => window.localStorage;
@@ -56,11 +56,11 @@ export function PromoModal({ lang }: { lang: Lang }) {
   const yearly = yearlyOfferLive();
   const title = yearly
     ? fr ? "1 mois gratuit sur l'annuel" : "1 month free on yearly"
-    : fr ? `Jusqu'à ${formatPoints(missionPointsTotal(), "fr")} points` : `Up to ${formatPoints(missionPointsTotal(), "en")} points`;
+    : fr ? `Jusqu'à ${formatPoints(missionPointsTotal(WEB_MISSIONS), "fr")} points` : `Up to ${formatPoints(missionPointsTotal(WEB_MISSIONS), "en")} points`;
   const text = yearly
     ? fr
-      ? "Payez votre forfait à l'année : 12 mois pour le prix de 11. Votre numéro canadien, actif dès le paiement."
-      : "Pay your plan yearly: 12 months for the price of 11. Your Canadian number, live as soon as you pay."
+      ? "Avec un forfait annuel admissible, vous obtenez 12 mois pour le prix de 11."
+      : "Get 12 months for the price of 11 on eligible annual plans."
     : fr
       ? "Configurez votre compte et gagnez des points : @nom, notifications, votre numéro. Vérifié, sans tirage."
       : "Set up your account and earn points: @name, notifications, your number. Verified, no draw.";

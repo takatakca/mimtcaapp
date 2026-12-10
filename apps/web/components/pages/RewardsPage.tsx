@@ -1,13 +1,13 @@
 import { POINTS_CATALOG } from "@mimt/shared";
 import { PageHero, Shell } from "@/components/Shell";
 import { ShareButton } from "@/components/ShareButton";
-import { MISSIONS, formatPoints, missionPointsTotal, yearlyOfferLive } from "@/lib/growth";
+import { WEB_MISSIONS, formatPoints, missionPointsTotal, yearlyOfferLive } from "@/lib/growth";
 import { APP_URL, href, type Lang } from "@/lib/site";
 
 /** Missions and rewards: every reward is verified by the server, once per account, with no draw. */
 export function RewardsPage({ lang }: { lang: Lang }) {
   const fr = lang === "fr";
-  const total = formatPoints(missionPointsTotal(), lang);
+  const total = formatPoints(missionPointsTotal(WEB_MISSIONS), lang);
   return (
     <Shell lang={lang} page="rewards">
       <PageHero
@@ -27,7 +27,7 @@ export function RewardsPage({ lang }: { lang: Lang }) {
             <h2 id="missions-title">{fr ? "Faites-les dans l'ordre que vous voulez" : "Do them in any order"}</h2>
           </div>
           <ol className="missions">
-            {MISSIONS.map((m, i) => (
+            {WEB_MISSIONS.map((m, i) => (
               <li key={m.id} className="mission hud-card" data-reveal="">
                 <p className="mission__step hud-code">{`M-${String(i + 1).padStart(2, "0")}`}</p>
                 <h3>{fr ? m.title.fr : m.title.en}</h3>

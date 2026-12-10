@@ -39,7 +39,7 @@ function rows(lang: Lang): Row[] {
         },
         {
           topic: "Lieu des données",
-          mimt: "Base de données prévue au Canada; Loi 25 du Québec appliquée, transferts évalués.",
+          mimt: "Consultez la politique de confidentialité pour connaître les fournisseurs et les transferts possibles hors Québec.",
           typical: "Varie selon l'application.",
         },
         {
@@ -52,7 +52,7 @@ function rows(lang: Lang): Row[] {
           mimt: `MIMT Affaires : postes, menu bilingue, groupes, jours fériés du Québec, dès ${formatCad(PLANS.business.monthlyPriceCents, lang)}/ligne/mois.`,
           typical: "Parfois offerte séparément.",
         },
-        { topic: "Internet et cellulaire", mimt: "Bientôt : exige une entente avec un fournisseur de réseau; aucune date ni aucun prix.", typical: "Parfois offerts, selon le pays." },
+        { topic: "Internet et cellulaire", mimt: "MIMT ne fournit pas de forfait Internet ou cellulaire. Vous utilisez votre connexion actuelle.", typical: "Parfois offerts, selon le pays." },
       ]
     : [
         { topic: "Canadian number", mimt: "Yes, picked from available area codes (Québec first).", typical: "Often offered." },
@@ -80,7 +80,7 @@ function rows(lang: Lang): Row[] {
         },
         {
           topic: "Where data is kept",
-          mimt: "Database planned in Canada; Québec Law 25 applied, transfers assessed.",
+          mimt: "See the privacy policy for service providers and potential transfers outside Québec.",
           typical: "Varies by app.",
         },
         {
@@ -93,7 +93,7 @@ function rows(lang: Lang): Row[] {
           mimt: `MIMT Business: extensions, bilingual menu, groups, Québec holidays, from ${formatCad(PLANS.business.monthlyPriceCents, lang)}/line/month.`,
           typical: "Sometimes offered separately.",
         },
-        { topic: "Internet and mobile", mimt: "Coming soon: needs an agreement with a network provider; no date or price.", typical: "Sometimes offered, depending on the country." },
+        { topic: "Internet and mobile", mimt: "MIMT does not supply an internet or mobile plan. You use your existing connection.", typical: "Sometimes offered, depending on the country." },
       ];
 }
 
@@ -104,13 +104,13 @@ export function ComparePage({ lang }: { lang: Lang }) {
         "Appels illimités sur le forfait gratuit : non, le forfait gratuit garde une limite pour couvrir les coûts et prévenir la fraude.",
         "Messagerie vocale par courriel, appels conférence et textos de groupe : prévus après le lancement.",
         "Textos internationaux : pas offerts pour le moment.",
-        "Internet et cellulaire : bientôt seulement.",
+        "Vous gardez votre fournisseur Internet ou cellulaire.",
       ]
     : [
         "Unlimited calling on the free plan: no, the free plan keeps a limit to cover costs and prevent fraud.",
         "Voicemail to email, conference calls and group texts: planned after launch.",
         "International texts: not offered for now.",
-        "Internet and mobile: coming soon only.",
+        "You keep your internet or mobile provider.",
       ];
   return (
     <Shell lang={lang} page="compare">

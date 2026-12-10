@@ -198,3 +198,31 @@ for (const lang of ["fr", "en"] as const) {
     expect(errors).toEqual([]);
   });
 }
+
+for (const lang of ["fr", "en"] as const) {
+  test(`mobile installation and browser rewards ${lang}`, async ({ page, context }) => {
+    const payloads: unknown[] = [];
+    const fr = lang === "fr";
+    await serveExport(context, payloads);
+    await page.setViewportSize({ width: 390, height: 664 });
+    await page.addInitScript(() => localStorage.setItem("mimt.promo.v1", new Date().toISOString()));
+    await page.goto(origin + (fr ? "/recompenses/" : "/en/rewards/"));
+    await page.getByRole("button", { name: fr ? "Refuser" : "Refuse", exact: true }).click();
+    await expect(page.locator("h1")).toContainText(/1[\s,]200 points/);
+    await expect(page.locator(".missions")).not.toContainText(/Installez l'app mobile|Install the mobile app/);
+    await page.locator(".nav-mobile summary").click();
+    const open = page.locator("a[data-download]");
+    await expect(open).toHaveAttribute("href", fr ? "/app-web/" : "/en/web-app/");
+    await open.click();
+    const modal = page.locator(".dl-modal");
+    await expect(modal).toBeVisible();
+    await expect(modal.locator(".dl-modal__cta")).toHaveAttribute("href", "https://app.mimt.ca");
+    await expect(modal.locator(".store-badge, [aria-disabled=true]")).toHaveCount(0);
+    await expect(modal.locator(".dl-waitlist form")).toBeVisible();
+    await expect(modal.locator(".dl-modal__close")).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(modal).toBeHidden();
+    await expect(open).toBeFocused();
+    expect(payloads).toHaveLength(0);
+  });
+}

@@ -216,7 +216,7 @@ export function NumberPicker({ lang, plan = "lock", id = "numero" }: { lang: Lan
                 </strong>{" "}
                 {fr ? "avant taxes, sans contrat" : "before tax, no contract"}
               </li>
-              <li>{fr ? "Activé dès le paiement, sur cellulaire et ordinateur" : "Live as soon as you pay, on phone and computer"}</li>
+              <li>{fr ? "Consultez l’état de l’activation dans votre compte" : "Check your account for activation status"}</li>
               <li>{fr ? "Annulable en tout temps depuis votre compte" : "Cancel any time from your account"}</li>
             </ul>
             {plan === "business" ? (

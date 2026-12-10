@@ -26,6 +26,8 @@ Aucun secret écrit ; rien chez Twilio modifié ; aucun appel réel placé ; 9-1
 
 Le contrôle de 17 h 29 HNE a trouvé 88 pages publiques accessibles et un lien #numero sans cible sur 84 pages. La [PR 179](https://github.com/takatakca/mimtcaapp/pull/179) redirige ce lien vers le sélecteur de la bonne langue, retire les promesses de transfert immédiat et sépare les fonctions prévues. Le contrôle d’export vérifie les ancres et les avis dans les deux langues.
 
+Sur la révision 5cd84ab9, la CI a validé 88 pages et 476 liens vers des sections. La révision suivante retire les badges des magasins sans fiche publiée et présente 1 200 points sur le Web. La mission de 300 points requiert une attestation native, impossible avec un simple raccourci Web. Les règles et le plafond de l’API restent inchangés. Deux tests supplémentaires couvrent le menu mobile, le dialogue d’installation et la restitution du focus.
+
 Les scénarios Chromium ont testé les formulaires et le sélecteur en interceptant le réseau. Aucune réservation ni transmission réelle. Vérifier la CI de la tête publiée et obtenir la décision de Matt. Après publication, contrôler les 88 pages et les versions servies. Le correctif PostgreSQL reste dans la [PR 155](https://github.com/takatakca/mimtcaapp/pull/155).
 
 ## 2026-12-08 02:03 EST — reprise et certification CI de la tête actuelle

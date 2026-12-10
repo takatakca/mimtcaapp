@@ -85,7 +85,7 @@ export function faqItems(lang: Lang): FaqItem[] {
           id: "ordinateur",
           topic: "mobile",
           q: "Puis-je utiliser MIMT sur mon ordinateur?",
-          a: "Oui, une app Web est en préparation à app.mimt.ca : appels, textos et messagerie vocale dans le navigateur, avec le même compte et le même numéro que sur le téléphone.",
+          a: "Oui. Ouvrez app.mimt.ca dans votre navigateur et connectez-vous à votre compte MIMT. Vous pouvez aussi ajouter un raccourci sur votre ordinateur.",
           link: { route: "webapp", label: "En savoir plus sur l'app Web" },
         },
         {
@@ -229,7 +229,7 @@ export function faqItems(lang: Lang): FaqItem[] {
           id: "ordinateur",
           topic: "mobile",
           q: "Can I use MIMT on my computer?",
-          a: "Yes, a web app is in preparation at app.mimt.ca: calls, texts and voicemail in your browser, with the same account and number as on your phone.",
+          a: "Yes. Open app.mimt.ca in your browser and sign in to your MIMT account. You can also add a shortcut on your computer.",
           link: { route: "webapp", label: "About the web app" },
         },
         {

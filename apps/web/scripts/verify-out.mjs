@@ -71,7 +71,7 @@ for (const url of locs) {
     .replace(/<style[\s\S]*?<\/style>/g, " ")
     .replace(/<!--[\s\S]*?-->/g, " ")
     .replace(/<[^>]+>/g, " ");
-  if (/conditions à venir|terms to come|mise en service gratuite|free setup|transfert de numéro gratuit|free number transfer|date à confirmer|date to be confirmed/i.test(text)) {
+  if (/conditions à venir|terms to come|mise en service gratuite|free setup|transfert de numéro gratuit|free number transfer|date à confirmer|date to be confirmed|coming soon|très bientôt|bientôt sur|web app is in preparation|app Web est en préparation|actif dès le paiement|live as soon as you pay/i.test(text)) {
     fail(path + ": unresolved or unconfirmed offer");
   }
   const urgency = text.match(/plus que \d|plus que quelques|dernière chance|compte à rebours|offre se termine|places limitées|only \d+ left|last chance|countdown|hurry|le plus populaire|most popular/i);
