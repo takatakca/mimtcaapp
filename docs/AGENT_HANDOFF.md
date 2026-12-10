@@ -1,3 +1,11 @@
+## 2026-12-10 — Couche 17 : changer le webhook du portail pendant que des événements attendent (claude)
+
+- PR brouillon #174, branche `claude/voice-proofs-rotation-20261210`, base #173. Aucun appel réel, aucun push réel, aucun secret, rien soumis aux magasins.
+- `apps/api/test/partnerWebhookChange.test.ts` (mémoire + PostgreSQL) : (1) `PUT …/webhook` avec `rotateSecret` pendant qu'un `call.ringing` attend → livré à la nouvelle URL, la signature `X-MIMT-Signature` (`t=…,v1=HMAC(t.corps)`) vérifie avec le NOUVEAU secret et ne vérifie plus avec l'ancien ; (2) changement d'URL sans rotation → `secret: null`, le secret déjà détenu par le portail vérifie toujours ; (3) rien n'est jamais envoyé à l'ancienne URL.
+- Résultat : AUCUN défaut. Preuve pure : aucun changement dans `apps/api/src/` → pas de déploiement API à la fusion.
+- Vérifié localement : tsc propre ; suite complète sur PostgreSQL 16 jetable : 1220 réussis, 0 échec, 0 ignoré. Non vérifié : portail BesoinAvocat réel, appel réel au (855). Index des skills TAKATAK absent : règles du dépôt appliquées.
+- Prochaine action : relire la CI sur la tête exacte ; fusion seulement avec le « oui » de Matt, après #173.
+
 ## 2026-12-10 — Couche 16 : la signature Twilio est exigée sur chaque webhook (claude)
 
 - PR brouillon #173, branche `claude/voice-proofs-signature-20261210`, base #172. Aucun appel réel, aucun push réel, aucun secret, rien soumis aux magasins.
