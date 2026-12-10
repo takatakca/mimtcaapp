@@ -1,8 +1,28 @@
+## 10 décembre 2026 — Base de revue de la nº 156
+
+La branche reprend la nº 155 à `b7e087d3`, dont la migration 0040 et la suppression conditionnelle des inscriptions. Les appels FCM et APNs restent réservés à Twilio Voice. Dans fcmApnsPush.ts et son test, une erreur de projet ou un 404 générique conserve le jeton. Seule une erreur client avec le détail FCM UNREGISTERED autorise son retrait. [Référence Firebase](https://firebase.google.com/docs/cloud-messaging/error-codes)
+
+Vérifier les contrôles sur cette tête, puis la nº 157. Après l’accord individuel sur les PR précédentes, réexaminer la base et la CI. Aucun changement de production. Les essais sur appareils et la configuration des fournisseurs restent à faire.
+
 ## 2026-12-10 — Envoi serveur FCM + APNs (claude, branche claude/native-push-fcm-apns-20261210, empilée sur PR #155, sans PR)
 
 - **Fait** : `apps/api/src/services/fcmApnsPush.ts` (`FcmPushSender` HTTP v1 + JWT RS256 de compte de service; `ApnsPushSender` HTTP/2 + JWT ES256 en cache 50 min; transport HTTP/2 injectable) branché dans le `NativePushNotifier` de `bootstrap.ts` par `token.provider`; variables optionnelles `FCM_PROJECT_ID`, `FCM_SERVICE_ACCOUNT_JSON_BASE64`, `APNS_KEY_ID`, `APNS_TEAM_ID`, `APNS_PRIVATE_KEY_BASE64`, `APNS_BUNDLE_ID`, `APNS_ENVIRONMENT` (noms seulement; `config.ts`, docs/DEPLOYMENT.md). Politique : jamais d'alerte `incoming_call` via FCM/APNs (Twilio Voice sonne déjà ces appareils), voir docs/DECISIONS.md. Tests `apps/api/test/fcmApnsPush.test.ts` (clés jetables générées au test, fetch/transport simulés, serveur HTTP/2 local, JWT vérifiés avec la clé publique, suppression de jetons périmés, fournisseur ignoré si non configuré, aucune fuite dans les journaux).
 - **Non vérifié** : aucun appel réel vers FCM ni APNs, aucun appareil, aucune clé réelle; formats d'après la documentation fournisseur. Mobile non touché. 9-1-1 non touché.
 - **Prochaine action** : CI sur la tête de branche; la PR doit suivre la fusion de #155 (ou y être rebasée); puis fournir les variables ci-dessus (Matt: console Firebase + clé APNs .p8) et un essai sur appareil réel (texto reçu, jeton désinstallé supprimé).
+
+## 10 décembre 2026 — Alertes et inscriptions ADM, nº 155
+
+Le [contrôle de 18 h 48 HNE](https://github.com/takatakca/mimtcaapp/actions/runs/48668490554/job/149612569913) confirme le main `614870c0` sur les trois domaines. Le suivi des 503 reste ouvert. Sur la base `ea6a0bee`, nativePush.ts et nativePush.test.ts distinguent désormais la désinscription ADM (400 Unregistered) d’une erreur de routage ou d’identité de l’émetteur. L’alerte HMS et ADM propose d’ouvrir MIMT en français et en anglais. Elle ne promet plus de décrocher. [Contrat ADM](https://developer.amazon.com/docs/adm/send-message)
+
+Relire la CI, les tests PostgreSQL et l’essai mobile sur la nouvelle tête. Vérifier les alertes sur appareils après configuration. Conserver 0039 puis 0040 et le nettoyage conditionnel dans les branches suivantes. Accord individuel et autorisation O-14 requis avant publication. Aucune livraison réelle.
+
+## 10 décembre 2026, 18 h 32 HNE — Notifications natives, PR nº 155
+
+Base vérifiée `a52796cb`. Un accusé tardif de jeton périmé pouvait supprimer une réinscription ou un transfert récent. Le nettoyage compare désormais l’inscription utilisée lors de l’envoi, atomiquement sur PostgreSQL et en mémoire. Aucun changement de migration. Voir apps/api/src/services/nativePush.ts et le contrat des dépôts.
+
+Contrôler la CI PostgreSQL et mobile, puis obtenir le oui de Matt pour la nº 155. Maintenir la pause des inscriptions pendant 0039 et 0040. Pour la nº 156, conserver le routage par fournisseur et deletePushTokenIfCurrent(t).
+
+Le [contrôle des trois versions à 18 h 28 HNE](https://github.com/takatakca/mimtcaapp/actions/runs/48668490554/job/149602656957) confirme `614870c0` en production. Les ajouts de cette branche ne sont pas déployés. Aucun appel, envoi externe ou paiement. Voir [le suivi nº 128](https://github.com/takatakca/mimtcaapp/issues/128).
 
 ## 2026-12-10 — Push natif Amazon (ADM) et Huawei (HMS), tranche vérifiable sans appareil (claude, branche claude/native-push-hms-adm-20261210, non fusionnée, sans PR)
 

@@ -209,6 +209,8 @@ export type { PushProvider };
 /** Native device push token (APNs / FCM). A token belongs to one user at a time. */
 export interface PushToken {
   id: string;
+  /** Opaque snapshot for in-flight delivery cleanup. Re-registering even the same token invalidates it. */
+  registrationVersion: string;
   userId: string;
   platform: PushPlatform;
   kind: PushKind;
@@ -480,8 +482,8 @@ export interface Repository {
 
   /** Insert or move the token to this user/platform/kind (unique on token). */
   upsertPushToken(t: { userId: string; platform: PushPlatform; kind: PushKind; token: string; provider?: PushProvider }): Promise<PushToken>;
-  /** Drops one token the push service reported as unregistered (stale). No-op when it is already gone. */
-  deletePushToken(token: string): Promise<void>;
+  /** Delete only the registration used for delivery. A concurrent refresh or transfer must survive. */
+  deletePushTokenIfCurrent(sent: PushToken): Promise<void>;
   listPushTokens(userId: string): Promise<PushToken[]>;
   deletePushTokensForUser(userId: string): Promise<void>;
 

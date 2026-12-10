@@ -570,13 +570,14 @@ export class MemoryRepository implements Repository {
   // push tokens
   async upsertPushToken(t: Parameters<Repository["upsertPushToken"]>[0]) {
     const now = new Date();
+    const registrationVersion = randomUUID();
     const provider = t.provider ?? defaultPushProvider(t.platform);
     const existing = this.pushTokens.find((x) => x.token === t.token);
     if (existing) {
-      Object.assign(existing, t, { provider, updatedAt: now });
+      Object.assign(existing, t, { provider, registrationVersion, updatedAt: now });
       return clone(existing);
     }
-    const row: PushToken = { ...t, provider, id: randomUUID(), createdAt: now, updatedAt: now };
+    const row: PushToken = { ...t, provider, registrationVersion, id: randomUUID(), createdAt: now, updatedAt: now };
     this.pushTokens.push(row);
     return clone(row);
   }
@@ -586,8 +587,10 @@ export class MemoryRepository implements Repository {
   async deletePushTokensForUser(userId: string) {
     this.pushTokens = this.pushTokens.filter((t) => t.userId !== userId);
   }
-  async deletePushToken(token: string) {
-    this.pushTokens = this.pushTokens.filter((t) => t.token !== token);
+  async deletePushTokenIfCurrent(sent: PushToken) {
+    this.pushTokens = this.pushTokens.filter((t) =>
+      t.id !== sent.id || t.userId !== sent.userId || t.provider !== sent.provider || t.registrationVersion !== sent.registrationVersion,
+    );
   }
 
   // consents
