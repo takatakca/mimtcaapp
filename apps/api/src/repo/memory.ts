@@ -523,6 +523,10 @@ export class MemoryRepository implements Repository {
   }
 
   // voicemail
+  async createVoicemailOnce(v: Parameters<Repository["createVoicemail"]>[0]) {
+    const created = !this.voicemails.some((x) => x.recordingSid === v.recordingSid);
+    return { voicemail: await this.createVoicemail(v), created };
+  }
   async createVoicemail(v: Parameters<Repository["createVoicemail"]>[0]) {
     const existing = this.voicemails.find((x) => x.recordingSid === v.recordingSid);
     if (existing) return clone(existing);

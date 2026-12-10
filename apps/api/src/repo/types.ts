@@ -466,6 +466,8 @@ export interface Repository {
   countMessagesSince(since: Date): Promise<number>;
 
   createVoicemail(v: New<Voicemail, "audioPath" | "transcript" | "transcriptLang" | "listenedAt">): Promise<Voicemail>;
+  /** Like createVoicemail, but says whether this call inserted the row (false: Twilio retried the callback). */
+  createVoicemailOnce(v: New<Voicemail, "audioPath" | "transcript" | "transcriptLang" | "listenedAt">): Promise<{ voicemail: Voicemail; created: boolean }>;
   updateVoicemailByRecordingSid(sid: string, patch: Partial<Pick<Voicemail, "transcript" | "transcriptLang" | "audioPath">>): Promise<Voicemail | null>;
   listVoicemails(accountId: string): Promise<Voicemail[]>;
   getVoicemail(id: string): Promise<Voicemail | null>;
