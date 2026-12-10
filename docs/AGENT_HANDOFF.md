@@ -1,3 +1,12 @@
+## 2026-12-10 — Couche 18 : clic-pour-appeler de deux membres sur un petit solde (claude)
+
+- PR brouillon #175, branche `claude/voice-proofs-c2c-balance-20261210`, base #174. Aucun appel réel, aucun push réel, aucun secret, rien soumis aux magasins.
+- `apps/api/test/partnerClickToCallBalance.test.ts` (mémoire + PostgreSQL) : solde 4 crédits (2 crédits/min = 2 min), deux membres du même partenaire cliquent au même instant → 201 et 201 ; chaque appel reçoit `tl=120` s (mesuré) : 240 s autorisées pour 120 s financées. Garanties prouvées malgré cela : solde final 0 (jamais négatif), une seule alerte `partner.credits_exhausted`, aucun appel resté ouvert.
+- LIMITE DE CONCEPTION (non corrigée, décision propriétaire) : la durée maximale de chaque appel vient du solde complet, pas du solde moins les appels ouverts. Perte bornée : au plus (appels simultanés − 1) × solde en minutes non facturées, par partenaire ; une réservation par appel ouvert la supprimerait, au prix de refuser des appels légitimes. Le test n'inscrit pas ce défaut comme un comportement voulu : il ne prouve que les bornes.
+- Aucun changement dans `apps/api/src/` → pas de déploiement API à la fusion.
+- Vérifié localement : tsc propre ; suite complète sur PostgreSQL 16 jetable : 1222 réussis, 0 échec, 0 ignoré. Non vérifié : appel réel au (855), Twilio réel. Index des skills TAKATAK absent : règles du dépôt appliquées.
+- Prochaine action : relire la CI sur la tête exacte ; fusion seulement avec le « oui » de Matt, après #174.
+
 ## 2026-12-10 — Couche 17 : changer le webhook du portail pendant que des événements attendent (claude)
 
 - PR brouillon #174, branche `claude/voice-proofs-rotation-20261210`, base #173. Aucun appel réel, aucun push réel, aucun secret, rien soumis aux magasins.
