@@ -115,9 +115,9 @@ export class FcmPushSender implements NativePushSender {
     });
     if (res.ok) return "sent";
     const err = ((await json(res)).error ?? {}) as { status?: unknown; details?: unknown };
-    const codes = Array.isArray(err.details) ? err.details.map((d) => (d && typeof d === "object" ? String((d as Record<string, unknown>).errorCode ?? "") : "")) : [];
-    // 404 NOT_FOUND / UNREGISTERED: the app was uninstalled or the token expired.
-    if (res.status === 404 || err.status === "NOT_FOUND" || codes.includes("UNREGISTERED")) return "stale";
+    const codes = Array.isArray(err.details) ? err.details.map((d) => (d && typeof d === "object" ? (d as Record<string, unknown>).errorCode : "")) : [];
+    // A project lookup or a proxy can return NOT_FOUND for every device. Only the FCM detail identifies a stale token.
+    if ((res.status === 404 || res.status === 400) && codes.includes("UNREGISTERED")) return "stale";
     // Our OAuth token expired or was revoked: get a fresh one, once.
     if ((res.status === 401 || err.status === "UNAUTHENTICATED") && !retried) {
       this.tokens.invalidate();

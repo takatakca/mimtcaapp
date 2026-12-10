@@ -89,13 +89,17 @@ describe("FcmPushSender", () => {
     expect(f.calls.filter((c) => c.url === FCM_TOKEN_URL)).toHaveLength(2);
   });
 
-  it("UNREGISTERED / NOT_FOUND => stale; INVALID_ARGUMENT and 5xx => failed (token kept)", async () => {
+  it("only explicit UNREGISTERED details on a client error invalidate a registration", async () => {
     const out = async (status: number, body: unknown) =>
       new FcmPushSender(cfg, fakeFetch((c) => (c.url === FCM_TOKEN_URL ? res(200, { access_token: "t", expires_in: 3600 }) : res(status, body))).fn).send("x-token", msgOf("message_received", {}));
     expect(await out(404, { error: { code: 404, status: "NOT_FOUND", details: [{ errorCode: "UNREGISTERED" }] } })).toBe("stale");
     expect(await out(400, { error: { status: "INVALID_ARGUMENT", details: [{ errorCode: "UNREGISTERED" }] } })).toBe("stale");
     expect(await out(400, { error: { status: "INVALID_ARGUMENT" } })).toBe("failed");
+    expect(await out(404, {})).toBe("failed");
+    expect(await out(404, { error: { status: "NOT_FOUND" } })).toBe("failed");
+    expect(await out(404, { error: { details: [{ errorCode: ["UNREGISTERED"] }] } })).toBe("failed");
     expect(await out(503, { error: { status: "UNAVAILABLE" } })).toBe("failed");
+    expect(await out(503, { error: { details: [{ errorCode: "UNREGISTERED" }] } })).toBe("failed");
   });
 
   it("a 401 refreshes the OAuth token once, then gives up", async () => {
@@ -333,6 +337,15 @@ describe("NativePushNotifier with FCM + APNs", () => {
     await new NativePushNotifier({ repo, senders: s.list, log: log() }).notify(user.id, "voicemail_received", { from: "@camille" });
     expect(s.apnsCalls).toHaveLength(1);
     expect(s.apnsCalls[0]!.body).not.toMatch(/transcript|audio/i);
+  });
+
+  it("does not erase the device when the FCM project cannot be found", async () => {
+    const { repo, user } = await seed();
+    const s = senders({ fcmStatus: 404, fcmBody: { error: { status: "NOT_FOUND" } } });
+    const l = log();
+    await new NativePushNotifier({ repo, senders: s.list, log: l }).notify(user.id, "message_received", {});
+    expect(l.info).toHaveBeenCalledWith({ template: "message_received", sent: 1, stale: 0, failed: 1 }, "native push attempted");
+    expect((await repo.listPushTokens(user.id)).some((t) => t.token === "fcm-tok-1")).toBe(true);
   });
 
   it("stale fcm/apns tokens are deleted, other tokens kept", async () => {
