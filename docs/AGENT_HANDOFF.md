@@ -1,7 +1,7 @@
 ## 2026-12-10 18:42 EST — rotation screen 8 : preuve LIVE + amélioration Fongo
 
 - Main vérifié : `614870c04ee4bd4887f4b870e7f4f436004bcc2b`.
-- GitHub Actions `Verify MIMT live release SHAs` run 48653599643 : **SUCCESS** le 2026-12-10 21:38 UTC. Logs : `mimt.ca` et `app.mimt.ca` servent le SHA complet 614870c04ee4bd4887f4b870e7f4f436004bcc2b; `api.mimt.ca` sert `614870c04ee4`; PASS 3/3; aucun appel placé.
+- GitHub Actions `Verify MIMT live release SHAs` run 48668490554 : **SUCCESS** le 2026-12-10 23:32 UTC. Logs : `mimt.ca` et `app.mimt.ca` servent le SHA complet 614870c04ee4bd4887f4b870e7f4f436004bcc2b; `api.mimt.ca` sert `614870c04ee4`; PASS 3/3; aucun appel placé.
 - Concurrent direct relu sur sources officielles Fongo Works/Fongo Mobile. Écart autonome choisi : partage de messagerie vocale visuelle.
 - Branche `agent/fongo-voicemail-share-20261210` : ajout d'un bouton natif Partager/Share au message vocal, utilisant le lien audio privé temporaire déjà signé par l'API; FR/EN; aucun WebView, secret, achat, appel, changement Twilio/Stripe/9-1-1.
 - Rapport : `docs/MIMT-COMPETITOR-FONGO-2026-12-10.md`.
