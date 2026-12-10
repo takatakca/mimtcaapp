@@ -1,3 +1,11 @@
+## 2026-12-10 — Couche 6 : livraison au portail BesoinAvocat lent, en panne ou hostile (claude)
+
+- Branche `claude/voice-proofs-delivery-20261210`, empilée sur #162. `apps/api/test/partnerDeliveryRehearsal.test.ts`, 4 tests, aucun changement de `src/` ni des docs.
+- Couvre : reprises exactes (30 s, 60 s, 120 s…), rien d'envoyé 1 s trop tôt, 10e échec final puis plus jamais d'envoi; chaque requête = POST JSON signé, `redirect: "manual"`, `AbortSignal`, `X-MIMT-Event`/`X-MIMT-Delivery` cohérents avec le corps, URL sans secret, corps sans secret; timeout, reset réseau et 503 enregistrés sans secret ni signature dans `lastError`; un échec n'empêche pas les événements suivants du même passage, l'ordre d'essai = ordre de création, la reprise garde le même `id`.
+- Mutation vérifiée : changer le délai de base de 30 s à 60 s fait échouer 2 tests.
+- CONSTAT (docs ≠ code, rien modifié) : docs/MIMT-CONNECT.md dit « jusqu'à 4 h », mais avec 10 essais la plus longue attente est 30 s × 2^8 = 7680 s (~2 h 8); le plafond de 4 h n'est jamais atteint. Soit corriger la phrase des docs, soit relever le nombre d'essais : décision du propriétaire.
+- Non vérifié : portail BesoinAvocat réel, appel réel, PostgreSQL pour ces tests (en mémoire).
+
 ## 2026-12-10 — Couche 5 : ce que vit l'appelant quand personne ne répond (claude)
 
 - Branche `claude/voice-proofs-caller-20261210`, empilée sur #161. `apps/api/test/partnerCallerRehearsal.test.ts`, 10 tests, aucun changement de `src/` ni des docs.
