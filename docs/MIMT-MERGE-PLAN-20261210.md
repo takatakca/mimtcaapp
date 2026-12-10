@@ -1,6 +1,6 @@
 # MIMT — plan de fusion PR par PR (état du 10 décembre 2026)
 
-Le 10 décembre à 17 h 13 HNE, la vitrine, le webphone et l’API servaient le `main` `614870c0`. Les PR MIMT #155 à #178 sont ouvertes. La [PR #179](https://github.com/takatakca/mimtcaapp/pull/179) traite séparément la vitrine publique et ses formulaires. [Preuve de production](https://github.com/takatakca/mimtcaapp/actions/runs/48529510562/job/149557921854). **Rien n'est fusionné sans le « oui » de Matt, une PR à la fois.** Ce document ne remplace pas ce « oui » ; il le prépare.
+Le 10 décembre à 18 h 32 HNE, la vitrine, le webphone et l’API servaient le `main` `614870c0`. Les PR MIMT #155 à #178 restent ouvertes. La [PR #180](https://github.com/takatakca/mimtcaapp/pull/180) concerne la disponibilité de l’API et la recherche de numéros. La [PR #179](https://github.com/takatakca/mimtcaapp/pull/179) traite séparément la vitrine publique et ses formulaires. [Preuve de production](https://github.com/takatakca/mimtcaapp/actions/runs/48668490554/job/149604928288). **Rien n'est fusionné sans le « oui » de Matt, une PR à la fois.** Ce document ne remplace pas ce « oui » ; il le prépare.
 
 ## Deux piles indépendantes
 
@@ -13,7 +13,7 @@ Ordre demandé par le propriétaire : #155, #158, #156, #157, puis #159 à #177.
 
 | PR | tête | état | portée | sujet |
 | --- | --- | --- | --- | --- |
-| #155 | [`a52796cb`](https://github.com/takatakca/mimtcaapp/commit/a52796cb30661c13bb6aefe869692897602464e0) | en revue | API et mobile, migrations 0039 puis 0040 | feat(push): push natif Huawei HMS et Amazon ADM (fournisseur sur le jeton) |
+| #155 | [`ea6a0bee`](https://github.com/takatakca/mimtcaapp/commit/ea6a0bee815200fe0700e21d3088d04a75dde0c3) | en revue | API et mobile, migrations 0039 puis 0040 | feat(push): push natif Huawei HMS et Amazon ADM (fournisseur sur le jeton) |
 | #156 | `ce9eff3f` | brouillon | API à publier | feat(push): émetteurs serveur FCM et APNs |
 | #157 | `3eaccd37` | brouillon | application mobile seulement, sans déploiement API | fix(mobile): le toucher d'une notification native ouvre la conversation |
 
@@ -42,7 +42,15 @@ Ordre demandé par le propriétaire : #155, #158, #156, #157, puis #159 à #177.
 | #176 | `d3f5eef7` | brouillon | tests/docs seulement | Couche 19 : stabiliser le test fortuit du NIP |
 | #177 | `92da3692` | brouillon | tests/docs seulement | Couche 20 : carte des preuves simulé / réel |
 
-## Reprise du 10 décembre à 17 h 45 HNE
+## 10 décembre 2026, 18 h 37 HNE — Décisions en attente
+
+- **Production.** Un 503 en texte brut sur /healthz à 18 h 31 min 42 s a précédé de très peu un 200 sur /readyz. Les deux routes et la recherche 514 ont répondu à 18 h 33 et 18 h 35. Corréler les événements de santé des conteneurs, les journaux de routage et la charge de vps1 pour les fenêtres 23 h 02 à 23 h 08 et 23 h 31 à 23 h 33 UTC. Le [ticket nº 128](https://github.com/takatakca/mimtcaapp/issues/128) reste ouvert. La date de démarrage de l’API observée à 18 h 35 est inchangée.
+- **Première décision, nº 155.** La révision `ea6a0bee` protège les réinscriptions contre la suppression tardive d’un jeton périmé. [41 migrations](https://github.com/takatakca/mimtcaapp/actions/runs/48673509577/job/149605428483) et [1 129 tests PostgreSQL](https://github.com/takatakca/mimtcaapp/actions/runs/48673509577/job/149605428068) réussis. Vérifier séparément les [compilations de test](https://github.com/takatakca/mimtcaapp/actions/runs/48673509531) et les appareils. Les deux migrations restent nécessaires.
+- **Rapprochement de la nº 156.** La base de travail de `ce9eff3f` est ancienne. Après accord et fusion de la nº 155, intégrer le nouveau main en conservant 0040, les deux historiques et les tests. Dans `apps/api/src/services/nativePush.ts`, conserver `byProvider.get(t.provider)!.send(t.token, msg)` puis `if (outcome === "stale") await repo.deletePushTokenIfCurrent(t);`. Relancer la CI et le contrat PostgreSQL. Répéter la vérification de la base pour la nº 157.
+- **Vitrine indépendante, nº 179.** `d3ec6e26` remplace les révisions ci-dessous. [88 pages, 476 liens de section](https://github.com/takatakca/mimtcaapp/actions/runs/48673620718/job/149605814581) et [24 scénarios Chromium](https://github.com/takatakca/mimtcaapp/actions/runs/48673620718/job/149605815109) validés. Vérifier les réservations et les formulaires FR/EN en simulation après autorisation et publication.
+- **API indépendante, nº 180.** `fc2b1b5e` mutualise les recherches en cours et regroupe les lectures du stock. Le contrôle des trois versions vérifie également /healthz. Aucune migration. Vérifier la [CI](https://github.com/takatakca/mimtcaapp/actions/runs/48673805256) et [PostgreSQL](https://github.com/takatakca/mimtcaapp/actions/runs/48673805862). L’ordre des deux piles reste inchangé. Accord individuel et autorisation O-14 avant publication API.
+
+## Historique du 10 décembre à 17 h 45 HNE
 
 - La [vitrine](https://mimt.ca/mimt-release.json), le [webphone](https://app.mimt.ca/mimt-release.json) et [l’API](https://api.mimt.ca/readyz) servent encore `614870c0` avec la migration 0038. Le [portail partenaire](https://portail.besoinavocat.ca/api/health) répond avec `telephonyConfigured=true` et `publicLine=false`.
 - La nº 155 a passé [1 126 tests PostgreSQL](https://github.com/takatakca/mimtcaapp/actions/runs/48661513579/job/149563365160) sur `a52796cb`. Les deux migrations se préparent ensemble. Le test de restauration utilise une base jetable.
