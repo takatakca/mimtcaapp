@@ -2,7 +2,7 @@ import { planHas } from "@mimt/shared";
 import { useAudioPlayer, useAudioPlayerStatus } from "expo-audio";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
-import { Alert, FlatList, RefreshControl, View } from "react-native";
+import { Alert, FlatList, RefreshControl, Share, View } from "react-native";
 import { api } from "../../src/api/client";
 import type { VoicemailDto } from "../../src/api/types";
 import { useSession } from "../../src/auth/session";
@@ -81,6 +81,15 @@ function VoicemailDetail({ vm, onDelete }: { vm: VoicemailDto; onDelete: () => v
   const canTranscribe = !!me && planHas(me.account.plan, "vm_transcription");
   const total = vm.durationS ?? status.duration ?? 0;
 
+  async function shareVoicemail() {
+    if (!vm.audioUrl) return;
+    await Share.share({
+      title: t("voicemail.share"),
+      message: `${t("voicemail.shareMessage")}\n${vm.audioUrl}`,
+      url: vm.audioUrl,
+    });
+  }
+
   return (
     <View style={{ marginTop: spacing.sm }}>
       {vm.audioUrl ? (
@@ -103,6 +112,14 @@ function VoicemailDetail({ vm, onDelete }: { vm: VoicemailDto; onDelete: () => v
       <VoicemailAiSummary vm={vm} />
       <View style={{ flexDirection: "row", gap: spacing.sm, marginTop: spacing.sm, flexWrap: "wrap" }}>
         <Button icon="call" variant="success" label={t("voicemail.callBack")} onPress={() => vm.from && callService.connect(vm.from)} style={{ flexGrow: 1 }} />
+        <Button
+          icon="share-outline"
+          variant="secondary"
+          label={t("voicemail.share")}
+          disabled={!vm.audioUrl}
+          onPress={() => void shareVoicemail()}
+          style={{ flexGrow: 1 }}
+        />
         <Button icon="trash" variant="ghost" label={t("common.delete")} onPress={onDelete} style={{ flexGrow: 1 }} />
       </View>
     </View>
