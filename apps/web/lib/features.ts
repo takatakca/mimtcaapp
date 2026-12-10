@@ -294,8 +294,8 @@ export function featureCopy(key: FeatureKey, lang: Lang): LandingCopy {
           {
             h2: t("Vérifiez les autres services liés à la ligne", "Check what else uses the line"),
             p: t(
-              "Demandez à votre fournisseur actuel comment le transfert toucherait vos autres lignes, vos rabais et votre accès Internet. Notez les frais éventuels avant de décider.",
-              "Ask your current provider how moving the number would affect other lines, discounts and internet service. Check any charges before you decide.",
+              "Demandez à votre fournisseur actuel comment le transfert toucherait vos autres lignes, votre facture et votre accès Internet. Notez les frais éventuels avant de décider.",
+              "Ask your current provider how moving the number would affect other lines, your bill and internet service. Check any charges before you decide.",
             ),
           },
           {

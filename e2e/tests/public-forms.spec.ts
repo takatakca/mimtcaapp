@@ -21,7 +21,7 @@ test.beforeAll(() => {
   const next = createRequire(join(web, "package.json")).resolve("next/dist/bin/next");
   execFileSync(process.execPath, [next, "build"], {
     cwd: build,
-    env: { ...process.env, NEXT_TELEMETRY_DISABLED: "1", NEXT_PUBLIC_FORMS_ENDPOINT: endpoint },
+    env: { ...process.env, NEXT_TELEMETRY_DISABLED: "1", NEXT_PUBLIC_FORMS_ENDPOINT: endpoint, NEXT_PUBLIC_API_URL: origin },
     stdio: "inherit",
     timeout: 210_000,
   });
@@ -157,3 +157,44 @@ test.describe("No JavaScript", () => {
     });
   }
 });
+
+for (const lang of ["fr", "en"] as const) {
+  test(`public number search ${lang} — one request per choice, no stale results or holds`, async ({ page, context }) => {
+    const searches: string[] = [];
+    const writes: string[] = [];
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    page.on("request", (r) => {
+      if (r.method() !== "GET" && r.url().includes("/v1/public/numbers/")) writes.push(r.method());
+    });
+    await serveExport(context, []);
+    await context.route("**/v1/public/numbers/search?*", async (route) => {
+      const q = new URL(route.request().url()).searchParams.get("q")!;
+      searches.push(q);
+      if (q === "438") return route.fulfill({ status: 200, contentType: "text/html", body: "Unavailable" });
+      return route.fulfill({ json: {
+        label: { fr: "Montréal", en: "Montreal" }, areaCodes: [q],
+        numbers: [{ e164: "+15145550199", locality: "Montreal", region: "QC" }],
+      } });
+    });
+    const fr = lang === "fr";
+    await page.addInitScript(() => localStorage.setItem("mimt.promo.v1", new Date().toISOString()));
+    await page.goto(origin + (fr ? "/#numero" : "/en/#numero"));
+    await page.getByRole("button", { name: fr ? "Refuser" : "Refuse", exact: true }).click();
+    const picker = page.locator("#numero");
+    const input = picker.locator("input");
+    await picker.getByRole("button", { name: "514", exact: true }).click();
+    await expect(picker.locator(".picker__item")).toHaveCount(1);
+    await page.waitForTimeout(450); // past the 350 ms typing debounce
+    expect(searches).toEqual(["514"]);
+    await input.fill("");
+    await expect(picker.locator(".picker__item")).toHaveCount(0);
+    await input.fill("438");
+    await input.press("Enter");
+    await expect(picker.locator(".picker__status--error")).toBeVisible();
+    await page.waitForTimeout(450);
+    expect(searches).toEqual(["514", "438"]);
+    expect(writes).toEqual([]);
+    expect(errors).toEqual([]);
+  });
+}

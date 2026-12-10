@@ -1,7 +1,3 @@
-## 10 décembre 2026 · Vitrine FR et EN
-
-La vitrine FR et EN distingue la recherche de nouveaux numéros du transfert en préparation. Les formulaires indiquent le mode de remise. Le contrôle d’export vérifie les ancres et les avis. Les scénarios Chromium interceptent le réseau. Relire la CI de la branche `fix/public-offers-20261210` puis le manifeste de production. Le travail sur les notifications reste isolé dans la [PR 155](https://github.com/takatakca/mimtcaapp/pull/155).
-
 ## 2026-12-08 ~22:10 UTC — Finalisation : file 149–153 fusionnée, modèle A complété, preuves LIVE (claude, session 013t9Lv1)
 
 **Fusions (pré-approuvées par ordre de Matt, file 149 → 150 puis fin de file)** :
@@ -25,6 +21,12 @@ La vitrine FR et EN distingue la recherche de nouveaux numéros du transfert en 
 4. Modèle A : jeton du sous-compte dans TWILIO_SUBACCOUNT_TOKENS (Coolify), choix de la cadence et de la marge standard de refacturation ; appel test du 819-803-3772.
 5. Magasins mobiles : compte Google Play, clé + 4 secrets ANDROID_UPLOAD_*, Firebase, captures appareil réel (PR #149 documente tout).
 Aucun secret écrit ; rien chez Twilio modifié ; aucun appel réel placé ; 9-1-1 intact.
+
+## 10 décembre 2026 · Vitrine FR et EN
+
+Le contrôle de 17 h 29 HNE a trouvé 88 pages publiques accessibles et un lien #numero sans cible sur 84 pages. La [PR 179](https://github.com/takatakca/mimtcaapp/pull/179) redirige ce lien vers le sélecteur de la bonne langue, retire les promesses de transfert immédiat et sépare les fonctions prévues. Le contrôle d’export vérifie les ancres et les avis dans les deux langues.
+
+Les scénarios Chromium ont testé les formulaires et le sélecteur en interceptant le réseau. Aucune réservation ni transmission réelle. Vérifier la CI de la tête publiée et obtenir la décision de Matt. Après publication, contrôler les 88 pages et les versions servies. Le correctif PostgreSQL reste dans la [PR 155](https://github.com/takatakca/mimtcaapp/pull/155).
 
 ## 2026-12-08 02:03 EST — reprise et certification CI de la tête actuelle
 

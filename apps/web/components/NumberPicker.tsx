@@ -75,30 +75,54 @@ export function NumberPicker({ lang, plan = "lock", id = "numero" }: { lang: Lan
   const [bizName, setBizName] = useState("");
   const [bizType, setBizType] = useState<BusinessType>("restaurant");
   const seq = useRef(0);
+  const queued = useRef<number | undefined>(undefined);
+  const active = useRef<AbortController | null>(null);
+
+  function cancelSearch() {
+    ++seq.current;
+    window.clearTimeout(queued.current);
+    active.current?.abort();
+    active.current = null;
+  }
+
+  useEffect(() => () => cancelSearch(), []);
 
   async function search(query: string) {
+    cancelSearch();
     const term = query.trim();
     if (term.length < 2) return setState({ kind: "idle" });
-    const mine = ++seq.current;
+    const mine = seq.current;
+    const controller = new AbortController();
+    active.current = controller;
+    const timeout = window.setTimeout(() => controller.abort(), 15000);
     setState({ kind: "searching" });
     try {
-      const res = await fetch(`${API_URL}/v1/public/numbers/search?q=${encodeURIComponent(term)}`);
+      const res = await fetch(`${API_URL}/v1/public/numbers/search?q=${encodeURIComponent(term)}`, { signal: controller.signal });
       const body = await res.json().catch(() => ({}));
       if (mine !== seq.current) return;
+      if (res.ok && (!Array.isArray(body?.numbers) || typeof body.label?.[lang] !== "string"
+        || body.numbers.some((n: PublicNumber) => typeof n?.e164 !== "string" || !/^\+1\d{10}$/.test(n.e164))
+        || (body.fallback && typeof body.fallback.message?.[lang] !== "string"))) {
+        throw new Error("Invalid number search response");
+      }
       setState(res.ok ? { kind: "results", data: body as PublicNumberSearchResponse } : { kind: "error", message: errorText(body.error, fr) });
     } catch {
       if (mine === seq.current) setState({ kind: "error", message: errorText(undefined, fr) });
+    } finally {
+      window.clearTimeout(timeout);
+      if (mine === seq.current) active.current = null;
     }
   }
 
-  // Search as the visitor types (debounced), only for something that can be a place or an area code.
-  useEffect(() => {
-    const term = q.trim();
+  // Only typing schedules a search. A chip or Enter runs once and cancels a pending timer.
+  function onQueryChange(value: string) {
+    cancelSearch();
+    setQ(value);
+    setState({ kind: "idle" });
+    const term = value.trim();
     if (!/^\(?\d{3}\)?$/.test(term) && term.replace(/\d/g, "").length < 3) return;
-    const t = window.setTimeout(() => void search(term), 350);
-    return () => window.clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [q]);
+    queued.current = window.setTimeout(() => void search(term), 350);
+  }
 
   // Real holdring to the server's expiry.
   useEffect(() => {
@@ -254,7 +278,7 @@ export function NumberPicker({ lang, plan = "lock", id = "numero" }: { lang: Lan
             placeholder={fr ? "Indicatif ou ville : 514, Québec, Gatineau…" : "Area code or city: 514, Toronto, Ottawa…"}
             value={q}
             maxLength={60}
-            onChange={(e) => setQ(e.target.value)}
+            onChange={(e) => onQueryChange(e.target.value)}
           />
           <button className="btn btn--primary" type="submit">
             {fr ? "Chercher" : "Search"}
@@ -288,7 +312,7 @@ export function NumberPicker({ lang, plan = "lock", id = "numero" }: { lang: Lan
               <p className="picker__status">
                 {fr
                   ? `${state.data.numbers.length} numéros libres maintenant · ${state.data.fallback ? state.data.fallback.to : state.data.label.fr}`
-                  : `${state.data.numbers.length} numbers free right now · ${state.data.fallback ? state.data.fallback.to : state.data.label.en}`}
+                  : `${state.data.numbers.length} numbers available · ${state.data.fallback ? state.data.fallback.to : state.data.label.en}`}
               </p>
               <ul className="picker__list">
                 {state.data.numbers.map((n, i) => (
@@ -306,8 +330,8 @@ export function NumberPicker({ lang, plan = "lock", id = "numero" }: { lang: Lan
               </ul>
               <p className="picker__fine">
                 {fr
-                  ? `Un clic le réserve ${NUMBER_HOLD_MINUTES} minutes. Le numéro est payé d'avance avec le forfait, puis activé tout de suite.`
-                  : `One click holds it for ${NUMBER_HOLD_MINUTES} minutes. The number is paid up front with the plan, then activated right away.`}
+                  ? `Un clic réserve le numéro pendant ${NUMBER_HOLD_MINUTES} minutes. Vérifiez le prix du forfait et les conditions d’activation dans l’app.`
+                  : `One click holds the number for ${NUMBER_HOLD_MINUTES} minutes. Check plan pricing and activation terms in the app.`}
               </p>
             </>
           ) : (

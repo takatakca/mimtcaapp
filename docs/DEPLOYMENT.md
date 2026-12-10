@@ -1,7 +1,3 @@
-## 10 décembre 2026 · Vitrine FR et EN
-
-Le [contrôle en lecture seule de 17 h 13 HNE](https://github.com/takatakca/mimtcaapp/actions/runs/48529510562/job/149557921854) confirme le site et le portail sur `614870c04ee4bd4887f4b870e7f4f436004bcc2b` et l’API sur `614870c04ee4`. Il précède le correctif de la vitrine. Vérifier la nouvelle révision après publication et distinguer la version du site des preuves télécom.
-
 ## 2026-12-08 02:03 EST — reprise et certification CI de la tête actuelle
 
 - PR #147 confirmée OPEN + DRAFT, base main f906bc8022c4724d6b4792578f11a6c675c7f3c6. Tête vérifiée au début de cette rotation : b06a867c18de0570fc2f0cbbe4f5edd13f6ac099. Aucun merge ni déploiement.
@@ -13,6 +9,10 @@ Le [contrôle en lecture seule de 17 h 13 HNE](https://github.com/takatakca/mimt
 - Statut global : NOT FINISHED. Ne pas envoyer « TERMINÉ — MIMT ».
 
 2026-12-08 — PR #147 draft: branch rebuilt directly on main f906bc80 after detecting original audio branch 7 commits behind. Current head ca35cbd9 (WORKLOG claim after implementation commits). Migration 0035, AudioRepository interface, Postgres+Memory repos wired to Repository, authenticated business-scoped GET list/GET binary/POST upload/DELETE, role admin for mutations, MP3 ID3/frame sync and WAV RIFF/WAVE header checks, 10 MiB cap, tenant isolation tests. PR #147 draft opened. CI runs: 47994559006 migrations/contract tests in progress; 47994559106 backup drill in progress; 47994559154 check/e2e in progress. No green certification yet. Important incomplete: signed Twilio playback URL not implemented; UI upload/preview/assignment not implemented; hold music not wired to call flow; caller ID remains separate. Review Fastify audio parser and API tests; migration PostgreSQL schema; typecheck. No deployment. Continue on PR #147, do not merge until CI/review complete.
+
+## 10 décembre 2026 · Vitrine FR et EN
+
+Le [contrôle en lecture seule de 17 h 13 HNE](https://github.com/takatakca/mimtcaapp/actions/runs/48529510562/job/149557921854) confirme le site et le portail sur `614870c04ee4bd4887f4b870e7f4f436004bcc2b` et l’API sur `614870c04ee4`. Il précède le correctif de la vitrine. Vérifier la nouvelle révision après publication et distinguer la version du site des preuves télécom.
 
 ## 8 décembre 2026 — Bibliothèque audio privée + accueil IVR (PR #147, brouillon)
 

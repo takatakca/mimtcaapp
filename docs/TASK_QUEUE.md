@@ -1,7 +1,3 @@
-## 10 décembre 2026 · Vitrine FR et EN
-
-Contrôler le build public, les ancres et les formulaires dans la CI. Vérifier ensuite la révision de chaque domaine. Pour la [PR 155](https://github.com/takatakca/mimtcaapp/pull/155), relire les contrôles du correctif a52796cb et obtenir la décision individuelle de Matt. Les validations des notifications sur appareils, du parcours téléphonique partenaire et des magasins restent ouvertes.
-
 ## 2026-12-08 ~22:10 UTC — Finalisation : file 149–153 fusionnée, modèle A complété, preuves LIVE (claude, session 013t9Lv1)
 
 **Fusions (pré-approuvées par ordre de Matt, file 149 → 150 puis fin de file)** :
@@ -25,6 +21,10 @@ Contrôler le build public, les ancres et les formulaires dans la CI. Vérifier 
 4. Modèle A : jeton du sous-compte dans TWILIO_SUBACCOUNT_TOKENS (Coolify), choix de la cadence et de la marge standard de refacturation ; appel test du 819-803-3772.
 5. Magasins mobiles : compte Google Play, clé + 4 secrets ANDROID_UPLOAD_*, Firebase, captures appareil réel (PR #149 documente tout).
 Aucun secret écrit ; rien chez Twilio modifié ; aucun appel réel placé ; 9-1-1 intact.
+
+## 10 décembre 2026 · Vitrine FR et EN
+
+Contrôler le build public, les ancres et les formulaires dans la CI. Vérifier ensuite la révision de chaque domaine. Pour la [PR 155](https://github.com/takatakca/mimtcaapp/pull/155), relire les contrôles du correctif a52796cb et obtenir la décision individuelle de Matt. Les validations des notifications sur appareils, du parcours téléphonique partenaire et des magasins restent ouvertes.
 
 ## 2026-12-08 02:03 EST — reprise et certification CI de la tête actuelle
 
