@@ -243,6 +243,11 @@ export class MemoryPartnerRepository implements PartnerRepository {
       .map(copy);
   }
 
+  async createCallOnce(c: NewPartnerCall) {
+    const created = !this.calls.some((x) => x.callSid === c.callSid);
+    return { call: await this.createCall(c), created };
+  }
+
   async createCall(c: NewPartnerCall) {
     const existing = this.calls.find((x) => x.callSid === c.callSid);
     if (existing) return copy(existing);

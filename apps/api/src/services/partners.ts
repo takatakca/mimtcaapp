@@ -557,7 +557,7 @@ export async function partnerCallRinging(deps: AppDeps, input: { business: Busin
   if (!p) return;
   if (await deps.repo.partners.getCallBySid(input.callSid)) return; // Twilio retried the webhook.
   const at = deps.now();
-  const call = await deps.repo.partners.createCall({
+  const { call, created } = await deps.repo.partners.createCallOnce({
     partnerId: p.id,
     callSid: input.callSid,
     direction: "inbound",
@@ -566,6 +566,8 @@ export async function partnerCallRinging(deps: AppDeps, input: { business: Busin
     huntGroupKey: await huntKeyFor(deps, p, input.target, at),
     startedAt: at,
   });
+  // Concurrent retries of the same Twilio webhook: only the request that inserted the row announces it.
+  if (!created) return;
   await emitPartnerEvent(deps, p, "call.ringing", {
     call_id: call.id,
     direction: "inbound",

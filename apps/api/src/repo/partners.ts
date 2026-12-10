@@ -322,6 +322,8 @@ export interface PartnerRepository {
 
   /** Insert once per CallSid; returns the existing row on a repeat. */
   createCall(c: NewPartnerCall): Promise<PartnerCallRow>;
+  /** Like createCall, but says whether THIS call inserted the row: exactly one of several concurrent callers gets `created: true`. */
+  createCallOnce(c: NewPartnerCall): Promise<{ call: PartnerCallRow; created: boolean }>;
   getCallBySid(callSid: string): Promise<PartnerCallRow | null>;
   getCallByRecording(partnerId: string, recordingId: string): Promise<PartnerCallRow | null>;
   updateCall(id: string, patch: PartnerCallPatch): Promise<PartnerCallRow | null>;

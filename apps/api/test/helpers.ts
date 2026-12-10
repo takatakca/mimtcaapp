@@ -13,6 +13,8 @@ import { createDeviceVerifier } from "../src/devices/verify.js";
 import { expectedTwilioSignature, type TwilioGateway } from "../src/gateways/twilio.js";
 import { MessageCipher } from "../src/lib/crypto.js";
 import { MemoryRepository } from "../src/repo/memory.js";
+import { PostgresRepository } from "../src/repo/postgres.js";
+import type { Repository } from "../src/repo/types.js";
 import type { Notifier } from "../src/services/notifier.js";
 
 export const BASE_URL = "https://api.test.mimt.ca";
@@ -68,10 +70,12 @@ export async function setup(
     now?: () => Date;
     provisioning?: ProvisioningProvider | null;
     store?: StoreVerifier;
+    /** Test-only: run the app on another repository (a throwaway PostgreSQL). Callers then use it through `Repository` only. */
+    repo?: Repository;
   } = {},
 ) {
   const config = testConfig(opts.config);
-  const repo = new MemoryRepository();
+  const repo = (opts.repo ?? new MemoryRepository()) as MemoryRepository;
   const keys = await takatakKeys();
   const twilio = opts.twilio === undefined ? fakeTwilio() : opts.twilio;
   const notifier: Notifier & { sent: unknown[] } = { sent: [], notify: async (...args) => void notifier.sent.push(args) };
@@ -113,7 +117,9 @@ export async function makeUser(
   });
   const account = await repo.createAccount({ ownerUserId: user.id, kind: "consumer", status: "ACTIVE_INDEPENDENT", riskTier: "standard" });
   // Accounts older than the 14-day "new" window unless asked otherwise.
-  repo.accounts.get(account.id)!.createdAt = new Date(Date.now() - (opts.ageDays ?? 60) * 86_400_000);
+  const aged = new Date(Date.now() - (opts.ageDays ?? 60) * 86_400_000);
+  if (repo instanceof PostgresRepository) await repo.sql`update telecom_accounts set created_at = ${aged} where id = ${account.id}`;
+  else repo.accounts.get(account.id)!.createdAt = aged;
   if (opts.e911) {
     await repo.upsertE911Address({
       telecomAccountId: account.id,

@@ -1,3 +1,12 @@
+## 2026-12-10 — Couche 7 : le flux vocal rejoué sur PostgreSQL réel + défaut de doublons trouvé et corrigé (claude)
+
+- PR brouillon #164, branche `claude/voice-proofs-postgres-20261210`, base #163. Aucun appel réel, aucun push réel, aucun secret, rien soumis aux magasins.
+- `apps/api/test/partnerPostgresRehearsal.test.ts` : 4 scénarios (statuts terminaux simultanés → une réponse, un call.completed, un débit ; 5 entrants identiques simultanés → un appel, un call.ringing ; crédits jamais sous zéro sous 3 appels simultanés ; appel sans réponse gratuit) exécutés en mémoire ET sur PostgreSQL quand `TEST_DATABASE_URL` est défini (la CI `repo-contract-tests` le fait).
+- DÉFAUT RÉEL trouvé sur PostgreSQL : `partnerCallRinging` faisait lire-puis-écrire ; 5 webhooks Twilio identiques simultanés produisaient 3 événements `call.ringing` (la mémoire en donnait 1). Correctif minimal : `createCallOnce` (interface, mémoire, PostgreSQL `insert … on conflict (call_sid) do nothing`) utilisé par `partnerCallRinging`. `createCall` inchangé. Test de contrat ajouté (8 reprises simultanées → une seule insertion).
+- ATTENTION : cette PR touche `apps/api/src/` → la fusion déclenche un déploiement API ; vérifier ensuite avec « Verify MIMT live release SHAs » (3 SHA concordants).
+- Vérifié localement : tsc api propre ; suite API complète sur PostgreSQL 16 jetable : 1163 réussis, 0 échec, 0 ignoré. Non vérifié : appel réel au (855), signatures/URLs Twilio réelles, appareils.
+- Prochaine action : relire la CI (4 tâches) sur la tête exacte ; fusion seulement avec le « oui » de Matt, après #163.
+
 ## 2026-12-10 — Couche 6 : livraison au portail BesoinAvocat lent, en panne ou hostile (claude)
 
 - Branche `claude/voice-proofs-delivery-20261210`, empilée sur #162. `apps/api/test/partnerDeliveryRehearsal.test.ts`, 4 tests, aucun changement de `src/` ni des docs.
