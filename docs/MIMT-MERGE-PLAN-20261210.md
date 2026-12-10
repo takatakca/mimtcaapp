@@ -1,6 +1,6 @@
 # MIMT — plan de fusion PR par PR (état du 10 décembre 2026)
 
-Le 10 décembre à 17 h 13 HNE, la vitrine, le webphone et l’API servaient le `main` `614870c0`. Les PR MIMT #155 à #178 sont ouvertes. [Preuve de production](https://github.com/takatakca/mimtcaapp/actions/runs/48529510562/job/149557921854). **Rien n'est fusionné sans le « oui » de Matt, une PR à la fois.** Ce document ne remplace pas ce « oui » ; il le prépare.
+Le 10 décembre à 17 h 13 HNE, la vitrine, le webphone et l’API servaient le `main` `614870c0`. Les PR MIMT #155 à #178 sont ouvertes. La [PR #179](https://github.com/takatakca/mimtcaapp/pull/179) traite séparément la vitrine publique et ses formulaires. [Preuve de production](https://github.com/takatakca/mimtcaapp/actions/runs/48529510562/job/149557921854). **Rien n'est fusionné sans le « oui » de Matt, une PR à la fois.** Ce document ne remplace pas ce « oui » ; il le prépare.
 
 ## Deux piles indépendantes
 
@@ -13,7 +13,7 @@ Ordre demandé par le propriétaire : #155, #158, #156, #157, puis #159 à #177.
 
 | PR | tête | état | portée | sujet |
 | --- | --- | --- | --- | --- |
-| #155 | `8cd61323` | prête | API à publier ; migration 0039_push_token_provider.sql ; mobile | feat(push): push natif Huawei HMS et Amazon ADM (fournisseur sur le jeton) |
+| #155 | [`a52796cb`](https://github.com/takatakca/mimtcaapp/commit/a52796cb30661c13bb6aefe869692897602464e0) | en revue | API et mobile, migrations 0039 puis 0040 | feat(push): push natif Huawei HMS et Amazon ADM (fournisseur sur le jeton) |
 | #156 | `ce9eff3f` | brouillon | API à publier | feat(push): émetteurs serveur FCM et APNs |
 | #157 | `3eaccd37` | brouillon | application mobile seulement, sans déploiement API | fix(mobile): le toucher d'une notification native ouvre la conversation |
 
@@ -46,7 +46,9 @@ Ordre demandé par le propriétaire : #155, #158, #156, #157, puis #159 à #177.
 
 - Les PR #155, #156, #158 et #164 à #169 modifient le code de l’API. Après chaque fusion approuvée, attendre la CI du **push** sur le nouveau SHA de `main`. Vérifier la version servie. Si la publication API est nécessaire et autorisée, lancer [Deploy](../.github/workflows/deploy.yml) sur le `main` courant. GitHub déclenche ce workflow uniquement sur demande. Un webhook propre à Coolify doit être vérifié dans Coolify.
 - Les PR #157, #159 à #163 et #170 à #178 portent sur le mobile, les tests ou les documents. La [vérification automatique de la vitrine](../.github/workflows/auto-deploy-website.yml) est distincte et suit les pushes de `main` ayant réussi la CI.
-- Pour la #155, vérifier la migration `0039_push_token_provider.sql` en production. Contrôler le registre des migrations avec l’accès opérateur autorisé, puis lire `/readyz` sur la version publiée et vérifier `db=up`, `schema=current` et `build.latestMigration=0039_push_token_provider.sql`. Le champ `build.latestMigration` provient du code embarqué.
+- Pour la #155, préparer une pause des inscriptions de jetons pendant les deux transactions. La version antérieure de l’API omet le fournisseur. Après 0039 seule, une inscription iOS échoue avec le code 23514. Le correctif 0040 déduit APNs pour iOS et FCM pour Android lorsque le fournisseur est absent. La contrainte reste en vigueur pour les couples explicites invalides.
+- Vérifier dans le registre de production les empreintes de `0039_push_token_provider.sql` et `0040_push_token_legacy_defaults.sql`. Comparer `/readyz` à la version publiée et contrôler `db=up`, `schema=current` et `build.latestMigration=0040_push_token_legacy_defaults.sql`. Cette dernière valeur provient du code embarqué. Le registre confirme ce que la base a appliqué. Si la première migration seule est enregistrée, garder les inscriptions en pause et terminer la seconde avant toute reprise.
+- Après la #155, contrôler l’intégration de 0040 sur la base actualisée de #156 puis #157. Conserver les deux journaux lors du rapprochement des piles dans `WORKLOG.md` et `docs/AGENT_HANDOFF.md`. Les anciens résultats sur `8cd61323` ne valent pas pour le correctif.
 - Exécuter [Verify MIMT live release SHAs](../.github/workflows/verify-live-shas.yml) et conserver le lien du job réussi. Les manifestes de la vitrine et du webphone doivent contenir le SHA complet de `main`. L’API en expose les 12 premiers caractères. Cette vérification est en lecture seule.
 
 ## Avant chaque fusion
