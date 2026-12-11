@@ -106,3 +106,10 @@ Le plan prévoit neuf changements de code API et une validation de version aprè
 
 ### Prochaine étape
 Attendre la fin de `48685964871`, relancer le job Huawei seul, puis consigner la certification mobile complète de `781d5e44`. Ensuite, obtenir l'accès opérateur autorisé pour corréler les 503 et attendre la décision individuelle de Matt sur #155 avant toute fusion.
+
+## Audit d'approbation et de fusion — reprise du soir
+
+- PR #155 : ouverte, non brouillon, `mergeable=true`, état `clean`; tête `b7e087d39c30`, base main `614870c04ee4`. C'est la première décision de fusion prévue par la séquence, mais aucune fusion sans le « oui » explicite de Matt.
+- PR #158 : ouverte, brouillon, `clean`; #156 est empilée sur #155 et #157 sur #156, toutes deux `clean`. #179 et #180 sont ouvertes, non brouillon, `clean`. #181 est ouverte, non brouillon, `mergeable=true`, mais `unstable` tant que le run mobile `48685964871` n'est pas terminé.
+- Les revues consultées pour #155, #179, #180 et #181 sont uniquement `COMMENTED` avec avis « Code review skipped » faute d'usage supplémentaire disponible; aucune revue `APPROVED` n'a été trouvée dans ces quatre PR. Aucun crédit ajouté, aucun achat ou paiement.
+- L'état vert des workflows n'est pas une approbation. Matt doit autoriser chaque PR séparément; ne pas déclencher `@claude review` ni acheter de crédits. Maintenir la séquence #155, #158, #156, #157, #159–#177, et traiter #179, #180, #181 séparément.
