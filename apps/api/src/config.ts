@@ -124,9 +124,17 @@ const EnvSchema = z
     SUPABASE_SERVICE_ROLE_KEY: optional,
     /** Private bucket for MMS media and voicemail greetings (created by migration 0007). */
     SUPABASE_MEDIA_BUCKET: z.string().regex(/^[a-z0-9][a-z0-9_-]{1,62}$/).default("media"),
-    /** Voicemail-to-email sender. "log" (default) only logs; "resend" sends through Resend's HTTP API with EMAIL_API_KEY. */
-    EMAIL_PROVIDER: z.enum(["log", "resend"]).default("log"),
-    EMAIL_API_KEY: optional,
+    /** Voicemail-to-email sender. "log" (default) pauses delivery; "smtp" uses TLS/STARTTLS only. */
+    EMAIL_PROVIDER: z.enum(["log", "smtp"]).default("log"),
+    SMTP_HOST: optional,
+    SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(587),
+    /** "true" = implicit TLS (normally port 465); "false" = STARTTLS is mandatory before authentication. */
+    SMTP_SECURE: z
+      .enum(["true", "false"])
+      .optional()
+      .transform((v) => v === "true"),
+    SMTP_USER: optional,
+    SMTP_PASSWORD: optional,
     EMAIL_FROM: z.string().min(3).default("MIMT <messagerie@mimt.ca>"),
     /** Huawei Push Kit (AppGallery builds). Both set = HMS notifications are sent; either missing = HMS tokens are skipped. */
     HMS_PUSH_APP_ID: optional,
@@ -274,8 +282,13 @@ const EnvSchema = z
         ctx.addIssue({ code: "custom", path: ["WEBAUTHN_ORIGINS"], message: `${origin} must be an https origin on ${env.WEBAUTHN_RP_ID} (WEBAUTHN_RP_ID)` });
       }
     }
-    if (env.EMAIL_PROVIDER === "resend" && !env.EMAIL_API_KEY) {
-      ctx.addIssue({ code: "custom", path: ["EMAIL_API_KEY"], message: "EMAIL_API_KEY is required when EMAIL_PROVIDER=resend" });
+    if (env.EMAIL_PROVIDER === "smtp") {
+      for (const key of ["SMTP_HOST", "SMTP_USER", "SMTP_PASSWORD"] as const) {
+        if (!env[key]) ctx.addIssue({ code: "custom", path: [key], message: `${key} is required when EMAIL_PROVIDER=smtp` });
+      }
+      if (env.SMTP_HOST && /[\s/:]/.test(env.SMTP_HOST)) {
+        ctx.addIssue({ code: "custom", path: ["SMTP_HOST"], message: "SMTP_HOST must be a bare hostname" });
+      }
     }
     if (env.NODE_ENV !== "production") return;
     if (env.DATABASE_URL) {
