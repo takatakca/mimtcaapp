@@ -1,0 +1,8 @@
+// Staged Gradle fragment; not applied by default.
+// Huawei official version history: 6.13.0.301 (2025-12-24).
+// Compatibility with this project's AGP/targetSdk 36 must be tested.
+dependencies {
+    implementation 'com.huawei.hms:push:6.13.0.301'
+}
+// Repository: https://developer.huawei.com/repo/
+// AG Connect plugin and private app configuration are separate integration gates.
