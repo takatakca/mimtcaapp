@@ -1,3 +1,13 @@
+## Correction de relève — 11 décembre 2026 (plus récent que la fiche historique ci-dessous)
+
+La phrase historique « api.mimt.ca — auto-deploy off on purpose (O-14/C-11) » n'est **pas une preuve du comportement actuel** : la vérification officielle #74 a observé l'API en ligne et à jour avec le main d'alors `db71336b...` (3/3 avec les deux sites). Le main courant `d55a45b9...` n'ajoute que des lignes de documentation à WORKLOG et AGENT_HANDOFF. Le déploiement #677 confirme ensuite `mimt.ca` sur `d55a45b9...`; la dernière preuve postérieure à ce SHA pour `app.mimt.ca` et `api.mimt.ca` manque. Ne pas réaffirmer « auto-deploy off » sans inspecter la configuration Coolify actuelle. Action opérateur : lancer le contrôle GET-only Verify MIMT live release SHAs sur le main exact; en cas d'écart, lire webhook/queue/build/SOURCE_COMMIT/digest/healthcheck/proxy avant toute mutation.
+
+PR #187 et #188 sont déjà dans l'historique de main; la règle courante est SMTP uniquement, jamais Resend. O-14 doit désormais être lu comme contrôle propriétaire de configuration SMTP/API et d'autorisation pour toute future action de publication distincte, et non comme condition de merge de #187 déjà fusionnée. Vérifier seulement la présence de `EMAIL_PROVIDER=smtp` et des noms `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`, `EMAIL_FROM`, sans révéler les valeurs. **Aucun courriel de test, aucun envoi**, conformément à l'ordre du propriétaire.
+
+Google Drive : état revérifié `DISABLED_BY_ADMIN`, installation `NOT_AVAILABLE`, `installed=false`; pas de synchronisation possible ni revendiquée.
+
+---
+
 # Reprise MIMT — état vérifié le 11 décembre 2026 (ChatGPT, reprise Chat)
 
 **Verdict : NON FINALISÉ à 100 % — aucun changement de production effectué.** Cette note remplace les états antérieurs plus anciens lorsqu'ils contredisent les faits horodatés ci-dessous. Les changements de cette branche sont documentaires uniquement; aucune modification de `apps/`, migration, configuration Coolify, service public ou intégration fournisseur.
