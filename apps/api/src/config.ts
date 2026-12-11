@@ -128,6 +128,21 @@ const EnvSchema = z
     EMAIL_PROVIDER: z.enum(["log", "resend"]).default("log"),
     EMAIL_API_KEY: optional,
     EMAIL_FROM: z.string().min(3).default("MIMT <messagerie@mimt.ca>"),
+    /** Huawei Push Kit (AppGallery builds). Both set = HMS notifications are sent; either missing = HMS tokens are skipped. */
+    HMS_PUSH_APP_ID: optional,
+    HMS_PUSH_APP_SECRET: optional,
+    /** Amazon Device Messaging (Fire tablets), from the Amazon developer console. Both set = ADM is sent; else skipped. */
+    ADM_CLIENT_ID: optional,
+    ADM_CLIENT_SECRET: optional,
+    /** FCM HTTP v1 (Android, Google Play builds): Firebase project id + the service-account JSON, base64-encoded. Both set = FCM is sent. */
+    FCM_PROJECT_ID: optional,
+    FCM_SERVICE_ACCOUNT_JSON_BASE64: optional,
+    /** APNs token auth (iOS): .p8 key id, team id, the .p8 PEM base64-encoded, app bundle id. All four set = APNs is sent. */
+    APNS_KEY_ID: optional,
+    APNS_TEAM_ID: optional,
+    APNS_PRIVATE_KEY_BASE64: optional,
+    APNS_BUNDLE_ID: optional,
+    APNS_ENVIRONMENT: z.enum(["production", "development"]).default("production"),
     ADMOB_SSV_KEYS_URL: z.url().default("https://www.gstatic.com/admob/reward/verifier-keys.json"),
     APPLE_BUNDLE_ID: optional,
     APPLE_TEAM_ID: optional,

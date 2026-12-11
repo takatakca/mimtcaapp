@@ -205,6 +205,25 @@ describe("inbound voice", () => {
 });
 
 describe("call status and spend guard", () => {
+  it("does not reopen a call when completion commits between the ringing callback's read and write", async () => {
+    const u = await makeUser(ctx, { number: "+15145550100", e911: true, ack: true });
+    const sid = "CArace";
+    const path = "/webhooks/twilio/voice/status";
+    await outbound(u.user.id, "+14165550123", sid);
+    const read = ctx.repo.getCallBySid.bind(ctx.repo);
+    // Interleave the real in-process callbacks deterministically, with no timers or network requests.
+    ctx.repo.getCallBySid = async (id) => {
+      ctx.repo.getCallBySid = read;
+      const snapshot = await read(id);
+      const finished = await twilioPost(ctx, path, { CallSid: sid, CallStatus: "completed", CallDuration: "61" });
+      expect(finished.statusCode).toBe(204);
+      return snapshot;
+    };
+    expect((await twilioPost(ctx, path, { CallSid: sid, CallStatus: "ringing" })).statusCode).toBe(204);
+    expect(await read(sid)).toMatchObject({ status: "completed", durationS: 61, endedAt: expect.any(Date), usageApplied: true });
+    expect(await ctx.repo.countActiveCalls(u.account.id, new Date(0))).toBe(0);
+  });
+
   it("rates completed calls into the usage ledger once", async () => {
     const u = await makeUser(ctx, { number: "+15145550100", e911: true, ack: true });
     await outbound(u.user.id, "+14165550123", "CAs1");
