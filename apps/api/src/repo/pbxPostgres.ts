@@ -455,6 +455,11 @@ export class PostgresPbxRepository implements PbxRepository {
     const row = inserted[0] ?? first(await this.sql`select * from recordings where recording_sid = ${r.recordingSid}`);
     return toRecording(row);
   }
+  async createRecordingOnce(r: Parameters<PbxRepository["createRecording"]>[0]) {
+    const inserted = await this.sql`insert into recordings ${this.sql(defined(r))} on conflict (recording_sid) do nothing returning *`;
+    if (inserted[0]) return { recording: toRecording(inserted[0]), created: true };
+    return { recording: toRecording(first(await this.sql`select * from recordings where recording_sid = ${r.recordingSid}`)), created: false };
+  }
   async getRecording(id: string) {
     const r = (await this.sql`select * from recordings where id = ${id}`)[0];
     return r ? toRecording(r) : null;

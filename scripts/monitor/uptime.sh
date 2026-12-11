@@ -14,7 +14,8 @@ ADS_LINE="google.com, pub-4518068873401341, DIRECT, f08c47fec0942fa0"
 get() { curl -fsS --connect-timeout 10 --max-time 20 -H "Cache-Control: no-cache" "$1"; }
 
 check_site() { get "https://mimt.ca/?uptime=$RANDOM" >/dev/null && [[ "$(get "https://mimt.ca/ads.txt?uptime=$RANDOM")" == "$ADS_LINE" ]]; }
-check_app() { get "https://app.mimt.ca/?uptime=$RANDOM" | grep -qi "MIMT"; }
+# Count matches so grep drains the response. An early exit can give curl SIGPIPE under pipefail.
+check_app() { get "https://app.mimt.ca/?uptime=$RANDOM" | grep -ic "MIMT" >/dev/null; }
 check_api() {
   get https://api.mimt.ca/healthz | jq -e '.ok == true' >/dev/null &&
     get https://api.mimt.ca/readyz | jq -e '.ok == true and .db == "up" and .schema == "current"' >/dev/null
