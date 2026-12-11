@@ -1,6 +1,13 @@
 ## 10 décembre 2026, 18 h 32 HNE — Disponibilité et recherche de numéros, suivi nº 128
 
 Base vérifiée `614870c0`. Corréler les 503 du 10 décembre entre 23 h 02 et 23 h 08 UTC avec les événements du proxy, la santé des conteneurs et la capacité Coolify. Contrôler la CI et obtenir les accords individuels et O-14 avant déploiement API. Refaire les mesures après publication.
+## 10 décembre 2026 — Nº 155 en revue
+
+Vérifier la conservation d’une inscription ADM en cas d’erreur générique et le texte d’ouverture de MIMT sur appareils. Répercuter la protection des inscriptions sur les nº 156 et 157. Voir [la relève](AGENT_HANDOFF.md).
+
+## 10 décembre 2026, 18 h 32 HNE — Notifications natives, PR nº 155
+
+Base vérifiée `a52796cb`. Contrôler la CI PostgreSQL et mobile, puis obtenir le oui de Matt pour la nº 155. Maintenir la pause des inscriptions pendant 0039 et 0040. Pour la nº 156, conserver le routage par fournisseur et deletePushTokenIfCurrent(t).
 
 Le [contrôle des trois versions à 18 h 28 HNE](https://github.com/takatakca/mimtcaapp/actions/runs/48668490554/job/149602656957) confirme `614870c0` en production. Les ajouts de cette branche ne sont pas déployés. Aucun appel, envoi externe ou paiement. Voir [le suivi nº 128](https://github.com/takatakca/mimtcaapp/issues/128).
 

@@ -1,4 +1,4 @@
-import type { ConsentKind, Feature, Locale, NumberState, PlanCode } from "@mimt/shared";
+import type { ConsentKind, Feature, Locale, NumberState, PlanCode, PushProvider } from "@mimt/shared";
 import type { PbxRepository } from "./pbxTypes.js";
 import type { CatalogRepository } from "./catalog.js";
 import type { CallControlsRepository } from "./callControls.js";
@@ -204,13 +204,18 @@ export interface Voicemail {
 
 export type PushPlatform = "ios" | "android";
 export type PushKind = "messages";
+export type { PushProvider };
 
 /** Native device push token (APNs / FCM). A token belongs to one user at a time. */
 export interface PushToken {
   id: string;
+  /** Opaque snapshot for in-flight delivery cleanup. Re-registering even the same token invalidates it. */
+  registrationVersion: string;
   userId: string;
   platform: PushPlatform;
   kind: PushKind;
+  /** Which push service issued the token (migration 0039). Rows from before it are fcm (android) or apns (ios). */
+  provider: PushProvider;
   token: string;
   createdAt: Date;
   updatedAt: Date;
@@ -478,7 +483,9 @@ export interface Repository {
   countVoicemailsSince(since: Date): Promise<number>;
 
   /** Insert or move the token to this user/platform/kind (unique on token). */
-  upsertPushToken(t: { userId: string; platform: PushPlatform; kind: PushKind; token: string }): Promise<PushToken>;
+  upsertPushToken(t: { userId: string; platform: PushPlatform; kind: PushKind; token: string; provider?: PushProvider }): Promise<PushToken>;
+  /** Delete only the registration used for delivery. A concurrent refresh or transfer must survive. */
+  deletePushTokenIfCurrent(sent: PushToken): Promise<void>;
   listPushTokens(userId: string): Promise<PushToken[]>;
   deletePushTokensForUser(userId: string): Promise<void>;
 
