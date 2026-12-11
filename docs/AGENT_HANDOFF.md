@@ -1,3 +1,13 @@
+## 2026-12-10 — Couche 12 : un double clic sur « appeler » ne place qu'un seul appel (claude)
+
+- PR brouillon #169, branche `claude/voice-proofs-c2c-20261210`, base #168. Aucun appel réel, aucun push réel, aucun secret, rien soumis aux magasins.
+- `apps/api/test/partnerClickToCallDoubleClick.test.ts` (mémoire + PostgreSQL) : 4 requêtes simultanées pour un membre → `[201, 409, 409, 409]`, un seul `createCall`, un seul appel ouvert ; un échec Twilio libère le membre (le clic suivant donne 201) ; deux membres différents peuvent appeler en même temps.
+- DÉFAUT RÉEL n°6 : `POST /v1/partner/members/:externalId/calls` vérifiait « un appel à la fois » (`countOpenOutboundCalls`) avant `createCall` Twilio, mais la ligne d'appel n'est créée qu'après : les 4 requêtes passaient (4 × 201, 4 appels Twilio, 4 `call.ringing`). Correctif : `clickToCallInFlight` (Set par membre, réservé avant tout await, libéré en `finally`) dans `services/partnerLinks.ts`. Limite connue : une seule instance API (server.ts) ; plusieurs instances demanderaient un verrou en base.
+- ATTENTION : touche `apps/api/src/` → fusion = déploiement API ; vérifier avec « Verify MIMT live release SHAs » (3 SHA).
+- Non couvert : dépassement de solde par clics simultanés sur deux membres du même partenaire (chaque appel reçoit sa limite de durée du solde complet) ; à décider par le propriétaire.
+- Vérifié localement : tsc propre ; partnerLinks + nouveau test verts ; suite complète sur PG : 1191 réussis, 1 échec fortuit préexistant (partnerMembers « lot B » : un UUID aléatoire contient « 4321 » comme le NIP ; repasse 3 fois sur 3), 0 ignoré. Non vérifié : appel réel au (855), Twilio réel, appareils.
+- Prochaine action : relire la CI sur la tête exacte ; fusion seulement avec le « oui » de Matt, après #168.
+
 ## 2026-12-10 — Couche 11 : deux exécutions de livraison qui se chevauchent n'envoient qu'une fois (claude)
 
 - PR brouillon #168, branche `claude/voice-proofs-delivery-concurrency-20261210`, base #167. Aucun appel réel, aucun push réel, aucun secret, rien soumis aux magasins.

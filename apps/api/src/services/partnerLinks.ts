@@ -403,6 +403,27 @@ export async function clickToCall(
   m: PartnerMemberRow,
   body: { to: string; reference?: string | undefined; via?: "app" | "mobile" | undefined },
 ): Promise<{ callId: string }> {
+  // A double click sends two requests at once: the call row only exists after Twilio has placed the call, so the
+  // "one call at a time" check below cannot see the first one yet. Reserve the member (synchronously, before any
+  // await) until this request is done. One API instance (see server.ts); a second instance would need a DB lock.
+  if (clickToCallInFlight.has(m.id)) throw conflict("call_in_progress", "This member already has a click-to-call in progress");
+  clickToCallInFlight.add(m.id);
+  try {
+    return await placeClickToCall(deps, ctx, m, body);
+  } finally {
+    clickToCallInFlight.delete(m.id);
+  }
+}
+
+/** Members with a click-to-call request being handled right now (in this process). */
+const clickToCallInFlight = new Set<string>();
+
+async function placeClickToCall(
+  deps: AppDeps,
+  ctx: { partner: PartnerRow; business: BusinessRow; keyId: string; ip: string } & AccessContext,
+  m: PartnerMemberRow,
+  body: { to: string; reference?: string | undefined; via?: "app" | "mobile" | undefined },
+): Promise<{ callId: string }> {
   const { partner: p, business } = ctx;
   if (!m.active) throw conflict("member_inactive", "This member is deactivated");
   const link = await activeLinkOrThrow(deps, p, m, "calls.place", ctx);
