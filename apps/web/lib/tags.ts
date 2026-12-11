@@ -32,9 +32,10 @@ export function tagBootstrap(ids: TagIds): string {
     `var c=null;try{c=localStorage.getItem(${JSON.stringify(CONSENT_KEY)})}catch(e){}var g=c==="granted"?"granted":"denied";`,
     `gtag("consent","default",{ad_storage:g,ad_user_data:g,ad_personalization:g,analytics_storage:g,wait_for_update:500});`,
     `function load(u,x){var s=document.createElement("script");s.async=true;if(x)s.crossOrigin="anonymous";s.src=u;document.head.appendChild(s);}`,
+    `var tagsLoaded=false;function loadGrantedTags(){if(tagsLoaded)return;tagsLoaded=true;`,
   ];
   if (ids.adsenseClient) {
-    lines.push(`(window.adsbygoogle=window.adsbygoogle||[]).requestNonPersonalizedAds=g==="granted"?0:1;`);
+    lines.push(`(window.adsbygoogle=window.adsbygoogle||[]).requestNonPersonalizedAds=0;`);
     lines.push(`load("https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ids.adsenseClient}",1);`);
   }
   const gtagIds = [ids.ga4, ids.ads].filter((v): v is string => Boolean(v));
@@ -42,6 +43,7 @@ export function tagBootstrap(ids: TagIds): string {
     lines.push(`load("https://www.googletagmanager.com/gtag/js?id=${gtagIds[0]}");gtag("js",new Date());`);
     for (const id of gtagIds) lines.push(`gtag("config",${JSON.stringify(id)});`);
   }
+  lines.push(`};window.__mimtLoadConsentTags=loadGrantedTags;if(g==="granted")loadGrantedTags();`);
   return lines.join("\n");
 }
 
