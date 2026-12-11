@@ -1,6 +1,15 @@
 **10 décembre 2026, 17 h 45 HNE.** Les lectures directes des deux manifestes et de `/readyz` confirment toujours `614870c0`, base accessible et schéma 0038. Le [plan à jour](MIMT-MERGE-PLAN-20261210.md) référence #155 `a52796cb` (0039 puis 0040), #158 `733814a5` (appels terminés), #168 `17f0ba6d` (lots lents) et #179 `5cd84ab9` (vitrine). Ces changements restent sur leurs branches. La [CI de la vitrine](https://github.com/takatakca/mimtcaapp/actions/runs/48663979502) a vérifié 88 pages et 476 liens vers des sections. Aucun appel, envoi ou déploiement effectué.
 
 [Vérification de production du 10 décembre à 17 h 13 HNE](https://github.com/takatakca/mimtcaapp/actions/runs/48529510562/job/149557921854) réussie sur les trois domaines. Les deux manifestes servent `614870c04ee4bd4887f4b870e7f4f436004bcc2b` et l’API sert `614870c04ee4`. Les lectures directes depuis la session ont reçu HTTP 503. Le contrôle GitHub Actions en lecture seule a réussi ensuite. La nº 155 est ouverte sur `8cd61323` avec quatre workflows réussis. Le plan nº 178 précise la publication manuelle de l’API et la vérification de la migration 0039. Les 18 tests locaux des deux vérificateurs de publication ont réussi. Prochaine décision de Matt : fusion de la nº 155. Les appels consentis au 855, les appareils et signatures mobiles, la restauration réelle et la revue juridique restent à prouver.
+## 2026-12-10 18:42 EST — rotation screen 8 : preuve LIVE + amélioration Fongo
+
+- Main vérifié : `614870c04ee4bd4887f4b870e7f4f436004bcc2b`.
+- GitHub Actions `Verify MIMT live release SHAs` run 48668490554 : **SUCCESS** le 2026-12-10 23:32 UTC. Logs : `mimt.ca` et `app.mimt.ca` servent le SHA complet 614870c04ee4bd4887f4b870e7f4f436004bcc2b; `api.mimt.ca` sert `614870c04ee4`; PASS 3/3; aucun appel placé.
+- Concurrent direct relu sur sources officielles Fongo Works/Fongo Mobile. Écart autonome choisi : partage de messagerie vocale visuelle.
+- Branche `agent/fongo-voicemail-share-20261210` : ajout d'un bouton natif Partager/Share au message vocal, utilisant le lien audio privé temporaire déjà signé par l'API; FR/EN; aucun WebView, secret, achat, appel, changement Twilio/Stripe/9-1-1.
+- Rapport : `docs/MIMT-COMPETITOR-FONGO-2026-12-10.md`.
+- Ce changement n'est pas encore sur `main` à cette entrée : PR/CI/fusion et nouvelle preuve LIVE requises.
+- Restent propriétaire/réglementaire : tests appareils physiques + builds/signatures/comptes stores; essai Twilio/Verify non urgent explicitement autorisé; revue Loi 25/ÉFVP/9-1-1; restauration d'une vraie sauvegarde production. Aucun de ces gates n'est déduit d'un healthcheck.
 
 ## 2026-12-08 ~22:10 UTC — Finalisation : file 149–153 fusionnée, modèle A complété, preuves LIVE (claude, session 013t9Lv1)
 
@@ -25,6 +34,12 @@
 4. Modèle A : jeton du sous-compte dans TWILIO_SUBACCOUNT_TOKENS (Coolify), choix de la cadence et de la marge standard de refacturation ; appel test du 819-803-3772.
 5. Magasins mobiles : compte Google Play, clé + 4 secrets ANDROID_UPLOAD_*, Firebase, captures appareil réel (PR #149 documente tout).
 Aucun secret écrit ; rien chez Twilio modifié ; aucun appel réel placé ; 9-1-1 intact.
+
+## 10 décembre 2026 · Vitrine FR et EN
+
+Sur les composants de la vitrine, 14 scénarios Chromium de validation et 12 essais de préparation du courriel ont réussi en français et en anglais à 390 et 1 366 px. Retours simulés uniquement. Les 66 combinaisons page et langue contrôlées dans PAGE_META ont des titres et descriptions uniques par langue. Le déploiement et la réception par un destinataire ne sont pas établis par ces essais.
+
+Le contrôle de 17 h 29 HNE a vérifié les 88 pages du plan de site. Les 84 liens de la bannière en dehors des pages avec sélecteur visent une ancre absente. L’export corrigé a passé 476 contrôles de liens vers des sections. Les 16 essais de navigateur couvrent aussi la recherche par indicatif et une erreur de réponse. Aucun numéro réservé.
 
 ## 2026-12-08 02:03 EST — reprise et certification CI de la tête actuelle
 

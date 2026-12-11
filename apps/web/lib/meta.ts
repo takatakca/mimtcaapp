@@ -11,22 +11,22 @@ export const PAGE_META: Record<RouteKey, Record<Lang, { title: string; descripti
     fr: {
       title: "MIMT | Numéro de téléphone virtuel canadien",
       description:
-        "Votre numéro canadien dans une app : appels et textos par Wi‑Fi, deuxième numéro, transfert de numéro gratuit. Téléphonie IP d'affaires. Fait au Québec.",
+        "Votre numéro canadien dans une app : appels et textos par Wi‑Fi, deuxième numéro, messagerie vocale. Téléphonie IP d'affaires. Fait au Québec.",
     },
     en: {
       title: "MIMT | Virtual Canadian phone number app",
       description:
-        "Your Canadian number in an app: calls and texts over Wi‑Fi, a second number, free number transfer. Business VoIP phone system. Made in Québec.",
+        "Your Canadian number in an app: calls and texts over Wi‑Fi, a second number, voicemail. Business VoIP phone system. Made in Québec.",
     },
   },
   plans: {
     fr: {
       title: "Forfaits : appels gratuits et numéro virtuel",
-      description: "Gratuit entre applications, Essentiel avec votre numéro à 12,99 $, Premium et MIMT Affaires par ligne. Transfert de numéro gratuit. Limites affichées d'avance.",
+      description: "Gratuit entre applications, Essentiel avec votre numéro à 12,99 $, Premium et MIMT Affaires par ligne. Limites affichées d'avance.",
     },
     en: {
       title: "Plans: free calling app and virtual number",
-      description: "Free between MIMT apps, Essential with your number at $12.99, Premium and per-line MIMT Business. Free number transfer. Every limit shown up front.",
+      description: "Free between MIMT apps, Essential with your number at $12.99, Premium and per-line MIMT Business. Every limit shown up front.",
     },
   },
   business: {
@@ -174,8 +174,8 @@ export const PAGE_META: Record<RouteKey, Record<Lang, { title: string; descripti
     en: { title: "Virtual number in Toronto (416, 437)", description: "A local Toronto number (416, 647, 437) in a Canadian app: calls and texts over Wi‑Fi or data, in English and French." },
   },
   useVirtual: {
-    fr: { title: "Numéro de téléphone virtuel canadien", description: "Un vrai numéro canadien dans une app, sans carte SIM : appels et textos par Wi‑Fi ou données, transfert de numéro sans frais MIMT." },
-    en: { title: "Canadian virtual phone number", description: "A real Canadian number in an app, no SIM card: calls and texts over Wi‑Fi or data, number transfer with no MIMT fee." },
+    fr: { title: "Numéro de téléphone virtuel canadien", description: "Un vrai numéro canadien dans une app, sans carte SIM : appels et textos par Wi‑Fi ou données, choix de l’indicatif." },
+    en: { title: "Canadian virtual phone number", description: "A real Canadian number in an app, no SIM card: calls and texts over Wi‑Fi or data, your choice of area code." },
   },
   useSecond: {
     fr: { title: "Deuxième numéro sur votre cellulaire", description: "Ajoutez un deuxième numéro canadien à votre cellulaire : travail, revente en ligne ou rencontres, sans changer de forfait ni de téléphone." },
@@ -208,16 +208,16 @@ export const PAGE_META: Record<RouteKey, Record<Lang, { title: string; descripti
     en: { title: "AI phone receptionist for business", description: "A transparent virtual receptionist answers, informs, transfers or takes a message, French first. Optional, handled under Québec's Law 25." },
   },
   featVoicemail: {
-    fr: { title: "Messagerie vocale avec transcription et courriel", description: "Message d'accueil personnalisé, transcription des messages vocaux et copie par courriel, dans l'app et au navigateur. Dès le forfait Essentiel." },
-    en: { title: "Voicemail with transcription and email", description: "Custom greeting, voicemail transcription and email copies, in the app and the browser. From the Essential plan." },
+    fr: { title: "Messagerie vocale et transcription", description: "Personnalisez votre message d’accueil avec Essentiel. Lisez la transcription dans l’app avec Premium ou MIMT Affaires." },
+    en: { title: "Voicemail and transcription", description: "Customize your greeting with Essential. Read transcripts in the app with Premium or MIMT Business." },
   },
   featTexting: {
     fr: { title: "Textos d'affaires sur un numéro canadien", description: "Textez vos clients avec le numéro de l'entreprise, sur le cellulaire ou l'ordinateur, photos comprises dès Premium. Votre numéro personnel reste privé." },
     en: { title: "Business texting on a Canadian number", description: "Text customers from the business number, on mobile or computer, photos included from Premium. Your personal number stays private." },
   },
   featPorting: {
-    fr: { title: "Transférer son numéro chez MIMT sans frais MIMT", description: "Gardez votre numéro local ou sans frais : demande dans l'app, autorisation signée, suivi des étapes. MIMT ne facture aucuns frais de transfert." },
-    en: { title: "Port your number to MIMT with no MIMT fee", description: "Keep your local or toll-free number: request in the app, signed authorization, step-by-step tracking. MIMT charges no porting fee." },
+    fr: { title: "Préparer un transfert de numéro chez MIMT", description: "Le transfert de numéro est en préparation. Vérifiez les renseignements à réunir et les précautions à prendre avant de changer de fournisseur." },
+    en: { title: "Prepare to transfer your number to MIMT", description: "Number transfers are in development. See what to gather and how to keep your current line active before changing providers." },
   },
   featRecording: {
     fr: { title: "Enregistrement des appels avec avis à l'appelant", description: "Enregistrement désactivé par défaut, avis lu à chaque appelant en français d'abord, suppression à date fixe. Inclus dans MIMT Affaires Pro." },

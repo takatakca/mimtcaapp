@@ -46,15 +46,15 @@ export const FEATURE_LABELS: Record<Feature, { fr: string; en: string }> = {
 };
 
 /**
- * Features in PLANS whose service is not live yet: shown with « bientôt » / "coming soon".
+ * Features in PLANS whose service is not live yet: shown with as planned outside the included-feature checklist.
  * Remove a feature from this list on the day it ships.
  */
 // calendar_sync: behind CALENDAR=off until Google's OAuth verification (docs/MIMT-CALENDAR.md).
-export const SOON_FEATURES: readonly Feature[] = ["video_meetings", "calendar_sync"];
+export const SOON_FEATURES: readonly Feature[] = ["video_meetings", "calendar_sync", "vm_email"];
 
 export function featureLabel(f: Feature, lang: Lang): string {
   const base = FEATURE_LABELS[f][lang];
-  return SOON_FEATURES.includes(f) ? `${base} — ${lang === "fr" ? "bientôt" : "coming soon"}` : base;
+  return SOON_FEATURES.includes(f) ? `${base} — ${lang === "fr" ? "en préparation" : "planned"}` : base;
 }
 
 /** Honest, capped bullet points for a plan card. */
@@ -73,7 +73,7 @@ export function capLines(plan: Plan, lang: Lang): string[] {
     ];
   }
   const lines = [
-    fr ? "Votre numéro canadien, payé d'avance et attribué tout de suite" : "Your Canadian number, paid up front and assigned right away",
+    fr ? "Numéro canadien avec forfait prépayé" : "Canadian number with a prepaid plan",
     fr
       ? `${num(c.outboundMinutes, lang)} minutes sortantes/mois${pooled} (Canada et É.-U.)`
       : `${num(c.outboundMinutes, lang)} outbound minutes/month${pooled} (Canada & US)`,

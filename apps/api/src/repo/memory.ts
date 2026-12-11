@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { NumberState } from "@mimt/shared";
+import { defaultPushProvider, type NumberState } from "@mimt/shared";
 import { MemoryPbxRepository } from "./pbxMemory.js";
 import { MemoryAudioRepository } from "./audioMemory.js";
 import { MemoryCatalogRepository } from "./catalogMemory.js";
@@ -20,7 +20,7 @@ import { MemoryCalendarRepository } from "./calendarMemory.js";
 import { MemoryPortInRepository } from "./portInMemory.js";
 import { MemoryMeetingRepository } from "./meetingsMemory.js";
 import { planFromSubscriptions } from "../services/accounts.js";
-import { emptyUsage } from "./types.js";
+import { emptyUsage, TERMINAL_CALL_STATUSES } from "./types.js";
 import type {
   AuditEntry,
   Call,
@@ -355,6 +355,10 @@ export class MemoryRepository implements Repository {
     const n = [...this.numbers.values()].find((x) => x.e164 === e164);
     return n ? clone(n) : null;
   }
+  async unreleasedNumbers(e164s: readonly string[]) {
+    const requested = new Set(e164s);
+    return new Set([...this.numbers.values()].filter((n) => n.state !== "released" && requested.has(n.e164)).map((n) => n.e164));
+  }
   async listNumbersByAccount(accountId: string) {
     return [...this.numbers.values()].filter((n) => n.telecomAccountId === accountId).map(clone);
   }
@@ -421,6 +425,7 @@ export class MemoryRepository implements Repository {
   async updateCall(id: string, patch: Partial<Call>) {
     const c = this.calls.get(id);
     if (!c) throw new Error(`call ${id} not found`);
+    if (patch.status !== undefined && !TERMINAL_CALL_STATUSES.includes(patch.status) && TERMINAL_CALL_STATUSES.includes(c.status)) return clone(c);
     Object.assign(c, patch);
     return clone(c);
   }
@@ -574,12 +579,14 @@ export class MemoryRepository implements Repository {
   // push tokens
   async upsertPushToken(t: Parameters<Repository["upsertPushToken"]>[0]) {
     const now = new Date();
+    const registrationVersion = randomUUID();
+    const provider = t.provider ?? defaultPushProvider(t.platform);
     const existing = this.pushTokens.find((x) => x.token === t.token);
     if (existing) {
-      Object.assign(existing, t, { updatedAt: now });
+      Object.assign(existing, t, { provider, registrationVersion, updatedAt: now });
       return clone(existing);
     }
-    const row: PushToken = { ...t, id: randomUUID(), createdAt: now, updatedAt: now };
+    const row: PushToken = { ...t, provider, registrationVersion, id: randomUUID(), createdAt: now, updatedAt: now };
     this.pushTokens.push(row);
     return clone(row);
   }
@@ -588,6 +595,11 @@ export class MemoryRepository implements Repository {
   }
   async deletePushTokensForUser(userId: string) {
     this.pushTokens = this.pushTokens.filter((t) => t.userId !== userId);
+  }
+  async deletePushTokenIfCurrent(sent: PushToken) {
+    this.pushTokens = this.pushTokens.filter((t) =>
+      t.id !== sent.id || t.userId !== sent.userId || t.provider !== sent.provider || t.registrationVersion !== sent.registrationVersion,
+    );
   }
 
   // consents

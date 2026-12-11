@@ -13,6 +13,13 @@ const curl = [
   "#!/usr/bin/env bash",
   'url="$(printf \'%s\\n\' "$@" | tail -n 1)"',
   'case "$url" in',
+  '  https://app.mimt.ca/*)',
+  '    case "$MOCK_APP" in',
+  '      large) echo "MIMT"; printf "%1048576s\\n" x ;;',
+  '      truncated) echo "MIMT"; exit 18 ;;',
+  '      missing) echo "unrelated page" ;;',
+  '      *) echo "MIMT" ;;',
+  '    esac ;;',
   '  *"/ads.txt"*) echo "google.com, pub-4518068873401341, DIRECT, f08c47fec0942fa0" ;;',
   '  *"/healthz"*) echo \'{"ok":true}\' ;;',
   '  *"/readyz"*)',
@@ -54,6 +61,17 @@ function monitor(env: Record<string, string> = {}) {
 }
 
 describe("uptime monitoring with hermetic curl / GitHub fakes", () => {
+  it("drains a large page after an early match so curl cannot fail on a closed pipe", () => {
+    const result = monitor({ DRY_RUN: "1", MOCK_APP: "large" });
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain("UP    app.mimt.ca");
+    expect(result.stdout).toContain("services down: 0");
+  });
+  it.each(["truncated", "missing"])("still rejects a %s webphone response", (mode) => {
+    const result = monitor({ DRY_RUN: "1", MOCK_APP: mode });
+    expect(result.stdout).toContain("DOWN  app.mimt.ca");
+    expect(result.stdout).toContain("services down: 1");
+  });
   it("accepts healthy API and current schema", () => {
     const result = monitor({ DRY_RUN: "1" });
     expect(result.status).toBe(0);

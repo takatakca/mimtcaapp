@@ -571,9 +571,25 @@ export interface MissionsResponse {
 
 // ------------------------------------------------------------------------------------------ push
 
-/** POST /v1/push/register → 204. Native APNs (ios) or FCM (android) device token. */
+/**
+ * Which push service issued a device token. fcm = Google (Android with Google services), apns = Apple,
+ * hms = Huawei Push Kit (AppGallery builds), adm = Amazon Device Messaging (Fire tablets).
+ */
+export type PushProvider = "fcm" | "apns" | "hms" | "adm";
+export const PUSH_PROVIDERS = ["fcm", "apns", "hms", "adm"] as const satisfies readonly PushProvider[];
+
+/** The provider an older client (no `provider` field) means: ios → apns, android → fcm. */
+export function defaultPushProvider(platform: "ios" | "android"): PushProvider {
+  return platform === "ios" ? "apns" : "fcm";
+}
+
+/**
+ * POST /v1/push/register → 204. Native device token. `provider` is optional: absent = apns (ios) or fcm (android),
+ * so builds that predate it keep working. ios only accepts apns; android accepts fcm, hms or adm.
+ */
 export interface PushRegisterRequest {
   token: string;
   platform: "ios" | "android";
   kind: "messages";
+  provider?: PushProvider;
 }
