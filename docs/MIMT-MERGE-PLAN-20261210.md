@@ -130,3 +130,9 @@ La PR #155 est dorénavant **MERGED**, fusion constatée au 2026-12-11T03:03:44Z
 - #158 reste OPEN/DRAFT et non fusionnée; #156 et #157 empilées, bases désormais à revoir avec le `main` mis à jour. #179, #180 et #181 restent indépendantes. Aucun merge automatique et aucune prochaine PR sélectionnée sans relecture des bases actuelles et décision explicite de Matt.
 - Contrôles directs des manifestes mimt.ca/app.mimt.ca et des routes API readyz/healthz indisponibles depuis cet outil, sans code HTTP; la nouvelle publication `0ebeb36e` n'est **pas certifiée**. Historique : Verify #48668490554 PASS 3/3 sur ancien `614870c0`; les 503 intermittents et issue #128 demandent un diagnostic opérateur Coolify.
 - Avant toute opération de production : O-14/autorisation API, Coolify et secrets par voies privées, migrations/rollback 0039 et 0040, audit post-déploiement SHA+DB+schema, consentements/essais réels Twilio 855, QA appareils/stores, conformité et sauvegarde réelle. Aucune action de production par ce fil; courriel TERMINÉ — MIMT non envoyé.
+
+
+### Complément MIMT après fusion #155 — revue GitHub et divergence #181
+- GitHub `list_pull_request_reviews` pour #155 ne renvoie qu'une revue `COMMENTED` de l'automate Claude (« Code review skipped »), **aucune revue APPROVED** visible. Ce constat ne dit rien d'une décision Matt qui aurait été communiquée hors GitHub. La fusion a déjà eu lieu; ne pas la refaire ni l'annuler sans instruction.
+- Comparaison `main...781d5e442674f72c885aae3de32cccc966311726` : **DIVERGED**, #181 18 commits ahead / 7 behind le `main` actuel `0ebeb36e`; PR #181 `mergeable=false` au contrôle. Les quatre builds verts sur la tête #181 ne certifient PAS une branche intégrée au nouveau main. Réconcilier les 7 commits post-fusion dans un espace contrôlé, puis refaire CI + mobile sur nouvelle tête avant toute décision Matt #181; ne pas forcer un déplacement de ref.
+
