@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { NumberState } from "@mimt/shared";
+import { defaultPushProvider, type NumberState } from "@mimt/shared";
 import { MemoryPbxRepository } from "./pbxMemory.js";
 import { MemoryAudioRepository } from "./audioMemory.js";
 import { MemoryCatalogRepository } from "./catalogMemory.js";
@@ -570,12 +570,14 @@ export class MemoryRepository implements Repository {
   // push tokens
   async upsertPushToken(t: Parameters<Repository["upsertPushToken"]>[0]) {
     const now = new Date();
+    const registrationVersion = randomUUID();
+    const provider = t.provider ?? defaultPushProvider(t.platform);
     const existing = this.pushTokens.find((x) => x.token === t.token);
     if (existing) {
-      Object.assign(existing, t, { updatedAt: now });
+      Object.assign(existing, t, { provider, registrationVersion, updatedAt: now });
       return clone(existing);
     }
-    const row: PushToken = { ...t, id: randomUUID(), createdAt: now, updatedAt: now };
+    const row: PushToken = { ...t, provider, registrationVersion, id: randomUUID(), createdAt: now, updatedAt: now };
     this.pushTokens.push(row);
     return clone(row);
   }
@@ -584,6 +586,11 @@ export class MemoryRepository implements Repository {
   }
   async deletePushTokensForUser(userId: string) {
     this.pushTokens = this.pushTokens.filter((t) => t.userId !== userId);
+  }
+  async deletePushTokenIfCurrent(sent: PushToken) {
+    this.pushTokens = this.pushTokens.filter((t) =>
+      t.id !== sent.id || t.userId !== sent.userId || t.provider !== sent.provider || t.registrationVersion !== sent.registrationVersion,
+    );
   }
 
   // consents
