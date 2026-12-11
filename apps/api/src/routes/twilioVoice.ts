@@ -8,7 +8,7 @@ import { CALL_ATTEMPT_RULES } from "../fraud/policy.js";
 import { cubaSipUri } from "../lib/cuba.js";
 import { classifyDestination, isDomesticZone, normalizeDialed } from "../lib/phone.js";
 import { dayPeriod, monthPeriod } from "../lib/time.js";
-import type { Call, PhoneNumber, TelecomAccount } from "../repo/types.js";
+import { TERMINAL_CALL_STATUSES, type Call, type PhoneNumber, type TelecomAccount } from "../repo/types.js";
 import { recordingAccountSid } from "../gateways/twilio.js";
 import { scoreInboundCall } from "../ai/spam.js";
 import { processVoicemailTranscript } from "../ai/voicemail.js";
@@ -25,7 +25,6 @@ import { FREE_OUTBOUND_PAUSED_TWIML, freeOutboundBlock } from "../services/freeT
 import { e911Ready } from "./e911.js";
 import { NOT_IN_SERVICE, sayBilingual, sendTwiml, twilioParams, VoiceResponse } from "./twiml.js";
 
-const TERMINAL_CALL_STATUSES = ["completed", "busy", "failed", "no-answer", "canceled"];
 const RING_TIMEOUT_S = 25;
 const VOICEMAIL_MAX_S = 120;
 const MAX_CALL_S = 4 * 3600;
