@@ -311,3 +311,8 @@ Format: `YYYY-MM-DD | agent | branch → PR | status | what | next step`
 - Bloqueurs : comptes/fiche Play et App Store Connect, signatures EAS, Firebase/FCM et APNs VoIP, secrets de build uniquement dans consoles sécurisées, AAB/IPA signés, QA iPhone/Android réels, push et appels non urgents autorisés, Amazon/Huawei comptes/appareils et limite push, revue Loi 25/ÉFVP/9-1-1. API production reste gated O-14/Coolify/COOLIFY_TOKEN/EMAIL_API_KEY; pas de contournement.
 - Benchmark mobile Fongo Works : avantage MIMT = SMS/MMS natifs, IA, masquage, TAK Auth multi-entreprises; Fongo garde un prix Pro agressif et une app déjà établie. RingCentral RingEX est le benchmark PBX; rapport conservé.
 - Cette passe n'a effectué aucun paiement, changement de secret/console, appel réel, test 9-1-1, déploiement, publication ou soumission magasin. Rapport complet : docs/MIMT-MOBILE-FINALIZATION-2026-12-08.md.
+
+### Mise à jour CI #181 — état mobile partiel
+- Run `48685964883` : SUCCESS; typecheck PASS; tests mobiles 117/117 (dont `voicemailShare.test.ts` 6/6), webphone 166/166, shared 237/237, API 1 000 PASS / 103 SKIP; e2e PASS.
+- Run mobile `48685964871` : Android SUCCESS et Amazon companion SUCCESS; iOS Simulator encore en cours; Huawei job `149648670735` échoué sur archive NDK invalide. Le même NDK 27.1.12297006 a réussi sur le précédent run `48675720327` / job `149613174922` (`BUILD SUCCESSFUL`, 10 min 25 s). Le patch ne touche pas Gradle/config Android; relancer Huawei seul après la clôture du workflow parent.
+- PR #181 reste non certifiée mobile tant que iOS et le rerun Huawei ne sont pas terminés. Aucun merge/déploiement. Le plan PR #178 a été mis à jour; ses contrôles documentaires restent en cours au dernier contrôle.
