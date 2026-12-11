@@ -1,3 +1,11 @@
+## 2026-12-11 — Courriel MIMT : SMTP uniquement, Resend retiré
+
+**Décision appliquée par l'ordre de finalisation :** MIMT n'utilise plus Resend. Le seul fournisseur d'envoi applicatif autorisé est SMTP (`EMAIL_PROVIDER=smtp`) ; `log` reste le mode fail-closed par défaut qui laisse la file en pause. Les secrets restent uniquement dans Coolify : `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`, `EMAIL_FROM`.
+
+**Sécurité :** TLS implicite ou STARTTLS obligatoire avant authentification ; certificat TLS vérifié par Node ; AUTH PLAIN/LOGIN seulement après chiffrement ; aucune journalisation du mot de passe, du corps, du destinataire complet ou des liens de messagerie vocale. Resend/EMAIL_API_KEY n'est plus un chemin runtime dans PR #187.
+
+**Gate de production :** ne pas fusionner #187 avant configuration SMTP privée côté propriétaire, car les dernières observations montrent que l'API peut suivre `main` automatiquement. Après configuration et fusion autorisée : certifier CI, SHA LIVE, /readyz, puis faire un envoi fonctionnel autorisé vers une adresse de test contrôlée sans exposer le contenu.
+
 ## 2026-12-10 — Push natif serveur FCM + APNs : pas d'alerte « Appel entrant » en double (branche empilée sur PR #155)
 
 **Décision :** `FcmPushSender` et `ApnsPushSender` (`apps/api/src/services/fcmApnsPush.ts`) envoient les notifications de **texto, message vocal, réceptionniste IA et numéro** (mêmes textes d'écran verrouillé que Web Push, aucun corps de message), mais **jamais `incoming_call`**. Chaque envoyeur déclare `incomingCall: "skip"`; `NativePushNotifier` filtre les jetons en conséquence. HMS et ADM gardent `incomingCall: "alert"` (Twilio ne peut pas les joindre, PR #155).

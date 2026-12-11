@@ -92,7 +92,7 @@ Aucune infrastructure : créer un projet sur `cloud.livekit.io`, prendre l'URL `
 | `LIVEKIT_API_KEY` | `API…` | Clé publique (identifiant). |
 | `LIVEKIT_API_SECRET` | (secret) | Signe les jetons et vérifie les webhooks. Secret Coolify uniquement. |
 | `APP_BASE_URL` | `https://app.mimt.ca` (défaut) | Base des liens d'invités et des liens « Rejoindre ». |
-| `EMAIL_PROVIDER`, `EMAIL_API_KEY`, `EMAIL_FROM` | — | Facultatif : envoie les invitations par courriel. Sans fournisseur, l'hôte copie les liens. |
+| `EMAIL_PROVIDER`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`, `EMAIL_FROM` | — | Facultatif : envoie les invitations par courriel. Sans fournisseur, l'hôte copie les liens. |
 
 ## 5. Loi 25 et confidentialité
 

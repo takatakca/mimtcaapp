@@ -1,3 +1,5 @@
+2026-12-11 | ChatGPT GPT-5.6 Sol (écran 8, repli nuage) | fix/smtp-only-email-20261211 → PR #187 | blocked: owner SMTP config + merge approval | Resend retiré du runtime; SMTP TLS/STARTTLS + tests; tête code 1d001f83 CI #711 et PostgreSQL #380 4/4 SUCCESS; prod main c749e843 reste LIVE PASS | propriétaire: poser EMAIL_PROVIDER=smtp + SMTP_* + EMAIL_FROM dans Coolify, approuver #187; ensuite fusion + preuve LIVE + envoi fonctionnel contrôlé
+
 2026-12-10 | ChatGPT | claude/merge-plan-20261210 → PR #178 | brouillon | Versions publiques revérifiées à 17 h 45 HNE. Plan corrigé pour les migrations 0039 et 0040, la protection des appels terminés, les livraisons de lots lents et la vitrine. | Relire les contrôles sur chaque tête et obtenir l’accord individuel avant chaque fusion.
 2026-12-10 | Codex | claude/merge-plan-20261210 → PR #178 | blocked: accord de Matt pour #155 | trois SHA LIVE alignés à 17 h 13 HNE, 18 tests de vérification réussis, procédure de publication API corrigée | obtenir le oui individuel avant fusion de #155 et vérifier la migration 0039
 

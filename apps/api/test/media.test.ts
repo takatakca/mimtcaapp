@@ -4,7 +4,7 @@ import { MemoryMediaStore } from "../src/gateways/media.js";
 import type { MemoryRepository } from "../src/repo/memory.js";
 import { isTwilioMediaUrl } from "../src/gateways/twilio.js";
 import { isInlineSafe, normalizeContentType, sniffContentType } from "../src/lib/sniff.js";
-import { deliverEmails, maskEmail, renderVoicemailEmail, ResendEmailSender, type EmailMessage } from "../src/services/email.js";
+import { deliverEmails, maskEmail, renderVoicemailEmail, SmtpEmailSender, type EmailMessage } from "../src/services/email.js";
 import { purgeExpiredMedia } from "../src/services/media.js";
 import { BASE_URL, fakeTwilio, makeUser, setup, testConfig, twilioPost, type Ctx } from "./helpers.js";
 
@@ -416,14 +416,32 @@ describe("media helpers", () => {
     expect(isTwilioMediaUrl("https://api.twilio.com.evil.example/2010-04-01/Accounts/x")).toBe(false);
   });
 
-  it("email provider: log by default, Resend needs a key, recipient masked", async () => {
+  it("email provider: log by default, SMTP is fail-closed, recipient masked", async () => {
     expect(testConfig().EMAIL_PROVIDER).toBe("log");
-    expect(() => testConfig({ EMAIL_PROVIDER: "resend" })).toThrow(/EMAIL_API_KEY/);
+    expect(() => testConfig({ EMAIL_PROVIDER: "resend" })).toThrow(/EMAIL_PROVIDER/);
+    expect(() => testConfig({ EMAIL_PROVIDER: "smtp" })).toThrow(/SMTP_HOST/);
+    const smtp = testConfig({
+      EMAIL_PROVIDER: "smtp",
+      SMTP_HOST: "smtp.example.test",
+      SMTP_PORT: "587",
+      SMTP_SECURE: "false",
+      SMTP_USER: "mimt",
+      SMTP_PASSWORD: "secret",
+    });
+    expect(smtp).toMatchObject({ EMAIL_PROVIDER: "smtp", SMTP_HOST: "smtp.example.test", SMTP_PORT: 587, SMTP_SECURE: false });
     expect(maskEmail("jean.tremblay@exemple.ca")).toBe("j***@exemple.ca");
-    const fetchImpl = vi.fn(async (_url: string | URL | Request, _init?: RequestInit) => new Response("{}", { status: 200 }));
-    await new ResendEmailSender("re_test", "MIMT <messagerie@mimt.ca>", fetchImpl as unknown as typeof fetch).send({ to: "a@b.ca", subject: "s", text: "t" });
-    const [url, init] = fetchImpl.mock.calls[0]!;
-    expect(url).toBe("https://api.resend.com/emails");
-    expect(JSON.parse(String(init!.body))).toMatchObject({ to: ["a@b.ca"], subject: "s" });
+    const sendImpl = vi.fn(async () => {});
+    await new SmtpEmailSender(
+      {
+        host: smtp.SMTP_HOST!,
+        port: smtp.SMTP_PORT,
+        secure: smtp.SMTP_SECURE,
+        user: smtp.SMTP_USER!,
+        password: smtp.SMTP_PASSWORD!,
+        from: smtp.EMAIL_FROM,
+      },
+      sendImpl,
+    ).send({ to: "a@b.ca", subject: "s", text: "t" });
+    expect(sendImpl).toHaveBeenCalledOnce();
   });
 });

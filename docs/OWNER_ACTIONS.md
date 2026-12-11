@@ -26,9 +26,9 @@ Updated 2026-10-29. Hands-on checklist for the hosting move (MochaHost → Cooli
 - The exact account, backup file and WHM steps are in the private Drive main file (item O-13)
 - *Waits on:* each site working (O-02…O-11)
 
-### O-14 · 🔧 OWNER · ⬜ TO DO — api.mimt.ca: approve publishing and give a valid Resend key
+### O-14 · 🔧 OWNER · ⬜ TO DO — api.mimt.ca: approve publishing and configure SMTP credentials
 - The API's auto-deploy is off on purpose; say “publish the API” when ready (C-11)
-- Enter a valid Resend key as EMAIL_API_KEY in the MIMT API app in Coolify
+- Set EMAIL_PROVIDER=smtp and SMTP_HOST/SMTP_PORT/SMTP_SECURE/SMTP_USER/SMTP_PASSWORD in the MIMT API app in Coolify. Do not configure SMTP; SMTP credentials stay private.
 
 ### O-15 · 🔧 OWNER · ⬜ TO DO — Plan the Next.js 16.4.0 security upgrade
 - The build printed a security notice for Next.js 16.4.0
