@@ -22,7 +22,7 @@ Branche : `agent/fongo-voicemail-share-20261210`.
 
 - Ajout d'un bouton natif **Partager / Share** dans le détail d'un message vocal.
 - Utilisation de la feuille de partage native React Native, sans WebView et sans fournisseur externe.
-- Le contenu partagé est le lien audio privé temporaire déjà émis par l'API; aucun identifiant Twilio ni secret n'est exposé.
+- Après confirmation, l’application redemande un lien temporaire pour le message choisi. Toute personne qui reçoit ce lien peut écouter l’enregistrement pendant sa période de validité. Le lien expire 15 minutes après sa création.
 - Le bouton est désactivé lorsqu'aucun audio n'est disponible.
 - Texte FR/EN ajouté.
 - Aucun changement de prix, d'appel, de 9-1-1, de Twilio, de Stripe, de stockage ou de politique de rétention.
