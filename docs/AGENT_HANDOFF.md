@@ -1,3 +1,5 @@
+## 2026-12-11 ~16:1x UTC — Relance (session 013t9Lv1) : #187 (SMTP seul, plus de Resend) et #188 (RFC 2047) fusionnées ; déploiement db71336b d'abord en échec (Coolify n'a pas reconstruit mimt-web sur le push), récupéré par relance du job confirm (build de récupération) ; PASS 3/3 run 48822480361 sur db71336b. File vide. Les crons Uptime + Verify re-certifient périodiquement la tête courante. Gestes propriétaire inchangés (voir WORKLOG).
+
 ## 2026-12-11 09:xx EST — SMTP-only finalisation, PR #187 (ChatGPT GPT-5.6 Sol, écran 8 repli nuage)
 
 - Production de référence inchangée : main `c749e8431e6adec4c7114e7b50e7b05f90d8e6a0`. Preuve fraîche avant branche : Verify MIMT live release SHAs #65 / run 48795982971 = SUCCESS (mimt.ca + app.mimt.ca = SHA complet c749e843…, api.mimt.ca = c749e8431e6a, /healthz ok, aucun appel) ; Uptime #197 / 48795986843 = SUCCESS, 3 services UP, 0 down.
