@@ -39,4 +39,23 @@ describe("SMTP email", () => {
     expect(sendImpl).toHaveBeenCalledOnce();
     expect(sendImpl).toHaveBeenCalledWith(options, { to: "client@example.ca", subject: "Sujet", text: "Texte" });
   });
+  it("folds long Unicode subjects into legal RFC 2047 words without splitting UTF-8", () => {
+    const subject = "Nouveau message vocal / New voicemail · " + "Élodie 🎵 ".repeat(24);
+    const wire = formatSmtpMessage(options.from, { to: "client@example.ca", subject, text: "Bonjour" });
+    const lines = wire.split("\r\n");
+    const start = lines.findIndex((line) => line.startsWith("Subject: "));
+    expect(start).toBeGreaterThanOrEqual(0);
+    const folded = [lines[start]!, ...lines.slice(start + 1).filter((line) => line.startsWith(" =?UTF-8?B?"))];
+    expect(folded.length).toBeGreaterThan(2);
+    const decoded = folded.map((line) => {
+      expect(line.length).toBeLessThanOrEqual(78);
+      const word = line.replace(/^Subject: |^ /, "");
+      expect(word.length).toBeLessThanOrEqual(75);
+      expect(word).toMatch(/^=\?UTF-8\?B\?[A-Za-z0-9+/=]+\?=$/);
+      return Buffer.from(word.slice(10, -2), "base64").toString("utf8");
+    }).join("");
+    expect(decoded).toBe(subject);
+    expect(() => formatSmtpMessage(options.from, { to: "client@example.ca", subject: "Sujet\r\nBcc: x@example.ca", text: "Texte" })).toThrow(/invalid_subject_header/);
+  });
+
 });
