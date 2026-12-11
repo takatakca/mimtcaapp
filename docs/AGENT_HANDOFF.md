@@ -1,3 +1,11 @@
+## 2026-12-10 — Couche 15 : la recharge de crédits ne s'applique qu'une fois (claude)
+
+- PR brouillon #172, branche `claude/voice-proofs-topup-20261210`, base #171. Aucun appel réel, aucun push réel, aucun secret, rien soumis aux magasins.
+- `apps/api/test/partnerTopupOnce.test.ts` (mémoire + PostgreSQL) : (1) même `idempotencyKey` ×5 simultanés → 50 crédits ajoutés une fois, une ligne de grand livre, toutes les réponses 2xx ; (2) deux clés distinctes → deux recharges, la reprise de la première ne change rien ; (3) recharge de 100 pendant la fin de 2 appels (65 s à 2 crédits/min) → solde exact 102, aucune mise à jour perdue.
+- Résultat : AUCUN défaut. Preuve pure : aucun changement dans `apps/api/src/` → pas de déploiement API à la fusion.
+- Vérifié localement : tsc propre ; suite complète sur PostgreSQL 16 jetable : 1210 réussis, 0 échec, 0 ignoré. Non vérifié : appel réel au (855), Twilio réel, appareils.
+- Prochaine action : relire la CI sur la tête exacte ; fusion seulement avec le « oui » de Matt, après #171.
+
 ## 2026-12-10 — Couche 14 : un code de liaison approuvé en double ne crée qu'un lien (claude)
 
 - PR brouillon #171, branche `claude/voice-proofs-links-20261210`, base #170. Aucun appel réel, aucun push réel, aucun secret, rien soumis aux magasins.
