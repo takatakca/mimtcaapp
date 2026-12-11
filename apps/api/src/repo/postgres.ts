@@ -1,7 +1,7 @@
 import { defaultPushProvider, type NumberState } from "@mimt/shared";
 import postgres from "postgres";
 import { resolvePostgresTls } from "./postgresTls.js";
-import { emptyUsage } from "./types.js";
+import { emptyUsage, TERMINAL_CALL_STATUSES } from "./types.js";
 import { PostgresPbxRepository } from "./pbxPostgres.js";
 import { PostgresAudioRepository } from "./audioPostgres.js";
 
@@ -440,6 +440,12 @@ export class PostgresRepository implements Repository {
     return maybe<Call>(await this.sql`select * from calls where twilio_call_sid = ${sid}`);
   }
   async updateCall(id: string, patch: Partial<Call>) {
+    if (patch.status !== undefined && !TERMINAL_CALL_STATUSES.includes(patch.status)) {
+      // Check the locked row at write time. The callback may have read an active call before its completion committed.
+      const updated = await this.sql`update calls set ${this.sql(defined(patch))}
+        where id = ${id} and status <> all(${TERMINAL_CALL_STATUSES}::text[]) returning *`;
+      return maybe<Call>(updated) ?? one<Call>(await this.sql`select * from calls where id = ${id}`);
+    }
     return one<Call>(await this.sql`update calls set ${this.sql(defined(patch))} where id = ${id} returning *`);
   }
   async countActiveCalls(accountId: string, since: Date) {
@@ -522,6 +528,12 @@ export class PostgresRepository implements Repository {
   }
 
   // voicemail
+  async createVoicemailOnce(v: Parameters<Repository["createVoicemail"]>[0]) {
+    const inserted = await this.sql`insert into voicemails ${this.sql(defined(v))} on conflict (recording_sid) do nothing returning *`;
+    const row = maybe<Voicemail>(inserted);
+    if (row) return { voicemail: row, created: true };
+    return { voicemail: one<Voicemail>(await this.sql`select * from voicemails where recording_sid = ${v.recordingSid}`), created: false };
+  }
   async createVoicemail(v: Parameters<Repository["createVoicemail"]>[0]) {
     const inserted = await this.sql`insert into voicemails ${this.sql(defined(v))} on conflict (recording_sid) do nothing returning *`;
     return maybe<Voicemail>(inserted) ?? one<Voicemail>(await this.sql`select * from voicemails where recording_sid = ${v.recordingSid}`);

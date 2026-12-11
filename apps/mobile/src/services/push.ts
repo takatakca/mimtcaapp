@@ -14,6 +14,7 @@ import Constants from "expo-constants";
 import { NativeModules, Platform } from "react-native";
 import { api } from "../api/client";
 import { getNonGoogleToken, isNonGoogleProvider, pushProviderFor, storeTargetFrom } from "../lib/nativePushProvider";
+import { peerFromPushData } from "../lib/pushTapTarget";
 import { canRegisterPush } from "../lib/pushConfig";
 
 Notifications.setNotificationHandler({
@@ -61,11 +62,11 @@ export async function registerForMessagePush(channelName: string): Promise<boole
   }
 }
 
-/** Route a tapped message notification to its conversation (payload: { peer }). */
+/** Route a tapped message notification to its conversation (payload: { peer } or the server's { url: "/messages/<peer>" }). */
 export function addNotificationTapListener(open: (peer: string) => void): () => void {
   const sub = Notifications.addNotificationResponseReceivedListener((response) => {
-    const peer = response.notification.request.content.data?.peer;
-    if (typeof peer === "string") open(peer);
+    const peer = peerFromPushData(response.notification.request.content.data);
+    if (peer) open(peer);
   });
   return () => sub.remove();
 }

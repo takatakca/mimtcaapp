@@ -20,7 +20,7 @@ import { MemoryCalendarRepository } from "./calendarMemory.js";
 import { MemoryPortInRepository } from "./portInMemory.js";
 import { MemoryMeetingRepository } from "./meetingsMemory.js";
 import { planFromSubscriptions } from "../services/accounts.js";
-import { emptyUsage } from "./types.js";
+import { emptyUsage, TERMINAL_CALL_STATUSES } from "./types.js";
 import type {
   AuditEntry,
   Call,
@@ -425,6 +425,7 @@ export class MemoryRepository implements Repository {
   async updateCall(id: string, patch: Partial<Call>) {
     const c = this.calls.get(id);
     if (!c) throw new Error(`call ${id} not found`);
+    if (patch.status !== undefined && !TERMINAL_CALL_STATUSES.includes(patch.status) && TERMINAL_CALL_STATUSES.includes(c.status)) return clone(c);
     Object.assign(c, patch);
     return clone(c);
   }
@@ -527,6 +528,10 @@ export class MemoryRepository implements Repository {
   }
 
   // voicemail
+  async createVoicemailOnce(v: Parameters<Repository["createVoicemail"]>[0]) {
+    const created = !this.voicemails.some((x) => x.recordingSid === v.recordingSid);
+    return { voicemail: await this.createVoicemail(v), created };
+  }
   async createVoicemail(v: Parameters<Repository["createVoicemail"]>[0]) {
     const existing = this.voicemails.find((x) => x.recordingSid === v.recordingSid);
     if (existing) return clone(existing);

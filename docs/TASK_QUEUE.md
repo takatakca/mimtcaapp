@@ -1,6 +1,23 @@
 ## 10 décembre 2026, 18 h 32 HNE — Disponibilité et recherche de numéros, suivi nº 128
 
 Base vérifiée `614870c0`. Corréler les 503 du 10 décembre entre 23 h 02 et 23 h 08 UTC avec les événements du proxy, la santé des conteneurs et la capacité Coolify. Contrôler la CI et obtenir les accords individuels et O-14 avant déploiement API. Refaire les mesures après publication.
+## 10 décembre 2026 — Nº 157, notifications mobiles
+
+La branche de revue repose maintenant sur #156 à `5be8dfe1`, qui inclut #155 à `b7e087d3`. Les trois fichiers mobiles de #157 sont conservés à l’identique. Vérifier le routage au toucher en CI puis sur appareils avec les fournisseurs configurés. La validation de la base et l’accord individuel restent nécessaires après les fusions précédentes. Aucune notification réelle.
+
+## 10 décembre 2026 — Nº 156 en revue
+
+Confirmer la CI sur le code issu de #155, dont 0040 et deletePushTokenIfCurrent. Vérifier que NOT_FOUND sans détail de désinscription ne supprime rien. La configuration APNs doit correspondre à l’environnement du jeton avant les essais autorisés.
+
+## 2026-12-10 18:42 EST — rotation screen 8 : preuve LIVE + amélioration Fongo
+
+- Main vérifié : `614870c04ee4bd4887f4b870e7f4f436004bcc2b`.
+- GitHub Actions `Verify MIMT live release SHAs` run 48668490554 : **SUCCESS** le 2026-12-10 23:32 UTC. Logs : `mimt.ca` et `app.mimt.ca` servent le SHA complet 614870c04ee4bd4887f4b870e7f4f436004bcc2b; `api.mimt.ca` sert `614870c04ee4`; PASS 3/3; aucun appel placé.
+- Concurrent direct relu sur sources officielles Fongo Works/Fongo Mobile. Écart autonome choisi : partage de messagerie vocale visuelle.
+- Branche `agent/fongo-voicemail-share-20261210` : ajout d'un bouton natif Partager/Share au message vocal, utilisant le lien audio privé temporaire déjà signé par l'API; FR/EN; aucun WebView, secret, achat, appel, changement Twilio/Stripe/9-1-1.
+- Rapport : `docs/MIMT-COMPETITOR-FONGO-2026-12-10.md`.
+- Ce changement n'est pas encore sur `main` à cette entrée : PR/CI/fusion et nouvelle preuve LIVE requises.
+- Restent propriétaire/réglementaire : tests appareils physiques + builds/signatures/comptes stores; essai Twilio/Verify non urgent explicitement autorisé; revue Loi 25/ÉFVP/9-1-1; restauration d'une vraie sauvegarde production. Aucun de ces gates n'est déduit d'un healthcheck.
 ## 10 décembre 2026 — Nº 155 en revue
 
 Vérifier la conservation d’une inscription ADM en cas d’erreur générique et le texte d’ouverture de MIMT sur appareils. Répercuter la protection des inscriptions sur les nº 156 et 157. Voir [la relève](AGENT_HANDOFF.md).

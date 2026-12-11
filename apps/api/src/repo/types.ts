@@ -140,6 +140,8 @@ export interface E911Acknowledgement {
   userAgent: string | null;
 }
 
+export const TERMINAL_CALL_STATUSES = ["completed", "busy", "failed", "no-answer", "canceled"];
+
 export interface Call {
   id: string;
   twilioCallSid: string;
@@ -453,6 +455,7 @@ export interface Repository {
 
   upsertCall(c: New<Call, "endedAt" | "durationS" | "price" | "priceUnit" | "ratedCad" | "usageApplied">): Promise<Call>;
   getCallBySid(sid: string): Promise<Call | null>;
+  /** A stale non-terminal status must leave the entire terminal row unchanged, even after a concurrent completion. */
   updateCall(id: string, patch: Partial<Omit<Call, "id">>): Promise<Call>;
   countActiveCalls(accountId: string, since: Date): Promise<number>;
   /** Calls started at or after `since`, all accounts (experience dashboard). */
@@ -473,6 +476,8 @@ export interface Repository {
   countMessagesSince(since: Date): Promise<number>;
 
   createVoicemail(v: New<Voicemail, "audioPath" | "transcript" | "transcriptLang" | "listenedAt">): Promise<Voicemail>;
+  /** Like createVoicemail, but says whether this call inserted the row (false: Twilio retried the callback). */
+  createVoicemailOnce(v: New<Voicemail, "audioPath" | "transcript" | "transcriptLang" | "listenedAt">): Promise<{ voicemail: Voicemail; created: boolean }>;
   updateVoicemailByRecordingSid(sid: string, patch: Partial<Pick<Voicemail, "transcript" | "transcriptLang" | "audioPath">>): Promise<Voicemail | null>;
   listVoicemails(accountId: string): Promise<Voicemail[]>;
   getVoicemail(id: string): Promise<Voicemail | null>;
