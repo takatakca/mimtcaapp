@@ -299,3 +299,7 @@ Dernier contrôle avant clôture de cette reprise, en lecture seule :
 
 **Relève exacte :** NE PAS rejouer `48720432328` (4/4 SUCCESS) ni CI `48720432362` (2/2 SUCCESS), ni modifier les trois autres PR. Garder #182 en DRAFT. La prochaine intervention nécessite l'accord individuel Matt pour #156 et #182 (ordre et base à recalculer si l'une change) ; tests fournisseurs réels, vrai déploiement/inspection logs Coolify et 855/restauration seulement après les autorisations correspondantes. MIMT global = **NON TERMINÉ**.
 
+
+## Exécution — 11 décembre 2026 (session 013t9Lv1, ordre de reprise du propriétaire)
+
+Plan exécuté dans l'ordre demandé, une PR à la fois, base rapprochée sur `main` et CI relue sur la tête exacte avant chaque fusion (#155 et #181 étaient déjà fusionnées à la reprise) : #158, #156, #157, puis #159 à #177, puis décisions distinctes #180, #179, #183 (correctif des formes de réponse Coolify `/deployments`, qui bloquait l'auto-déploiement du site depuis 7155646), #185, et cette PR. #184 fermée comme remplacée par #183. #182 (certification sans fusion) fermée après la fusion normale de #156/#157. #154 (côté TAKATAK) non touchée, hors périmètre. Preuve LIVE finale consignée dans WORKLOG.md et docs/AGENT_HANDOFF.md.
