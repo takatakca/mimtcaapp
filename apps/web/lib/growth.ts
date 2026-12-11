@@ -63,7 +63,7 @@ export const MISSIONS: readonly Mission[] = [
     id: "first_number",
     points: 600,
     title: { fr: "Obtenez votre numéro", en: "Get your number" },
-    how: { fr: "Votre vrai numéro canadien, actif dès le paiement.", en: "Your real Canadian number, live as soon as you pay." },
+    how: { fr: "Choisissez un numéro canadien et un forfait admissible.", en: "Choose a Canadian number and an eligible plan." },
     path: "/numero",
   },
   {
@@ -75,8 +75,11 @@ export const MISSIONS: readonly Mission[] = [
   },
 ];
 
-export function missionPointsTotal(): number {
-  return MISSIONS.reduce((sum, m) => sum + (m.points ?? 0), 0);
+// Installing the web app cannot attest a native device. Keep the API catalogue intact.
+export const WEB_MISSIONS = MISSIONS.filter((m) => m.id !== "install_app");
+
+export function missionPointsTotal(missions: readonly Mission[] = MISSIONS): number {
+  return missions.reduce((sum, m) => sum + (m.points ?? 0), 0);
 }
 
 /** « 1 500 » / « 1,500 »: points as the visitor reads them. */
@@ -88,12 +91,12 @@ export function formatPoints(n: number, lang: Lang): string {
 export function tickerOffers(lang: Lang): { strong: string; text: string; href: string }[] {
   const fr = lang === "fr";
   const list = [
-    { strong: fr ? "Lancement :" : "Launch:", text: fr ? "transfert de votre numéro gratuit, aucuns frais d'activation." : "free number transfer, no activation fee.", href: "#numero" },
+    { strong: fr ? "Nouveau numéro" : "New number", text: fr ? "Cherchez par ville ou par indicatif." : "Search by city or area code.", href: fr ? "/#numero" : "/en/#numero" },
     {
       strong: fr ? "Missions :" : "Missions:",
       text: fr
-        ? `gagnez jusqu'à ${formatPoints(missionPointsTotal(), lang)} points en configurant votre compte, à échanger contre des minutes ou des textos.`
-        : `earn up to ${formatPoints(missionPointsTotal(), lang)} points by setting up your account, to trade for minutes or texts.`,
+        ? `gagnez jusqu'à ${formatPoints(missionPointsTotal(WEB_MISSIONS), lang)} points en configurant votre compte, à échanger contre des minutes ou des textos.`
+        : `earn up to ${formatPoints(missionPointsTotal(WEB_MISSIONS), lang)} points by setting up your account, to trade for minutes or texts.`,
       href: fr ? "/recompenses/" : "/en/rewards/",
     },
     { strong: fr ? "Parrainage :" : "Referral:", text: fr ? "un ami s'abonne, vous recevez tous les deux 1 mois Premium." : "a friend subscribes, you both get 1 month of Premium.", href: fr ? "/recompenses/" : "/en/rewards/" },

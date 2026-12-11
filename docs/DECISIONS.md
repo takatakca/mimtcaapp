@@ -27,6 +27,10 @@
 
 # MIMT — Décisions approuvées et contraintes
 
+## 10 décembre 2026 · Vitrine FR et EN
+
+Le sélecteur de numéros ne sert pas de contrôle d’admissibilité au transfert. La vitrine dirige vers les étapes préparatoires et le formulaire de contact. La disponibilité du transfert, de la messagerie par courriel, des réunions vidéo et de la synchronisation du calendrier doit être vérifiée avant leur affichage comme fonctions incluses. Les prix et les droits des forfaits restent inchangés. Un courriel préparé par le navigateur ne vaut pas confirmation de réception.
+
 ## 8 décembre 2026 — Bibliothèque audio privée + accueil IVR (PR #147, brouillon)
 
 **État vérifié :** main `f906bc8022c4724d6b4792578f11a6c675c7f3c6`; branche `feat/audio-library-main-20261208` basée sur main, 54 commits ahead / 0 behind au moment du contrôle; PR #147 ouverte, brouillon conservé, tête `323d030b31416cc82f1c4cac5109c07d38411e7d`. Aucune fusion ni publication.

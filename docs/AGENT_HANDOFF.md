@@ -1,3 +1,11 @@
+## 10 décembre 2026, 18 h 32 HNE — Vitrine et formulaires, PR nº 179
+
+Base vérifiée `2cb22599`. Le sélecteur exige une réponse 201 cohérente avec le numéro choisi et bloque une seconde demande pendant la réservation. Le formulaire des affiliés préserve la saisie sans accusé valide et évite l’envoi trop rapide. La promotion respecte la saisie en cours et le parcours au clavier. Voir apps/web/components et e2e/tests/public-forms.spec.ts.
+
+Vérifier le résultat des tests Chromium avec réponses simulées, obtenir l’accord de Matt et reprendre les parcours FR/EN sur les domaines publiés.
+
+Le [contrôle des trois versions à 18 h 28 HNE](https://github.com/takatakca/mimtcaapp/actions/runs/48668490554/job/149602656957) confirme `614870c0` en production. Les ajouts de cette branche ne sont pas déployés. Aucun appel, envoi externe ou paiement. Voir [le suivi nº 128](https://github.com/takatakca/mimtcaapp/issues/128).
+
 ## 10 décembre 2026, 18 h 32 HNE — Disponibilité et recherche de numéros, suivi nº 128
 
 Base vérifiée `614870c0`. Les contrôles de version distinguent les réponses HTML 503 et les états JSON de l’API. Une erreur de lecture du registre ne signifie plus que toutes les migrations manquent. La surveillance du Webphone lit la réponse complète. La recherche regroupe les appels concurrents par indicatif, vérifie les numéros par lot et signale une recherche incomplète en FR/EN. Voir scripts/deploy/verify-live-surfaces.mjs, scripts/monitor/uptime.sh et apps/api/src/routes/{health,numberPicker}.ts.
@@ -246,6 +254,14 @@ Le [contrôle des trois versions à 18 h 28 HNE](https://github.com/takatakca/mi
 4. Modèle A : jeton du sous-compte dans TWILIO_SUBACCOUNT_TOKENS (Coolify), choix de la cadence et de la marge standard de refacturation ; appel test du 819-803-3772.
 5. Magasins mobiles : compte Google Play, clé + 4 secrets ANDROID_UPLOAD_*, Firebase, captures appareil réel (PR #149 documente tout).
 Aucun secret écrit ; rien chez Twilio modifié ; aucun appel réel placé ; 9-1-1 intact.
+
+## 10 décembre 2026 · Vitrine FR et EN
+
+Le contrôle de 17 h 29 HNE a trouvé 88 pages publiques accessibles et un lien #numero sans cible sur 84 pages. La [PR 179](https://github.com/takatakca/mimtcaapp/pull/179) redirige ce lien vers le sélecteur de la bonne langue, retire les promesses de transfert immédiat et sépare les fonctions prévues. Le contrôle d’export vérifie les ancres et les avis dans les deux langues.
+
+Sur la révision 5cd84ab9, la CI a validé 88 pages et 476 liens vers des sections. La révision suivante retire les badges des magasins sans fiche publiée et présente 1 200 points sur le Web. La mission de 300 points requiert une attestation native, impossible avec un simple raccourci Web. Les règles et le plafond de l’API restent inchangés. Deux tests supplémentaires couvrent le menu mobile, le dialogue d’installation et la restitution du focus.
+
+Les scénarios Chromium ont testé les formulaires et le sélecteur en interceptant le réseau. Aucune réservation ni transmission réelle. Vérifier la CI de la tête publiée et obtenir la décision de Matt. Après publication, contrôler les 88 pages et les versions servies. Le correctif PostgreSQL reste dans la [PR 155](https://github.com/takatakca/mimtcaapp/pull/155).
 
 ## 2026-12-08 02:03 EST — reprise et certification CI de la tête actuelle
 

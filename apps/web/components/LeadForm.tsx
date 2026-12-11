@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { CONTACT_EMAIL, href, type Lang } from "@/lib/site";
 
 export type FormKind = "waitlist" | "demo" | "contact";
@@ -24,9 +24,9 @@ const FIELDS: Record<FormKind, Field[]> = {
       options: [
         { value: "mobile", fr: "MIMT Mobile (application)", en: "MIMT Mobile (app)" },
         { value: "business", fr: "MIMT Affaires", en: "MIMT Business" },
-        { value: "home_phone", fr: "Téléphone résidentiel (bientôt)", en: "Home phone (coming soon)" },
-        { value: "internet", fr: "Internet (bientôt)", en: "Internet (coming soon)" },
-        { value: "cellular", fr: "Cellulaire (bientôt)", en: "Cellular (coming soon)" },
+        { value: "home_phone", fr: "Téléphone résidentiel (à l’étude)", en: "Home phone (under consideration)" },
+        { value: "internet", fr: "Internet (à l’étude)", en: "Internet (under consideration)" },
+        { value: "cellular", fr: "Cellulaire (à l’étude)", en: "Cellular (under consideration)" },
       ],
     },
   ],
@@ -82,14 +82,27 @@ export function LeadForm({
   const uid = useId();
   const fr = lang === "fr";
   const [status, setStatus] = useState<Status>({ kind: "idle" });
+  const [ready, setReady] = useState(false);
+  const pending = useRef(false);
+  useEffect(() => setReady(true), []);
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (!ready || pending.current) return;
     const form = e.currentTarget;
     const data = new FormData(form);
     if (data.get("website")) return; // honeypot: bots fill hidden fields
     const fields: Record<string, string> = {};
-    for (const f of FIELDS[kind]) fields[f.name] = String(data.get(f.name) ?? "").trim();
+    for (const f of FIELDS[kind]) {
+      const value = String(data.get(f.name) ?? "").trim();
+      if (f.required && !value) {
+        const input = form.elements.namedItem(f.name);
+        if (input instanceof HTMLElement) input.focus();
+        setStatus({ kind: "error", message: fr ? `Remplissez le champ « ${f.label.fr} ».` : `Please fill in the ${f.label.en} field.` });
+        return;
+      }
+      fields[f.name] = value;
+    }
     const marketingConsent = data.get("marketing") === "on";
 
     if (!ENDPOINT) {
@@ -106,16 +119,21 @@ export function LeadForm({
       setStatus({
         kind: "mail",
         message: fr
-          ? `Votre application de courriel devrait s'ouvrir. Sinon, écrivez-nous à ${CONTACT_EMAIL}.`
-          : `Your email app should open. If not, write to us at ${CONTACT_EMAIL}.`,
+          ? `Envoyez le message dans votre application de courriel pour terminer. Si elle ne s’ouvre pas, écrivez à ${CONTACT_EMAIL}.`
+          : `Send the message in your email app to finish. If it does not open, write to ${CONTACT_EMAIL}.`,
       });
       return;
     }
 
+    pending.current = true;
     setStatus({ kind: "sending" });
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 15000);
     try {
       const res = await fetch(ENDPOINT, {
         method: "POST",
+        signal: controller.signal,
+        redirect: "error",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           form: kind,
@@ -130,7 +148,7 @@ export function LeadForm({
           submittedAt: new Date().toISOString(),
         }),
       });
-      if (!res.ok) throw new Error(String(res.status));
+      if (!res.ok || res.headers.get("content-type")?.includes("text/html")) throw new Error(String(res.status));
       form.reset();
       setStatus({
         kind: "ok",
@@ -147,16 +165,20 @@ export function LeadForm({
       setStatus({
         kind: "error",
         message: fr
-          ? `L'envoi n'a pas fonctionné. Réessayez ou écrivez-nous à ${CONTACT_EMAIL}.`
-          : `Sending failed. Try again or write to us at ${CONTACT_EMAIL}.`,
+          ? `Envoi non confirmé. Vos renseignements sont conservés dans le formulaire. Vous pouvez aussi écrire à ${CONTACT_EMAIL}.`
+          : `Delivery could not be confirmed. Your entries are still in the form. You can also email ${CONTACT_EMAIL}.`,
       });
+    } finally {
+      window.clearTimeout(timeout);
+      pending.current = false;
     }
   }
 
   const id = (n: string) => `${uid}-${n}`;
 
   return (
-    <form className={`lead-form lead-form--${kind}`} onSubmit={onSubmit} noValidate={false}>
+    <form className={`lead-form lead-form--${kind}`} method="post" onSubmit={onSubmit} aria-busy={status.kind === "sending"}>
+      <noscript>{fr ? "Pour nous joindre sans JavaScript, écrivez à " : "To reach us without JavaScript, email "}<a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.</noscript>
       <div className="lead-form__grid">
         {FIELDS[kind].map((f) => (
           <div key={f.name} className={`field${f.type === "textarea" ? " field--wide" : ""}`}>
@@ -217,8 +239,12 @@ export function LeadForm({
         )}
       </p>
 
-      <button className="btn btn--primary" type="submit" disabled={status.kind === "sending"}>
-        {status.kind === "sending" ? (fr ? "Envoi…" : "Sending…") : (submitLabel ?? (fr ? "Envoyer" : "Send"))}
+      {!ENDPOINT && <p className="form-note">
+        {fr ? "Votre application de courriel s’ouvrira. Vous pourrez relire le message avant de l’envoyer à " : "Your email app will open so you can review the message before sending it to "}
+        <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
+      </p>}
+      <button className="btn btn--primary" type="submit" disabled={!ready || status.kind === "sending"}>
+        {!ENDPOINT ? (fr ? "Préparer le courriel" : "Prepare email") : status.kind === "sending" ? (fr ? "Envoi…" : "Sending…") : (submitLabel ?? (fr ? "Envoyer" : "Send"))}
       </button>
 
       <p className={`form-status form-status--${status.kind}`} role="status" aria-live="polite">

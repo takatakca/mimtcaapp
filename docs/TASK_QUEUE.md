@@ -1,3 +1,6 @@
+## 10 décembre 2026, 18 h 32 HNE — Vitrine et formulaires, PR nº 179
+
+Base vérifiée `2cb22599`. Vérifier le résultat des tests Chromium avec réponses simulées, obtenir l’accord de Matt et reprendre les parcours FR/EN sur les domaines publiés.
 ## 10 décembre 2026, 18 h 32 HNE — Disponibilité et recherche de numéros, suivi nº 128
 
 Base vérifiée `614870c0`. Corréler les 503 du 10 décembre entre 23 h 02 et 23 h 08 UTC avec les événements du proxy, la santé des conteneurs et la capacité Coolify. Contrôler la CI et obtenir les accords individuels et O-14 avant déploiement API. Refaire les mesures après publication.
@@ -51,6 +54,10 @@ Le [contrôle des trois versions à 18 h 28 HNE](https://github.com/takatakca/mi
 4. Modèle A : jeton du sous-compte dans TWILIO_SUBACCOUNT_TOKENS (Coolify), choix de la cadence et de la marge standard de refacturation ; appel test du 819-803-3772.
 5. Magasins mobiles : compte Google Play, clé + 4 secrets ANDROID_UPLOAD_*, Firebase, captures appareil réel (PR #149 documente tout).
 Aucun secret écrit ; rien chez Twilio modifié ; aucun appel réel placé ; 9-1-1 intact.
+
+## 10 décembre 2026 · Vitrine FR et EN
+
+Contrôler le build public, les ancres et les formulaires dans la CI. Vérifier ensuite la révision de chaque domaine. Pour la [PR 155](https://github.com/takatakca/mimtcaapp/pull/155), relire les contrôles du correctif a52796cb et obtenir la décision individuelle de Matt. Les validations des notifications sur appareils, du parcours téléphonique partenaire et des magasins restent ouvertes.
 
 ## 2026-12-08 02:03 EST — reprise et certification CI de la tête actuelle
 

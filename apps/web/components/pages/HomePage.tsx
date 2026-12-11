@@ -212,9 +212,9 @@ export function HomePage({ lang }: { lang: Lang }) {
               <span className="price-line__note">{fr ? " · avant taxes" : " · before tax"}</span>
             </p>
             <p className="launch-badge">
-              <span className="launch-badge__tag">{fr ? "Offre de lancement" : "Launch offer"}</span>
-              {fr ? "Mise en service gratuite" : "Free setup"}
-              <small>{fr ? "Offre de lancement; conditions à venir." : "Launch offer; terms to come."}</small>
+              <span className="launch-badge__tag">{fr ? "Démo" : "Demo"}</span>
+              {fr ? "Préparez votre accueil téléphonique" : "Plan your call flow"}
+              <small>{fr ? "Indiquez le nombre de postes et les heures de votre équipe." : "Tell us how many extensions you need and when your team answers."}</small>
             </p>
             <div className="cta-row">
               <a className="btn btn--primary" href={href(lang, "business", "demo")}>
@@ -233,7 +233,7 @@ export function HomePage({ lang }: { lang: Lang }) {
                 </span>
                 <h3>
                   {b.title}
-                  {b.soon ? <span className="soon-badge">{fr ? "Bientôt" : "Soon"}</span> : null}
+                  {b.soon ? <span className="soon-badge">{fr ? "En préparation" : "Planned"}</span> : null}
                 </h3>
                 <p>{b.text}</p>
               </li>
@@ -395,7 +395,7 @@ const FR: Copy = {
   lead: "Avec un numéro, par Wi‑Fi ou données, ici comme en voyage. Choisissez-le ci-dessous : il est réservé 10 minutes pour vous.",
   ctaWeb: "Ouvrir l'app Web",
   heroLink: "commencer dans l'app Web",
-  ticks: ["Activé dès le paiement", "Transfert de numéro gratuit", "Sans contrat"],
+  ticks: ["Numéro canadien", "Sur téléphone et ordinateur", "Sans contrat"],
   peopleEyebrow: "Pour qui",
   peopleTitle: "Un numéro qui travaille pour vous",
   people: [
@@ -404,7 +404,7 @@ const FR: Copy = {
     { photo: "artisan-atelier", alt: "Un artisan content regarde son téléphone dans son atelier", title: "Votre métier", text: "Vos clients appellent un numéro d'affaires. Vous répondez de votre cellulaire, même sur le chantier." },
     { photo: "pro-bureau", alt: "Une professionnelle au téléphone devant son ordinateur", title: "Votre bureau", text: "Appels, textos et messages vocaux transcrits en français, sur votre ordinateur comme sur votre téléphone." },
   ],
-  heroNote: "Un numéro à vous dès {lock} par mois, payé d'avance et activé tout de suite :",
+  heroNote: "Forfaits avec numéro dès {lock} par mois. Vous pouvez aussi",
   trustLabel: "Nos engagements",
   trust: [
     { icon: "quebec", text: "Fait au Québec" },
@@ -419,8 +419,8 @@ const FR: Copy = {
     { icon: "number", tone: "blue", title: "Un vrai numéro canadien", text: "Choisissez votre indicatif. Gardez votre cellulaire actuel et ajoutez un deuxième numéro, pour le travail ou la vie perso.", link: { href: href(lang, "plans"), label: "Voir les forfaits" } },
     { icon: "wifi", tone: "cyan", title: "Appels et textos par Wi‑Fi", text: "Ici comme en voyage : appelez et textez au Canada et aux États-Unis, par Wi‑Fi ou données, selon votre forfait." },
     { icon: "desk", tone: "deep", title: "Sur l'ordinateur aussi", text: "app.mimt.ca : même numéro, même compte, directement dans le navigateur. S'installe comme une app.", link: { href: href(lang, "webapp"), label: "L'app Web" } },
-    { icon: "transfer", tone: "blue", title: "Transfert de numéro gratuit", text: "Apportez votre numéro actuel. MIMT ne facture aucuns frais de transfert." },
-    { icon: "voicemail", tone: "cyan", title: "Une messagerie vocale qui se lit", text: "Transcription en texte avec Premium, message d'accueil personnalisé et messages vocaux par courriel." },
+    { icon: "transfer", tone: "blue", title: "Vous gardez votre numéro actuel?", text: "Le transfert est prévu sans frais MIMT. Gardez votre ligne active en attendant son ouverture." },
+    { icon: "voicemail", tone: "cyan", title: "Une messagerie vocale qui se lit", text: "Avec Premium, lisez vos messages dans l’app. Vous pouvez aussi personnaliser votre message d’accueil." },
     { icon: "spark", tone: "deep", title: "Résumés par IA", text: "Qui a appelé, pourquoi, et si c'est urgent : en une phrase. Seulement avec votre consentement.", link: { href: href(lang, "ai"), label: "L'IA chez MIMT" } },
     { icon: "shield", tone: "blue", title: "Spam probable", text: "Une étiquette claire sur les appels et textos douteux. Vous décidez : rien n'est bloqué sans vous." },
     { icon: "phone", tone: "cyan", title: "Vos règles d'appel", text: "Bloquez un numéro, renvoyez vos appels, activez « Ne pas déranger » la nuit. Selon le forfait." },
@@ -430,7 +430,7 @@ const FR: Copy = {
   howTitle: "Votre numéro en deux étapes",
   steps: [
     { icon: "number", title: "Choisissez votre numéro", text: "Tapez un indicatif ou une ville, cliquez sur le numéro qui vous plaît : il est réservé 10 minutes." },
-    { icon: "phone", title: "Payez, c'est actif", text: "Compte créé en une minute, adresse 9-1-1, paiement sécurisé par Stripe. Le numéro s'active dès le paiement." },
+    { icon: "phone", title: "Vérifiez votre forfait", text: "Vérifiez votre adresse 9-1-1, le numéro choisi et le total avant de confirmer votre abonnement." },
   ],
   plansTitle: "Des prix clairs, sans contrat",
   plansLead: "Chaque limite est écrite noir sur blanc. Annulez quand vous voulez depuis votre compte.",
@@ -458,8 +458,8 @@ const FR: Copy = {
   webTitle: "Votre numéro, aussi sur l'ordinateur",
   webLead: "Avec l'app Web app.mimt.ca, appelez, textez et écoutez vos messages dans le navigateur, avec le même compte. Installable sur iPhone et Android en deux touches.",
   faqTitle: "Vos questions, nos réponses courtes",
-  wlTitle: "Votre numéro, partout, dès aujourd'hui",
-  wlLead: "Créez votre compte dans l'app Web en une minute, avec votre compte TAKATAK ou un code par texto.",
+  wlTitle: "Accédez à votre compte MIMT",
+  wlLead: "Connectez-vous à l’app Web avec votre compte TAKATAK ou un code par texto.",
   qcText: "Conçu à Montréal, en français d'abord. MIMT fait partie de l'écosystème GROUPE TAKATAK.",
 };
 
@@ -472,7 +472,7 @@ const EN: Copy = {
   lead: "With a number, over Wi‑Fi or data, at home or abroad. Pick it below: it is held for you for 10 minutes.",
   ctaWeb: "Open the web app",
   heroLink: "start in the web app",
-  ticks: ["Live as soon as you pay", "Free number transfer", "No contract"],
+  ticks: ["Canadian number", "On mobile and desktop", "No contract"],
   peopleEyebrow: "Who it's for",
   peopleTitle: "A number that works for you",
   people: [
@@ -481,7 +481,7 @@ const EN: Copy = {
     { photo: "artisan-atelier", alt: "A happy craftsman looks at his phone in his workshop", title: "Your trade", text: "Customers call a business number. You answer from your mobile, even on the job site." },
     { photo: "pro-bureau", alt: "A professional on the phone at her computer", title: "Your office", text: "Calls, texts and voicemail transcribed in French, on your computer as on your phone." },
   ],
-  heroNote: "A number of your own from {lock} a month, paid up front and active right away:",
+  heroNote: "Plans with a number start at {lock} a month. You can also",
   trustLabel: "Our commitments",
   trust: [
     { icon: "quebec", text: "Made in Québec" },
@@ -496,8 +496,8 @@ const EN: Copy = {
     { icon: "number", tone: "blue", title: "A real Canadian number", text: "Pick your area code. Keep your current phone and add a second number, for work or personal life.", link: { href: href(lang, "plans"), label: "See plans" } },
     { icon: "wifi", tone: "cyan", title: "Calls and texts over Wi‑Fi", text: "At home or travelling: call and text across Canada and the US, over Wi‑Fi or data, within your plan." },
     { icon: "desk", tone: "deep", title: "On your computer too", text: "app.mimt.ca: same number, same account, right in your browser. Installs like an app.", link: { href: href(lang, "webapp"), label: "The web app" } },
-    { icon: "transfer", tone: "blue", title: "Free number transfer", text: "Bring your current number. MIMT charges no transfer fee." },
-    { icon: "voicemail", tone: "cyan", title: "Voicemail you can read", text: "Text transcription with Premium, a custom greeting and voicemail by email." },
+    { icon: "transfer", tone: "blue", title: "Keeping your current number?", text: "MIMT plans to offer transfers at no charge. Keep your current line active while you wait." },
+    { icon: "voicemail", tone: "cyan", title: "Voicemail you can read", text: "Read your messages in the app with Premium and record your own greeting." },
     { icon: "spark", tone: "deep", title: "AI summaries", text: "Who called, why, and whether it's urgent: in one sentence. Only with your consent.", link: { href: href(lang, "ai"), label: "AI at MIMT" } },
     { icon: "shield", tone: "blue", title: "Likely spam", text: "A clear label on doubtful calls and texts. You decide: nothing is blocked without you." },
     { icon: "phone", tone: "cyan", title: "Your call rules", text: "Block a number, forward your calls, turn on Do Not Disturb at night. Depending on your plan." },
@@ -507,7 +507,7 @@ const EN: Copy = {
   howTitle: "Your number in two steps",
   steps: [
     { icon: "number", title: "Pick your number", text: "Type an area code or a city and click the number you like: it is held for 10 minutes." },
-    { icon: "phone", title: "Pay, it's live", text: "Account in a minute, 9-1-1 address, secure payment by Stripe. The number turns on as soon as you pay." },
+    { icon: "phone", title: "Review your plan", text: "Check your 9-1-1 address, chosen number and total before confirming your subscription." },
   ],
   plansTitle: "Clear prices, no contract",
   plansLead: "Every limit is written down. Cancel any time from your account.",
@@ -535,7 +535,7 @@ const EN: Copy = {
   webTitle: "Your number, on your computer too",
   webLead: "With the web app app.mimt.ca, call, text and play voicemail in your browser, with the same account. Installs on iPhone and Android in two taps.",
   faqTitle: "Your questions, short answers",
-  wlTitle: "Your number, anywhere, starting today",
-  wlLead: "Create your account in the web app in a minute, with your TAKATAK account or a code by text.",
+  wlTitle: "Access your MIMT account",
+  wlLead: "Sign in to the web app with your TAKATAK account or a code by text.",
   qcText: "Built in Montréal, French first. MIMT is part of the GROUPE TAKATAK ecosystem.",
 };

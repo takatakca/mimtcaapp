@@ -26,6 +26,16 @@ function mainWords(html) {
   return text.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
 }
 
+const origin = "https://mimt.ca";
+const idsByFile = new Map();
+let fragments = 0;
+function hasAnchor(file, id) {
+  if (!idsByFile.has(file)) {
+    const source = readFileSync(file, "utf8").replace(/<script[\s\S]*?<\/script>/g, "");
+    idsByFile.set(file, new Set(Array.from(source.matchAll(/\sid="([^"]+)"/g), (m) => m[1])));
+  }
+  return idsByFile.get(file).has(id);
+}
 const queue = ["/", "/en/"];
 const seen = new Set(queue);
 let pages = 0;
@@ -40,12 +50,23 @@ while (queue.length) {
   if (words < MIN_WORDS) errors.push(`${path}: only ${words} words of main content`);
   for (const m of html.matchAll(/<a\b[^>]*\bhref="([^"]+)"/g)) {
     const href = m[1].replace(/&amp;/g, "&");
-    if (/^(https?:|mailto:|tel:|#|javascript:)/.test(href)) continue;
-    const target = href.startsWith("/") ? href : new URL(href, `https://x${path}`).pathname;
-    const bare = target.split("#")[0].split("?")[0];
-    if (!fileFor(bare)) {
+    if (/^(mailto:|tel:)/i.test(href)) continue;
+    if (/^javascript:/i.test(href) || href === "#") {
+      errors.push(`${path}: unusable link ${href}`);
+      continue;
+    }
+    const target = new URL(href, origin + path);
+    if (target.origin !== origin) continue;
+    const bare = target.pathname;
+    const destination = fileFor(bare);
+    if (!destination) {
       errors.push(`${path}: broken link to ${href}`);
       continue;
+    }
+    if (target.hash && destination.endsWith(".html")) {
+      fragments++;
+      const id = decodeURIComponent(target.hash.slice(1));
+      if (!hasAnchor(destination, id)) errors.push(`${path}: missing anchor ${href}`);
     }
     if (!seen.has(bare)) {
       seen.add(bare);
@@ -58,4 +79,4 @@ if (errors.length) {
   console.error(`check-links: ${errors.length} problem(s)\n- ${[...new Set(errors)].join("\n- ")}`);
   process.exit(1);
 }
-console.log(`check-links: ${pages} pages reached from / and /en/, no broken internal link, none under ${MIN_WORDS} words.`);
+console.log(`check-links: ${pages} pages reached from / and /en/, ${fragments} fragment links checked, no broken internal link, none under ${MIN_WORDS} words.`);

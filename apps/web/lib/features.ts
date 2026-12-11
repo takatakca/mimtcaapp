@@ -172,17 +172,17 @@ export function featureCopy(key: FeatureKey, lang: Lang): LandingCopy {
     case "featVoicemail":
       return {
         eyebrow: t("Messagerie vocale", "Voicemail"),
-        h1: t("Messagerie vocale avec transcription et courriel", "Voicemail with transcription and email"),
+        h1: t("Messagerie vocale et transcription", "Voicemail and transcription"),
         lead: t(
-          `Lisez vos messages vocaux au lieu de les écouter : transcription dans l'app et copie par courriel. Transcription incluse dès Premium (${premium} par mois) et dans MIMT Affaires.`,
-          `Read your voicemails instead of listening: transcription in the app and a copy by email. Transcription included from Premium (${premium} a month) and in MIMT Business.`,
+          `Lisez vos messages vocaux dans l’app. Transcription incluse dès Premium (${premium} par mois) et dans MIMT Affaires.`,
+          `Read voicemail transcripts in the app. Transcription included from Premium (${premium} a month) and in MIMT Business.`,
         ),
         sections: [
           {
             h2: t("Votre propre message d'accueil", "Your own greeting"),
             p: t(
-              `Enregistrez votre message dans l'app ou par téléphone. Message personnalisé et copie par courriel inclus dès Essentiel (${lock} par mois).`,
-              `Record your greeting in the app or by phone. Custom greeting and email copy included from Essential (${lock} a month).`,
+              `Enregistrez votre message dans l'app ou par téléphone. Message personnalisé inclus dès Essentiel (${lock} par mois).`,
+              `Record your greeting in the app or by phone. Custom greeting included from Essential (${lock} a month).`,
             ),
           },
           {
@@ -195,8 +195,8 @@ export function featureCopy(key: FeatureKey, lang: Lang): LandingCopy {
           {
             h2: t("Partout avec vous", "Everywhere with you"),
             p: t(
-              "Les messages suivent votre numéro : dans l'app sur votre cellulaire, dans votre navigateur à app.mimt.ca et dans votre boîte courriel.",
-              "Messages follow your number: in the app on your phone, in your browser at app.mimt.ca and in your inbox.",
+              "Accédez à vos messages dans votre navigateur sur app.mimt.ca. Les copies par courriel sont en préparation.",
+              "Check your messages in your browser at app.mimt.ca. Email copies are in development.",
             ),
           },
           {
@@ -216,7 +216,7 @@ export function featureCopy(key: FeatureKey, lang: Lang): LandingCopy {
         ],
         faq: [
           { id: id("plan"), topic: "mobile", q: t("La transcription est-elle incluse?", "Is transcription included?"), a: t(`Oui dans Premium (${premium} par mois), Affaires et Affaires Pro.`, `Yes in Premium (${premium} a month), Business and Business Pro.`) },
-          { id: id("email"), topic: "mobile", q: t("Puis-je recevoir mes messages par courriel?", "Can I get my voicemails by email?"), a: t("Oui, dans tous les forfaits payants, en plus de l'app.", "Yes, in every paid plan, in addition to the app.") },
+          { id: id("email"), topic: "mobile", q: t("Puis-je recevoir mes messages par courriel?", "Can I get my voicemails by email?"), a: t("Cette option est en préparation. Vous pouvez consulter vos messages dans l’app.", "Email copies are planned. You can check your messages in the app.") },
           { id: id("privacy"), topic: "legal", q: t("Qui peut écouter mes messages?", "Who can listen to my voicemails?"), a: t("Vous seul, dans votre compte. MIMT protège vos renseignements selon la Loi 25.", "Only you, in your account. MIMT protects your information under Québec's Law 25."), link: { route: "privacy", label: t("Politique de confidentialité", "Privacy policy") } },
         ],
         related: ["plans", "webapp"],
@@ -278,45 +278,45 @@ export function featureCopy(key: FeatureKey, lang: Lang): LandingCopy {
     case "featPorting":
       return {
         eyebrow: t("Transfert de numéro", "Number porting"),
-        h1: t("Transférer votre numéro chez MIMT, sans frais MIMT", "Port your number to MIMT, with no MIMT fee"),
+        h1: t("Préparer le transfert de votre numéro", "Prepare to transfer your number"),
         lead: t(
-          "Gardez le numéro que vos clients connaissent. MIMT ne facture aucuns frais de transfert, et vous suivez chaque étape dans l'app.",
-          "Keep the number your customers know. MIMT charges no porting fee, and you follow every step in the app.",
+          "Le transfert de numéro n’est pas encore ouvert. Le sélecteur propose de nouveaux numéros. Si vous voulez garder le vôtre, laissez votre ligne active.",
+          "Number transfers are not open yet. The picker lists new numbers. If you want to keep yours, leave your current line active.",
         ),
         sections: [
           {
-            h2: t("Comment ça se passe", "How it works"),
+            h2: t("Vérifiez votre facture actuelle", "Check your current bill"),
             p: t(
-              "Vous remplissez la demande dans l'app (nom au compte, adresse de service, numéro de compte de l'ancien fournisseur) et vous signez l'autorisation. MIMT envoie la demande; l'ancien fournisseur libère le numéro.",
-              "You fill in the request in the app (account name, service address, account number at the old provider) and sign the authorization. MIMT sends the request; the old provider releases the number.",
+              "Repérez le nom du titulaire, l’adresse de service, le numéro de compte et les lignes visées. Conservez ces renseignements pour la demande. Ne les envoyez pas par le formulaire de contact.",
+              "Find the account holder’s name, service address, account number and lines you want to move. Keep them for the application. Do not send them in the contact form.",
             ),
           },
           {
-            h2: t("N'annulez rien avant la fin", "Don't cancel anything before it's done"),
+            h2: t("Vérifiez les autres services liés à la ligne", "Check what else uses the line"),
             p: t(
-              "Gardez votre service actuel jusqu'au transfert complet : c'est le nouveau fournisseur qui fait la demande, et l'ancien service se termine de lui-même une fois le numéro arrivé.",
-              "Keep your current service until the port is complete: the new provider makes the request, and the old service ends by itself once the number has moved.",
+              "Demandez à votre fournisseur actuel comment le transfert toucherait vos autres lignes, votre facture et votre accès Internet. Notez les frais éventuels avant de décider.",
+              "Ask your current provider how moving the number would affect other lines, your bill and internet service. Check any charges before you decide.",
             ),
           },
           {
-            h2: t("Pour les entreprises", "For businesses"),
+            h2: t("Préparez l’accueil de votre entreprise", "Plan how your business will answer"),
             p: t(
-              "Avec MIMT Affaires, un numéro temporaire peut répondre pendant le transfert. Le jour venu, le numéro transféré reprend les mêmes réglages : standard, groupes ou poste.",
-              "With MIMT Business, a temporary number can answer during the port. On the day, the ported number takes the same settings: attendant, groups or extension.",
+              "Dressez la liste des postes et des groupes qui doivent sonner, puis choisissez qui répondra après les heures d’ouverture. Vérifiez qui peut autoriser le transfert au nom de l’entreprise.",
+              "List the extensions and groups that should ring and decide who answers after hours. Check who can authorize the transfer for your business.",
             ),
           },
           {
-            h2: t("Numéros sans frais aussi", "Toll-free numbers too"),
+            h2: t("Attendez la confirmation", "Wait for confirmation"),
             p: t(
-              "Les numéros canadiens locaux et les numéros sans frais (800, 833, 844, 855, 866, 877, 888) peuvent être transférés. Le délai dépend de l'ancien fournisseur : de quelques jours à quelques semaines.",
-              "Local Canadian numbers and toll-free numbers (800, 833, 844, 855, 866, 877, 888) can be ported. The timing depends on the old provider: from a few days to a few weeks.",
+              "Lorsque les demandes ouvriront, vérifiez l’admissibilité de votre numéro avant d’autoriser le transfert. Attendez la confirmation du changement et vérifiez vos appels entrants avant de modifier les autres services.",
+              "When requests open, check that your number is eligible before authorizing the transfer. Wait for confirmation and check incoming calls before changing any other services.",
             ),
           },
         ],
         faq: [
-          { id: id("fee"), topic: "general", q: t("Combien coûte le transfert?", "How much does porting cost?"), a: t("MIMT ne facture aucuns frais de transfert. Votre ancien fournisseur peut avoir ses propres conditions de fin de contrat.", "MIMT charges no porting fee. Your old provider may have its own end-of-contract terms.") },
-          { id: id("delay"), topic: "general", q: t("Combien de temps ça prend?", "How long does it take?"), a: t("De quelques jours à quelques semaines, selon l'ancien fournisseur. Le statut s'affiche dans l'app.", "From a few days to a few weeks, depending on the old provider. The status shows in the app.") },
-          { id: id("down"), topic: "general", q: t("Vais-je perdre des appels?", "Will I miss calls?"), a: t("Le basculement se fait en quelques minutes le jour du transfert. Gardez votre service actuel jusqu'à la confirmation.", "The switch takes a few minutes on porting day. Keep your current service until it is confirmed.") },
+          { id: id("fee"), topic: "general", q: t("Combien coûtera le transfert?", "What will a transfer cost?"), a: t("MIMT prévoit de proposer le transfert sans frais. Votre fournisseur actuel peut facturer des frais de résiliation.", "MIMT plans to offer transfers at no charge. Your current provider may charge a cancellation fee.") },
+          { id: id("delay"), topic: "general", q: t("Combien de temps faut-il prévoir?", "How long will it take?"), a: t("Le délai dépendra du fournisseur et du type de ligne. Attendez une date confirmée avant de planifier le changement.", "Timing will depend on the provider and type of line. Wait for a confirmed date before scheduling the switch.") },
+          { id: id("down"), topic: "general", q: t("Dois-je annuler ma ligne?", "Should I cancel my line?"), a: t("Non. Gardez votre ligne active pour conserver votre numéro pendant le transfert.", "No. Keep your line active to retain your number during the transfer.") },
         ],
         related: ["useVirtual", "plans"],
       };
