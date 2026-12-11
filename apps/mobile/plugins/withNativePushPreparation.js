@@ -1,0 +1,14 @@
+// Staging only; not wired into app.config.ts. No provider SDK or secrets.
+const fs = require("node:fs");
+const path = require("node:path");
+const { withDangerousMod } = require("expo/config-plugins");
+module.exports = function withNativePushPreparation(config, { target } = {}) {
+  if (target !== "amazon" && target !== "huawei") return config;
+  return withDangerousMod(config, ["android", async (cfg) => {
+    const source = path.join(cfg.modRequest.projectRoot, "native-push", "common", "NativePushToken.kt");
+    const dest = path.join(cfg.modRequest.platformProjectRoot, "app", "src", "main", "java", "ca", "mimt", "app", "nativepush");
+    await fs.promises.mkdir(dest, { recursive: true });
+    await fs.promises.copyFile(source, path.join(dest, "NativePushToken.kt"));
+    return cfg;
+  }]);
+};
