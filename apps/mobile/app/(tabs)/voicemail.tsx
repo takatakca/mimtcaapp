@@ -1,9 +1,9 @@
 import { planHas } from "@mimt/shared";
 import { useAudioPlayer, useAudioPlayerStatus } from "expo-audio";
 import { useFocusEffect, useRouter } from "expo-router";
-import { useCallback, useState } from "react";
-import { Alert, FlatList, RefreshControl, View } from "react-native";
-import { api } from "../../src/api/client";
+import { useCallback, useRef, useState } from "react";
+import { Alert, FlatList, RefreshControl, Share, View } from "react-native";
+import { api, API_URL, onSignedOut } from "../../src/api/client";
 import type { VoicemailDto } from "../../src/api/types";
 import { useSession } from "../../src/auth/session";
 import { VoicemailAiSummary } from "../../src/components/Ai";
@@ -11,6 +11,7 @@ import { Body, Button, Card, ErrorText, Label, Row, Screen, Title } from "../../
 import { useI18n } from "../../src/i18n";
 import { formatPhone } from "../../src/lib/dial";
 import { formatDuration, formatWhen } from "../../src/lib/format";
+import { shareFreshVoicemail } from "../../src/lib/voicemailShare";
 import { useAsync } from "../../src/lib/useAsync";
 import { callService } from "../../src/services/call";
 import { colors, spacing } from "../../src/theme";
@@ -75,11 +76,62 @@ export default function VoicemailTab() {
 
 function VoicemailDetail({ vm, onDelete }: { vm: VoicemailDto; onDelete: () => void }) {
   const { t } = useI18n();
-  const { me } = useSession();
+  const { me, status: sessionStatus } = useSession();
   const player = useAudioPlayer(vm.audioUrl);
   const status = useAudioPlayerStatus(player);
   const canTranscribe = !!me && planHas(me.account.plan, "vm_transcription");
   const total = vm.durationS ?? status.duration ?? 0;
+
+  const [sharing, setSharing] = useState(false);
+  const active = useRef<object | null>(null);
+  const pending = useRef(false);
+  useFocusEffect(useCallback(() => {
+    const invalidate = () => {
+      active.current = null;
+      pending.current = false;
+    };
+    active.current = {};
+    setSharing(false);
+    const unsubscribe = onSignedOut(invalidate);
+    return () => {
+      invalidate();
+      unsubscribe();
+    };
+  }, [vm.id, me?.user.id, me?.account.id, sessionStatus]));
+
+  function confirmShare() {
+    const screen = active.current;
+    if (!screen || pending.current || !vm.audioUrl || !me || sessionStatus !== "signedIn") return;
+    pending.current = true;
+    const isCurrent = () => active.current === screen;
+    const cancel = () => {
+      if (isCurrent()) pending.current = false;
+    };
+    Alert.alert(t("voicemail.share"), t("voicemail.shareConfirm"), [
+      { text: t("common.cancel"), style: "cancel", onPress: cancel },
+      {
+        text: t("common.continue"),
+        onPress: async () => {
+          if (!isCurrent()) return;
+          setSharing(true);
+          const result = await shareFreshVoicemail({
+            id: vm.id,
+            apiUrl: API_URL,
+            isCurrent,
+            refresh: api.voicemails,
+            present: (url) => Share.share({
+              title: t("voicemail.share"),
+              message: t("voicemail.shareMessage") + "\n" + url,
+            }),
+          });
+          if (!isCurrent()) return;
+          pending.current = false;
+          setSharing(false);
+          if (result === "failed") Alert.alert(t("voicemail.share"), t("voicemail.shareError"));
+        },
+      },
+    ], { cancelable: true, onDismiss: cancel });
+  }
 
   return (
     <View style={{ marginTop: spacing.sm }}>
@@ -103,7 +155,16 @@ function VoicemailDetail({ vm, onDelete }: { vm: VoicemailDto; onDelete: () => v
       <VoicemailAiSummary vm={vm} />
       <View style={{ flexDirection: "row", gap: spacing.sm, marginTop: spacing.sm, flexWrap: "wrap" }}>
         <Button icon="call" variant="success" label={t("voicemail.callBack")} onPress={() => vm.from && callService.connect(vm.from)} style={{ flexGrow: 1 }} />
-        <Button icon="trash" variant="ghost" label={t("common.delete")} onPress={onDelete} style={{ flexGrow: 1 }} />
+        <Button
+          icon="share-outline"
+          variant="secondary"
+          label={t("voicemail.share")}
+          disabled={!vm.audioUrl || !me || sessionStatus !== "signedIn"}
+          loading={sharing}
+          onPress={confirmShare}
+          style={{ flexGrow: 1 }}
+        />
+        <Button icon="trash" variant="ghost" label={t("common.delete")} disabled={sharing} onPress={onDelete} style={{ flexGrow: 1 }} />
       </View>
     </View>
   );
