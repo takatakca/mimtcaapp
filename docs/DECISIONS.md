@@ -1,3 +1,12 @@
+## Mise à jour de la décision — 11 décembre 2026, reprise ChatGPT
+
+- PR #187 (SMTP natif seulement, retrait Resend) et PR #188 (RFC 2047) sont désormais dans l'historique de main; le main actuel est `d55a45b9c839444215caf0e8df6fa62d918d4e0e`. La configuration privée SMTP de Coolify n'est pas lisible par GitHub et n'a pas été vérifiée dans cette reprise. Ne pas traiter le merge comme la preuve que les variables SMTP sont présentes.
+- La preuve #74 / run 48822480361 est PASS 3/3 sur le parent applicatif `db71336b...`; le déploiement #677 / run 48823333033 a ensuite confirmé `mimt.ca` sur le main documentaire `d55a45b9c839444215caf0e8df6fa62d918d4e0e`. Il manque une preuve courante post-`d55a45b9c839444215caf0e8df6fa62d918d4e0e` pour `app.mimt.ca` et `api.mimt.ca`. Le workflow Verify est manuel, en lecture seule; prochaine action propriétaire = déclencher le workflow sur le main exact et lire ses quatre résultats.
+- L'ordre « aucun courriel » reste strict : aucune vérification fonctionnelle SMTP ne doit envoyer de message, même vers une adresse de test, sans nouvelle autorisation.
+- Google Drive confirmé `DISABLED_BY_ADMIN`, `NOT_AVAILABLE`, `installed=false`; aucune synchronisation possible depuis cette session.
+
+---
+
 ## 2026-12-11 — Courriel MIMT : SMTP uniquement, Resend retiré
 
 **Décision appliquée par l'ordre de finalisation :** MIMT n'utilise plus Resend. Le seul fournisseur d'envoi applicatif autorisé est SMTP (`EMAIL_PROVIDER=smtp`) ; `log` reste le mode fail-closed par défaut qui laisse la file en pause. Les secrets restent uniquement dans Coolify : `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`, `EMAIL_FROM`.
