@@ -1,3 +1,11 @@
+## 2026-12-10 — Couche 14 : un code de liaison approuvé en double ne crée qu'un lien (claude)
+
+- PR brouillon #171, branche `claude/voice-proofs-links-20261210`, base #170. Aucun appel réel, aucun push réel, aucun secret, rien soumis aux magasins.
+- `apps/api/test/partnerLinkApproveOnce.test.ts` (mémoire + PostgreSQL) : (1) même personne, même code ×4 simultanés (deux onglets) → un lien, un `member.linked`, aucun 5xx ; (2) deux comptes, même code → un gagnant (201), l'autre refus propre ; (3) deux codes distincts pour le même avocat, deux comptes → un seul lien actif.
+- Résultat : AUCUN défaut ; `consumeLinkRequest` et `createLink` sont atomiques. Preuve pure : aucun changement dans `apps/api/src/` → pas de déploiement API à la fusion.
+- Vérifié localement : tsc propre ; suite complète sur PostgreSQL 16 jetable : 1204 réussis, 0 échec, 0 ignoré. Non vérifié : appel réel au (855), Twilio réel, appareils.
+- Prochaine action : relire la CI sur la tête exacte ; fusion seulement avec le « oui » de Matt, après #170.
+
 ## 2026-12-10 — Couche 13 : facturation et réponse une seule fois (claude)
 
 - PR brouillon #170, branche `claude/voice-proofs-billing-20261210`, base #169. Aucun appel réel, aucun push réel, aucun secret, rien soumis aux magasins.
