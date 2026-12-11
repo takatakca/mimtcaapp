@@ -4,6 +4,7 @@ export type Lang = "fr" | "en";
 
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://mimt.ca").replace(/\/$/, "");
 export const CONTACT_EMAIL = "info@mimt.ca";
+export const PRIVACY_EMAIL = "confidentialite@mimt.ca";
 export const CCTS_URL = "https://www.ccts-cprst.ca";
 /** The MIMT web app (softphone + business admin portal), apps/webphone. */
 export const APP_URL = "https://app.mimt.ca";
@@ -40,8 +41,8 @@ export const COMPANY: CompanyFacts = {
 
 /** Law 25 « responsable de la protection des renseignements personnels »: the president of GROUPE TAKATAK. */
 export const PRIVACY_OFFICER = {
-  fr: "le président de GROUPE TAKATAK",
-  en: "the president of GROUPE TAKATAK",
+  fr: "Pierre Lévesque",
+  en: "Pierre Lévesque",
 } as const;
 
 /** Date shown as « Dernière mise à jour » on the privacy policy, the terms and the 9-1-1 notice. */
