@@ -26,10 +26,15 @@ async function api(base, path, method = "GET") {
   return response.json();
 }
 
-/** Coolify answers /deployments with a bare list or a { data | deployments: [...] } wrapper depending on version. */
+/** Coolify answers /deployments with a bare list, a { data | deployments: [...] } wrapper or a position-keyed object depending on version. */
 function deploymentList(body) {
   if (Array.isArray(body)) return body;
   for (const key of ["data", "deployments"]) if (body && typeof body === "object" && Array.isArray(body[key])) return body[key];
+  // Some Coolify versions answer with an object keyed by position ({"0": {...}, "1": {...}}); an empty object is an empty list.
+  if (body && typeof body === "object") {
+    const values = Object.values(body);
+    if (values.every((value) => value && typeof value === "object" && !Array.isArray(value)) && Object.keys(body).every((key) => /^\d+$/.test(key))) return values;
+  }
   console.log("Unexpected /deployments response shape: " + (body && typeof body === "object" ? "object with keys [" + Object.keys(body).slice(0, 8).join(", ") + "]" : typeof body));
   return null;
 }
