@@ -99,7 +99,7 @@ MIMT met un numéro de téléphone canadien dans votre appareil. Vous appelez et
 • Réunions vidéo, et outils pour les entreprises (postes, groupes, accueil téléphonique).
 • Fonctions d'IA facultatives (résumés de messages vocaux, suggestions de réponse), seulement si vous les activez.
 
-Sur cet appareil : l'app sonne pour un appel entrant lorsqu'elle est ouverte. Les notifications d'appel app fermée ne sont pas offertes sur cet appareil. Un forfait acheté sur mimt.ca est reconnu dans l'app; aucun achat n'est offert dans l'app.
+Sur cet appareil : la réception des appels entrants et des notifications n'est pas encore certifiée, même lorsque l'application est ouverte. Un forfait acheté sur mimt.ca est reconnu dans l'app; aucun achat n'est offert dans l'app.
 
 9-1-1 : MIMT n'est pas un service téléphonique traditionnel. Les appels au 9-1-1 ont des limites (panne d'Internet ou de courant, adresse à tenir à jour). Vous les lisez et les acceptez dans l'app avant votre premier appel. Gardez un autre moyen d'appeler les secours.
 
@@ -126,7 +126,7 @@ MIMT puts a Canadian phone number on your device. Call and text over Wi-Fi or mo
 • Video meetings, and tools for businesses (extensions, ring groups, phone greeting menu).
 • Optional AI features (voicemail summaries, reply suggestions), only if you turn them on.
 
-On this device: the app rings for an incoming call while it is open. Incoming-call notifications with the app closed are not available on this device. A plan bought on mimt.ca is recognized in the app; no purchase is offered in the app.
+On this device: incoming calls and notifications have not yet been certified, even while the app is open. A plan bought on mimt.ca is recognized in the app; no purchase is offered in the app.
 
 9-1-1: MIMT is not a traditional phone service. 9-1-1 calls have limits (Internet or power outage, address to keep up to date). You read and accept them in the app before your first call. Keep another way to reach emergency services.
 
@@ -142,4 +142,4 @@ Marque : bleu électrique sur marine profond, le vert seulement pour les états 
 
 ## English summary
 
-Amazon (Fire tablets only: Amazon stopped taking new apps for Android phones on 20 Feb 2025) and Huawei AppGallery have no Google services, so the MIMT build for them (`STORE_TARGET=amazon|huawei`, APK profiles in `eas.json`) runs in companion mode with no Firebase, no push, no ads: calls ring only while the app is open, and nothing is sold in the app. Both listing texts above say so. Owner gestures: developer accounts and identity, signing keys, real-device tests and screenshots, store forms, and the decisions on Huawei Push Kit / IAP Kit and Amazon IAP. Nothing was submitted or tested on a device.
+Amazon (Fire tablets only: Amazon stopped taking new apps for Android phones on 20 Feb 2025) and Huawei AppGallery have no Google services, so the MIMT build for them (`STORE_TARGET=amazon|huawei`, APK profiles in `eas.json`) runs in companion mode with no Firebase, no push, no ads: incoming call delivery has not yet been certified, even while the app is open, and nothing is sold in the app. Both listing texts above say so. Owner gestures: developer accounts and identity, signing keys, real-device tests and screenshots, store forms, and the decisions on Huawei Push Kit / IAP Kit and Amazon IAP. Nothing was submitted or tested on a device.
