@@ -504,7 +504,7 @@ export async function twilioVoiceWebhooks(app: FastifyInstance, deps: AppDeps) {
     const number = numberId ? await repo.getNumber(numberId) : null;
     if (!number?.telecomAccountId || !p.RecordingSid || !p.CallSid) return reply.code(204).send();
     const call = await repo.getCallBySid(p.CallSid);
-    const vm = await repo.createVoicemail({
+    const { voicemail: vm, created } = await repo.createVoicemailOnce({
       telecomAccountId: number.telecomAccountId,
       phoneNumberId: number.id,
       callSid: p.CallSid,
@@ -535,8 +535,11 @@ export async function twilioVoiceWebhooks(app: FastifyInstance, deps: AppDeps) {
         req.log.error({ err, voicemailId: vm.id }, "voicemail copy to private storage failed");
       }
     }
-    await queueVoicemailEmail(deps, number.telecomAccountId, vm.id, req.log);
-    await calendarVoicemailRecorded(deps, req.log, vm);
+    // Twilio retries a callback until it gets a 2xx: only the delivery that stored the voicemail notifies about it.
+    if (created) {
+      await queueVoicemailEmail(deps, number.telecomAccountId, vm.id, req.log);
+      await calendarVoicemailRecorded(deps, req.log, vm);
+    }
     return reply.code(204).send();
   });
 

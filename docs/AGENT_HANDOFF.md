@@ -1,3 +1,12 @@
+## 2026-12-10 — Couche 10 : un rappel de messagerie vocale repris ne notifie qu'une fois (claude)
+
+- PR brouillon #167, branche `claude/voice-proofs-voicemail-20261210`, base #166. Aucun appel réel, aucun push réel, aucun secret, rien soumis aux magasins.
+- `apps/api/test/voicemailCallbackRetry.test.ts` (mémoire ; le courrier sortant est lu via le double de test) : le même rappel `POST /webhooks/twilio/voice/recording` livré 4 fois (2 simultanés + 2 plus tard) → une messagerie, un courriel en file.
+- DÉFAUT RÉEL n°4 : chaque livraison remettait en file `voicemail_received` (4 courriels pour un message) et rappelait le calendrier. Correctif : `createVoicemailOnce` (`{voicemail, created}`, mémoire + PG `on conflict do nothing returning`) ; seule la livraison qui insère déclenche courriel et calendrier (aussi dans `pbx/voicemail-recorded`). La copie privée/transcription n'est PAS conditionnée (comportement inchangé). Test de contrat ajouté dans `repo.contract.test.ts` (6 livraisons simultanées → une insertion, PG réel en CI).
+- ATTENTION : touche `apps/api/src/` → fusion = déploiement API ; vérifier avec « Verify MIMT live release SHAs » (3 SHA).
+- Vérifié localement : tsc propre ; suite API complète sur PostgreSQL 16 jetable : 1178 réussis, 0 échec, 0 ignoré. Non vérifié : appel réel au (855), Twilio réel, appareils.
+- Prochaine action : relire la CI sur la tête exacte ; fusion seulement avec le « oui » de Matt, après #166.
+
 ## 2026-12-10 — Couche 9 : un rappel d'enregistrement Twilio repris n'annonce qu'une fois (claude)
 
 - PR brouillon #166, branche `claude/voice-proofs-recording-20261210`, base #165. Aucun appel réel, aucun push réel, aucun secret, rien soumis aux magasins.

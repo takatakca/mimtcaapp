@@ -520,6 +520,12 @@ export class PostgresRepository implements Repository {
   }
 
   // voicemail
+  async createVoicemailOnce(v: Parameters<Repository["createVoicemail"]>[0]) {
+    const inserted = await this.sql`insert into voicemails ${this.sql(defined(v))} on conflict (recording_sid) do nothing returning *`;
+    const row = maybe<Voicemail>(inserted);
+    if (row) return { voicemail: row, created: true };
+    return { voicemail: one<Voicemail>(await this.sql`select * from voicemails where recording_sid = ${v.recordingSid}`), created: false };
+  }
   async createVoicemail(v: Parameters<Repository["createVoicemail"]>[0]) {
     const inserted = await this.sql`insert into voicemails ${this.sql(defined(v))} on conflict (recording_sid) do nothing returning *`;
     return maybe<Voicemail>(inserted) ?? one<Voicemail>(await this.sql`select * from voicemails where recording_sid = ${v.recordingSid}`);

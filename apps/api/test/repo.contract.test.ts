@@ -225,6 +225,17 @@ for (const [name, make, enabled] of impls) {
       expect(await repo.listConversations(account.id)).toEqual([]);
     });
 
+    it("createVoicemailOnce: exactly one of 6 concurrent callback deliveries inserts the voicemail", async () => {
+      const { account } = await seed();
+      const now = new Date();
+      const n = await repo.createNumber({ e164: "+15145550100", twilioSid: null, telecomAccountId: account.id, kind: "local", state: "active", lastActivityAt: now, stateChangedAt: now });
+      const vm = { telecomAccountId: account.id, phoneNumberId: n.id, callSid: "CA2", recordingSid: "RE2", fromNumber: "+14165550123", audioUrl: "https://x", durationS: 5 };
+      const racers = await Promise.all(Array.from({ length: 6 }, () => repo.createVoicemailOnce(vm)));
+      expect(racers.filter((r) => r.created)).toHaveLength(1);
+      expect(new Set(racers.map((r) => r.voicemail.id)).size).toBe(1);
+      expect((await repo.createVoicemailOnce(vm)).created).toBe(false);
+    });
+
     it("voicemail, consents, fraud events", async () => {
       const { user, account } = await seed();
       const now = new Date();
