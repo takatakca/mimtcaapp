@@ -1,3 +1,19 @@
+## 2026-12-10 — reprise du soir / relève MIMT
+
+- Périmètre confirmé : `takatakca/mimtcaapp` est le dépôt actif. `takatakca/mimt` est l'ancien doublon dormant; ne pas publier depuis ce dépôt.
+- PR #181 : le correctif `MIMT-181-20261210.patch` a été vérifié (12 950 octets, SHA-256 `6cc9257e74f85f74c41d6655588a47cad1f7ae4b8a974583beb5ef0c1b927f46`) et appliqué aux six fichiers attendus sur `agent/fongo-voicemail-share-20261210`. Nouveau commit `781d5e442674f72c885aae3de32cccc966311726`; PR toujours ouverte contre main `614870c04ee4bd4887f4b870e7f4f436004bcc2b`. Le correctif ajoute confirmation explicite, renouvellement du lien vocal, contrôle HTTPS/JWT/expiration, invalidation sur changement de compte/écran, textes FR/EN et six tests ciblés.
+- CI PR #181 : run `48685964883` SUCCESS (e2e et check, tests/typecheck/builds web/webphone/gates hermétiques). Mobile run `48685964871` encore en cours au dernier contrôle : iOS, Android et Amazon en cours; job Huawei `149648670735` échoué sur `ZipException: Archive is not a ZIP archive` pendant l'installation du NDK 27.1.12297006. Échec de téléchargement/runner, pas une erreur applicative démontrée. La relance du job a été refusée (403) car le workflow parent tournait encore; relancer uniquement le job Huawei après la fin du run.
+- Vérificateur `MIMT-128-controle-5-routes.cjs` : 30/30 contrôles hors ligne PASS. Une passe LIVE read-only a tenté cinq routes, mais les cinq ont échoué au niveau transport depuis cet environnement; le navigateur Web n'a pas pu ouvrir les domaines. Aucun code HTTP n'a été obtenu : cela ne prouve pas une panne de production. Dernière preuve indépendante disponible : run `48668490554`, job `149612569913`, PASS 3/3 sur les trois SHA publics (`614870c04ee4...`), avec observations directes mixtes 503/200 autour de 18 h 46–47 HNE. La cause des 503 intermittents reste inconnue; issue #128 ouverte et accès opérateur Coolify indisponible.
+- Avant la mise à jour de #181, les workflows des PR #155–#180 étaient verts sur leurs têtes vérifiées. Main n'a pas été modifié. Ordre de fusion inchangé : #155, #158, #156, #157, puis #159–#177; #179, #180 et #181 restent des décisions distinctes. Accord individuel de Matt obligatoire pour chaque PR.
+- Aucun merge, déploiement, changement de secret/production, migration réelle, appel téléphonique, achat, paiement, signature, soumission magasin, approbation Gmail ou courriel externe. MIMT demeure NON TERMINÉ; « TERMINÉ — MIMT » non envoyé.
+
+### Prochaine relève
+1. Attendre la fin de `48685964871`; relancer le seul job Huawei en échec, puis certifier iOS/Android/Amazon/Huawei sur le commit `781d5e44`.
+2. Obtenir une voie réseau fiable ou l'accès opérateur autorisé pour corréler les 503 (conteneur, proxy, journaux Coolify, capacité VPS); ne pas redémarrer, changer de secret ni publier sans Matt.
+3. Demander à Matt la décision individuelle sur #155 en premier, puis suivre la séquence documentée. Conserver 0039/0040 ensemble et ne suspendre les inscriptions qu'après accord.
+4. O-14, diagnostics administrateur Twilio du 855 et six preuves d'appel consenti, comptes/secrets de magasins, appareils physiques, décisions Amazon/Huawei, restauration réelle et revue juridique restent des prérequis propriétaire.
+
+
 2026-12-08 | ChatGPT GPT-6.2 | main → aucun PR | blocked: owner mobile launch prerequisites | CI main + PostgreSQL PASS; mobile smoke builds PASS on merged SHA 13f2ba33; no signed store build/device QA/live API proof | Matt: store accounts/signing/push credentials + real-device QA; then fresh mobile build and authorized API/store release
 
 ## 2026-12-08 02:03 EST — reprise et certification CI de la tête actuelle
