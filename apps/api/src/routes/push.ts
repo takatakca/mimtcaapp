@@ -1,5 +1,5 @@
 import type { FastifyInstance } from "fastify";
-import type { PushRegisterRequest } from "@mimt/shared";
+import { defaultPushProvider, PUSH_PROVIDERS, type PushRegisterRequest } from "@mimt/shared";
 import { z } from "zod";
 import type { AppDeps } from "../deps.js";
 import { loadContext, requireUser } from "../auth/guard.js";
@@ -17,14 +17,26 @@ const RegisterBody = z.object({
   token: z.string().trim().min(8).max(4096).regex(/^[\x21-\x7e]+$/, "token must be printable ASCII"),
   platform: z.enum(["ios", "android"]),
   kind: z.literal("messages").default("messages"),
+  // Optional: clients that predate it send none (ios = apns, android = fcm). hms/adm exist on android only.
+  provider: z.enum(PUSH_PROVIDERS).optional(),
+}).refine((b) => b.provider === undefined || (b.platform === "ios" ? b.provider === "apns" : b.provider !== "apns"), {
+  message: "provider does not match platform",
+  path: ["provider"],
 }) satisfies z.ZodType<PushRegisterRequest, unknown>;
 
 export async function pushRoutes(app: FastifyInstance, deps: AppDeps) {
-  // Message-notification device token (incoming calls use Twilio's VoIP push, not this).
+  // Device token for notifications (messages, voicemail, and the « incoming call » alert on stores without FCM/APNs
+  // for Twilio). Twilio's own call invite still uses its VoIP push (PushKit / FCM), not this.
   app.post("/v1/push/register", { preHandler: requireUser(deps), config: { rateLimit: { max: 20, timeWindow: "1 minute" } } }, async (req, reply) => {
     const body = parse(RegisterBody, req.body);
     const { user } = await loadContext(deps, req);
-    await deps.repo.upsertPushToken({ userId: user.id, platform: body.platform, kind: body.kind, token: body.token });
+    await deps.repo.upsertPushToken({
+      userId: user.id,
+      platform: body.platform,
+      kind: body.kind,
+      token: body.token,
+      provider: body.provider ?? defaultPushProvider(body.platform),
+    });
     return reply.code(204).send();
   });
 
