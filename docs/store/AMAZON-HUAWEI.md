@@ -43,6 +43,23 @@ Contrôle sans rien construire : `STORE_TARGET=amazon npx expo config --type pub
 
 Signature : Amazon et Huawei acceptent une clé de signature propre à MIMT. Utiliser la clé de téléversement créée par `scripts/android/create-upload-keystore.sh` est possible, mais mieux vaut une clé **distincte** par magasin (une clé perdue ou refusée ne bloque pas les autres). Détail des règles de re-signature d'Amazon et de Huawei : non vérifié.
 
+### Notifications natives (HMS Push Kit, Amazon ADM) : état au 2026-12-10
+
+Ce que le code fait déjà (testé sans appareil ni identifiants) :
+
+- **API** : `POST /v1/push/register` accepte `provider` (`fcm`, `apns`, `hms`, `adm`; absent = `apns` sur iOS, `fcm` sur Android; `hms`/`adm` seulement sur Android). Migration `0039_push_token_provider.sql`.
+- **Serveur** (`apps/api/src/services/nativePush.ts`) : envoi REST Huawei Push Kit et Amazon ADM, **seulement si** `HMS_PUSH_APP_ID` + `HMS_PUSH_APP_SECRET` (HMS) ou `ADM_CLIENT_ID` + `ADM_CLIENT_SECRET` (ADM) sont définis (noms seulement; aucune valeur dans le dépôt). Sans eux : fournisseur ignoré, jamais une erreur pour un appel ou un texto. Contenu : texte d'écran verrouillé et identifiants, jamais le corps d'un texto ou d'un message vocal. Jeton refusé comme inexistant : supprimé. Délais bornés (5 s).
+- **FCM / APNs** : `apps/api/src/services/fcmApnsPush.ts`, même `NativePushNotifier` (fournisseur choisi par `token.provider`); variables et politique d'appel entrant dans docs/DEPLOYMENT.md et docs/DECISIONS.md (2026-12-10). Jamais d'alerte d'appel en double.
+- **Appel entrant** : Twilio Voice ne livre son invitation que par FCM et APNs; elle **ne peut pas** passer par HMS ni ADM. Sur ces appareils le serveur envoie, en plus, une alerte « Appel entrant » à priorité haute (HMS `urgency: HIGH`; ADM n'a pas de champ de priorité) qui ouvre l'app. Ce n'est **pas** une sonnerie plein écran garantie : que l'appel soit encore répondable après l'ouverture d'une app fermée, et dans quel délai (TTL 60 s), **n'est pas vérifié** et exige un essai sur une vraie tablette Fire et un vrai Huawei.
+- **App** (`apps/mobile/src/lib/nativePushProvider.ts`, `services/push.ts`) : `STORE_TARGET` amazon → `adm`, huawei → `hms`, play → `fcm`. Le jeton vient d'un module natif `MimtAdmPush` / `MimtHmsPush` (méthode `getToken()`) qui **n'est pas encore dans le dépôt** : sans lui l'app n'enregistre rien (aucun plantage, aucun faux jeton). `extra.androidPush` reste faux sur ces builds (protège le SDK Twilio contre l'absence de Firebase).
+
+Étapes natives restantes (non faites, car les builds de fumée CI doivent d'abord prouver qu'elles compilent) :
+
+1. **Huawei** : créer l'app dans AppGallery Connect, activer Push Kit, télécharger `agconnect-services.json` (secret de build, pas dans git), ajouter le SDK HMS Core Push (`com.huawei.hms:push`) et le plugin Gradle `agcp` par un plugin de configuration Expo réservé à `STORE_TARGET=huawei`, écrire le module `MimtHmsPush` (`getToken()` via `HmsInstanceId`/`HmsMessaging`) et un `HmsMessageService` (`onNewToken` ré-enregistre, `onMessageReceived` affiche la notification de données).
+2. **Amazon** : créer l'application de sécurité et la clé `api_key.txt` (dossier `assets/` du build, secret), ajouter le SDK Amazon Device Messaging (jar `amazon-device-messaging`, `<amazon:enable-feature>` dans le manifeste) par un plugin réservé à `STORE_TARGET=amazon`, écrire `MimtAdmPush` (`getToken()` via `ADM.getRegistrationId()`/`startRegister()`) et un `ADMMessageHandlerBase` qui construit la notification à partir de `data` (ADM ne livre que des données).
+3. Poser les variables serveur ci-dessus (Coolify, jamais dans git), puis **essai sur appareil réel** : texto reçu app fermée, alerte d'appel app fermée, jeton retiré à la désinstallation.
+4. Seulement après ces essais : modifier la fiche (les textes du § 3 disent encore, honnêtement, que l'app sonne ouverte seulement).
+
 ## 2. À cocher avant de soumettre
 
 ### Amazon Appstore (tablettes Fire)

@@ -1,3 +1,18 @@
+## 2026-12-10 18:42 EST — rotation screen 8 : preuve LIVE + amélioration Fongo
+
+- Main vérifié : `614870c04ee4bd4887f4b870e7f4f436004bcc2b`.
+- GitHub Actions `Verify MIMT live release SHAs` run 48668490554 : **SUCCESS** le 2026-12-10 23:32 UTC. Logs : `mimt.ca` et `app.mimt.ca` servent le SHA complet 614870c04ee4bd4887f4b870e7f4f436004bcc2b; `api.mimt.ca` sert `614870c04ee4`; PASS 3/3; aucun appel placé.
+- Concurrent direct relu sur sources officielles Fongo Works/Fongo Mobile. Écart autonome choisi : partage de messagerie vocale visuelle.
+- Branche `agent/fongo-voicemail-share-20261210` : ajout d'un bouton natif Partager/Share au message vocal, utilisant le lien audio privé temporaire déjà signé par l'API; FR/EN; aucun WebView, secret, achat, appel, changement Twilio/Stripe/9-1-1.
+- Rapport : `docs/MIMT-COMPETITOR-FONGO-2026-12-10.md`.
+- Ce changement n'est pas encore sur `main` à cette entrée : PR/CI/fusion et nouvelle preuve LIVE requises.
+- Restent propriétaire/réglementaire : tests appareils physiques + builds/signatures/comptes stores; essai Twilio/Verify non urgent explicitement autorisé; revue Loi 25/ÉFVP/9-1-1; restauration d'une vraie sauvegarde production. Aucun de ces gates n'est déduit d'un healthcheck.
+## 10 décembre 2026, 18 h 32 HNE — Notifications natives, PR nº 155
+
+Base vérifiée `a52796cb`. En revue, sans mise en production. Contrôler la CI PostgreSQL et mobile, puis obtenir le oui de Matt pour la nº 155. Maintenir la pause des inscriptions pendant 0039 et 0040. Pour la nº 156, conserver le routage par fournisseur et deletePushTokenIfCurrent(t).
+
+Le [contrôle des trois versions à 18 h 28 HNE](https://github.com/takatakca/mimtcaapp/actions/runs/48668490554/job/149602656957) confirme `614870c0` en production. Les ajouts de cette branche ne sont pas déployés. Aucun appel, envoi externe ou paiement. Voir [le suivi nº 128](https://github.com/takatakca/mimtcaapp/issues/128).
+
 ## 2026-12-08 02:03 EST — reprise et certification CI de la tête actuelle
 
 - PR #147 confirmée OPEN + DRAFT, base main f906bc8022c4724d6b4792578f11a6c675c7f3c6. Tête vérifiée au début de cette rotation : b06a867c18de0570fc2f0cbbe4f5edd13f6ac099. Aucun merge ni déploiement.
@@ -132,6 +147,15 @@ Vérifié au 2026-10-14. Repository `takatakca/mimtcaapp`, branche `main`. Node 
 - Anciens secrets FTP (depuis le 28 octobre 2026, plus aucune publication ne les lit) : `MOCHAHOST_APP_FTP_SERVER`, `MOCHAHOST_APP_FTP_USERNAME`, `MOCHAHOST_APP_FTP_PASSWORD` et la variable `FTP_PROTOCOL` peuvent être supprimés de GitHub. `MOCHAHOST_FTP_SERVER`, `MOCHAHOST_FTP_USERNAME`, `MOCHAHOST_FTP_PASSWORD` ne servent plus qu'au diagnostic manuel en lecture seule `diagnose-ftp-paths.yml`.
 
 Ne jamais inclure des valeurs dans un commit, une URL, un journal ou une réponse publique.
+
+## Notifications push natives (variables de l'API, noms seulement)
+
+Toutes optionnelles : un fournisseur dont les variables manquent ou sont invalides est ignoré en silence (jamais une erreur d'appel). Aucune valeur dans git.
+
+- **FCM** (Android Google Play) : `FCM_PROJECT_ID`, `FCM_SERVICE_ACCOUNT_JSON_BASE64` (JSON de compte de service Firebase encodé en base64).
+- **APNs** (iOS) : `APNS_KEY_ID`, `APNS_TEAM_ID`, `APNS_PRIVATE_KEY_BASE64` (clé .p8 PEM en base64), `APNS_BUNDLE_ID`, `APNS_ENVIRONMENT` (`production` par défaut, ou `development`).
+- **Huawei / Amazon** : `HMS_PUSH_APP_ID`, `HMS_PUSH_APP_SECRET`, `ADM_CLIENT_ID`, `ADM_CLIENT_SECRET`.
+- FCM et APNs n'envoient jamais l'appel entrant : Twilio Voice le livre déjà (docs/DECISIONS.md, 2026-12-10). Aucun envoi réel vers FCM/APNs n'est vérifié tant qu'un essai sur appareil n'a pas eu lieu.
 
 ## Contrôles de livraison
 
