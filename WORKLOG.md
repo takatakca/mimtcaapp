@@ -1,3 +1,5 @@
+2026-12-11 | ChatGPT GPT-5.6 Sol (écran 8, repli nuage) | fix/smtp-only-email-20261211 → PR à ouvrir | active | remplacer le chemin courriel Resend encore présent par SMTP-only conformément à l'ordre finalisation; aucun secret/production | implémenter config + transport SMTP + tests hermétiques, certifier CI, ne pas fusionner sans gate propriétaire
+
 2026-12-10 | ChatGPT | claude/merge-plan-20261210 → PR #178 | brouillon | Versions publiques revérifiées à 17 h 45 HNE. Plan corrigé pour les migrations 0039 et 0040, la protection des appels terminés, les livraisons de lots lents et la vitrine. | Relire les contrôles sur chaque tête et obtenir l’accord individuel avant chaque fusion.
 2026-12-10 | Codex | claude/merge-plan-20261210 → PR #178 | blocked: accord de Matt pour #155 | trois SHA LIVE alignés à 17 h 13 HNE, 18 tests de vérification réussis, procédure de publication API corrigée | obtenir le oui individuel avant fusion de #155 et vérifier la migration 0039
 
