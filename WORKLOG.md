@@ -73,6 +73,8 @@
 Newest first, one line per piece of work. Rule: `AGENTS.md` › Work log rule.
 Format: `YYYY-MM-DD | agent | branch → PR | status | what | next step`
 
+- 2026-12-11 | claude (session 013t9Lv1, reprise finalisation) | file #155–#185 → fusionnées/fermées sur main | done : piles push et vocale complètes (#158,#156,#157,#159–#177), #180/#179/#183/#185/#178 fusionnées, #184/#182 fermées (remplacée/sans objet), auto-déploiement réparé (#183) ; PASS 3/3 run 48759202477 sur ba815b75 | restent uniquement les gestes propriétaire (855/Verify, TEAM_MEMBERS, appel réel 6 preuves, EMAIL_API_KEY, sous-comptes, stores, restauration réelle, revue légale, #128) ; aucun courriel (ordre)
+
 - 2026-12-08 | claude (session 013t9Lv1, finalisation, suite) | main cae8517 | done : « Verify MIMT live release SHAs » run 48176073612 = SUCCESS sur cae8517eec30 — mimt.ca, app.mimt.ca et api.mimt.ca servent exactement le main final (#147–#153 + docs), schema=current (migration 0038) | restent uniquement les gestes propriétaire listés dans la section Finalisation (855/Verify console, BESOINAVOCAT_TEAM_MEMBERS, appel réel 6 preuves, TWILIO_SUBACCOUNT_TOKENS, comptes magasins)
 
 - 2026-12-08 | claude (session 013t9Lv1, finalisation) | file #149→#153 → fusionnées sur main | done : 5 PR fusionnées (mobile stores, identité d'appel 0038, fix auth, docs TTS, modèle A refacturation) ; 3 surfaces servent 818bea53 (run 48170510317) ; relance verify après tête documentaire | gestes propriétaire : webhooks 855 + Verify (console Twilio), BESOINAVOCAT_TEAM_MEMBERS, appel réel (6 preuves), TWILIO_SUBACCOUNT_TOKENS, comptes magasins
