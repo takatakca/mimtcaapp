@@ -625,6 +625,13 @@ export class MemoryPartnerRepository implements PartnerRepository {
       .map(copy);
   }
 
+  async claimEventForDelivery(id: string, now: Date, leaseUntil: Date) {
+    const e = this.events.find((x) => x.id === id);
+    if (!e || e.deliveredAt || !e.nextAttemptAt || e.nextAttemptAt.getTime() > now.getTime()) return false;
+    e.nextAttemptAt = leaseUntil;
+    return true;
+  }
+
   async markEventDelivered(id: string, at: Date) {
     const e = this.events.find((x) => x.id === id);
     if (e) Object.assign(e, { deliveredAt: at, nextAttemptAt: null, attempts: e.attempts + 1 });
