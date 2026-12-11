@@ -84,3 +84,25 @@ Le plan prévoit neuf changements de code API et une validation de version aprè
 - La PR #154 (« fix: CRYPT4 public privacy and consent gates », côté TAKATAK) est ouverte et n'appartient pas à ces deux piles ; elle n'est ni analysée ni touchée ici.
 - La PR qui porte ce plan est elle-même empilée après #177 (docs seulement, aucun changement du code API) et n'est pas dans les tableaux ci-dessus.
 - Aucun appel réel, aucun envoi push réel, aucune soumission aux magasins n'a eu lieu : voir `docs/MIMT-BESOINAVOCAT-PROOF-MAP.md` pour les gestes du propriétaire.
+
+## Addendum — reprise du soir, 10 décembre 2026
+
+### PR #181 — correctif mobile appliqué, certification en cours
+- Patch source : `MIMT-181-20261210.patch`, 12 950 octets, SHA-256 `6cc9257e74f85f74c41d6655588a47cad1f7ae4b8a974583beb5ef0c1b927f46`.
+- Préimages vérifiées; six fichiers appliqués à `agent/fongo-voicemail-share-20261210`, commit `781d5e442674f72c885aae3de32cccc966311726`.
+- CI `48685964883` SUCCESS (check + e2e). Mobile `48685964871` : iOS, Android et Amazon encore en cours; Huawei `149648670735` a échoué pendant l'installation du NDK 27.1.12297006 (`ZipException: Archive is not a ZIP archive`). Relance refusée tant que le workflow parent tourne; reprendre uniquement le job Huawei après clôture du run.
+- Le correctif utilise le partage natif après confirmation, redemande le lien audio du message choisi, vérifie URL HTTPS/JWT/expiration et invalide l'action lors d'une perte de focus ou d'une déconnexion. Texte FR/EN et tests ajoutés. Aucune modification de main.
+
+### LIVE / production
+- Dernière preuve distante exploitable : `Verify MIMT live release SHAs` run `48668490554`, job `149612569913`, SUCCESS 3/3 sur `mimt.ca`, `app.mimt.ca`, `api.mimt.ca` pour main `614870c04ee4bd4887f4b870e7f4f436004bcc2b`.
+- Des réponses 503/200 intermittentes ont été observées autour de 18 h 46–47 HNE. Une nouvelle passe de cinq GET depuis l'environnement de reprise n'a reçu aucun code HTTP (erreurs transport); les domaines sont aussi inaccessibles au navigateur de cette session. Ce résultat ne permet pas de conclure que la production est en panne. Issue #128 reste ouverte; la cause n'est pas identifiée et l'accès opérateur Coolify manque.
+- Le script de contrôle #128 passe ses 30 contrôles hors ligne. Aucun POST, déploiement, redémarrage, changement de secret, appel ou migration de production.
+
+### Séquence et autorisations
+- Les workflows des PR #155–#180 ont été vérifiés verts sur leurs têtes courantes. La nouvelle tête de #181 a CI verte, mobile encore en cours avec le job Huawei à relancer.
+- Conserver l'ordre #155, #158, #156, #157, puis #159–#177. #179, #180 et #181 restent des décisions distinctes. Chaque fusion exige le « oui » explicite de Matt pour la PR concernée; la première décision porte uniquement sur #155.
+- O-14 et les prérequis Coolify/EMAIL_API_KEY restent obligatoires avant toute publication API. Diagnostics admin Twilio du 855, six preuves d'appel consenti, essais sur appareils physiques, comptes/signatures magasins, restauration réelle et revue juridique restent ouverts.
+- Statut : NON TERMINÉ. Aucun merge, déploiement, paiement, appel, signature ou courriel « TERMINÉ — MIMT ».
+
+### Prochaine étape
+Attendre la fin de `48685964871`, relancer le job Huawei seul, puis consigner la certification mobile complète de `781d5e44`. Ensuite, obtenir l'accès opérateur autorisé pour corréler les 503 et attendre la décision individuelle de Matt sur #155 avant toute fusion.
