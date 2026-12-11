@@ -101,6 +101,16 @@ for (const [name, make, enabled] of impls) {
       expect((await repo.partners.getHuntGroupByRingGroup(g1.id))?.key).toBe("trouver-un-avocat");
     });
 
+    it("createCallOnce: exactly one of 8 concurrent webhook retries inserts the call; the others see the same row", async () => {
+      const p = await partner();
+      const input = { partnerId: p.id, direction: "inbound" as const, fromNumber: "+14385550199", toNumber: "+15145550100", huntGroupKey: "g", callSid: "CAonce", startedAt: at };
+      const results = await Promise.all(Array.from({ length: 8 }, () => repo.partners.createCallOnce(input)));
+      expect(results.filter((r) => r.created)).toHaveLength(1);
+      expect(new Set(results.map((r) => r.call.id)).size).toBe(1);
+      expect((await repo.partners.createCallOnce(input)).created).toBe(false);
+      expect((await repo.partners.createCall(input)).id).toBe(results[0]!.call.id);
+    });
+
     it("calls: once per CallSid, first answer wins, finalized once, listed after `since`", async () => {
       const p = await partner();
       const m = (await repo.partners.upsertMember(p.id, "avocat-7", { name: "Me Roy", email: null, phone: null, handle: null, language: "fr", active: true, extensionId: null })).member;

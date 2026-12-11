@@ -282,6 +282,15 @@ export class PostgresPartnerRepository implements PartnerRepository {
     ])) as unknown as PartnerLedgerRow[];
   }
 
+  async createCallOnce(c: NewPartnerCall) {
+    const rows = await this.sql.unsafe(
+      `insert into partner_calls (partner_id, call_sid, direction, from_number, to_number, hunt_group_key, started_at, member_id, external_id, reference, link_id)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) on conflict (call_sid) do nothing returning id`,
+      [c.partnerId, c.callSid, c.direction, c.fromNumber, c.toNumber, c.huntGroupKey, c.startedAt, c.memberId ?? null, c.externalId ?? null, c.reference ?? null, c.linkId ?? null],
+    );
+    return { call: (await this.getCallBySid(c.callSid))!, created: rows.length > 0 };
+  }
+
   async createCall(c: NewPartnerCall) {
     await this.sql.unsafe(
       `insert into partner_calls (partner_id, call_sid, direction, from_number, to_number, hunt_group_key, started_at, member_id, external_id, reference, link_id)
