@@ -148,6 +148,15 @@ Vérifié au 2026-10-14. Repository `takatakca/mimtcaapp`, branche `main`. Node 
 
 Ne jamais inclure des valeurs dans un commit, une URL, un journal ou une réponse publique.
 
+## Notifications push natives (variables de l'API, noms seulement)
+
+Toutes optionnelles : un fournisseur dont les variables manquent ou sont invalides est ignoré en silence (jamais une erreur d'appel). Aucune valeur dans git.
+
+- **FCM** (Android Google Play) : `FCM_PROJECT_ID`, `FCM_SERVICE_ACCOUNT_JSON_BASE64` (JSON de compte de service Firebase encodé en base64).
+- **APNs** (iOS) : `APNS_KEY_ID`, `APNS_TEAM_ID`, `APNS_PRIVATE_KEY_BASE64` (clé .p8 PEM en base64), `APNS_BUNDLE_ID`, `APNS_ENVIRONMENT` (`production` par défaut, ou `development`).
+- **Huawei / Amazon** : `HMS_PUSH_APP_ID`, `HMS_PUSH_APP_SECRET`, `ADM_CLIENT_ID`, `ADM_CLIENT_SECRET`.
+- FCM et APNs n'envoient jamais l'appel entrant : Twilio Voice le livre déjà (docs/DECISIONS.md, 2026-12-10). Aucun envoi réel vers FCM/APNs n'est vérifié tant qu'un essai sur appareil n'a pas eu lieu.
+
 ## Contrôles de livraison
 
 1. Une modification sur `main` déclenche `CI` : installation figée, compilation du paquet partagé, TypeScript, tests unitaires, sites statiques, e2e Playwright et vérifications de sécurité du webphone.

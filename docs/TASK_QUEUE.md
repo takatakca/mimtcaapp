@@ -1,3 +1,7 @@
+## 10 décembre 2026 — Nº 156 en revue
+
+Confirmer la CI sur le code issu de #155, dont 0040 et deletePushTokenIfCurrent. Vérifier que NOT_FOUND sans détail de désinscription ne supprime rien. La configuration APNs doit correspondre à l’environnement du jeton avant les essais autorisés.
+
 ## 2026-12-10 18:42 EST — rotation screen 8 : preuve LIVE + amélioration Fongo
 
 - Main vérifié : `614870c04ee4bd4887f4b870e7f4f436004bcc2b`.

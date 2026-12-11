@@ -1,3 +1,15 @@
+## 10 décembre 2026 — Base de revue de la nº 156
+
+La branche reprend la nº 155 à `b7e087d3`, dont la migration 0040 et la suppression conditionnelle des inscriptions. Les appels FCM et APNs restent réservés à Twilio Voice. Dans fcmApnsPush.ts et son test, une erreur de projet ou un 404 générique conserve le jeton. Seule une erreur client avec le détail FCM UNREGISTERED autorise son retrait. [Référence Firebase](https://firebase.google.com/docs/cloud-messaging/error-codes)
+
+Vérifier les contrôles sur cette tête, puis la nº 157. Après l’accord individuel sur les PR précédentes, réexaminer la base et la CI. Aucun changement de production. Les essais sur appareils et la configuration des fournisseurs restent à faire.
+
+## 2026-12-10 — Envoi serveur FCM + APNs (claude, branche claude/native-push-fcm-apns-20261210, empilée sur PR #155, sans PR)
+
+- **Fait** : `apps/api/src/services/fcmApnsPush.ts` (`FcmPushSender` HTTP v1 + JWT RS256 de compte de service; `ApnsPushSender` HTTP/2 + JWT ES256 en cache 50 min; transport HTTP/2 injectable) branché dans le `NativePushNotifier` de `bootstrap.ts` par `token.provider`; variables optionnelles `FCM_PROJECT_ID`, `FCM_SERVICE_ACCOUNT_JSON_BASE64`, `APNS_KEY_ID`, `APNS_TEAM_ID`, `APNS_PRIVATE_KEY_BASE64`, `APNS_BUNDLE_ID`, `APNS_ENVIRONMENT` (noms seulement; `config.ts`, docs/DEPLOYMENT.md). Politique : jamais d'alerte `incoming_call` via FCM/APNs (Twilio Voice sonne déjà ces appareils), voir docs/DECISIONS.md. Tests `apps/api/test/fcmApnsPush.test.ts` (clés jetables générées au test, fetch/transport simulés, serveur HTTP/2 local, JWT vérifiés avec la clé publique, suppression de jetons périmés, fournisseur ignoré si non configuré, aucune fuite dans les journaux).
+- **Non vérifié** : aucun appel réel vers FCM ni APNs, aucun appareil, aucune clé réelle; formats d'après la documentation fournisseur. Mobile non touché. 9-1-1 non touché.
+- **Prochaine action** : CI sur la tête de branche; la PR doit suivre la fusion de #155 (ou y être rebasée); puis fournir les variables ci-dessus (Matt: console Firebase + clé APNs .p8) et un essai sur appareil réel (texto reçu, jeton désinstallé supprimé).
+
 ## 2026-12-10 — Répétition en processus du flux webhook Twilio + partenaire BesoinAvocat (claude, session 01Hdrs2Ze8tcQT4tk63b1KvK)
 
 - **Tâche** : prouver sans le propriétaire tout ce qui peut l'être avant l'arrivée du (855) 328-6228. Branche `claude/voice-partner-rehearsal-20261210` (depuis main 614870c), poussée, **aucun PR, aucune fusion**.
