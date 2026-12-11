@@ -1,3 +1,32 @@
+## Reprise MIMT — recontrôle du 11 décembre 2026 ~18:24 UTC
+
+**Verdict : NON FINALISÉ à 100 %.** Aucun changement de production, d'API, de base, de secrets ou de configuration n'a été fait.
+
+### État vérifié
+- `main` = `399ba960709a3f8726832aeac46a4b8e676fe619`; comparaison avec `d55a45b9c839444215caf0e8df6fa62d918d4e0e` : exactement 1 commit en avance / 0 derrière, un seul fichier `docs/AGENT_HANDOFF.md`, +3 lignes / 0 suppression. Aucun changement de code applicatif ou migration.
+- CI main [run #48846201005](https://github.com/takatakca/mimtcaapp/actions/runs/48846201005) = **SUCCESS** sur le SHA exact `399ba960709a3f8726832aeac46a4b8e676fe619`; jobs `check` et `e2e` SUCCESS (typecheck, tests, builds Web/Webphone, contrôles de sécurité et scénarios E2E).
+- Auto deploy website [run #48846679836](https://github.com/takatakca/mimtcaapp/actions/runs/48846679836) : **IN_PROGRESS** après mise en file, SHA `399ba960709a3f8726832aeac46a4b8e676fe619`; pas encore de réussite de publication constatée.
+- Dernière vérification complète trois surfaces [run #48822480361](https://github.com/takatakca/mimtcaapp/actions/runs/48822480361) : PASS 3/3 sur `db71336b803236ad261bd8c1c404d99d56f6de66`, antérieure à `main` actuel. Elle avait prouvé les deux manifestes web et `api.mimt.ca/readyz` ainsi que `/healthz`, mais ne certifie pas le SHA `399ba960709a3f8726832aeac46a4b8e676fe619`.
+- Aucun nouveau run « Verify MIMT live release SHAs » depuis #74. Les ouvertures directes des 4 URL publiques (`mimt.ca/mimt-release.json`, `app.mimt.ca/mimt-release.json`, `api.mimt.ca/readyz`, `api.mimt.ca/healthz`) sont « non accessibles » dans le lecteur Web de cette session; cela ne permet pas de conclure à une panne publique.
+- PR #189 reste OPEN/DRAFT, tête `268ee99d427fceaa68837ceb62a8d0b766c6c98f`, base `d55a45b9...`; CI #718 / [48838895028](https://github.com/takatakca/mimtcaapp/actions/runs/48838895028) SUCCESS et builds mobiles #202 / [48838895852](https://github.com/takatakca/mimtcaapp/actions/runs/48838895852) SUCCESS 4/4 (Android, iOS Simulator, Amazon, Huawei), mais builds test/debug seulement — pas de signing/store ni QA physique.
+- PR documentaire #190 reste OPEN/DRAFT; base retargetée sur `399ba960709a3f8726832aeac46a4b8e676fe619`. Sa CI antérieure #720 / [48843274004](https://github.com/takatakca/mimtcaapp/actions/runs/48843274004) SUCCESS; après résolution du chevauchement documentaire, nouvelle CI exacte requise.
+- Issue #128 reste OPEN. Elle conserve le blocage historique HTTP 401 comme élément historique, mais le dernier déploiement du site et les preuves récentes doivent être distingués de ce constat ancien.
+
+### Google Drive
+Recherche actuelle du connecteur : `DISABLED_BY_ADMIN`, politique `NOT_AVAILABLE`, `installed=false`. Aucun outil d'écriture Drive accessible. **Aucune note Drive modifiée, aucune synchronisation effectuée ou revendiquée.**
+
+### Prochaine action propriétaire / opérateur
+1. Lire le résultat et le log du déploiement automatique déjà en cours #48846679836; ne pas lancer de deuxième déploiement depuis cette reprise.
+2. Lancer manuellement dans GitHub Actions le workflow GET-only **Verify MIMT live release SHAs** sur le `main` exact `399ba960709a3f8726832aeac46a4b8e676fe619`; il vérifie les manifestes web/app, `/readyz` et `/healthz`. Cette session ne possède pas d'action de dispatch GitHub et le lecteur Web ne peut pas ouvrir ces routes.
+3. Si un SHA diffère, inspecter la ressource Coolify existante **en lecture seule** : webhook GitHub, file/queue et logs de build, `SOURCE_COMMIT`, digest de l'image active, healthcheck et proxy. Diagnostiquer avant toute mutation.
+4. Dans Coolify, contrôler en privé `EMAIL_PROVIDER=smtp` et la présence de `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`, `EMAIL_FROM`; ne jamais partager les valeurs. Aucun courriel de test/envoi.
+5. Les autres gates restent propriétaire/opérateur : Twilio callbacks/Verify/diagnostic admin, liaison BesoinAvocat, un appel non urgent seulement après autorisation explicite et six preuves corrélées, jeton sous-compte/cadence/marge, Firebase/APNs/HMS/ADM, QA appareils réels, signatures et comptes stores, restauration d'une vraie sauvegarde hors-hôte, revue FR/EN/ES, Loi 25/ÉFVP, CRTC et intégrité 9-1-1.
+
+### Actions de cette reprise
+Notes GitHub réconciliées sur une branche documentaire/PR DRAFT; pas de merge, pas de dispatch d'action, pas de déploiement, pas de secret, pas d'appel, pas de paiement, pas d'email, pas d'approbation ou partage de données personnelles.
+
+---
+
 # Reprise MIMT — état vérifié le 11 décembre 2026 (ChatGPT, reprise Chat)
 
 **Verdict : NON FINALISÉ à 100 % — aucun changement de production effectué.** Cette note remplace les états antérieurs plus anciens lorsqu'ils contredisent les faits horodatés ci-dessous. Les changements de cette branche sont documentaires uniquement; aucune modification de `apps/`, migration, configuration Coolify, service public ou intégration fournisseur.
@@ -949,3 +978,6 @@ PR #151 (draft), branch fix/auth-pending-deletion-isolation-20261208, head 8617b
 - Bloqueurs : comptes/fiche Play et App Store Connect, signatures EAS, Firebase/FCM et APNs VoIP, secrets de build uniquement dans consoles sécurisées, AAB/IPA signés, QA iPhone/Android réels, push et appels non urgents autorisés, Amazon/Huawei comptes/appareils et limite push, revue Loi 25/ÉFVP/9-1-1. API production reste gated O-14/Coolify/COOLIFY_TOKEN/EMAIL_API_KEY; pas de contournement.
 - Benchmark mobile Fongo Works : avantage MIMT = SMS/MMS natifs, IA, masquage, TAK Auth multi-entreprises; Fongo garde un prix Pro agressif et une app déjà établie. RingCentral RingEX est le benchmark PBX; rapport conservé.
 - Cette passe n'a effectué aucun paiement, changement de secret/console, appel réel, test 9-1-1, déploiement, publication ou soumission magasin. Rapport complet : docs/MIMT-MOBILE-FINALIZATION-2026-12-08.md.
+
+2026-12-11 — Correctif mobile autonome sur branche fix/native-token-cleanup-20261211. Audit a révélé que getNonGoogleToken() n'encadrait pas lookup(native module) par try/catch : un bridge HMS/ADM absent ou qui lève une exception pouvait échapper au fallback null et perturber le flux d'authentification. Ajout de la protection, nettoyage du timer dans finally pour éviter les temporisateurs orphelins, tests pour lookup qui lève et nettoyage timer succès/erreur. Commits f84c8506 et 268ee99d. Aucun SDK natif HMS/ADM ajouté; réception d'appel réelle non résolue. CI à exécuter. Pas de merge, secret, achat, signature, publication ni appel réel.
+PR https://github.com/takatakca/mimtcaapp/pull/189
