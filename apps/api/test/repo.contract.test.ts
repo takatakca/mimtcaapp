@@ -166,6 +166,21 @@ for (const [name, make, enabled] of impls) {
       expect(await repo.countActiveFreeNumbers(now)).toBe(3);
     });
 
+    it("ignores stale progress writes after each terminal call status, preserving the full final row", async () => {
+      const { user, account } = await seed();
+      for (const status of ["completed", "busy", "failed", "no-answer", "canceled"]) {
+        const call = await repo.upsertCall({
+          twilioCallSid: `CA-${status}`, telecomAccountId: account.id, userId: user.id, direction: "inbound", kind: "pstn",
+          fromNumber: "+14165550123", toNumber: "+15145550100", status: "queued", startedAt: new Date(),
+        });
+        expect((await repo.updateCall(call.id, { status: "ringing" })).status).toBe("ringing");
+        const final = await repo.updateCall(call.id, { status, endedAt: new Date(), durationS: 61 });
+        expect(await repo.updateCall(call.id, { status: "in-progress", durationS: null })).toEqual(final);
+        expect(await repo.getCallBySid(call.twilioCallSid)).toEqual(final);
+        expect((await repo.updateCall(call.id, { usageApplied: true })).usageApplied).toBe(true);
+      }
+    });
+
     it("calls page (keyset pagination, own account only)", async () => {
       const { user, account } = await seed();
       const other = await repo.createAccount({ ownerUserId: user.id, kind: "business", status: "ACTIVE_MANAGED", riskTier: "new" });
