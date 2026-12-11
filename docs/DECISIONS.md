@@ -1,3 +1,10 @@
+## 2026-12-10 — Push natif serveur FCM + APNs : pas d'alerte « Appel entrant » en double (branche empilée sur PR #155)
+
+**Décision :** `FcmPushSender` et `ApnsPushSender` (`apps/api/src/services/fcmApnsPush.ts`) envoient les notifications de **texto, message vocal, réceptionniste IA et numéro** (mêmes textes d'écran verrouillé que Web Push, aucun corps de message), mais **jamais `incoming_call`**. Chaque envoyeur déclare `incomingCall: "skip"`; `NativePushNotifier` filtre les jetons en conséquence. HMS et ADM gardent `incomingCall: "alert"` (Twilio ne peut pas les joindre, PR #155).
+
+**Pourquoi :** Twilio Voice livre déjà l'invitation d'appel sur ces appareils avec ses propres identifiants push (PushKit VoIP sur iOS, FCM sur Android; `TWILIO_PUSH_CREDENTIAL_SID_IOS/ANDROID`). Une alerte serveur en plus ferait sonner deux fois (deux bannières ou une bannière par-dessus l'écran d'appel natif), et sur iOS une alerte ordinaire ne peut de toute façon pas afficher l'écran d'appel CallKit. Une alerte « informative sans sonnerie » a été écartée : elle serait redondante pendant l'appel et un appel manqué est déjà couvert par les messages vocaux et l'historique. Les envoyeurs savent quand même envoyer une priorité haute (FCM `HIGH`, APNs `10`) si `urgent` est vrai, pour rester corrects si la politique change; elle n'est simplement jamais déclenchée pour un appel. Test : `fcmApnsPush.test.ts` « INCOMING CALL POLICY ».
+
+**Garde-fous :** variables d'environnement par nom seulement (`FCM_PROJECT_ID`, `FCM_SERVICE_ACCOUNT_JSON_BASE64`, `APNS_KEY_ID`, `APNS_TEAM_ID`, `APNS_PRIVATE_KEY_BASE64`, `APNS_BUNDLE_ID`, `APNS_ENVIRONMENT`); absentes ou malformées = fournisseur ignoré en silence. Jetons OAuth (FCM) et JWT (APNs, ES256, ~50 min) en cache; délai 5 s; jeton avec le détail `UNREGISTERED` sur HTTP 400 ou 404 (FCM) ou 410/`Unregistered`/`BadDeviceToken` (APNs) supprimé. Journaux : comptes seulement. 9-1-1 non touché. **Non vérifié :** aucun appel réel vers FCM ni APNs (formats d'après la documentation fournisseur); un `BadDeviceToken` causé par un mauvais `APNS_ENVIRONMENT` supprimerait des jetons valides, donc régler cette variable avec soin.
 ## 2026-12-10 18:42 EST — rotation screen 8 : preuve LIVE + amélioration Fongo
 
 - Main vérifié : `614870c04ee4bd4887f4b870e7f4f436004bcc2b`.
@@ -19,6 +26,10 @@
 - Statut global : NOT FINISHED. Ne pas envoyer « TERMINÉ — MIMT ».
 
 # MIMT — Décisions approuvées et contraintes
+
+## 10 décembre 2026 · Vitrine FR et EN
+
+Le sélecteur de numéros ne sert pas de contrôle d’admissibilité au transfert. La vitrine dirige vers les étapes préparatoires et le formulaire de contact. La disponibilité du transfert, de la messagerie par courriel, des réunions vidéo et de la synchronisation du calendrier doit être vérifiée avant leur affichage comme fonctions incluses. Les prix et les droits des forfaits restent inchangés. Un courriel préparé par le navigateur ne vaut pas confirmation de réception.
 
 ## 8 décembre 2026 — Bibliothèque audio privée + accueil IVR (PR #147, brouillon)
 

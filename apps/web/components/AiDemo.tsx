@@ -248,8 +248,8 @@ export function AiDemo({ lang }: { lang: Lang }) {
         <div className="aidemo__soon">
           <p>
             {fr
-              ? "La démo en libre-service ouvre très bientôt. En attendant, on vous la fait en direct, sur votre propre scénario."
-              : "The self-serve demo opens very soon. Meanwhile, we'll run it live for you, on your own scenario."}
+              ? "Demandez une démonstration en direct. Précisez le type d’appel que vous souhaitez essayer."
+              : "Request a live demo and tell us what kind of call you want to try."}
           </p>
           <a className="btn btn--primary" href={href(lang, "business", "demo")}>
             {fr ? "Demander une démo en direct" : "Request a live demo"}

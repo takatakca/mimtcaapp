@@ -71,6 +71,9 @@ for (const url of locs) {
     .replace(/<style[\s\S]*?<\/style>/g, " ")
     .replace(/<!--[\s\S]*?-->/g, " ")
     .replace(/<[^>]+>/g, " ");
+  if (/conditions à venir|terms to come|mise en service gratuite|free setup|transfert de numéro gratuit|free number transfer|date à confirmer|date to be confirmed|coming soon|très bientôt|bientôt sur|web app is in preparation|app Web est en préparation|actif dès le paiement|live as soon as you pay/i.test(text)) {
+    fail(path + ": unresolved or unconfirmed offer");
+  }
   const urgency = text.match(/plus que \d|plus que quelques|dernière chance|compte à rebours|offre se termine|places limitées|only \d+ left|last chance|countdown|hurry|le plus populaire|most popular/i);
   if (urgency) fail(`${path}: false-urgency or popularity wording "${urgency[0]}"`);
   const isCompare = path === "/comparer/" || path === "/en/compare/";
@@ -105,7 +108,21 @@ for (const url of locs) {
 const home = existsSync(join(out, "index.html")) ? readFileSync(join(out, "index.html"), "utf8") : "";
 if (!home.includes("Votre numéro canadien")) fail("/: must contain « Votre numéro canadien » (checked by auto-deploy-website.yml)");
 for (const t of ["SoftwareApplication", "FAQPage", "Service"]) if (!home.includes(`"@type":"${t}"`)) fail(`/: JSON-LD has no ${t}`);
-if (!home.includes("Offre de lancement; conditions à venir.")) fail("/: free-setup launch offer lost its small print");
+// Keep a disclosure on both cards, in both languages, until transfers actually open.
+for (const path of ["/", "/en/", "/forfaits/", "/en/plans/"]) {
+  const file = join(out, path, "index.html");
+  if (!existsSync(file)) {
+    fail(path + ": missing offer page");
+    continue;
+  }
+  const en = path.startsWith("/en/");
+  const visible = readFileSync(file, "utf8").replace(/<script[\s\S]*?<\/script>/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+  for (const required of en
+    ? ["Number transfers are not open yet", "confirm setup fees"]
+    : ["Le transfert de numéro n’est pas encore ouvert", "vérifiez les frais de mise en service"]) {
+    if (!visible.includes(required)) fail(path + ": missing disclosure: " + required);
+  }
+}
 if (!home.includes('href="https://app.mimt.ca"')) fail("/: no link to the web app");
 if (!home.includes("data-download")) fail("/: no « Télécharger » trigger");
 

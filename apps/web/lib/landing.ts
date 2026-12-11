@@ -82,7 +82,7 @@ function cityCopy(key: CityKey, lang: Lang): LandingCopy {
         },
         {
           h2: `Vous avez déjà un numéro à ${city}?`,
-          p: "Vous pouvez le transférer chez MIMT, sans frais de transfert MIMT. Ne résiliez pas votre service actuel avant la fin du transfert : c'est le nouveau fournisseur qui fait la demande, et l'ancien service se termine de lui-même une fois le numéro transféré.",
+          p: "Le transfert chez MIMT est en préparation. Ne résiliez pas votre service actuel avant la fin du transfert : c'est le nouveau fournisseur qui fait la demande, et l'ancien service se termine de lui-même une fois le numéro transféré.",
         },
         {
           h2: "Sur le cellulaire et l'ordinateur",
@@ -134,7 +134,7 @@ function cityCopy(key: CityKey, lang: Lang): LandingCopy {
       },
       {
         h2: `Already have a ${city} number?`,
-        p: "You can port it to MIMT, with no MIMT transfer fee. Don't cancel your current service before the port is complete: the new provider makes the request, and the old service ends by itself once the number has moved.",
+        p: "Transfers to MIMT are still in development. Don't cancel your current service before the port is complete: the new provider makes the request, and the old service ends by itself once the number has moved.",
       },
       {
         h2: "On your mobile and your computer",
@@ -188,7 +188,7 @@ function useCopy(key: UseKey, lang: Lang): LandingCopy {
           faq: [
             { id: id("sim"), topic: "mobile", q: "Faut-il une nouvelle carte SIM?", a: "Non. Le numéro fonctionne dans l'app, par Wi‑Fi ou par vos données mobiles." },
             { id: id("abroad"), topic: "mobile", q: "Fonctionne-t-il à l'étranger?", a: "Oui, partout où vous avez Internet : vos appels et textos au Canada et aux États-Unis comptent dans votre forfait." },
-            { id: id("transfer"), topic: "mobile", q: "Puis-je transférer mon numéro actuel?", a: "Oui, MIMT ne facture aucuns frais de transfert de numéro." },
+            { id: id("transfer"), topic: "mobile", q: "Puis-je transférer mon numéro actuel?", a: "Pas encore. MIMT prévoit de proposer le transfert sans frais." },
           ],
           related: ["plans", "webapp"],
         }
@@ -206,7 +206,7 @@ function useCopy(key: UseKey, lang: Lang): LandingCopy {
           faq: [
             { id: id("sim"), topic: "mobile", q: "Do I need a new SIM card?", a: "No. The number works in the app, over Wi‑Fi or your mobile data." },
             { id: id("abroad"), topic: "mobile", q: "Does it work abroad?", a: "Yes, anywhere you have internet: your calls and texts to Canada and the US count in your plan." },
-            { id: id("transfer"), topic: "mobile", q: "Can I transfer my current number?", a: "Yes, MIMT charges no number transfer fee." },
+            { id: id("transfer"), topic: "mobile", q: "Can I transfer my current number?", a: "Not yet. MIMT plans to offer transfers at no charge." },
           ],
           related: ["plans", "webapp"],
         };
@@ -258,7 +258,7 @@ function useCopy(key: UseKey, lang: Lang): LandingCopy {
         sections: [
           { h2: "Tout ce qu'un standard fait", p: "Postes et numéros directs, accueil « pour le service en français, faites le 1 », groupes de sonnerie, messagerie par poste, renvoi vers le cellulaire." },
           { h2: "Pensé pour le Québec", p: "Heures d'ouverture avec les jours fériés du Québec, français d'abord, enregistrement des appels toujours annoncé à l'autre personne (Affaires Pro)." },
-          { h2: "Votre numéro d'entreprise", p: "Réservez un numéro local avec le sélecteur, ou transférez votre numéro actuel sans frais MIMT." },
+          { h2: "Votre numéro d'entreprise", p: "Le sélecteur propose de nouveaux numéros locaux. Le transfert de votre numéro actuel est en préparation." },
           { h2: "Ce qu'il vous faut", p: "Une connexion Internet stable au bureau, et l'app MIMT sur les cellulaires ou les ordinateurs de l'équipe. Un appel demande peu de débit; ce qui compte, c'est une connexion sans coupures. Le standard est hébergé chez notre fournisseur : une panne d'Internet au bureau ne coupe pas votre numéro, les employés peuvent répondre dans l'app sur leur cellulaire, par données mobiles, et les appels manqués vont à la messagerie vocale." },
           { h2: "Le 9-1-1 en entreprise", p: "Chaque ligne a une adresse pour le 9-1-1, à tenir à jour quand un employé travaille d'ailleurs. Informez votre équipe des limites du 9-1-1 par Internet et gardez un téléphone fixe ou un cellulaire accessible là où des gens travaillent seuls." },
         ],
@@ -276,7 +276,7 @@ function useCopy(key: UseKey, lang: Lang): LandingCopy {
         sections: [
           { h2: "Everything a PBX does", p: "Extensions and direct numbers, a « press 1 for French » greeting, ring groups, voicemail per extension, forwarding to a mobile." },
           { h2: "Built for Québec", p: "Business hours with Québec statutory holidays, French first, call recording always announced to the other party (Business Pro)." },
-          { h2: "Your business number", p: "Reserve a local number with the picker, or transfer your current number with no MIMT fee." },
+          { h2: "Your business number", p: "The picker offers new local numbers. Transfers of existing numbers are still in development." },
           { h2: "What you need", p: "A stable internet connection at the office, and the MIMT app on your team's mobiles or computers. A call needs little bandwidth; what matters is a connection without dropouts. The phone system is hosted at our provider: an internet outage at the office doesn't cut off your number, staff can answer in the app on their mobiles over mobile data, and missed calls go to voicemail." },
           { h2: "9-1-1 at work", p: "Each line has a 9-1-1 address, to be kept up to date when an employee works from elsewhere. Tell your team about the limits of 9-1-1 over the internet, and keep a landline or a mobile within reach where people work alone." },
         ],

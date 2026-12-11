@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { LeadForm } from "@/components/LeadForm";
-import { StoreBadges } from "@/components/Visuals";
 import {
   DESKTOP_DELAY_MS,
   alreadyPrompted,
@@ -19,7 +18,7 @@ const store: StoreGetter = () => window.localStorage;
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([tabindex="-1"]), select, textarea, [tabindex="0"]';
 
 /**
- * "Télécharger maintenant": a modal opened by any element with data-download, plus at most one
+ * "Installation de l’app Web": a modal opened by any element with data-download, plus at most one
  * automatic prompt per visitor (rules and tests in lib/download-prompt.ts).
  */
 export function DownloadPrompt({ lang, auto = true }: { lang: Lang; auto?: boolean }) {
@@ -162,7 +161,7 @@ export function DownloadPrompt({ lang, auto = true }: { lang: Lang; auto?: boole
             <button type="button" className="dl-modal__close" onClick={close} aria-label={fr ? "Fermer" : "Close"}>
               <span aria-hidden="true">×</span>
             </button>
-            <p className="dl-modal__kicker">{fr ? "Télécharger maintenant" : "Download now"}</p>
+            <p className="dl-modal__kicker">{fr ? "Installation de l’app Web" : "Web app installation"}</p>
             <h2 id={titleId} className="dl-modal__title">
               {fr ? "Utilisez MIMT tout de suite dans votre navigateur" : "Use MIMT right now in your browser"}
             </h2>
@@ -206,19 +205,14 @@ export function DownloadPrompt({ lang, auto = true }: { lang: Lang; auto?: boole
               </div>
             </div>
 
-            <div className="dl-stores">
-              <p className="dl-stores__label">{fr ? "Applications mobiles : bientôt" : "Mobile apps: coming soon"}</p>
-              <StoreBadges lang={lang} />
-            </div>
-
             <div className="dl-waitlist">
-              <h3>{fr ? "Inscrivez-vous pour l'accès anticipé" : "Sign up for early access"}</h3>
+              <h3>{fr ? "Applications iPhone et Android" : "iPhone and Android apps"}</h3>
               <p className="dl-waitlist__lead">
                 {fr
-                  ? "Les appels et textos ouvrent au lancement. Laissez votre courriel : on vous écrit dès que c'est prêt."
-                  : "Calls and texts open at launch. Leave your email: we'll write as soon as it's ready."}
+                  ? "La version Web est accessible dès maintenant. Vous pouvez demander un avis de disponibilité des applications mobiles."
+                  : "Use the web version today. You can request a notification when the mobile apps are available."}
               </p>
-              <LeadForm kind="waitlist" lang={lang} submitLabel={fr ? "M'inscrire" : "Sign me up"} defaults={{ interest: "mobile" }} />
+              <LeadForm kind="waitlist" lang={lang} submitLabel={fr ? "Demander un avis" : "Request a notification"} defaults={{ interest: "mobile" }} />
             </div>
           </div>
         </div>

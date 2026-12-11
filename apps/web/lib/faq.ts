@@ -47,7 +47,7 @@ export function faqItems(lang: Lang): FaqItem[] {
           id: "quand",
           topic: "general",
           q: "MIMT est-il offert maintenant?",
-          a: "Oui. Choisissez votre numéro sur mimt.ca, payez votre forfait et le numéro est activé dès le paiement.",
+          a: "Vous pouvez comparer les forfaits et chercher un nouveau numéro. Vérifiez sa disponibilité et le montant total dans l’app Web avant de vous abonner.",
           link: { route: "home", hash: "numero", label: "Obtenir mon numéro" },
         },
         {
@@ -85,14 +85,14 @@ export function faqItems(lang: Lang): FaqItem[] {
           id: "ordinateur",
           topic: "mobile",
           q: "Puis-je utiliser MIMT sur mon ordinateur?",
-          a: "Oui, une app Web est en préparation à app.mimt.ca : appels, textos et messagerie vocale dans le navigateur, avec le même compte et le même numéro que sur le téléphone.",
+          a: "Oui. Ouvrez app.mimt.ca dans votre navigateur et connectez-vous à votre compte MIMT. Vous pouvez aussi ajouter un raccourci sur votre ordinateur.",
           link: { route: "webapp", label: "En savoir plus sur l'app Web" },
         },
         {
           id: "transfert",
           topic: "mobile",
           q: "Puis-je transférer mon numéro actuel chez MIMT?",
-          a: "Oui, et MIMT ne facture aucuns frais de transfert. Le transfert se fait en ligne avec une autorisation signée électroniquement; son ouverture sera annoncée au lancement. Les frais ou contrats de votre fournisseur actuel restent votre responsabilité. Si vous quittez MIMT, vous pourrez transférer votre numéro chez un autre fournisseur.",
+          a: "Pas encore. Le sélecteur propose de nouveaux numéros. MIMT prévoit le transfert sans frais MIMT. Gardez votre service actuel actif jusqu’à la confirmation du transfert.",
         },
         {
           id: "international",
@@ -191,7 +191,7 @@ export function faqItems(lang: Lang): FaqItem[] {
           id: "quand",
           topic: "general",
           q: "Is MIMT available now?",
-          a: "Yes. Pick your number on mimt.ca, pay for your plan and the number is activated as soon as payment goes through.",
+          a: "You can compare plans and search for a new number. Check availability and the total price in the web app before subscribing.",
           link: { route: "home", hash: "numero", label: "Get my number" },
         },
         {
@@ -229,14 +229,14 @@ export function faqItems(lang: Lang): FaqItem[] {
           id: "ordinateur",
           topic: "mobile",
           q: "Can I use MIMT on my computer?",
-          a: "Yes, a web app is in preparation at app.mimt.ca: calls, texts and voicemail in your browser, with the same account and number as on your phone.",
+          a: "Yes. Open app.mimt.ca in your browser and sign in to your MIMT account. You can also add a shortcut on your computer.",
           link: { route: "webapp", label: "About the web app" },
         },
         {
           id: "transfert",
           topic: "mobile",
           q: "Can I bring my current number to MIMT?",
-          a: "Yes, and MIMT charges no transfer fee. The transfer is done online with an electronically signed authorization; it opens at launch. Your current provider's fees or contracts remain your responsibility. If you leave MIMT, you can port your number to another provider.",
+          a: "Not yet. The picker offers new numbers. MIMT plans to offer transfers at no charge. Keep your current service active until your transfer is confirmed.",
         },
         {
           id: "international",

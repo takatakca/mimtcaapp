@@ -78,11 +78,11 @@ const FEATURES: { icon: IconName; status: Status; fr: [string, string]; en: [str
     status: "planned",
     fr: [
       "Google Agenda",
-      `Vos appels, appels manqués, messages vocaux et résumés d'appel IA dans Google Agenda. Inclus dans Affaires et Affaires Pro; option à ${formatCad(SUBSCRIPTION_ADD_ONS.google_calendar.monthlyPriceCents, "fr")}/mois pour Essentiel et Premium.`,
+      `Vos appels, appels manqués, messages vocaux et résumés d'appel IA dans Google Agenda. À sa sortie, ce service sera inclus dans Affaires et Affaires Pro. Option prévue à ${formatCad(SUBSCRIPTION_ADD_ONS.google_calendar.monthlyPriceCents, "fr")}/mois pour Essentiel et Premium.`,
     ],
     en: [
       "Google Calendar",
-      `Your calls, missed calls, voicemails and AI call summaries in Google Calendar. Included in Business and Business Pro; a ${formatCad(SUBSCRIPTION_ADD_ONS.google_calendar.monthlyPriceCents, "en")}/month option for Essential and Premium.`,
+      `Your calls, missed calls, voicemails and AI call summaries in Google Calendar. Planned for Business and Business Pro at launch, with a ${formatCad(SUBSCRIPTION_ADD_ONS.google_calendar.monthlyPriceCents, "en")}/month option for Essential and Premium.`,
     ],
   },
   {
@@ -94,8 +94,8 @@ const FEATURES: { icon: IconName; status: Status; fr: [string, string]; en: [str
   {
     icon: "globe",
     status: "planned",
-    fr: ["Transfert de vos numéros actuels", "Garder le numéro de votre entreprise en le transférant chez MIMT. Prévu, date à confirmer."],
-    en: ["Bring your current numbers", "Keep your business number by porting it to MIMT. Planned, date to be confirmed."],
+    fr: ["Transfert de vos numéros actuels", "Le transfert est prévu sans frais MIMT. Gardez votre ligne active tant que le transfert n’est pas confirmé."],
+    en: ["Bring your current numbers", "MIMT plans to offer transfers at no charge. Keep your current line active until the transfer is confirmed."],
   },
   {
     icon: "desk",
@@ -158,8 +158,8 @@ export function BusinessPage({ lang }: { lang: Lang }) {
             <h2 id="biz-number">{fr ? "Réservez le numéro de votre entreprise" : "Reserve your business number"}</h2>
             <p className="section-lead">
               {fr
-                ? "Cherchez par indicatif ou par ville. Le numéro choisi est réservé 10 minutes, le temps de créer le compte et de payer la première ligne. Vous gardez aussi votre numéro actuel : le transfert est gratuit."
-                : "Search by area code or city. The number you pick is held for 10 minutes while you create the account and pay for the first line. You can also keep your current number: transfer is free."}
+                ? "Cherchez par indicatif ou par ville. Le numéro choisi est réservé 10 minutes, le temps de créer le compte et de payer la première ligne. Le sélecteur sert uniquement aux nouveaux numéros. Le transfert d’un numéro existant est en préparation."
+                : "Search by area code or city. The number you pick is held for 10 minutes while you create the account and pay for the first line. The picker is for new numbers only. Transfers of existing numbers are still in development."}
             </p>
           </div>
           <NumberPicker lang={lang} plan="business" id="numero-affaires" />
@@ -183,11 +183,11 @@ export function BusinessPage({ lang }: { lang: Lang }) {
 
       <section className="section" aria-labelledby="biz-features">
         <div className="container">
-          <h2 id="biz-features">{fr ? "Ce qui est inclus" : "What's included"}</h2>
+          <h2 id="biz-features">{fr ? "Fonctions et disponibilité" : "Features and availability"}</h2>
           <p className="section-lead">
             {fr
-              ? "Ce qui est inclus aujourd'hui, et ce qui viendra ensuite. Nous n'annonçons que ce qui est construit."
-              : "What is included today, and what comes next. We only announce what is built."}
+              ? "Les fonctions en préparation ne font pas partie du service actuel."
+              : "Planned features are not part of the current service."}
           </p>
           <ul className="grid grid--3 features">
             {FEATURES.map((f) => (

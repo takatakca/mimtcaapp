@@ -32,6 +32,12 @@
 5. Magasins mobiles : compte Google Play, clé + 4 secrets ANDROID_UPLOAD_*, Firebase, captures appareil réel (PR #149 documente tout).
 Aucun secret écrit ; rien chez Twilio modifié ; aucun appel réel placé ; 9-1-1 intact.
 
+## 10 décembre 2026 · Vitrine FR et EN
+
+Sur les composants de la vitrine, 14 scénarios Chromium de validation et 12 essais de préparation du courriel ont réussi en français et en anglais à 390 et 1 366 px. Retours simulés uniquement. Les 66 combinaisons page et langue contrôlées dans PAGE_META ont des titres et descriptions uniques par langue. Le déploiement et la réception par un destinataire ne sont pas établis par ces essais.
+
+Le contrôle de 17 h 29 HNE a vérifié les 88 pages du plan de site. Les 84 liens de la bannière en dehors des pages avec sélecteur visent une ancre absente. L’export corrigé a passé 476 contrôles de liens vers des sections. Les 16 essais de navigateur couvrent aussi la recherche par indicatif et une erreur de réponse. Aucun numéro réservé.
+
 ## 2026-12-08 02:03 EST — reprise et certification CI de la tête actuelle
 
 - PR #147 confirmée OPEN + DRAFT, base main f906bc8022c4724d6b4792578f11a6c675c7f3c6. Tête vérifiée au début de cette rotation : b06a867c18de0570fc2f0cbbe4f5edd13f6ac099. Aucun merge ni déploiement.

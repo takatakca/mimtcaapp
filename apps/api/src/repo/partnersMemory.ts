@@ -100,6 +100,14 @@ export class MemoryPartnerRepository implements PartnerRepository {
     return copy(p);
   }
 
+  async markCreditsExhausted(id: string, at: Date) {
+    const p = this.partners.find((x) => x.id === id);
+    if (!p || p.creditsExhaustedAt) return false;
+    p.creditsExhaustedAt = at;
+    p.updatedAt = new Date();
+    return true;
+  }
+
   async createApiKey(k: Pick<PartnerApiKeyRow, "partnerId" | "prefix" | "keySha256" | "label" | "createdBy">) {
     if (this.keys.some((x) => x.keySha256 === k.keySha256)) throw new Error("duplicate key hash");
     const row: PartnerApiKeyRow = { ...k, id: randomUUID(), createdAt: new Date(), lastUsedAt: null, revokedAt: null };
@@ -241,6 +249,11 @@ export class MemoryPartnerRepository implements PartnerRepository {
       .reverse()
       .slice(0, limit)
       .map(copy);
+  }
+
+  async createCallOnce(c: NewPartnerCall) {
+    const created = !this.calls.some((x) => x.callSid === c.callSid);
+    return { call: await this.createCall(c), created };
   }
 
   async createCall(c: NewPartnerCall) {
@@ -610,6 +623,13 @@ export class MemoryPartnerRepository implements PartnerRepository {
       .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
       .slice(0, limit)
       .map(copy);
+  }
+
+  async claimEventForDelivery(id: string, now: Date, leaseUntil: Date) {
+    const e = this.events.find((x) => x.id === id);
+    if (!e || e.deliveredAt || !e.nextAttemptAt || e.nextAttemptAt.getTime() > now.getTime()) return false;
+    e.nextAttemptAt = leaseUntil;
+    return true;
   }
 
   async markEventDelivered(id: string, at: Date) {

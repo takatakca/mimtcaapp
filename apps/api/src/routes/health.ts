@@ -31,15 +31,20 @@ export async function healthRoutes(app: FastifyInstance, deps: AppDeps) {
   app.get("/readyz", { config: { rateLimit: false } }, async (_req, reply) => {
     try {
       await deps.repo.ping();
-      // Schema drift (a migration not applied) breaks features while the database still answers: report it.
-      const applied = deps.repo.appliedMigrations ? new Set(await deps.repo.appliedMigrations()) : null;
-      const missing = applied ? MIGRATION_ORDER.filter((m) => !applied.has(m)) : [];
-      const body = { ok: missing.length === 0, db: "up", schema: missing.length ? "outdated" : "current", ...(missing.length ? { missingMigrations: missing } : {}), twilio: Boolean(deps.twilio), stripe: Boolean(deps.billing), build: buildInfo() };
-      if (missing.length) return reply.code(503).send(body);
-      void pingHeartbeat(deps.config.BETTER_STACK_HEARTBEAT_URL).catch(() => undefined);
-      return body;
     } catch {
       return reply.code(503).send({ ok: false, db: "down" });
     }
+    let applied: Set<string> | null = null;
+    try {
+      if (deps.repo.appliedMigrations) applied = new Set(await deps.repo.appliedMigrations());
+    } catch {
+      // The ping succeeded, but an unreadable ledger cannot prove any migration is missing.
+      return reply.code(503).send({ ok: false, db: "up", schema: "unknown" });
+    }
+    const missing = applied ? MIGRATION_ORDER.filter((m) => !applied.has(m)) : [];
+    const body = { ok: missing.length === 0, db: "up", schema: missing.length ? "outdated" : "current", ...(missing.length ? { missingMigrations: missing } : {}), twilio: Boolean(deps.twilio), stripe: Boolean(deps.billing), build: buildInfo() };
+    if (missing.length) return reply.code(503).send(body);
+    void pingHeartbeat(deps.config.BETTER_STACK_HEARTBEAT_URL).catch(() => undefined);
+    return body;
   });
 }

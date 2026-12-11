@@ -58,30 +58,37 @@ const tooMany = () => new HttpError(429, "rate_limited", "Trop de demandes. Rée
 export async function numberPickerRoutes(app: FastifyInstance, deps: AppDeps) {
   const { repo } = deps;
   const cache = new Map<string, { at: number; numbers: PublicNumber[] }>();
+  const pending = new Map<string, Promise<PublicNumber[]>>();
 
   async function searchAreaCode(code: string): Promise<PublicNumber[]> {
     const hit = cache.get(code);
     if (hit && deps.now().getTime() - hit.at < NUMBER_SEARCH_CACHE_SECONDS * 1000) return hit.numbers;
-    const found = await deps.twilio!.searchLocalNumbers({ areaCode: code, limit: 20 });
-    const numbers = found.filter((n) => NANP_E164.test(n.e164));
-    cache.set(code, { at: deps.now().getTime(), numbers });
-    if (cache.size > 500) cache.delete(cache.keys().next().value!);
-    return numbers;
+    // Share the carrier call, never the per-request checks for held or assigned numbers.
+    const existing = pending.get(code);
+    if (existing) return existing;
+    const lookup = deps.twilio!.searchLocalNumbers({ areaCode: code, limit: 20 }).then((found) => {
+      const numbers = found.filter((n) => NANP_E164.test(n.e164));
+      cache.set(code, { at: deps.now().getTime(), numbers });
+      if (cache.size > 500) cache.delete(cache.keys().next().value!);
+      return numbers;
+    });
+    pending.set(code, lookup);
+    try {
+      return await lookup;
+    } finally {
+      pending.delete(code);
+    }
   }
 
   /** Removes numbers MIMT already assigns, keeps in quarantine, or holds for someone else. */
   async function stillFree(numbers: PublicNumber[]): Promise<PublicNumber[]> {
-    const held = await repo.numberHolds.liveHeld(
-      numbers.map((n) => n.e164),
-      deps.now(),
-    );
-    const out: PublicNumber[] = [];
-    for (const n of numbers) {
-      if (held.has(n.e164)) continue;
-      const existing = await repo.getNumberByE164(n.e164);
-      if (!existing || existing.state === "released") out.push(n);
-    }
-    return out;
+    if (!numbers.length) return [];
+    const candidates = numbers.map((n) => n.e164);
+    const [held, unreleased] = await Promise.all([
+      repo.numberHolds.liveHeld(candidates, deps.now()),
+      repo.unreleasedNumbers(candidates),
+    ]);
+    return numbers.filter((n) => !held.has(n.e164) && !unreleased.has(n.e164));
   }
 
   const ipOf = (req: FastifyRequest) => req.ip || "unknown";
@@ -95,8 +102,8 @@ export async function numberPickerRoutes(app: FastifyInstance, deps: AppDeps) {
 
     // Asked area codes first; if they are all sold out, the closest neighbours (AREA_CODE_FALLBACKS), said plainly.
     const tried = new Set<string>();
-    let failures = 0;
-    let carrierCode: string | number | undefined;
+    const failed = new Set<string>();
+    let carrierCode: string | undefined;
     async function collect(codes: readonly string[]): Promise<PublicNumber[]> {
       const out: PublicNumber[] = [];
       for (const code of codes) {
@@ -106,9 +113,11 @@ export async function numberPickerRoutes(app: FastifyInstance, deps: AppDeps) {
           out.push(...(await stillFree(await searchAreaCode(code))));
         } catch (err) {
           // One area code failing at the carrier must not hide the others; the cause goes to the logs.
-          failures++;
-          carrierCode ??= (err as { code?: string | number; status?: number }).code ?? (err as { status?: number }).status;
-          req.log.warn({ err, areaCode: code }, "Carrier number search failed");
+          failed.add(code);
+          const info = err as { code?: unknown; status?: unknown } | null;
+          const value = info?.code ?? info?.status;
+          if ((typeof value === "string" || typeof value === "number") && /^\d{3,5}$/.test(String(value))) carrierCode ??= String(value);
+          req.log.warn({ areaCode: code, carrierCode }, "Number availability check failed");
         }
       }
       return out;
@@ -121,12 +130,18 @@ export async function numberPickerRoutes(app: FastifyInstance, deps: AppDeps) {
         const found = await collect([next]);
         if (found.length) {
           numbers = found;
-          fallback = { from: asked, to: next, message: { fr: fallbackMessage(asked, next, "fr"), en: fallbackMessage(asked, next, "en") } };
+          const message = resolved.areaCodes.some((code) => failed.has(code))
+            ? {
+                fr: `Impossible de vérifier tous les numéros pour ${resolved.label.fr}. Voici des numéros avec l’indicatif ${next}.`,
+                en: `We couldn't verify all available numbers for ${resolved.label.en}. Here are numbers with area code ${next}.`,
+              }
+            : { fr: fallbackMessage(asked, next, "fr"), en: fallbackMessage(asked, next, "en") };
+          fallback = { from: asked, to: next, message };
           break;
         }
       }
     }
-    if (!numbers.length && failures === tried.size) {
+    if (!numbers.length && failed.size > 0) {
       // The carrier's error code (public, e.g. 20003 auth, 20404 not found) helps diagnose without logs access.
       throw new HttpError(503, "carrier_unavailable", `La recherche de numéros ne répond pas. Réessayez dans un instant.${carrierCode ? ` (code ${carrierCode})` : ""}`);
     }

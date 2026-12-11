@@ -9,6 +9,7 @@ import {
   BUSINESS_PLANS,
   CONSUMER_PLANS,
   featureLabel,
+  SOON_FEATURES,
   PLANS,
   formatCad,
   num,
@@ -30,7 +31,9 @@ const ROW_FEATURES: Feature[] = [
   "admin_portal",
   "call_recording",
   "ai_assist",
+  "vm_email",
   "video_meetings",
+  "calendar_sync",
 ];
 
 function Yes({ lang }: { lang: Lang }) {
@@ -78,7 +81,7 @@ export function PlansPage({ lang }: { lang: Lang }) {
     },
     {
       label: fr ? "Numéro de téléphone canadien" : "Canadian phone number",
-      cell: (p) => (p.caps.hasNumber ? (fr ? "Inclus, attribué tout de suite" : "Included, assigned right away") : fr ? "Non (entre applications MIMT)" : "No (MIMT apps only)"),
+      cell: (p) => (p.caps.hasNumber ? (fr ? "Inclus avec le forfait" : "Included with the plan") : fr ? "Non (entre applications MIMT)" : "No (MIMT apps only)"),
     },
     {
       label: fr ? "Minutes sortantes/mois (Canada et É.-U.)" : "Outbound minutes/month (Canada & US)",
@@ -120,7 +123,11 @@ export function PlansPage({ lang }: { lang: Lang }) {
     { label: "9-1-1", cell: () => (fr ? "Inclus (voir limites)" : "Included (see limits)") },
     ...ROW_FEATURES.map((f) => ({
       label: featureLabel(f, lang),
-      cell: (p: Plan) => (p.features.includes(f) ? <Yes lang={lang} /> : <No lang={lang} />),
+      cell: (p: Plan) => {
+        if (!p.features.includes(f)) return <No lang={lang} />;
+        if (SOON_FEATURES.includes(f)) return <span>{fr ? "Prévu" : "Planned"}</span>;
+        return <Yes lang={lang} />;
+      },
     })),
   ];
 
@@ -142,8 +149,8 @@ export function PlansPage({ lang }: { lang: Lang }) {
           <div className="notice notice--info" role="note">
             <strong>{fr ? "Prix de lancement, avant taxes." : "Launch prices, before taxes."}</strong>{" "}
             {fr
-              ? "Le prix affiché est celui que vous payez chaque mois, sans contrat; le numéro est activé dès le paiement."
-              : "The price shown is what you pay each month, no contract; your number is activated as soon as payment goes through."}
+              ? "Comparez les limites mensuelles. Les fonctions en préparation sont indiquées séparément."
+              : "Compare monthly allowances. Planned features are listed separately."}
           </div>
           <h2 id="mobile-plans">MIMT Mobile</h2>
           <div className="grid grid--3">
@@ -239,7 +246,7 @@ export function PlansPage({ lang }: { lang: Lang }) {
             </li>
             <li className="card addon">
               <h3>
-                {SUBSCRIPTION_ADD_ONS.google_calendar.name[lang]} — {fr ? "bientôt" : "coming soon"}
+                {SUBSCRIPTION_ADD_ONS.google_calendar.name[lang]} — {fr ? "en préparation" : "planned"}
               </h3>
               <p className="addon__price">
                 {formatCad(SUBSCRIPTION_ADD_ONS.google_calendar.monthlyPriceCents, lang)}
@@ -247,8 +254,8 @@ export function PlansPage({ lang }: { lang: Lang }) {
               </p>
               <p>
                 {fr
-                  ? `Vos appels, appels manqués, messages vocaux et résumés d'appel IA dans votre Google Agenda. Option pour Essentiel et Premium, essai gratuit ${SUBSCRIPTION_ADD_ONS.google_calendar.trialDays} jours; inclus dans Affaires.`
-                  : `Your calls, missed calls, voicemails and AI call summaries in your Google Calendar. Option for Essential and Premium, ${SUBSCRIPTION_ADD_ONS.google_calendar.trialDays}-day free trial; included in Business.`}
+                  ? `Vos appels, appels manqués, messages vocaux et résumés d'appel IA dans votre Google Agenda. Option prévue pour Essentiel et Premium avec un essai gratuit de ${SUBSCRIPTION_ADD_ONS.google_calendar.trialDays} jours. À sa sortie, ce service sera inclus dans Affaires et Affaires Pro.`
+                  : `Your calls, missed calls, voicemails and AI call summaries in your Google Calendar. Planned option for Essential and Premium with a ${SUBSCRIPTION_ADD_ONS.google_calendar.trialDays}-day free trial. To be included in Business and Business Pro at launch.`}
               </p>
             </li>
           </ul>

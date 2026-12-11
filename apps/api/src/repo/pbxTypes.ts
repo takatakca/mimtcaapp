@@ -97,6 +97,8 @@ export interface PbxRepository {
 
   /** Idempotent on recordingSid. */
   createRecording(r: NewRow<RecordingRow>): Promise<RecordingRow>;
+  /** Like createRecording, but says whether this call inserted the row (false: Twilio retried the callback). */
+  createRecordingOnce(r: NewRow<RecordingRow>): Promise<{ recording: RecordingRow; created: boolean }>;
   getRecording(id: string): Promise<RecordingRow | null>;
   /** Newest first; `userId` limits to that user's calls. */
   listRecordings(businessId: string, opts?: { userId?: string; limit?: number }): Promise<RecordingRow[]>;

@@ -17,6 +17,7 @@ import { MessageCipher } from "./lib/crypto.js";
 import { REDACT_PATHS } from "./logger.js";
 import { MemoryRepository } from "./repo/memory.js";
 import { PostgresRepository } from "./repo/postgres.js";
+import { createFcmApnsSenders } from "./services/fcmApnsPush.js";
 import { CompositeNotifier, createNativePushSenders, NativePushNotifier } from "./services/nativePush.js";
 import { WebPushNotifier } from "./services/webPush.js";
 import { createEmailSender } from "./services/email.js";
@@ -101,8 +102,9 @@ export function createDeps(config: Config, log: Logger): AppDeps {
     rateLimiter: new InMemoryRateLimiter(),
     notifier: new CompositeNotifier([
       new WebPushNotifier({ repo, cipher, log }),
-      // Huawei Push Kit / Amazon ADM: skipped unless their env credentials are set (names in config.ts).
-      new NativePushNotifier({ repo, senders: createNativePushSenders(config), log }),
+      // FCM / APNs / Huawei Push Kit / Amazon ADM: each skipped unless its env credentials are set (names in config.ts).
+      // FCM and APNs never send incoming_call: Twilio Voice already delivers the invite there (docs/DECISIONS.md).
+      new NativePushNotifier({ repo, senders: [...createNativePushSenders(config), ...createFcmApnsSenders(config)], log }),
     ]),
     now: () => new Date(),
     provisioning,

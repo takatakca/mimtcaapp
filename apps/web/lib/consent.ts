@@ -6,11 +6,12 @@ export const CONSENT_OPEN_EVENT = "mimt:consent-open";
 
 export type ConsentChoice = "granted" | "denied";
 
-type AdsWindow = Window & { gtag?: (...args: unknown[]) => void; adsbygoogle?: { requestNonPersonalizedAds?: number } };
+type AdsWindow = Window & { gtag?: (...args: unknown[]) => void; adsbygoogle?: { requestNonPersonalizedAds?: number }; __mimtLoadConsentTags?: () => void };
 
 /** Tells Google about a choice: Consent Mode v2 update plus AdSense's non-personalised flag. */
 export function applyConsent(choice: ConsentChoice, w: AdsWindow = window): void {
   w.gtag?.("consent", "update", { ad_storage: choice, ad_user_data: choice, ad_personalization: choice, analytics_storage: choice });
   w.adsbygoogle = w.adsbygoogle || ([] as unknown as { requestNonPersonalizedAds?: number });
   w.adsbygoogle.requestNonPersonalizedAds = choice === "granted" ? 0 : 1;
+  if (choice === "granted") w.__mimtLoadConsentTags?.();
 }

@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { RETENTION, retentionRows } from "../lib/retention.ts";
-import { COMPANY, LEGAL_UPDATED } from "../lib/site.ts";
+import { COMPANY, LEGAL_UPDATED, PRIVACY_EMAIL, PRIVACY_OFFICER } from "../lib/site.ts";
 
 const web = fileURLToPath(new URL("..", import.meta.url));
 const api = join(web, "..", "api", "src");
@@ -36,6 +36,12 @@ test("site source has no placeholder and no « version préliminaire » wording"
     const text = readFileSync(f, "utf8");
     assert.doesNotMatch(text, /À confirmer|To be confirmed|Version préliminaire|Preliminary version|TBC\[/, f);
   }
+});
+
+test("Law 25 names the designated privacy officer and dedicated contact", () => {
+  assert.equal(PRIVACY_OFFICER.fr, "Pierre Lévesque");
+  assert.equal(PRIVACY_OFFICER.en, "Pierre Lévesque");
+  assert.equal(PRIVACY_EMAIL, "confidentialite@mimt.ca");
 });
 
 test("unknown company facts stay null until the owner gives them", () => {
