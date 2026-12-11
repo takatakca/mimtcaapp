@@ -20,8 +20,7 @@ export interface SmtpMessage {
 type WireSocket = Socket | TLSSocket;
 
 const header = (value: string, name: string) => {
-  if (/[
-]/.test(value)) throw new Error(`invalid_${name}_header`);
+  if (/[\r\n]/.test(value)) throw new Error(`invalid_${name}_header`);
   return value;
 };
 
@@ -131,12 +130,12 @@ function waitReady(socket: WireSocket, event: "connect" | "secureConnect", timeo
 
 async function authenticate(socket: WireSocket, ehlo: Response, options: SmtpOptions, timeoutMs: number) {
   const caps = ehlo.lines.join("\n").toUpperCase();
-  if (caps.includes("AUTH PLAIN")) {
+  if (/\bAUTH(?:=|\s)[^\r\n]*\bPLAIN\b/i.test(caps)) {
     const payload = Buffer.from(`\0${options.user}\0${options.password}`, "utf8").toString("base64");
     await command(socket, `AUTH PLAIN ${payload}`, [235], "auth", timeoutMs);
     return;
   }
-  if (caps.includes("AUTH LOGIN")) {
+  if (/\bAUTH(?:=|\s)[^\r\n]*\bLOGIN\b/i.test(caps)) {
     await command(socket, "AUTH LOGIN", [334], "auth_login", timeoutMs);
     await command(socket, Buffer.from(options.user, "utf8").toString("base64"), [334], "auth_user", timeoutMs);
     await command(socket, Buffer.from(options.password, "utf8").toString("base64"), [235], "auth_password", timeoutMs);
@@ -153,18 +152,21 @@ export async function sendSmtpMail(options: SmtpOptions, message: SmtpMessage): 
   if (!Number.isInteger(options.port) || options.port < 1 || options.port > 65535) throw new Error("invalid_smtp_port");
 
   let socket: WireSocket;
+  let greeting: Promise<Response>;
   if (options.secure) {
     const secureSocket = tls.connect({ host: options.host, port: options.port, servername: options.host, minVersion: "TLSv1.2" });
     socket = secureSocket;
+    greeting = readResponse(socket, timeoutMs);
     await waitReady(socket, "secureConnect", timeoutMs);
   } else {
     const plain = net.createConnection({ host: options.host, port: options.port });
     socket = plain;
+    greeting = readResponse(socket, timeoutMs);
     await waitReady(socket, "connect", timeoutMs);
   }
 
   try {
-    expectCode(await readResponse(socket, timeoutMs), [220], "greeting");
+    expectCode(await greeting, [220], "greeting");
     let ehlo = await command(socket, "EHLO api.mimt.ca", [250], "ehlo", timeoutMs);
 
     if (!options.secure) {
