@@ -698,7 +698,8 @@ export async function reconcilePartnerCalls(deps: AppDeps, log: Log | undefined,
 /** One alert per empty balance (cleared by the next top-up): error log for monitoring + audit row. */
 async function creditsExhausted(deps: AppDeps, log: Log | undefined, p: PartnerRow, meta: { callId: string; cost: number; charged: number }) {
   if (p.creditsExhaustedAt) return;
-  await deps.repo.partners.updatePartner(p.id, { creditsExhaustedAt: deps.now() });
+  // Atomic: when several calls end at the same instant on an empty balance, only the one that flags it alerts.
+  if (!(await deps.repo.partners.markCreditsExhausted(p.id, deps.now()))) return;
   log?.error({ partnerId: p.id, ...meta }, "partner credits exhausted: calls keep ringing, unbilled");
   await deps.repo.audit({ actorUserId: null, action: "partner.credits_exhausted", targetType: "partner", targetId: p.id, meta });
 }

@@ -100,6 +100,14 @@ export class MemoryPartnerRepository implements PartnerRepository {
     return copy(p);
   }
 
+  async markCreditsExhausted(id: string, at: Date) {
+    const p = this.partners.find((x) => x.id === id);
+    if (!p || p.creditsExhaustedAt) return false;
+    p.creditsExhaustedAt = at;
+    p.updatedAt = new Date();
+    return true;
+  }
+
   async createApiKey(k: Pick<PartnerApiKeyRow, "partnerId" | "prefix" | "keySha256" | "label" | "createdBy">) {
     if (this.keys.some((x) => x.keySha256 === k.keySha256)) throw new Error("duplicate key hash");
     const row: PartnerApiKeyRow = { ...k, id: randomUUID(), createdAt: new Date(), lastUsedAt: null, revokedAt: null };

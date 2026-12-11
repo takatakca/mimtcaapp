@@ -294,6 +294,8 @@ export interface PartnerRepository {
   getPartnerByBusiness(businessId: string): Promise<PartnerRow | null>;
   listPartners(): Promise<PartnerRow[]>;
   updatePartner(id: string, patch: PartnerPatch): Promise<PartnerRow | null>;
+  /** Atomically flags an empty balance: true only for the single caller that flipped it (null → at), false if already flagged. */
+  markCreditsExhausted(id: string, at: Date): Promise<boolean>;
 
   createApiKey(k: Pick<PartnerApiKeyRow, "partnerId" | "prefix" | "keySha256" | "label" | "createdBy">): Promise<PartnerApiKeyRow>;
   findApiKeyByHash(keySha256: string): Promise<PartnerApiKeyRow | null>;

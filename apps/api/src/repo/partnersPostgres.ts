@@ -160,6 +160,11 @@ export class PostgresPartnerRepository implements PartnerRepository {
     return first<PartnerRow>(await this.sql.unsafe(`update partners set ${set.sql} where id = $1 returning ${PARTNER_COLS}`, [id, ...set.values] as never[]));
   }
 
+  async markCreditsExhausted(id: string, at: Date) {
+    const rows = await this.sql.unsafe(`update partners set credits_exhausted_at = $2, updated_at = now() where id = $1 and credits_exhausted_at is null returning id`, [id, at] as never[]);
+    return rows.length > 0;
+  }
+
   async createApiKey(k: Pick<PartnerApiKeyRow, "partnerId" | "prefix" | "keySha256" | "label" | "createdBy">) {
     return first<PartnerApiKeyRow>(
       await this.sql.unsafe(`insert into partner_api_keys (partner_id, prefix, key_sha256, label, created_by) values ($1, $2, $3, $4, $5) returning ${KEY_COLS}`, [

@@ -111,6 +111,16 @@ for (const [name, make, enabled] of impls) {
       expect((await repo.partners.createCall(input)).id).toBe(results[0]!.call.id);
     });
 
+    it("markCreditsExhausted: exactly one of 8 concurrent callers flips the flag; a top-up clearing it allows one more", async () => {
+      const p = await partner();
+      const results = await Promise.all(Array.from({ length: 8 }, () => repo.partners.markCreditsExhausted(p.id, at)));
+      expect(results.filter(Boolean)).toHaveLength(1);
+      expect((await repo.partners.getPartner(p.id))!.creditsExhaustedAt).not.toBeNull();
+      await repo.partners.updatePartner(p.id, { creditsExhaustedAt: null });
+      expect(await repo.partners.markCreditsExhausted(p.id, at)).toBe(true);
+      expect(await repo.partners.markCreditsExhausted("00000000-0000-0000-0000-000000000000", at)).toBe(false);
+    });
+
     it("calls: once per CallSid, first answer wins, finalized once, listed after `since`", async () => {
       const p = await partner();
       const m = (await repo.partners.upsertMember(p.id, "avocat-7", { name: "Me Roy", email: null, phone: null, handle: null, language: "fr", active: true, extensionId: null })).member;
