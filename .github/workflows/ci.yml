@@ -25,6 +25,8 @@ jobs:
       - run: pnpm --filter @mimt/shared build
       - name: Verify production API release gates with hermetic HTTP fakes
         run: node --test scripts/deploy/verify-api-production.test.mjs
+      - name: Verify Coolify deployment response compatibility
+        run: node --test scripts/deploy/coolify-deployments.test.mjs
       - name: Verify all three live release SHA checks with hermetic HTTP fakes
         run: node --test scripts/deploy/verify-live-surfaces.test.mjs
       - name: Check MIMT off-host backup safeguards with hermetic fakes
