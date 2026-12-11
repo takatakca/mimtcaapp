@@ -10,6 +10,15 @@ Vérifier les contrôles sur cette tête, puis la nº 157. Après l’accord ind
 - **Non vérifié** : aucun appel réel vers FCM ni APNs, aucun appareil, aucune clé réelle; formats d'après la documentation fournisseur. Mobile non touché. 9-1-1 non touché.
 - **Prochaine action** : CI sur la tête de branche; la PR doit suivre la fusion de #155 (ou y être rebasée); puis fournir les variables ci-dessus (Matt: console Firebase + clé APNs .p8) et un essai sur appareil réel (texto reçu, jeton désinstallé supprimé).
 
+## 2026-12-10 18:42 EST — rotation screen 8 : preuve LIVE + amélioration Fongo
+
+- Main vérifié : `614870c04ee4bd4887f4b870e7f4f436004bcc2b`.
+- GitHub Actions `Verify MIMT live release SHAs` run 48668490554 : **SUCCESS** le 2026-12-10 23:32 UTC. Logs : `mimt.ca` et `app.mimt.ca` servent le SHA complet 614870c04ee4bd4887f4b870e7f4f436004bcc2b; `api.mimt.ca` sert `614870c04ee4`; PASS 3/3; aucun appel placé.
+- Concurrent direct relu sur sources officielles Fongo Works/Fongo Mobile. Écart autonome choisi : partage de messagerie vocale visuelle.
+- Branche `agent/fongo-voicemail-share-20261210` : ajout d'un bouton natif Partager/Share au message vocal, utilisant le lien audio privé temporaire déjà signé par l'API; FR/EN; aucun WebView, secret, achat, appel, changement Twilio/Stripe/9-1-1.
+- Rapport : `docs/MIMT-COMPETITOR-FONGO-2026-12-10.md`.
+- Ce changement n'est pas encore sur `main` à cette entrée : PR/CI/fusion et nouvelle preuve LIVE requises.
+- Restent propriétaire/réglementaire : tests appareils physiques + builds/signatures/comptes stores; essai Twilio/Verify non urgent explicitement autorisé; revue Loi 25/ÉFVP/9-1-1; restauration d'une vraie sauvegarde production. Aucun de ces gates n'est déduit d'un healthcheck.
 ## 10 décembre 2026 — Alertes et inscriptions ADM, nº 155
 
 Le [contrôle de 18 h 48 HNE](https://github.com/takatakca/mimtcaapp/actions/runs/48668490554/job/149612569913) confirme le main `614870c0` sur les trois domaines. Le suivi des 503 reste ouvert. Sur la base `ea6a0bee`, nativePush.ts et nativePush.test.ts distinguent désormais la désinscription ADM (400 Unregistered) d’une erreur de routage ou d’identité de l’émetteur. L’alerte HMS et ADM propose d’ouvrir MIMT en français et en anglais. Elle ne promet plus de décrocher. [Contrat ADM](https://developer.amazon.com/docs/adm/send-message)
