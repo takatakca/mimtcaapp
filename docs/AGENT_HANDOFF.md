@@ -1,3 +1,13 @@
+## 2026-12-10 — Couche 16 : la signature Twilio est exigée sur chaque webhook (claude)
+
+- PR brouillon #173, branche `claude/voice-proofs-signature-20261210`, base #172. Aucun appel réel, aucun push réel, aucun secret, rien soumis aux magasins.
+- `apps/api/test/twilioSignatureAllRoutes.test.ts` : la liste des routes POST `/webhooks/twilio/*` est lue depuis le routeur lui-même (un webhook ajouté plus tard est couvert automatiquement ; garde « plus de 20 routes » contre une liste vide) ; sans signature ou avec une mauvaise signature → 403 sur chaque route, aucun appel ouvert, aucun événement partenaire ; requête bien signée → passe la vérification ; jeton Twilio absent → 403/503, jamais une porte ouverte.
+- Résultat : AUCUN défaut (le `preHandler` unique de `twilioWebhooks.ts` protège tout). Preuve pure : aucun changement dans `apps/api/src/` → pas de déploiement API à la fusion.
+- Limite : les signatures sont celles du jeton de test ; la vraie URL/le vrai jeton du (855) ne sont pas vérifiés ici (geste propriétaire : `GET /v1/admin/twilio/diagnostics`, `issues: []`).
+- Index des skills TAKATAK `~/workspace/custom-skills/TAKATAK-SKILLS-INDEX.md` toujours ABSENT dans cet environnement : règles du dépôt appliquées (AGENTS.md, WORKLOG, handoff) ; `main` vérifié = 614870c0.
+- Vérifié localement : tsc propre ; suite complète sur PostgreSQL 16 jetable : 1214 réussis, 0 échec, 0 ignoré.
+- Prochaine action : relire la CI sur la tête exacte ; fusion seulement avec le « oui » de Matt, après #172.
+
 ## 2026-12-10 — Couche 15 : la recharge de crédits ne s'applique qu'une fois (claude)
 
 - PR brouillon #172, branche `claude/voice-proofs-topup-20261210`, base #171. Aucun appel réel, aucun push réel, aucun secret, rien soumis aux magasins.
