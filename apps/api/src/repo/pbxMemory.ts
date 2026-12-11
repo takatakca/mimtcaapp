@@ -247,6 +247,10 @@ export class MemoryPbxRepository implements PbxRepository {
     this.recordings.set(row.id, row);
     return clone(row);
   }
+  async createRecordingOnce(r: Parameters<PbxRepository["createRecording"]>[0]) {
+    const created = ![...this.recordings.values()].some((x) => x.recordingSid === r.recordingSid);
+    return { recording: await this.createRecording(r), created };
+  }
   async getRecording(id: string) {
     const r = this.recordings.get(id);
     return r ? clone(r) : null;
