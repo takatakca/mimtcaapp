@@ -1,3 +1,11 @@
+## 10 décembre 2026, 18 h 32 HNE — Disponibilité et recherche de numéros, suivi nº 128
+
+Base vérifiée `614870c0`. Les contrôles de version distinguent les réponses HTML 503 et les états JSON de l’API. Une erreur de lecture du registre ne signifie plus que toutes les migrations manquent. La surveillance du Webphone lit la réponse complète. La recherche regroupe les appels concurrents par indicatif, vérifie les numéros par lot et signale une recherche incomplète en FR/EN. Voir scripts/deploy/verify-live-surfaces.mjs, scripts/monitor/uptime.sh et apps/api/src/routes/{health,numberPicker}.ts.
+
+Corréler les 503 du 10 décembre entre 23 h 02 et 23 h 08 UTC avec les événements du proxy, la santé des conteneurs et la capacité Coolify. Contrôler la CI et obtenir les accords individuels et O-14 avant déploiement API. Refaire les mesures après publication.
+
+Le [contrôle des trois versions à 18 h 28 HNE](https://github.com/takatakca/mimtcaapp/actions/runs/48668490554/job/149602656957) confirme `614870c0` en production. Les ajouts de cette branche ne sont pas déployés. Aucun appel, envoi externe ou paiement. Voir [le suivi nº 128](https://github.com/takatakca/mimtcaapp/issues/128).
+
 ## 2026-12-10 — Couche 20 : carte des preuves simulé / réel (claude)
 
 - PR brouillon #177, branche `claude/voice-proofs-checklist-20261210`, base #176. Aucun appel réel, aucun push réel, aucun secret, rien soumis aux magasins.

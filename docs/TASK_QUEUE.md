@@ -1,3 +1,6 @@
+## 10 décembre 2026, 18 h 32 HNE — Disponibilité et recherche de numéros, suivi nº 128
+
+Base vérifiée `614870c0`. Corréler les 503 du 10 décembre entre 23 h 02 et 23 h 08 UTC avec les événements du proxy, la santé des conteneurs et la capacité Coolify. Contrôler la CI et obtenir les accords individuels et O-14 avant déploiement API. Refaire les mesures après publication.
 ## 10 décembre 2026 — Nº 157, notifications mobiles
 
 La branche de revue repose maintenant sur #156 à `5be8dfe1`, qui inclut #155 à `b7e087d3`. Les trois fichiers mobiles de #157 sont conservés à l’identique. Vérifier le routage au toucher en CI puis sur appareils avec les fournisseurs configurés. La validation de la base et l’accord individuel restent nécessaires après les fusions précédentes. Aucune notification réelle.

@@ -84,6 +84,20 @@ for (const [name, make, enabled] of impls) {
       expect(ents.find((e) => e.feature === "extra_number")?.limit).toBe(2);
     });
 
+    it("filters a carrier batch without offering assigned or quarantined numbers", async () => {
+      const { account } = await seed();
+      const now = new Date();
+      const n = await repo.createNumber({ e164: "+15145550100", twilioSid: "PN1", telecomAccountId: account.id, kind: "local", state: "active", lastActivityAt: now, stateChangedAt: now });
+      const batch = [n.e164, "+15145550102", n.e164];
+      expect(await repo.unreleasedNumbers([])).toEqual(new Set());
+      expect(await repo.unreleasedNumbers(["+15145550102"])).toEqual(new Set());
+      expect(await repo.unreleasedNumbers(batch)).toEqual(new Set([n.e164]));
+      await repo.updateNumber(n.id, { state: "quarantine" });
+      expect(await repo.unreleasedNumbers(batch)).toEqual(new Set([n.e164]));
+      await repo.updateNumber(n.id, { state: "released" });
+      expect(await repo.unreleasedNumbers(batch)).toEqual(new Set());
+    });
+
     it("numbers and e911", async () => {
       const { user, account } = await seed();
       const now = new Date();

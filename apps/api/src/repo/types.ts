@@ -440,6 +440,8 @@ export interface Repository {
   createNumber(n: New<PhoneNumber, "quarantineUntil" | "warningsSent"> & { createdAt?: Date }): Promise<PhoneNumber>;
   getNumber(id: string): Promise<PhoneNumber | null>;
   getNumberByE164(e164: string): Promise<PhoneNumber | null>;
+  /** Assigned or quarantined numbers in this carrier result, excluding released numbers. */
+  unreleasedNumbers(e164s: readonly string[]): Promise<Set<string>>;
   listNumbersByAccount(accountId: string): Promise<PhoneNumber[]>;
   listNumbersInStates(states: NumberState[]): Promise<PhoneNumber[]>;
   updateNumber(id: string, patch: Partial<Omit<PhoneNumber, "id" | "createdAt">>): Promise<PhoneNumber>;
