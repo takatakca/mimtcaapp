@@ -699,3 +699,7 @@ PR #151 (draft), branch fix/auth-pending-deletion-isolation-20261208, head 8617b
 
 **Prochaine relève :** (1) vérifier la fin du mobile #181 `48703817134` sur `0c289280` sans attribuer les anciens résultats; (2) maintenir les notes CI #158 / PG verts et le besoin d'accord individuel Matt; (3) requalifier les bases empilées #156/#157 sans merge; (4) pour le LIVE, exiger preuve SHA complet des trois domaines et diagnostic opérateur #128 après autorisations, sans reset ni contournement.
 
+
+### Suivi additionnel #181 10 décembre 2026 après 22 h 21 EST — deux jobs SUCCESS
+Sur tête exacte `0c289280726678eb8aea952682266307b34be3f8`, workflow mobile [48703817134](https://github.com/takatakca/mimtcaapp/actions/runs/48703817134) toujours IN_PROGRESS mais **Android** `149709777182` et **Amazon companion** `149709777223` viennent de terminer SUCCESS; **iOS Simulator** `149709777307` et **Huawei companion** `149709777007` restent IN_PROGRESS au dernier contrôle. Artefacts Amazon debug `16483560945` (94 768 454 octets) et Android test APK `16482242562` (62 516 639 octets) visibles. CI de cette tête `48703816793` SUCCESS (check + E2E). **Ne pas dire 4/4 SUCCESS** pour cette nouvelle tête tant que les deux autres jobs ne sont pas clos; le 4/4 déjà certifié appartient au **main** `0ebeb36e` run `48702952838`. Aucune relance, approbation, fusion ou intervention LIVE par ce fil. MIMT demeure NON TERMINÉ; courriel TERMINÉ — MIMT non envoyé.
+
