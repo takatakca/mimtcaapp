@@ -1,3 +1,9 @@
+## 2026-12-10 — Couche de répétition 2 : doublons simultanés, entrées mal formées, isolation (claude)
+
+- Branche `claude/voice-proofs-hardening-20261210`, empilée sur #158 (e8e9f16d). Fichier `apps/api/test/partnerRehearsalEdges.test.ts`, 7 tests, tests seulement, aucun changement de `src/`.
+- Couvre : statut terminal x8 en parallèle = un seul `call.completed` et un seul débit; deux « 1 » simultanés = un seul `call.answered`; inbound x5 = un appel et un `call.ringing`; champs vides/étranges sans 5xx ni trace; `CallDuration` négative sans charge négative; aucune clé/secret dans le TwiML; un appel vers un autre numéro ne touche pas le partenaire.
+- Vérifié : api tsc propre, suite complète 86 fichiers, 1021 réussis, 103 ignorés (mémoire). Non vérifié : concurrence réelle PostgreSQL (le dépôt en mémoire est mono-fil), appel réel, Twilio réel.
+- Prochaine action : sur « oui » de Matt, fusionner dans l'ordre #155, #158, #156, #157 (runbook Drive); PR #159 (brouillon, base #158, CI 4/4 verte sur 0b63e58f) : à fusionner après #158, sur le oui de Matt.
 ## 10 décembre 2026 — Nº 157, notifications mobiles
 
 La branche de revue repose maintenant sur #156 à `5be8dfe1`, qui inclut #155 à `b7e087d3`. Les trois fichiers mobiles de #157 sont conservés à l’identique. Vérifier le routage au toucher en CI puis sur appareils avec les fournisseurs configurés. La validation de la base et l’accord individuel restent nécessaires après les fusions précédentes. Aucune notification réelle.
