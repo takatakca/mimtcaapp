@@ -1,3 +1,7 @@
+## 10 décembre 2026 — Nº 157, notifications mobiles
+
+La branche de revue repose maintenant sur #156 à `5be8dfe1`, qui inclut #155 à `b7e087d3`. Les trois fichiers mobiles de #157 sont conservés à l’identique. Vérifier le routage au toucher en CI puis sur appareils avec les fournisseurs configurés. La validation de la base et l’accord individuel restent nécessaires après les fusions précédentes. Aucune notification réelle.
+
 ## 10 décembre 2026 — Nº 156 en revue
 
 Confirmer la CI sur le code issu de #155, dont 0040 et deletePushTokenIfCurrent. Vérifier que NOT_FOUND sans détail de désinscription ne supprime rien. La configuration APNs doit correspondre à l’environnement du jeton avant les essais autorisés.
