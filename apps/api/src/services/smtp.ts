@@ -32,8 +32,28 @@ export function mailbox(value: string): string {
   return address;
 }
 
-const encodedHeader = (value: string) =>
-  /^[\x20-\x7e]*$/.test(value) ? value : `=?UTF-8?B?${Buffer.from(value, "utf8").toString("base64")}?=`;
+/** Fold RFC 2047 encoded-words at code-point boundaries (max 75 chars each). */
+const encodedHeader = (value: string): string => {
+  if (/^[\x20-\x7e]*$/.test(value)) return value;
+  const words: string[] = [];
+  let chunk = "";
+  let bytes = 0;
+  for (const char of value) {
+    const size = Buffer.byteLength(char, "utf8");
+    // The first word also needs room for the 9-character "Subject: " prefix.
+    const maxBytes = words.length === 0 ? 39 : 45;
+    if (chunk && bytes + size > maxBytes) {
+      words.push("=?UTF-8?B?" + Buffer.from(chunk, "utf8").toString("base64") + "?=");
+      chunk = char;
+      bytes = size;
+    } else {
+      chunk += char;
+      bytes += size;
+    }
+  }
+  if (chunk) words.push("=?UTF-8?B?" + Buffer.from(chunk, "utf8").toString("base64") + "?=");
+  return words.join("\r\n ");
+};
 
 export function formatSmtpMessage(from: string, message: SmtpMessage): string {
   const fromHeader = header(from, "from");
