@@ -110,6 +110,45 @@ for (const [name, make, enabled] of impls) {
       expect(p.partnerId).toBeTruthy();
     });
 
+    it("a slow full batch gives the last POST a fresh lease, signature and retry delay", async () => {
+      const { partnerId } = await besoinavocat();
+      for (let i = 0; i < 50; i++) {
+        await repo.partners.enqueueEvent({ partnerId, eventType: "call.ringing", payload: { i }, at: now });
+      }
+      const posts: string[] = [];
+      const overlaps: string[] = [];
+      let lastSignature = "";
+      let leaseRemaining = 0;
+      const fetchImpl: typeof fetch = async (_url, init) => {
+        const headers = new Headers(init?.headers);
+        const id = headers.get("x-mimt-delivery")!;
+        posts.push(id);
+        if (posts.length < 50) {
+          advance(8); // Each request finishes within 10 s, but 49 requests take 392 s.
+          return new Response(null, { status: 204 });
+        }
+        lastSignature = headers.get("x-mimt-signature")!;
+        leaseRemaining = (await repo.partners.getEvent(id))!.nextAttemptAt!.getTime() - now.getTime();
+        advance(8);
+        await deliverPartnerWebhooks(ctx.deps, silentLog, {
+          fetchImpl: async (_url, request) => {
+            overlaps.push(new Headers(request?.headers).get("x-mimt-delivery")!);
+            return new Response(null, { status: 204 });
+          },
+        });
+        return new Response(null, { status: 503 });
+      };
+      const started = now.getTime();
+      expect(await deliverPartnerWebhooks(ctx.deps, silentLog, { fetchImpl })).toEqual({ delivered: 49, failed: 1 });
+      expect(new Set(posts).size).toBe(50);
+      expect.soft(overlaps).toEqual([]);
+      expect.soft(leaseRemaining).toBe(120_000);
+      expect.soft(lastSignature.startsWith(`t=${started / 1000 + 49 * 8},v1=`)).toBe(true);
+      expect(await repo.partners.getEvent(posts[49]!)).toMatchObject({
+        deliveredAt: null, attempts: 1, nextAttemptAt: new Date(now.getTime() + 30_000),
+      });
+    });
+
     it("a failing portal under overlapping runs: one attempt per event, one backoff step", async () => {
       await besoinavocat();
       await inbound("CApgv9");
