@@ -1,3 +1,39 @@
+# Reprise MIMT — état vérifié le 11 décembre 2026 (ChatGPT, reprise Chat)
+
+**Verdict : NON FINALISÉ à 100 % — aucun changement de production effectué.** Cette note remplace les états antérieurs plus anciens lorsqu'ils contredisent les faits horodatés ci-dessous. Les changements de cette branche sont documentaires uniquement; aucune modification de `apps/`, migration, configuration Coolify, service public ou intégration fournisseur.
+
+## Références vérifiées
+- Dépôt : `takatakca/mimtcaapp`; `main` = `d55a45b9c839444215caf0e8df6fa62d918d4e0e`, parent `db71336b803236ad261bd8c1c404d99d56f6de66`.
+- Compare GitHub `db71336b...d55a45b9` : 1 commit en avance / 0 derrière, exactement deux fichiers modifiés (`WORKLOG.md`, `docs/AGENT_HANDOFF.md`), 2 lignes ajoutées chacun, **aucun code applicatif ni migration**.
+- CI main #717 / [run 48822802821](https://github.com/takatakca/mimtcaapp/actions/runs/48822802821) : SUCCESS, jobs `check` et `e2e` verts sur `d55a45b9c839444215caf0e8df6fa62d918d4e0e`.
+- CI PostgreSQL #385 / [run 48815204330](https://github.com/takatakca/mimtcaapp/actions/runs/48815204330) : SUCCESS sur `db71336b...`; le main suivant est documentaire seulement.
+- Uptime #205 / [run 48831368575](https://github.com/takatakca/mimtcaapp/actions/runs/48831368575) : SUCCESS sur `d55a45b9c839444215caf0e8df6fa62d918d4e0e`. C'est un contrôle disponibilité, **pas** une preuve de SHA publié.
+- Déploiement du site #677 / [run 48823333033](https://github.com/takatakca/mimtcaapp/actions/runs/48823333033) : SUCCESS. Le log de `confirm-website` rapporte que `mimt.ca` servait encore `db71336b...` jusqu'à la tentative 104, puis `d55a45b9c839444215caf0e8df6fa62d918d4e0e` à la tentative 105; publication française confirmée à 16:47:22Z.
+- Vérification complète des trois surfaces #74 / [run 48822480361](https://github.com/takatakca/mimtcaapp/actions/runs/48822480361) : PASS 3/3 sur `db71336b...` à 16:13:39Z; logs explicites : `mimt.ca` et `app.mimt.ca` = SHA complet `db71336b...`, `api.mimt.ca/readyz` = `db71336b8032`, `api.mimt.ca/healthz` = `ok`. Cette preuve est antérieure à `d55a45b9c839444215caf0e8df6fa62d918d4e0e`.
+- PR #189 [fix(mobile): contain native push bridge failures](https://github.com/takatakca/mimtcaapp/pull/189) : OPEN / DRAFT, non fusionnée, tête `268ee99d427fceaa68837ceb62a8d0b766c6c98f`. CI #718 / [run 48838895028](https://github.com/takatakca/mimtcaapp/actions/runs/48838895028) SUCCESS; Mobile test builds #202 / [run 48838895852](https://github.com/takatakca/mimtcaapp/actions/runs/48838895852) SUCCESS : Android, iOS Simulator, Amazon et Huawei. Artéfacts de test/debug; aucun binaire signé/store ni QA sur appareils physiques prouvé. Laisser #189 en DRAFT jusqu'à revue/accord de l'auteur-propriétaire.
+- PR ouverte au dernier relevé : #189 seulement. Ne pas fusionner, approuver, publier ou pousser sur `main` depuis cette reprise.
+
+## Écart LIVE restant
+La preuve #74 établit les trois surfaces sur `db71336b...`; le déploiement #677 établit ensuite **seulement le site `mimt.ca`** sur `d55a45b9c839444215caf0e8df6fa62d918d4e0e`. Il n'existe pas ici de preuve après ce commit pour les SHA de `app.mimt.ca` et `api.mimt.ca`. La réussite Uptime #205 ne remplace pas cette preuve de version. Le contrôle officiel `.github/workflows/verify-live-shas.yml` est `workflow_dispatch` uniquement, impose le SHA courant de `main`, et exécute des requêtes GET (manifestes des deux sites, `/readyz`, `/healthz`). Aucun outil disponible dans cette session ne permet de déclencher ce workflow; les requêtes directes depuis cet environnement échouent par résolution DNS, ce qui ne prouve pas une panne publique.
+
+**Prochaine action exacte propriétaire/opérateur :** depuis GitHub Actions, lancer manuellement **Verify MIMT live release SHAs** sur `main` (SHA `d55a45b9c839444215caf0e8df6fa62d918d4e0e`) et consigner le journal des quatre GET. Si le contrôle échoue pour `app.mimt.ca` ou `api.mimt.ca`, ouvrir la ressource Coolify existante en lecture seule : webhook GitHub, queue/build, `SOURCE_COMMIT`, digest de l'image active, healthcheck et proxy. Diagnostiquer avant toute mutation; ne pas réutiliser un ancien jeton 401. Ne pas lancer de déploiement/réparation automatique depuis cette reprise.
+
+## Bloqueurs propriétaires/opérateur — gestes précis
+1. **Coolify / SMTP / O-14 :** sur l'app API MIMT, lire sans révéler de valeur si `EMAIL_PROVIDER=smtp` et si `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`, `EMAIL_FROM` sont présents et valides. Si une valeur manque, le propriétaire l'ajoute via le coffre/console privé; ne jamais copier les valeurs dans GitHub ou le chat. La fusion #187/#188 est déjà constatée dans l'historique main; aucun courriel de test ne doit être envoyé sous l'ordre actuel « aucun email ». Faire trancher par Matt toute décision de publication/API future distincte.
+2. **Twilio / ligne partenaire :** Matt/opérateur autorisé vérifie dans la console sécurisée les callbacks Voice et Status du numéro MIMT, l'état Verify et le diagnostic admin authentifié (`issues: []`). Ensuite seulement, obtenir une autorisation explicite pour un unique appel non urgent et consigner les six preuves corrélées du même appel (événements signés, réponses du portail, état final et débit). Aucun appel réel n'a été effectué ici; ne jamais composer 9-1-1.
+3. **BesoinAvocat :** propriétaire configure/valide l'appartenance `BESOINAVOCAT_TEAM_MEMBERS`, le lien du membre et la synchronisation du groupe jusqu'à `publicLine: true`; l'état actuel doit être relu dans Coolify/console sécurisée.
+4. **Modèle A et push :** propriétaire configure le jeton du sous-compte Twilio et décide cadence/marge; configure Firebase/FCM, APNs, HMS/ADM et modules natifs requis, puis vérifie la réception sur appareils réels. Builds debug CI ne valent pas QA physique.
+5. **Stores :** propriétaire fournit/valide comptes, clés de signature et secrets dans les consoles dédiées, builds Android/iOS signés, comptes Amazon/Huawei et fiches/approbations; aucune soumission ni publication n'est faite.
+6. **Résilience et conformité :** opérateur réalise une vraie restauration d'une sauvegarde de production hors hôte; responsable compétent révise les textes et processus FR/EN/ES, Loi 25/ÉFVP, CRTC, gestion des consentements et intégrité du 9-1-1. O-16 Branded Calling demeure conditionné au Trust Hub/Voice Integrity, au support fournisseur et aux autorisations/LOA requises.
+
+## Google Drive
+Recherche du connecteur le 11 décembre : `status=DISABLED_BY_ADMIN`, `installation_policy=NOT_AVAILABLE`, `installed=false`. Aucun outil Drive n'est disponible dans cette session. **Aucune note Drive modifiée ni synchronisation effectuée ou revendiquée.** L'administrateur de l'espace doit réactiver l'intégration avant qu'une écriture Drive soit possible.
+
+## Actions de cette reprise
+Lecture GitHub/CI/workflows et preuve LIVE uniquement; notes rédigées sur une branche documentaire et PR DRAFT. Aucun email, brouillon, appel, paiement, achat, changement de secret, de console, de service, de données, de config, de compte ou de permissions; aucun merge, approve, déploiement, redémarrage, publication magasin ou partage de données personnelles.
+
+---
+
 ## 2026-12-11 09:xx EST — SMTP-only finalisation, PR #187 (ChatGPT GPT-5.6 Sol, écran 8 repli nuage)
 
 - Production de référence inchangée : main `c749e8431e6adec4c7114e7b50e7b05f90d8e6a0`. Preuve fraîche avant branche : Verify MIMT live release SHAs #65 / run 48795982971 = SUCCESS (mimt.ca + app.mimt.ca = SHA complet c749e843…, api.mimt.ca = c749e8431e6a, /healthz ok, aucun appel) ; Uptime #197 / 48795986843 = SUCCESS, 3 services UP, 0 down.
