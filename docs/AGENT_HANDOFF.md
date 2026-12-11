@@ -1,3 +1,7 @@
+## 10 décembre 2026 — Nº 157, notifications mobiles
+
+La branche de revue repose maintenant sur #156 à `5be8dfe1`, qui inclut #155 à `b7e087d3`. Les trois fichiers mobiles de #157 sont conservés à l’identique. Vérifier le routage au toucher en CI puis sur appareils avec les fournisseurs configurés. La validation de la base et l’accord individuel restent nécessaires après les fusions précédentes. Aucune notification réelle.
+
 ## 10 décembre 2026 — Base de revue de la nº 156
 
 La branche reprend la nº 155 à `b7e087d3`, dont la migration 0040 et la suppression conditionnelle des inscriptions. Les appels FCM et APNs restent réservés à Twilio Voice. Dans fcmApnsPush.ts et son test, une erreur de projet ou un 404 générique conserve le jeton. Seule une erreur client avec le détail FCM UNREGISTERED autorise son retrait. [Référence Firebase](https://firebase.google.com/docs/cloud-messaging/error-codes)
