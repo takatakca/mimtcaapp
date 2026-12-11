@@ -1,0 +1,1 @@
+2026-12-11 — Reprise ADM/HMS : handoff existant intact (170155 caractères), Drive relu, PR189 ouverte non fusionnée. Préparation sans secrets : corriger les promesses de sonnerie non vérifiées dans les fiches Amazon/Huawei et documenter les critères de build natif. Aucun courriel, reset, achat, déconnexion, envoi externe ou fusion.
