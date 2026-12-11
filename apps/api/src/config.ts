@@ -128,6 +128,12 @@ const EnvSchema = z
     EMAIL_PROVIDER: z.enum(["log", "resend"]).default("log"),
     EMAIL_API_KEY: optional,
     EMAIL_FROM: z.string().min(3).default("MIMT <messagerie@mimt.ca>"),
+    /** Huawei Push Kit (AppGallery builds). Both set = HMS notifications are sent; either missing = HMS tokens are skipped. */
+    HMS_PUSH_APP_ID: optional,
+    HMS_PUSH_APP_SECRET: optional,
+    /** Amazon Device Messaging (Fire tablets), from the Amazon developer console. Both set = ADM is sent; else skipped. */
+    ADM_CLIENT_ID: optional,
+    ADM_CLIENT_SECRET: optional,
     ADMOB_SSV_KEYS_URL: z.url().default("https://www.gstatic.com/admob/reward/verifier-keys.json"),
     APPLE_BUNDLE_ID: optional,
     APPLE_TEAM_ID: optional,

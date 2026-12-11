@@ -1,6 +1,9 @@
 ## 10 décembre 2026, 18 h 32 HNE — Vitrine et formulaires, PR nº 179
 
 Base vérifiée `2cb22599`. En revue, sans mise en production. Vérifier le résultat des tests Chromium avec réponses simulées, obtenir l’accord de Matt et reprendre les parcours FR/EN sur les domaines publiés.
+## 10 décembre 2026, 18 h 32 HNE — Notifications natives, PR nº 155
+
+Base vérifiée `a52796cb`. En revue, sans mise en production. Contrôler la CI PostgreSQL et mobile, puis obtenir le oui de Matt pour la nº 155. Maintenir la pause des inscriptions pendant 0039 et 0040. Pour la nº 156, conserver le routage par fournisseur et deletePushTokenIfCurrent(t).
 
 Le [contrôle des trois versions à 18 h 28 HNE](https://github.com/takatakca/mimtcaapp/actions/runs/48668490554/job/149602656957) confirme `614870c0` en production. Les ajouts de cette branche ne sont pas déployés. Aucun appel, envoi externe ou paiement. Voir [le suivi nº 128](https://github.com/takatakca/mimtcaapp/issues/128).
 
