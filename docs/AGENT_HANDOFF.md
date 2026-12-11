@@ -1,3 +1,10 @@
+## 2026-12-10 — Couche 3 : contrat docs ↔ code du flux partenaire (claude)
+
+- Branche `claude/voice-proofs-docs-contract-20261210`, empilée sur #159. `apps/api/test/partnerDocsContract.test.ts`, 5 tests, aucun changement de `src/` ni des docs.
+- Les docs font foi : chaque événement cité existe et chaque événement envoyé est documenté; l'en-tête `X-MIMT-Signature` et « abandon après 10 essais » sont ceux du code; le vérificateur Node imprimé dans docs/MIMT-CONNECT.md est exécuté tel quel contre `signWebhook` (accepte, refuse corps modifié, mauvais secret, ±301 s, en-tête absent); les chemins `/webhooks/twilio/{voice/inbound,voice/status,sms/inbound,pbx/leg}` des docs sont de vraies routes (403 sans signature); les 10 codes `issues` de la table du 855 sont dans docs et code.
+- Mutations vérifiées : tolérance changée ou événement renommé dans les docs = échec.
+- Non vérifié : appel réel, Twilio réel, PostgreSQL pour ces tests (en mémoire), portail BesoinAvocat en direct.
+
 ## 2026-12-10 — Couche de répétition 2 : doublons simultanés, entrées mal formées, isolation (claude)
 
 - Branche `claude/voice-proofs-hardening-20261210`, empilée sur #158 (e8e9f16d). Fichier `apps/api/test/partnerRehearsalEdges.test.ts`, 7 tests, tests seulement, aucun changement de `src/`.
