@@ -536,3 +536,14 @@ Dernier contrôle avant clôture de cette reprise, en lecture seule :
 
 **Consignes de relève :** la prochaine intervention commence par vérifier si le `main` ou les têtes #187/#188 ont changé ; ne pas répéter les workflows SUCCESS cités. Ne pas fermer #128 sur la seule base de disponibilité. Maintenir #188 brouillon jusqu'à décision propriétaire; ne faire aucune intervention opérateur ou réelle sans autorisation. **Aucun courriel envoyé.**
 
+
+### Complément MIMT 11 décembre 2026 ~10 h 02 EST — LIVE #48808517539 et uptime #48808522331
+
+Vérification plus récente en lecture seule avant fin de la relève :
+- `main` toujours `c749e8431e6adec4c7114e7b50e7b05f90d8e6a0` (GET GitHub `commits/main` relu).
+- [Verify MIMT live release SHAs run 48808517539](https://github.com/takatakca/mimtcaapp/actions/runs/48808517539), créé **2026-12-11 15:00:11 UTC** : **COMPLETED/SUCCESS**, job `150065407165`. Logs du job : `MIMT_EXPECTED_SHA=c749e843...` ; **PASS mimt.ca** SHA complet, **PASS app.mimt.ca** SHA complet, **PASS api.mimt.ca** préfixe `c749e8431e6a`, **PASS api.mimt.ca/healthz=ok** ; « No call was placed ». Pas de déploiement/exécution déclenché par ce fil.
+- [Uptime run 48808522331](https://github.com/takatakca/mimtcaapp/actions/runs/48808522331), créé **15:00:12 UTC** : **COMPLETED/SUCCESS**, job `150065432666` ; journaux `UP mimt.ca`, `UP app.mimt.ca`, `UP api.mimt.ca`, `services down: 0`. Le script de surveillance exige `/readyz ok=true, db=up, schema=current` pour marquer API UP ; réponse JSON détaillée non lue directement depuis le navigateur du chat.
+- La [fiche #128](https://github.com/takatakca/mimtcaapp/issues/128) demeure **OPEN**, mise à jour **2026-12-11T15:01:37Z**. « Incidents de panne Uptime = 0 » ne constitue **pas** la fermeture de #128, dont les critères d'appel téléphonique/consentement, O-14 et preuves physiques sont différents.
+- **Deux PR ouvertes et non fusionnées** vérifiées (attention à un commentaire d'agent concurrent qui n'en énumère qu'une) : [#187](https://github.com/takatakca/mimtcaapp/pull/187) tête `958497867e886529c459bc82155b11db9ef09bb8`, et [#188 DRAFT](https://github.com/takatakca/mimtcaapp/pull/188) tête `141e09caa149148c539bc7f407dd599a9e0b87e1`, base #187. Sur #188, [CI 48807952438](https://github.com/takatakca/mimtcaapp/actions/runs/48807952438) **SUCCESS 2/2** et [PG 48807952529](https://github.com/takatakca/mimtcaapp/actions/runs/48807952529) **SUCCESS 2/2**. Pas de merge ou déploiement sans configuration SMTP privée/O-14 et décision Matt.
+- **Bilan : MIMT NON TERMINÉ.** Restent diagnostic admin Twilio (855) issues:[], appel réel non urgent autorisé + six preuves, restauration réelle, appareils/push/voix arrière-plan, signatures/distribution magasins, exigences Loi 25/CRTC/9-1-1 et corrélation 503. Aucun reset, déconnexion, achat/paiement, mot de passe, secret, envoi courriel, appel réel ou workflow LIVE/Uptime relancé par cette reprise.
+
