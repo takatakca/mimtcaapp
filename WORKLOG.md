@@ -401,3 +401,11 @@ Sur tête exacte `0c289280726678eb8aea952682266307b34be3f8`, workflow mobile [48
 
 **Relève exacte** : confirmer la conclusion iOS job `149722514515` puis la fin du mobile main `48707574147` et l'artefact iOS s'il apparaît; confirmer les jobs Android/iOS du mobile #156 `48708802559` sur SHA `13e2edd`; vérifier les nouveaux checks #158 sans leur attribuer les résultats de la tête antérieure. #157 ne doit pas être fusionnée ou retargetée sans audit de pile/CI. Ne rien entreprendre en production ni fusionner sans décisions de Matt.
 
+
+### Complément MIMT ~23 h 00 EST — CI #158 et Android #156
+Contrôle additionnel read-only après la reprise précédente, **sans changer les PR ni main** :
+- `main` toujours **`7155646bac4f5b94008ef04c6c7e792b7e83becc`** (GitHub compare `identical`), mobile [`48707574147`](https://github.com/takatakca/mimtcaapp/actions/runs/48707574147) **3/4 SUCCESS** (Android, Amazon, Huawei); iOS Simulator `149722514515` toujours **IN_PROGRESS**; artefact iOS non encore visible. Trois artefacts déjà vérifiés restent valides.
+- PR #156 tête **`13e2eddfdfb6db1ab128e9a7f8191d4e9dcca6d9`**, mobile [`48708802559`](https://github.com/takatakca/mimtcaapp/actions/runs/48708802559) désormais **3/4 SUCCESS** : Huawei `149726619941`, Amazon `149726620045`, Android `149726619951` SUCCESS; iOS `149726619683` IN_PROGRESS. Artefact Android `16484674036` (62 516 830 o) maintenant visible, plus Huawei `16485204991` et Amazon `16484004871`. CI et PG sur exact SHA demeurent 2/2 SUCCESS.
+- PR #158 head `6f209998a4b1fd05b2c421031aa69846edaf95f3` : CI [`48709961552`](https://github.com/takatakca/mimtcaapp/actions/runs/48709961552) **check + e2e SUCCESS 2/2**; PG [`48709961296`](https://github.com/takatakca/mimtcaapp/actions/runs/48709961296) **postgres-schema SUCCESS, repo-contract-tests IN_PROGRESS**. Ne pas certifier PostgreSQL 2/2 sur cette nouvelle tête avant sa conclusion.
+Aucun achat, reset, déconnexion, mot de passe soumis, changement secret, fusion, déploiement ou appel. MIMT toujours NON TERMINÉ ; email « TERMINÉ — MIMT » NON ENVOYÉ.
+
