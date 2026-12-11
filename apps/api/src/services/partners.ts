@@ -293,15 +293,18 @@ const WEBHOOK_LEASE_MS = 120_000;
 
 export async function deliverPartnerWebhooks(deps: AppDeps, log: Log, opts: { fetchImpl?: typeof fetch; now?: Date } = {}) {
   if (!partnersOn(deps)) return { delivered: 0, failed: 0 };
-  const now = opts.now ?? deps.now();
+  // Keep the same eligibility cutoff for list and claim: another worker may have rescheduled
+  // an event since we read its attempt count. Actual timers must follow the clock as the batch drains.
+  const dueThrough = opts.now ?? deps.now();
   const doFetch = opts.fetchImpl ?? fetch;
   const partners = new Map<string, PartnerRow | null>();
   let delivered = 0;
   let failed = 0;
-  for (const ev of await deps.repo.partners.listDueEvents(now, 50)) {
+  for (const ev of await deps.repo.partners.listDueEvents(dueThrough, 50)) {
     // Overlapping runs (a slow tick, two instances during a redeploy): only the run that claims the event sends it.
     // The lease outlives the request timeout; a run that dies leaves the event due again once it expires.
-    if (!(await deps.repo.partners.claimEventForDelivery(ev.id, now, new Date(now.getTime() + WEBHOOK_LEASE_MS)))) continue;
+    const leaseUntil = new Date(deps.now().getTime() + WEBHOOK_LEASE_MS);
+    if (!(await deps.repo.partners.claimEventForDelivery(ev.id, dueThrough, leaseUntil))) continue;
     if (!partners.has(ev.partnerId)) partners.set(ev.partnerId, await deps.repo.partners.getPartner(ev.partnerId));
     const p = partners.get(ev.partnerId);
     if (!p?.webhookUrl || !p.webhookSecretEncrypted || webhookUrlProblem(p.webhookUrl)) {
@@ -316,7 +319,7 @@ export async function deliverPartnerWebhooks(deps: AppDeps, log: Log, opts: { fe
     }
     const body = JSON.stringify({ id: ev.id, type: ev.eventType, created_at: ev.createdAt.toISOString(), data: ev.payload });
     try {
-      const signature = signWebhook(deps.cipher.decrypt(p.webhookSecretEncrypted), body, Math.floor(now.getTime() / 1000));
+      const signature = signWebhook(deps.cipher.decrypt(p.webhookSecretEncrypted), body, Math.floor(deps.now().getTime() / 1000));
       const res = await doFetch(p.webhookUrl, {
         method: "POST",
         headers: {
@@ -336,7 +339,7 @@ export async function deliverPartnerWebhooks(deps: AppDeps, log: Log, opts: { fe
     } catch (err) {
       failed++;
       const attempts = ev.attempts + 1;
-      const next = attempts >= WEBHOOK_MAX_ATTEMPTS ? null : new Date(now.getTime() + Math.min(30_000 * 2 ** ev.attempts, 4 * 3600_000));
+      const next = attempts >= WEBHOOK_MAX_ATTEMPTS ? null : new Date(deps.now().getTime() + Math.min(30_000 * 2 ** ev.attempts, 4 * 3600_000));
       await deps.repo.partners.markEventFailed(ev.id, String(err instanceof Error ? err.message : err), next);
       log.warn({ eventId: ev.id, partnerId: ev.partnerId, type: ev.eventType, attempts, dead: next === null }, "partner webhook delivery failed");
     }
