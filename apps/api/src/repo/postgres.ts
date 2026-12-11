@@ -1,4 +1,4 @@
-import type { NumberState } from "@mimt/shared";
+import { defaultPushProvider, type NumberState } from "@mimt/shared";
 import postgres from "postgres";
 import { resolvePostgresTls } from "./postgresTls.js";
 import { emptyUsage, TERMINAL_CALL_STATUSES } from "./types.js";
@@ -544,19 +544,26 @@ export class PostgresRepository implements Repository {
     return one<{ n: number }>(await this.sql`select count(*)::int as n from voicemails where created_at >= ${since}`).n;
   }
 
-  // push tokens
+  // Push cleanup compares the row's xmin only for the lifetime of a delivery. Each committed
+  // upsert (even from the legacy API) replaces it, without millisecond timestamp rounding.
   async upsertPushToken(t: Parameters<Repository["upsertPushToken"]>[0]) {
+    const row = { ...t, provider: t.provider ?? defaultPushProvider(t.platform) };
     return one<PushToken>(
-      await this.sql`insert into push_tokens ${this.sql(t)}
-        on conflict (token) do update set user_id = excluded.user_id, platform = excluded.platform, kind = excluded.kind, updated_at = now()
-        returning *`,
+      await this.sql`insert into push_tokens ${this.sql(row)}
+        on conflict (token) do update set user_id = excluded.user_id, platform = excluded.platform, kind = excluded.kind, provider = excluded.provider, updated_at = now()
+        returning *, xmin::text as registration_version`,
     );
   }
   async listPushTokens(userId: string) {
-    return (await this.sql`select * from push_tokens where user_id = ${userId} order by updated_at desc`) as unknown as PushToken[];
+    return (await this.sql`select *, xmin::text as registration_version from push_tokens
+      where user_id = ${userId} order by updated_at desc`) as unknown as PushToken[];
   }
   async deletePushTokensForUser(userId: string) {
     await this.sql`delete from push_tokens where user_id = ${userId}`;
+  }
+  async deletePushTokenIfCurrent(sent: PushToken) {
+    await this.sql`delete from push_tokens where id = ${sent.id} and user_id = ${sent.userId}
+      and provider = ${sent.provider} and xmin::text = ${sent.registrationVersion}`;
   }
 
   // consents

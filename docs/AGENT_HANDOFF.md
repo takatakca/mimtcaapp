@@ -6,6 +6,26 @@
 - **Couvert par la répétition** : inbound signé → TwiML groupe de chasse conforme → `call.ringing` livré (2xx) → réponse (touche 1 seulement, premier gagnant, bon `externalId`) → `call.completed` unique malgré doublons/retards/désordre → grand livre idempotent, jamais négatif, 2 crédits par minute entamée; vérificateur BesoinAvocat écrit indépendamment depuis `docs/MIMT-CONNECT.md` (en-tête `t=,v1=`, tolérance 300 s, `X-MIMT-Delivery` = `id`, re-signature à chaque essai, même passé 300 s de backoff); signature absente/invalide => 403 sans effet de bord sur inbound, status, leg, whisper-input; numéro inconnu/libéré, compte suspendu/fermé, partenaire suspendu => TwiML sûr, rien d'enregistré; 9-1-1 sortant jamais bloqué (partenaire suspendu, crédits 0, entreprise et compte suspendus, DND, liste de blocage); chaque code `issues` du tableau de diagnostics produit isolément + garde de dérive docs/code.
 - **NON prouvé** (gestes propriétaire / réel) : les six preuves sur un vrai appel; signature Twilio réelle et URL réelles du numéro; portail BesoinAvocat en ligne (déploiement ignoré), égalité des deux secrets; état Twilio/console; SHA live. Aucun appel Twilio/BesoinAvocat réel, aucun secret affiché ou écrit.
 - **Prochaine action** : Matt — session admin `GET /v1/admin/twilio/diagnostics` (`issues: []` sur le 855), puis l'unique appel réel autorisé (docs/MIMT-BESOINAVOCAT-LIVE-VERIFICATION.md).
+## 10 décembre 2026 — Alertes et inscriptions ADM, nº 155
+
+Le [contrôle de 18 h 48 HNE](https://github.com/takatakca/mimtcaapp/actions/runs/48668490554/job/149612569913) confirme le main `614870c0` sur les trois domaines. Le suivi des 503 reste ouvert. Sur la base `ea6a0bee`, nativePush.ts et nativePush.test.ts distinguent désormais la désinscription ADM (400 Unregistered) d’une erreur de routage ou d’identité de l’émetteur. L’alerte HMS et ADM propose d’ouvrir MIMT en français et en anglais. Elle ne promet plus de décrocher. [Contrat ADM](https://developer.amazon.com/docs/adm/send-message)
+
+Relire la CI, les tests PostgreSQL et l’essai mobile sur la nouvelle tête. Vérifier les alertes sur appareils après configuration. Conserver 0039 puis 0040 et le nettoyage conditionnel dans les branches suivantes. Accord individuel et autorisation O-14 requis avant publication. Aucune livraison réelle.
+
+## 10 décembre 2026, 18 h 32 HNE — Notifications natives, PR nº 155
+
+Base vérifiée `a52796cb`. Un accusé tardif de jeton périmé pouvait supprimer une réinscription ou un transfert récent. Le nettoyage compare désormais l’inscription utilisée lors de l’envoi, atomiquement sur PostgreSQL et en mémoire. Aucun changement de migration. Voir apps/api/src/services/nativePush.ts et le contrat des dépôts.
+
+Contrôler la CI PostgreSQL et mobile, puis obtenir le oui de Matt pour la nº 155. Maintenir la pause des inscriptions pendant 0039 et 0040. Pour la nº 156, conserver le routage par fournisseur et deletePushTokenIfCurrent(t).
+
+Le [contrôle des trois versions à 18 h 28 HNE](https://github.com/takatakca/mimtcaapp/actions/runs/48668490554/job/149602656957) confirme `614870c0` en production. Les ajouts de cette branche ne sont pas déployés. Aucun appel, envoi externe ou paiement. Voir [le suivi nº 128](https://github.com/takatakca/mimtcaapp/issues/128).
+
+## 2026-12-10 — Push natif Amazon (ADM) et Huawei (HMS), tranche vérifiable sans appareil (claude, branche claude/native-push-hms-adm-20261210, non fusionnée, sans PR)
+
+- **Fait** : `provider` (`fcm|apns|hms|adm`) sur `POST /v1/push/register` (partagé, route, dépôts mémoire + PostgreSQL, migration `0039_push_token_provider.sql` + `MIGRATION_ORDER`); `apps/api/src/services/nativePush.ts` (envoi REST HMS et ADM, `NativePushNotifier`, `CompositeNotifier` branché dans `bootstrap.ts`); variables optionnelles `HMS_PUSH_APP_ID/SECRET`, `ADM_CLIENT_ID/SECRET` (noms seulement); mobile `src/lib/nativePushProvider.ts` + `services/push.ts`; section « Notifications natives » dans `docs/store/AMAZON-HUAWEI.md`.
+- **Constat** : le serveur ne contient AUCUN envoi APNs/FCM natif (les jetons sont stockés, `deps.notifier` n'envoie que Web Push avant cette tranche). Les jetons `fcm`/`apns` ne reçoivent donc toujours rien; ce n'est pas corrigé ici.
+- **Non vérifié** : aucun envoi réel vers Huawei/Amazon (formats d'après la documentation fournisseur), aucun appareil, aucune réponse à un appel app fermée. Module natif `MimtHmsPush`/`MimtAdmPush` absent : l'app ne s'enregistre pas sur ces builds. 9-1-1 non touché.
+- **Prochaine action** : CI (dont PostgreSQL) sur la tête de branche, puis revue; ensuite étapes natives du document (SDK HMS/ADM, fichiers `agconnect-services.json` / `api_key.txt`, plugins réservés à `STORE_TARGET`) et essai sur tablette Fire + appareil Huawei.
 
 ## 2026-12-08 ~22:10 UTC — Finalisation : file 149–153 fusionnée, modèle A complété, preuves LIVE (claude, session 013t9Lv1)
 
