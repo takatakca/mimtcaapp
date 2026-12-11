@@ -672,3 +672,9 @@ PR #151 (draft), branch fix/auth-pending-deletion-isolation-20261208, head 8617b
 - **Actions de ce fil :** lectures/contrôles et écriture documentaire seulement; aucun merge, force-push, changement de secret, mot de passe, reset, déconnexion, déploiement, migration prod, appel ou email. Le message « TERMINÉ — MIMT » à takatak@muse.ai **NON ENVOYÉ**.
 
 **Relève :** vérifier la clôture mobile du nouveau main 48702952838 et le run de vérification SHA complet des trois domaines après publication autorisée; corréler les 503 dans les journaux vps1 (issue #128). Revalider et faire approuver chaque PR individuellement par Matt à partir de l'état GitHub **actuel** (ne plus planifier une fusion de #155, déjà fusionnée). Conserver #181 non fusionnée sans autorisation spécifique.
+
+
+### Complément MIMT après fusion #155 — revue GitHub et divergence #181
+- GitHub `list_pull_request_reviews` pour #155 ne renvoie qu'une revue `COMMENTED` de l'automate Claude (« Code review skipped »), **aucune revue APPROVED** visible. Ce constat ne dit rien d'une décision Matt qui aurait été communiquée hors GitHub. La fusion a déjà eu lieu; ne pas la refaire ni l'annuler sans instruction.
+- Comparaison `main...781d5e442674f72c885aae3de32cccc966311726` : **DIVERGED**, #181 18 commits ahead / 7 behind le `main` actuel `0ebeb36e`; PR #181 `mergeable=false` au contrôle. Les quatre builds verts sur la tête #181 ne certifient PAS une branche intégrée au nouveau main. Réconcilier les 7 commits post-fusion dans un espace contrôlé, puis refaire CI + mobile sur nouvelle tête avant toute décision Matt #181; ne pas forcer un déplacement de ref.
+
