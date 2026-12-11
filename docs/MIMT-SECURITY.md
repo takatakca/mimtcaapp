@@ -123,7 +123,7 @@ complète; le champ `ip` reçoit le réseau approximatif) :
 | `business.security_policy_updated` | changement de la politique d'entreprise |
 
 **Avis « Nouvelle connexion à votre compte MIMT »** : sur `auth.new_device`, une notification Web Push (si
-l'utilisateur l'a activée) et un courriel (si `EMAIL_PROVIDER=resend` est configuré et que le compte a un courriel).
+l'utilisateur l'a activée) et un courriel (si `EMAIL_PROVIDER=smtp` est configuré et que le compte a un courriel).
 Le message contient seulement le type d'appareil (« Safari · iOS ») et un lien vers Paramètres › Sécurité.
 `SECURITY_SIGNIN_NOTICE=off` le désactive (défaut `on`). Rien n'est envoyé si aucun service n'est configuré.
 
