@@ -1,3 +1,11 @@
+## 2026-12-10 — Couche 13 : facturation et réponse une seule fois (claude)
+
+- PR brouillon #170, branche `claude/voice-proofs-billing-20261210`, base #169. Aucun appel réel, aucun push réel, aucun secret, rien soumis aux magasins.
+- `apps/api/test/partnerBillingOnce.test.ts` (mémoire + PostgreSQL) : (1) statut final Twilio ×5 simultanés → un seul débit (65 s à 2 crédits/min = 4 crédits, solde 96), un `call.completed`, une ligne de grand livre ; (2) fin de la jambe de l'avocat + statut du parent en même temps → facturé une fois ; (3) les deux avocats appuient sur 1 au même instant → un seul `call.answered`, un seul gagnant.
+- Résultat : AUCUN défaut ; `finalizeCall` et la prise de la réponse sont atomiques. Couche de preuve pure : aucun changement dans `apps/api/src/` → la fusion ne déclenche pas de déploiement API.
+- Vérifié localement : tsc propre ; suite complète sur PostgreSQL 16 jetable : 1198 réussis, 0 échec, 0 ignoré. Non vérifié : appel réel au (855), Twilio réel, appareils.
+- Prochaine action : relire la CI sur la tête exacte ; fusion seulement avec le « oui » de Matt, après #169.
+
 ## 2026-12-10 — Couche 12 : un double clic sur « appeler » ne place qu'un seul appel (claude)
 
 - PR brouillon #169, branche `claude/voice-proofs-c2c-20261210`, base #168. Aucun appel réel, aucun push réel, aucun secret, rien soumis aux magasins.
