@@ -1,3 +1,14 @@
+## Reprise superviseur flotte — 2026-12-11 ~14:39 EST (GPT-5.6 Sol, Chat, écran 8)
+
+- `main` frais = `399ba960709a3f8726832aeac46a4b8e676fe619`; CI #722 / run 48846201005 = SUCCESS (check + e2e). Ce commit ajoute seulement 3 lignes à `docs/AGENT_HANDOFF.md` par rapport à `d55a45b9c839444215caf0e8df6fa62d918d4e0e`; aucun code applicatif ni migration.
+- PR #187 SMTP-only = CLOSED/MERGED, tête `958497867e886529c459bc82155b11db9ef09bb8`; PR #188 RFC 2047 = CLOSED/MERGED, tête `60f7f169d5339aaab1085b1bf670c8cb1c75a62d`. Le code de main ne contient plus `api.resend.com`; `EMAIL_PROVIDER` = `log|smtp`.
+- Auto deploy website #682 / run 48846679836 = FAILURE. `release-candidate` a réussi, mais `confirm-website` a d'abord eu un timeout de récupération Coolify puis a attendu 120/120 tentatives; à la tentative 120, `mimt.ca` servait encore `d55a45b9c839444215caf0e8df6fa62d918d4e0e`, pas `399ba960...`; erreur finale à 18:57:20Z. #683 est SKIPPED. Aucun rerun/reset/déploiement déclenché.
+- Dernière preuve SHA 3/3 disponible reste Verify #74 / run 48822480361 PASS sur `db71336b...`, donc antérieure au main actuel. Les ouvertures Web directes des 4 endpoints ne sont pas accessibles par le lecteur de cette session et `curl` échoue ici par DNS; cela ne prouve pas une panne publique. Aucun outil GitHub disponible ici ne permet de dispatcher le workflow GET-only `Verify MIMT live release SHAs`.
+- PR #189 reste OPEN/DRAFT, tête `268ee99d427fceaa68837ceb62a8d0b766c6c98f`, mergeable; CI #718 / 48838895028 SUCCESS et Mobile #202 / 48838895852 SUCCESS 4/4 test/debug. Aucun besoin autonome supplémentaire détecté; ne pas fusionner sans revue/accord propriétaire.
+- PR #190 reste OPEN/DRAFT sur cette branche documentaire; CI exacte précédente #723 / 48847066942 = SUCCESS avant cette mise à jour.
+- Google Drive : aucun dossier `/Google Drive` monté dans Library; le connecteur précédent est bloqué/indisponible et l'ordre interdit toute reconnexion d'un autre compte. Aucune note Drive modifiée ni synchronisation revendiquée; blocage consigné ici.
+- Blocage actuel exact : propriétaire/opérateur doit (1) lancer le workflow GET-only Verify sur le main actuel pour les 3 surfaces; (2) inspecter Coolify en lecture seule si le SHA diverge; (3) vérifier en privé `EMAIL_PROVIDER=smtp` + `SMTP_HOST/PORT/SECURE/USER/PASSWORD` + `EMAIL_FROM`. Aucun courriel de test sous l'ordre actuel. Restent aussi Twilio/Verify/diagnostic, appel non urgent seulement après autorisation, BesoinAvocat, sous-compte/push/stores, restauration hors-hôte et conformité.
+
 ## Reprise MIMT — recontrôle du 11 décembre 2026 ~18:24 UTC
 
 **Verdict : NON FINALISÉ à 100 %.** Aucun changement de production, d'API, de base, de secrets ou de configuration n'a été fait.
