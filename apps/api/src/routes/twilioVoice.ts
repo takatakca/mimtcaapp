@@ -8,7 +8,7 @@ import { CALL_ATTEMPT_RULES } from "../fraud/policy.js";
 import { cubaSipUri } from "../lib/cuba.js";
 import { classifyDestination, isDomesticZone, normalizeDialed } from "../lib/phone.js";
 import { dayPeriod, monthPeriod } from "../lib/time.js";
-import type { Call, PhoneNumber, TelecomAccount } from "../repo/types.js";
+import { TERMINAL_CALL_STATUSES, type Call, type PhoneNumber, type TelecomAccount } from "../repo/types.js";
 import { recordingAccountSid } from "../gateways/twilio.js";
 import { scoreInboundCall } from "../ai/spam.js";
 import { processVoicemailTranscript } from "../ai/voicemail.js";
@@ -434,7 +434,10 @@ export async function twilioVoiceWebhooks(app: FastifyInstance, deps: AppDeps) {
     const call = p.CallSid ? await repo.getCallBySid(p.CallSid) : null;
     if (!call) return reply.code(204).send();
     const status = p.CallStatus ?? call.status;
-    const terminal = ["completed", "busy", "failed", "no-answer", "canceled"].includes(status);
+    const terminal = TERMINAL_CALL_STATUSES.includes(status);
+    // Twilio does not order its callbacks: a late « ringing »/« in-progress » after the end must not reopen the call
+    // (it would count as active again and no later callback would ever close it).
+    if (!terminal && TERMINAL_CALL_STATUSES.includes(call.status)) return reply.code(204).send();
     const durationS = p.CallDuration ? Number(p.CallDuration) : call.durationS;
     const price = p.Price ? Math.abs(Number(p.Price)) : null;
     const priceUnit = p.PriceUnit ?? null;
@@ -501,7 +504,7 @@ export async function twilioVoiceWebhooks(app: FastifyInstance, deps: AppDeps) {
     const number = numberId ? await repo.getNumber(numberId) : null;
     if (!number?.telecomAccountId || !p.RecordingSid || !p.CallSid) return reply.code(204).send();
     const call = await repo.getCallBySid(p.CallSid);
-    const vm = await repo.createVoicemail({
+    const { voicemail: vm, created } = await repo.createVoicemailOnce({
       telecomAccountId: number.telecomAccountId,
       phoneNumberId: number.id,
       callSid: p.CallSid,
@@ -532,8 +535,11 @@ export async function twilioVoiceWebhooks(app: FastifyInstance, deps: AppDeps) {
         req.log.error({ err, voicemailId: vm.id }, "voicemail copy to private storage failed");
       }
     }
-    await queueVoicemailEmail(deps, number.telecomAccountId, vm.id, req.log);
-    await calendarVoicemailRecorded(deps, req.log, vm);
+    // Twilio retries a callback until it gets a 2xx: only the delivery that stored the voicemail notifies about it.
+    if (created) {
+      await queueVoicemailEmail(deps, number.telecomAccountId, vm.id, req.log);
+      await calendarVoicemailRecorded(deps, req.log, vm);
+    }
     return reply.code(204).send();
   });
 

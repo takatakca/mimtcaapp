@@ -1,3 +1,236 @@
+## 10 décembre 2026, 18 h 32 HNE — Vitrine et formulaires, PR nº 179
+
+Base vérifiée `2cb22599`. Le sélecteur exige une réponse 201 cohérente avec le numéro choisi et bloque une seconde demande pendant la réservation. Le formulaire des affiliés préserve la saisie sans accusé valide et évite l’envoi trop rapide. La promotion respecte la saisie en cours et le parcours au clavier. Voir apps/web/components et e2e/tests/public-forms.spec.ts.
+
+Vérifier le résultat des tests Chromium avec réponses simulées, obtenir l’accord de Matt et reprendre les parcours FR/EN sur les domaines publiés.
+
+Le [contrôle des trois versions à 18 h 28 HNE](https://github.com/takatakca/mimtcaapp/actions/runs/48668490554/job/149602656957) confirme `614870c0` en production. Les ajouts de cette branche ne sont pas déployés. Aucun appel, envoi externe ou paiement. Voir [le suivi nº 128](https://github.com/takatakca/mimtcaapp/issues/128).
+
+## 10 décembre 2026, 18 h 32 HNE — Disponibilité et recherche de numéros, suivi nº 128
+
+Base vérifiée `614870c0`. Les contrôles de version distinguent les réponses HTML 503 et les états JSON de l’API. Une erreur de lecture du registre ne signifie plus que toutes les migrations manquent. La surveillance du Webphone lit la réponse complète. La recherche regroupe les appels concurrents par indicatif, vérifie les numéros par lot et signale une recherche incomplète en FR/EN. Voir scripts/deploy/verify-live-surfaces.mjs, scripts/monitor/uptime.sh et apps/api/src/routes/{health,numberPicker}.ts.
+
+Corréler les 503 du 10 décembre entre 23 h 02 et 23 h 08 UTC avec les événements du proxy, la santé des conteneurs et la capacité Coolify. Contrôler la CI et obtenir les accords individuels et O-14 avant déploiement API. Refaire les mesures après publication.
+
+Le [contrôle des trois versions à 18 h 28 HNE](https://github.com/takatakca/mimtcaapp/actions/runs/48668490554/job/149602656957) confirme `614870c0` en production. Les ajouts de cette branche ne sont pas déployés. Aucun appel, envoi externe ou paiement. Voir [le suivi nº 128](https://github.com/takatakca/mimtcaapp/issues/128).
+
+## 2026-12-10 — Couche 20 : carte des preuves simulé / réel (claude)
+
+- PR brouillon #177, branche `claude/voice-proofs-checklist-20261210`, base #176. Aucun appel réel, aucun push réel, aucun secret, rien soumis aux magasins.
+- `docs/MIMT-BESOINAVOCAT-PROOF-MAP.md` : pour chacune des six preuves de l'appel réel (`docs/MIMT-BESOINAVOCAT-LIVE-VERIFICATION.md`), les fichiers de test qui la couvrent en simulation et ce que le propriétaire doit encore constater en vrai ; garde-fous prouvés ; limite de conception du solde (couche 18) ; rappel : aucun appel réel n'a eu lieu. Le document de vérification existant n'est pas modifié.
+- `apps/api/test/partnerProofMap.test.ts` : la carte nomme six preuves, chaque fichier de test cité existe (≥ 10), et « LIVE VALIDÉ » n'apparaît que dans l'avertissement « Ne jamais afficher ».
+- Aucun changement dans `apps/api/src/` → pas de déploiement API à la fusion.
+- Vérifié localement : tsc propre ; suite complète sur PostgreSQL 16 jetable : 1224 réussis, 0 échec, 0 ignoré. Index des skills TAKATAK absent : règles du dépôt appliquées.
+- Prochaine action : relire la CI sur la tête exacte ; fusion seulement avec le « oui » de Matt, après #176. Le propriétaire peut utiliser la carte comme feuille de route pour l'appel réel.
+
+## 2026-12-10 — Couche 19 : le test fortuit « 4321 » est stabilisé (claude)
+
+- PR brouillon #176, branche `claude/voice-proofs-flaky-20261210`, base #175. Aucun appel réel, aucun push réel, aucun secret, rien soumis aux magasins.
+- Cause : dans `apps/api/test/partnerMembers.test.ts` (« lot B : number transfers… »), la vérification « aucun secret dans la réponse » cherchait le NIP `4321` comme simple sous-chaîne ; un UUID aléatoire de la réponse le contenait parfois (échec observé une fois, couche 12 ; repasse 3/3 ensuite).
+- Correctif de TEST seulement : le NIP est maintenant cherché comme jeton entier (`(?<![0-9A-Za-z-])4321(?![0-9A-Za-z-])`), jamais à l'intérieur d'un identifiant ; les autres secrets restent vérifiés par sous-chaîne. Vérifié directement : un UUID contenant 4321 est ignoré ; `"pin":"4321"`, `"pin":4321`, `[4321,1]` sont toujours détectés. Le test n'est ni sauté ni affaibli. 12 passages sur 12.
+- Aucun changement dans `apps/api/src/` → pas de déploiement API à la fusion.
+- Vérifié localement : tsc propre ; suite complète sur PostgreSQL 16 jetable : 1222 réussis, 0 échec, 0 ignoré. Index des skills TAKATAK absent : règles du dépôt appliquées.
+- Prochaine action : relire la CI sur la tête exacte ; fusion seulement avec le « oui » de Matt, après #175.
+
+## 2026-12-10 — Couche 18 : clic-pour-appeler de deux membres sur un petit solde (claude)
+
+- PR brouillon #175, branche `claude/voice-proofs-c2c-balance-20261210`, base #174. Aucun appel réel, aucun push réel, aucun secret, rien soumis aux magasins.
+- `apps/api/test/partnerClickToCallBalance.test.ts` (mémoire + PostgreSQL) : solde 4 crédits (2 crédits/min = 2 min), deux membres du même partenaire cliquent au même instant → 201 et 201 ; chaque appel reçoit `tl=120` s (mesuré) : 240 s autorisées pour 120 s financées. Garanties prouvées malgré cela : solde final 0 (jamais négatif), une seule alerte `partner.credits_exhausted`, aucun appel resté ouvert.
+- LIMITE DE CONCEPTION (non corrigée, décision propriétaire) : la durée maximale de chaque appel vient du solde complet, pas du solde moins les appels ouverts. Perte bornée : au plus (appels simultanés − 1) × solde en minutes non facturées, par partenaire ; une réservation par appel ouvert la supprimerait, au prix de refuser des appels légitimes. Le test n'inscrit pas ce défaut comme un comportement voulu : il ne prouve que les bornes.
+- Aucun changement dans `apps/api/src/` → pas de déploiement API à la fusion.
+- Vérifié localement : tsc propre ; suite complète sur PostgreSQL 16 jetable : 1222 réussis, 0 échec, 0 ignoré. Non vérifié : appel réel au (855), Twilio réel. Index des skills TAKATAK absent : règles du dépôt appliquées.
+- Prochaine action : relire la CI sur la tête exacte ; fusion seulement avec le « oui » de Matt, après #174.
+
+## 2026-12-10 — Couche 17 : changer le webhook du portail pendant que des événements attendent (claude)
+
+- PR brouillon #174, branche `claude/voice-proofs-rotation-20261210`, base #173. Aucun appel réel, aucun push réel, aucun secret, rien soumis aux magasins.
+- `apps/api/test/partnerWebhookChange.test.ts` (mémoire + PostgreSQL) : (1) `PUT …/webhook` avec `rotateSecret` pendant qu'un `call.ringing` attend → livré à la nouvelle URL, la signature `X-MIMT-Signature` (`t=…,v1=HMAC(t.corps)`) vérifie avec le NOUVEAU secret et ne vérifie plus avec l'ancien ; (2) changement d'URL sans rotation → `secret: null`, le secret déjà détenu par le portail vérifie toujours ; (3) rien n'est jamais envoyé à l'ancienne URL.
+- Résultat : AUCUN défaut. Preuve pure : aucun changement dans `apps/api/src/` → pas de déploiement API à la fusion.
+- Vérifié localement : tsc propre ; suite complète sur PostgreSQL 16 jetable : 1220 réussis, 0 échec, 0 ignoré. Non vérifié : portail BesoinAvocat réel, appel réel au (855). Index des skills TAKATAK absent : règles du dépôt appliquées.
+- Prochaine action : relire la CI sur la tête exacte ; fusion seulement avec le « oui » de Matt, après #173.
+
+## 2026-12-10 — Couche 16 : la signature Twilio est exigée sur chaque webhook (claude)
+
+- PR brouillon #173, branche `claude/voice-proofs-signature-20261210`, base #172. Aucun appel réel, aucun push réel, aucun secret, rien soumis aux magasins.
+- `apps/api/test/twilioSignatureAllRoutes.test.ts` : la liste des routes POST `/webhooks/twilio/*` est lue depuis le routeur lui-même (un webhook ajouté plus tard est couvert automatiquement ; garde « plus de 20 routes » contre une liste vide) ; sans signature ou avec une mauvaise signature → 403 sur chaque route, aucun appel ouvert, aucun événement partenaire ; requête bien signée → passe la vérification ; jeton Twilio absent → 403/503, jamais une porte ouverte.
+- Résultat : AUCUN défaut (le `preHandler` unique de `twilioWebhooks.ts` protège tout). Preuve pure : aucun changement dans `apps/api/src/` → pas de déploiement API à la fusion.
+- Limite : les signatures sont celles du jeton de test ; la vraie URL/le vrai jeton du (855) ne sont pas vérifiés ici (geste propriétaire : `GET /v1/admin/twilio/diagnostics`, `issues: []`).
+- Index des skills TAKATAK `~/workspace/custom-skills/TAKATAK-SKILLS-INDEX.md` toujours ABSENT dans cet environnement : règles du dépôt appliquées (AGENTS.md, WORKLOG, handoff) ; `main` vérifié = 614870c0.
+- Vérifié localement : tsc propre ; suite complète sur PostgreSQL 16 jetable : 1214 réussis, 0 échec, 0 ignoré.
+- Prochaine action : relire la CI sur la tête exacte ; fusion seulement avec le « oui » de Matt, après #172.
+
+## 2026-12-10 — Couche 15 : la recharge de crédits ne s'applique qu'une fois (claude)
+
+- PR brouillon #172, branche `claude/voice-proofs-topup-20261210`, base #171. Aucun appel réel, aucun push réel, aucun secret, rien soumis aux magasins.
+- `apps/api/test/partnerTopupOnce.test.ts` (mémoire + PostgreSQL) : (1) même `idempotencyKey` ×5 simultanés → 50 crédits ajoutés une fois, une ligne de grand livre, toutes les réponses 2xx ; (2) deux clés distinctes → deux recharges, la reprise de la première ne change rien ; (3) recharge de 100 pendant la fin de 2 appels (65 s à 2 crédits/min) → solde exact 102, aucune mise à jour perdue.
+- Résultat : AUCUN défaut. Preuve pure : aucun changement dans `apps/api/src/` → pas de déploiement API à la fusion.
+- Vérifié localement : tsc propre ; suite complète sur PostgreSQL 16 jetable : 1210 réussis, 0 échec, 0 ignoré. Non vérifié : appel réel au (855), Twilio réel, appareils.
+- Prochaine action : relire la CI sur la tête exacte ; fusion seulement avec le « oui » de Matt, après #171.
+
+## 2026-12-10 — Couche 14 : un code de liaison approuvé en double ne crée qu'un lien (claude)
+
+- PR brouillon #171, branche `claude/voice-proofs-links-20261210`, base #170. Aucun appel réel, aucun push réel, aucun secret, rien soumis aux magasins.
+- `apps/api/test/partnerLinkApproveOnce.test.ts` (mémoire + PostgreSQL) : (1) même personne, même code ×4 simultanés (deux onglets) → un lien, un `member.linked`, aucun 5xx ; (2) deux comptes, même code → un gagnant (201), l'autre refus propre ; (3) deux codes distincts pour le même avocat, deux comptes → un seul lien actif.
+- Résultat : AUCUN défaut ; `consumeLinkRequest` et `createLink` sont atomiques. Preuve pure : aucun changement dans `apps/api/src/` → pas de déploiement API à la fusion.
+- Vérifié localement : tsc propre ; suite complète sur PostgreSQL 16 jetable : 1204 réussis, 0 échec, 0 ignoré. Non vérifié : appel réel au (855), Twilio réel, appareils.
+- Prochaine action : relire la CI sur la tête exacte ; fusion seulement avec le « oui » de Matt, après #170.
+
+## 2026-12-10 — Couche 13 : facturation et réponse une seule fois (claude)
+
+- PR brouillon #170, branche `claude/voice-proofs-billing-20261210`, base #169. Aucun appel réel, aucun push réel, aucun secret, rien soumis aux magasins.
+- `apps/api/test/partnerBillingOnce.test.ts` (mémoire + PostgreSQL) : (1) statut final Twilio ×5 simultanés → un seul débit (65 s à 2 crédits/min = 4 crédits, solde 96), un `call.completed`, une ligne de grand livre ; (2) fin de la jambe de l'avocat + statut du parent en même temps → facturé une fois ; (3) les deux avocats appuient sur 1 au même instant → un seul `call.answered`, un seul gagnant.
+- Résultat : AUCUN défaut ; `finalizeCall` et la prise de la réponse sont atomiques. Couche de preuve pure : aucun changement dans `apps/api/src/` → la fusion ne déclenche pas de déploiement API.
+- Vérifié localement : tsc propre ; suite complète sur PostgreSQL 16 jetable : 1198 réussis, 0 échec, 0 ignoré. Non vérifié : appel réel au (855), Twilio réel, appareils.
+- Prochaine action : relire la CI sur la tête exacte ; fusion seulement avec le « oui » de Matt, après #169.
+
+## 2026-12-10 — Couche 12 : un double clic sur « appeler » ne place qu'un seul appel (claude)
+
+- PR brouillon #169, branche `claude/voice-proofs-c2c-20261210`, base #168. Aucun appel réel, aucun push réel, aucun secret, rien soumis aux magasins.
+- `apps/api/test/partnerClickToCallDoubleClick.test.ts` (mémoire + PostgreSQL) : 4 requêtes simultanées pour un membre → `[201, 409, 409, 409]`, un seul `createCall`, un seul appel ouvert ; un échec Twilio libère le membre (le clic suivant donne 201) ; deux membres différents peuvent appeler en même temps.
+- DÉFAUT RÉEL n°6 : `POST /v1/partner/members/:externalId/calls` vérifiait « un appel à la fois » (`countOpenOutboundCalls`) avant `createCall` Twilio, mais la ligne d'appel n'est créée qu'après : les 4 requêtes passaient (4 × 201, 4 appels Twilio, 4 `call.ringing`). Correctif : `clickToCallInFlight` (Set par membre, réservé avant tout await, libéré en `finally`) dans `services/partnerLinks.ts`. Limite connue : une seule instance API (server.ts) ; plusieurs instances demanderaient un verrou en base.
+- ATTENTION : touche `apps/api/src/` → fusion = déploiement API ; vérifier avec « Verify MIMT live release SHAs » (3 SHA).
+- Non couvert : dépassement de solde par clics simultanés sur deux membres du même partenaire (chaque appel reçoit sa limite de durée du solde complet) ; à décider par le propriétaire.
+- Vérifié localement : tsc propre ; partnerLinks + nouveau test verts ; suite complète sur PG : 1191 réussis, 1 échec fortuit préexistant (partnerMembers « lot B » : un UUID aléatoire contient « 4321 » comme le NIP ; repasse 3 fois sur 3), 0 ignoré. Non vérifié : appel réel au (855), Twilio réel, appareils.
+- Prochaine action : relire la CI sur la tête exacte ; fusion seulement avec le « oui » de Matt, après #168.
+
+## 2026-12-10 — Couche 11 : deux exécutions de livraison qui se chevauchent n'envoient qu'une fois (claude)
+
+- PR brouillon #168, branche `claude/voice-proofs-delivery-concurrency-20261210`, base #167. Aucun appel réel, aucun push réel, aucun secret, rien soumis aux magasins.
+- `apps/api/test/partnerDeliveryOverlap.test.ts` (mémoire + PostgreSQL) : 3 exécutions simultanées → un POST par événement ; portail en 503 sous chevauchement → une tentative, un seul palier de reprise (30 s) ; un événement dont l'exécution a échoué est retenté plus tard, jamais perdu.
+- DÉFAUT RÉEL n°5 : `deliverPartnerWebhooks` lisait les événements dus puis les envoyait sans les réserver. Le minuteur (15 s, `server.ts`) peut chevaucher un tick lent (50 événements × jusqu'à 10 s), et un redéploiement roulant fait cohabiter deux instances : le portail recevait le même événement plusieurs fois (9 POST pour 3 événements en test). Le portail dédoublonne par `X-MIMT-Delivery` selon la doc, mais ce n'est plus nécessaire d'y compter. Correctif : `claimEventForDelivery(id, now, leaseUntil)` atomique (`update … where next_attempt_at <= now returning`) ; bail de 120 s (> timeout 10 s) ; une exécution qui meurt laisse l'événement de nouveau dû à l'échéance du bail ; une tentative terminée écrase le bail (livré, ou reprise réelle).
+- Contrat ajouté (`partners.repo.contract.test.ts`) : 8 exécutions simultanées → un seul claim ; le bail cache l'événement puis le rend.
+- ATTENTION : touche `apps/api/src/` → fusion = déploiement API ; pendant le redéploiement les deux instances coexistent brièvement : le claim protège ce cas pour les instances à jour ; vérifier ensuite avec « Verify MIMT live release SHAs » (3 SHA).
+- Vérifié localement : tsc propre ; suite API complète sur PostgreSQL 16 jetable : 1186 réussis, 0 échec, 0 ignoré. Non vérifié : portail BesoinAvocat réel, appel réel au (855).
+- Prochaine action : relire la CI sur la tête exacte ; fusion seulement avec le « oui » de Matt, après #167.
+
+## 2026-12-10 — Couche 10 : un rappel de messagerie vocale repris ne notifie qu'une fois (claude)
+
+- PR brouillon #167, branche `claude/voice-proofs-voicemail-20261210`, base #166. Aucun appel réel, aucun push réel, aucun secret, rien soumis aux magasins.
+- `apps/api/test/voicemailCallbackRetry.test.ts` (mémoire ; le courrier sortant est lu via le double de test) : le même rappel `POST /webhooks/twilio/voice/recording` livré 4 fois (2 simultanés + 2 plus tard) → une messagerie, un courriel en file.
+- DÉFAUT RÉEL n°4 : chaque livraison remettait en file `voicemail_received` (4 courriels pour un message) et rappelait le calendrier. Correctif : `createVoicemailOnce` (`{voicemail, created}`, mémoire + PG `on conflict do nothing returning`) ; seule la livraison qui insère déclenche courriel et calendrier (aussi dans `pbx/voicemail-recorded`). La copie privée/transcription n'est PAS conditionnée (comportement inchangé). Test de contrat ajouté dans `repo.contract.test.ts` (6 livraisons simultanées → une insertion, PG réel en CI).
+- ATTENTION : touche `apps/api/src/` → fusion = déploiement API ; vérifier avec « Verify MIMT live release SHAs » (3 SHA).
+- Vérifié localement : tsc propre ; suite API complète sur PostgreSQL 16 jetable : 1178 réussis, 0 échec, 0 ignoré. Non vérifié : appel réel au (855), Twilio réel, appareils.
+- Prochaine action : relire la CI sur la tête exacte ; fusion seulement avec le « oui » de Matt, après #166.
+
+## 2026-12-10 — Couche 9 : un rappel d'enregistrement Twilio repris n'annonce qu'une fois (claude)
+
+- PR brouillon #166, branche `claude/voice-proofs-recording-20261210`, base #165. Aucun appel réel, aucun push réel, aucun secret, rien soumis aux magasins.
+- `apps/api/test/partnerRecordingCallbacks.test.ts` (mémoire + PostgreSQL) : même rappel envoyé 5 fois en parallèle + une reprise → un seul `recording.ready` (clés documentées présentes, aucune URL Twilio) ; deux enregistrements distincts d'un appel → deux avis ; statut non « completed » → aucun avis.
+- DÉFAUT RÉEL n°3 : `POST /webhooks/twilio/pbx/recording` appelait `partnerRecordingReady` à chaque livraison, même quand l'enregistrement existait déjà (6 `recording.ready` pour un seul enregistrement, en mémoire comme sur PG). Correctif : `createRecordingOnce` (`{recording, created}`, mémoire + PG `on conflict do nothing returning`) ; seul le premier annonce. Le résumé IA reste déclenché à chaque livraison (comportement inchangé).
+- Constat doc : la charge utile contient aussi `partner_id` (clé d'enveloppe), non listée dans MIMT-CONNECT.md ; non modifié.
+- ATTENTION : touche `apps/api/src/` → fusion = déploiement API ; vérifier avec « Verify MIMT live release SHAs » (3 SHA).
+- Vérifié localement : tsc propre ; suite API complète sur PostgreSQL 16 jetable : 1175 réussis, 0 échec, 0 ignoré. Non vérifié : appel réel au (855), Twilio réel, appareils.
+- Prochaine action : relire la CI sur la tête exacte ; fusion seulement avec le « oui » de Matt, après #165.
+
+## 2026-12-10 — Couche 8 : événements qui doivent arriver une seule fois, même simultanés (claude)
+
+- PR brouillon #165, branche `claude/voice-proofs-concurrency-20261210`, base #164. Aucun appel réel, aucun push réel, aucun secret, rien soumis aux magasins.
+- `apps/api/test/partnerPostgresConcurrency.test.ts` (mémoire + PostgreSQL) : alerte de solde vide unique pour 4 appels simultanés ; un « 1 » tardif après la fin d'appel ne change rien (ni call.answered, ni débit) ; callbacks no-answer + completed simultanés → un seul call.completed gratuit.
+- DÉFAUT RÉEL n°2 sur PostgreSQL : `creditsExhausted` lisait `creditsExhaustedAt` puis écrivait ; 4 appels simultanés ont produit 4 alertes (journal d'erreur + audit `partner.credits_exhausted`). Correctif : `markCreditsExhausted(id, at)` atomique (`update … where credits_exhausted_at is null returning id`), mémoire et PostgreSQL ; test de contrat ajouté.
+- ATTENTION : touche `apps/api/src/` → fusion = déploiement API ; vérifier avec « Verify MIMT live release SHAs » (3 SHA).
+- Vérifié localement : tsc propre ; suite API complète sur PostgreSQL 16 jetable : 1171 réussis, 0 échec, 0 ignoré. Non vérifié : appel réel au (855), Twilio réel, appareils.
+- L'index TAKATAK-SKILLS-INDEX.md est absent de cet environnement : règles du dépôt (AGENTS.md, handoff) appliquées.
+- Prochaine action : relire la CI sur la tête exacte ; fusion seulement avec le « oui » de Matt, après #164.
+
+## 2026-12-10 — Couche 7 : le flux vocal rejoué sur PostgreSQL réel + défaut de doublons trouvé et corrigé (claude)
+
+- PR brouillon #164, branche `claude/voice-proofs-postgres-20261210`, base #163. Aucun appel réel, aucun push réel, aucun secret, rien soumis aux magasins.
+- `apps/api/test/partnerPostgresRehearsal.test.ts` : 4 scénarios (statuts terminaux simultanés → une réponse, un call.completed, un débit ; 5 entrants identiques simultanés → un appel, un call.ringing ; crédits jamais sous zéro sous 3 appels simultanés ; appel sans réponse gratuit) exécutés en mémoire ET sur PostgreSQL quand `TEST_DATABASE_URL` est défini (la CI `repo-contract-tests` le fait).
+- DÉFAUT RÉEL trouvé sur PostgreSQL : `partnerCallRinging` faisait lire-puis-écrire ; 5 webhooks Twilio identiques simultanés produisaient 3 événements `call.ringing` (la mémoire en donnait 1). Correctif minimal : `createCallOnce` (interface, mémoire, PostgreSQL `insert … on conflict (call_sid) do nothing`) utilisé par `partnerCallRinging`. `createCall` inchangé. Test de contrat ajouté (8 reprises simultanées → une seule insertion).
+- ATTENTION : cette PR touche `apps/api/src/` → la fusion déclenche un déploiement API ; vérifier ensuite avec « Verify MIMT live release SHAs » (3 SHA concordants).
+- Vérifié localement : tsc api propre ; suite API complète sur PostgreSQL 16 jetable : 1163 réussis, 0 échec, 0 ignoré. Non vérifié : appel réel au (855), signatures/URLs Twilio réelles, appareils.
+- Prochaine action : relire la CI (4 tâches) sur la tête exacte ; fusion seulement avec le « oui » de Matt, après #163.
+
+## 2026-12-10 — Couche 6 : livraison au portail BesoinAvocat lent, en panne ou hostile (claude)
+
+- Branche `claude/voice-proofs-delivery-20261210`, empilée sur #162. `apps/api/test/partnerDeliveryRehearsal.test.ts`, 4 tests, aucun changement de `src/` ni des docs.
+- Couvre : reprises exactes (30 s, 60 s, 120 s…), rien d'envoyé 1 s trop tôt, 10e échec final puis plus jamais d'envoi; chaque requête = POST JSON signé, `redirect: "manual"`, `AbortSignal`, `X-MIMT-Event`/`X-MIMT-Delivery` cohérents avec le corps, URL sans secret, corps sans secret; timeout, reset réseau et 503 enregistrés sans secret ni signature dans `lastError`; un échec n'empêche pas les événements suivants du même passage, l'ordre d'essai = ordre de création, la reprise garde le même `id`.
+- Mutation vérifiée : changer le délai de base de 30 s à 60 s fait échouer 2 tests.
+- CONSTAT (docs ≠ code, rien modifié) : docs/MIMT-CONNECT.md dit « jusqu'à 4 h », mais avec 10 essais la plus longue attente est 30 s × 2^8 = 7680 s (~2 h 8); le plafond de 4 h n'est jamais atteint. Soit corriger la phrase des docs, soit relever le nombre d'essais : décision du propriétaire.
+- Non vérifié : portail BesoinAvocat réel, appel réel, PostgreSQL pour ces tests (en mémoire).
+
+## 2026-12-10 — Couche 5 : ce que vit l'appelant quand personne ne répond (claude)
+
+- Branche `claude/voice-proofs-caller-20261210`, empilée sur #161. `apps/api/test/partnerCallerRehearsal.test.ts`, 10 tests, aucun changement de `src/` ni des docs.
+- Couvre : `no-answer`/`busy`/`failed`/`canceled`/statut inconnu = messagerie vocale bilingue, français d'abord, bip, enregistrement borné; `completed`/`answered` = raccrocher sans messagerie; même résultat Twilio rejoué = même TwiML; résultat non signé = 403; entrées manquantes ou entreprise inconnue = pas de 5xx ni d'enregistrement; appel sans réponse gratuit; aucun audio, identifiant d'enregistrement ou transcription dans les événements du portail.
+- Mutation vérifiée : porter VOICEMAIL_MAX_S à 3000 fait échouer 5 tests.
+- À noter (décision du propriétaire, pas un défaut de test) : le TwiML de la messagerie demande `transcribe="true"` à Twilio; pour une ligne d'avocats (renseignements juridiques), confirmer avec la revue Loi 25 que cette transcription côté Twilio est voulue.
+- Non vérifié : appel réel, Twilio réel, PostgreSQL pour ces tests (en mémoire).
+
+## 2026-12-10 — Couche 4 : qui est réellement composé (claude)
+
+- Branche `claude/voice-proofs-routing-20261210`, empilée sur #160. `apps/api/test/partnerRoutingRehearsal.test.ts`, 10 tests, aucun changement de `src/` ni des docs.
+- Couvre : simultané = un seul `<Dial>` à deux `<Number>`; séquentiel = seul le premier avocat déclaré sonne, le suivant par le rappel `pbx/dial-result` (`no-answer`); avocat hors ligne ou désactivé jamais composé; personne de joignable = TwiML valide, appel enregistré, aucun débit, retour à la normale dès qu'un avocat revient; `ringTimeoutS` refusé hors 5–120 et reflété dans le TwiML; téléphones 911 refusés ou jamais composés comme urgence; téléphones mal formés = 4xx sans création; un nom d'avocat avec balises n'injecte pas de TwiML.
+- Constat : `strategy` est obligatoire dans le PUT du groupe de chasse (400 sinon); ce n'est pas un défaut, juste à savoir pour BesoinAvocat.
+- Non vérifié : appel réel, Twilio réel, PostgreSQL pour ces tests (en mémoire).
+
+## 2026-12-10 — Couche 3 : contrat docs ↔ code du flux partenaire (claude)
+
+- Branche `claude/voice-proofs-docs-contract-20261210`, empilée sur #159. `apps/api/test/partnerDocsContract.test.ts`, 5 tests, aucun changement de `src/` ni des docs.
+- Les docs font foi : chaque événement cité existe et chaque événement envoyé est documenté; l'en-tête `X-MIMT-Signature` et « abandon après 10 essais » sont ceux du code; le vérificateur Node imprimé dans docs/MIMT-CONNECT.md est exécuté tel quel contre `signWebhook` (accepte, refuse corps modifié, mauvais secret, ±301 s, en-tête absent); les chemins `/webhooks/twilio/{voice/inbound,voice/status,sms/inbound,pbx/leg}` des docs sont de vraies routes (403 sans signature); les 10 codes `issues` de la table du 855 sont dans docs et code.
+- Mutations vérifiées : tolérance changée ou événement renommé dans les docs = échec.
+- Non vérifié : appel réel, Twilio réel, PostgreSQL pour ces tests (en mémoire), portail BesoinAvocat en direct.
+
+## 2026-12-10 — Couche de répétition 2 : doublons simultanés, entrées mal formées, isolation (claude)
+
+- Branche `claude/voice-proofs-hardening-20261210`, empilée sur #158 (e8e9f16d). Fichier `apps/api/test/partnerRehearsalEdges.test.ts`, 7 tests, tests seulement, aucun changement de `src/`.
+- Couvre : statut terminal x8 en parallèle = un seul `call.completed` et un seul débit; deux « 1 » simultanés = un seul `call.answered`; inbound x5 = un appel et un `call.ringing`; champs vides/étranges sans 5xx ni trace; `CallDuration` négative sans charge négative; aucune clé/secret dans le TwiML; un appel vers un autre numéro ne touche pas le partenaire.
+- Vérifié : api tsc propre, suite complète 86 fichiers, 1021 réussis, 103 ignorés (mémoire). Non vérifié : concurrence réelle PostgreSQL (le dépôt en mémoire est mono-fil), appel réel, Twilio réel.
+- Prochaine action : sur « oui » de Matt, fusionner dans l'ordre #155, #158, #156, #157 (runbook Drive); PR #159 (brouillon, base #158, CI 4/4 verte sur 0b63e58f) : à fusionner après #158, sur le oui de Matt.
+## 10 décembre 2026 — Nº 157, notifications mobiles
+
+La branche de revue repose maintenant sur #156 à `5be8dfe1`, qui inclut #155 à `b7e087d3`. Les trois fichiers mobiles de #157 sont conservés à l’identique. Vérifier le routage au toucher en CI puis sur appareils avec les fournisseurs configurés. La validation de la base et l’accord individuel restent nécessaires après les fusions précédentes. Aucune notification réelle.
+
+## 10 décembre 2026 — Base de revue de la nº 156
+
+La branche reprend la nº 155 à `b7e087d3`, dont la migration 0040 et la suppression conditionnelle des inscriptions. Les appels FCM et APNs restent réservés à Twilio Voice. Dans fcmApnsPush.ts et son test, une erreur de projet ou un 404 générique conserve le jeton. Seule une erreur client avec le détail FCM UNREGISTERED autorise son retrait. [Référence Firebase](https://firebase.google.com/docs/cloud-messaging/error-codes)
+
+Vérifier les contrôles sur cette tête, puis la nº 157. Après l’accord individuel sur les PR précédentes, réexaminer la base et la CI. Aucun changement de production. Les essais sur appareils et la configuration des fournisseurs restent à faire.
+
+## 2026-12-10 — Envoi serveur FCM + APNs (claude, branche claude/native-push-fcm-apns-20261210, empilée sur PR #155, sans PR)
+
+- **Fait** : `apps/api/src/services/fcmApnsPush.ts` (`FcmPushSender` HTTP v1 + JWT RS256 de compte de service; `ApnsPushSender` HTTP/2 + JWT ES256 en cache 50 min; transport HTTP/2 injectable) branché dans le `NativePushNotifier` de `bootstrap.ts` par `token.provider`; variables optionnelles `FCM_PROJECT_ID`, `FCM_SERVICE_ACCOUNT_JSON_BASE64`, `APNS_KEY_ID`, `APNS_TEAM_ID`, `APNS_PRIVATE_KEY_BASE64`, `APNS_BUNDLE_ID`, `APNS_ENVIRONMENT` (noms seulement; `config.ts`, docs/DEPLOYMENT.md). Politique : jamais d'alerte `incoming_call` via FCM/APNs (Twilio Voice sonne déjà ces appareils), voir docs/DECISIONS.md. Tests `apps/api/test/fcmApnsPush.test.ts` (clés jetables générées au test, fetch/transport simulés, serveur HTTP/2 local, JWT vérifiés avec la clé publique, suppression de jetons périmés, fournisseur ignoré si non configuré, aucune fuite dans les journaux).
+- **Non vérifié** : aucun appel réel vers FCM ni APNs, aucun appareil, aucune clé réelle; formats d'après la documentation fournisseur. Mobile non touché. 9-1-1 non touché.
+- **Prochaine action** : CI sur la tête de branche; la PR doit suivre la fusion de #155 (ou y être rebasée); puis fournir les variables ci-dessus (Matt: console Firebase + clé APNs .p8) et un essai sur appareil réel (texto reçu, jeton désinstallé supprimé).
+
+## 2026-12-10 — Répétition en processus du flux webhook Twilio + partenaire BesoinAvocat (claude, session 01Hdrs2Ze8tcQT4tk63b1KvK)
+
+- **Tâche** : prouver sans le propriétaire tout ce qui peut l'être avant l'arrivée du (855) 328-6228. Branche `claude/voice-partner-rehearsal-20261210` (depuis main 614870c), poussée, **aucun PR, aucune fusion**.
+- **Fichiers** : `apps/api/test/partnerRehearsal.test.ts` (nouveau, 14 tests, mémoire); `apps/api/src/routes/twilioVoice.ts` (correctif minimal); `WORKLOG.md`.
+- **Défaut réel trouvé et corrigé** : `POST /webhooks/twilio/voice/status` réécrivait `calls.status` avec un statut non terminal arrivé en retard (`ringing`/`in-progress` après `completed`). L'appel redevenait « actif » (`countActiveCalls`, limite d'appels simultanés) et plus aucun callback ne le refermait. Maintenant : un statut non terminal reçu après un statut terminal est ignoré (204). Test écrit d'abord, vu en échec (`'ringing'` au lieu de `'completed'`), puis vert. Le débit partenaire et `call.completed` étaient déjà uniques (garde `finalizedAt`).
+- **Couvert par la répétition** : inbound signé → TwiML groupe de chasse conforme → `call.ringing` livré (2xx) → réponse (touche 1 seulement, premier gagnant, bon `externalId`) → `call.completed` unique malgré doublons/retards/désordre → grand livre idempotent, jamais négatif, 2 crédits par minute entamée; vérificateur BesoinAvocat écrit indépendamment depuis `docs/MIMT-CONNECT.md` (en-tête `t=,v1=`, tolérance 300 s, `X-MIMT-Delivery` = `id`, re-signature à chaque essai, même passé 300 s de backoff); signature absente/invalide => 403 sans effet de bord sur inbound, status, leg, whisper-input; numéro inconnu/libéré, compte suspendu/fermé, partenaire suspendu => TwiML sûr, rien d'enregistré; 9-1-1 sortant jamais bloqué (partenaire suspendu, crédits 0, entreprise et compte suspendus, DND, liste de blocage); chaque code `issues` du tableau de diagnostics produit isolément + garde de dérive docs/code.
+- **NON prouvé** (gestes propriétaire / réel) : les six preuves sur un vrai appel; signature Twilio réelle et URL réelles du numéro; portail BesoinAvocat en ligne (déploiement ignoré), égalité des deux secrets; état Twilio/console; SHA live. Aucun appel Twilio/BesoinAvocat réel, aucun secret affiché ou écrit.
+- **Prochaine action** : Matt — session admin `GET /v1/admin/twilio/diagnostics` (`issues: []` sur le 855), puis l'unique appel réel autorisé (docs/MIMT-BESOINAVOCAT-LIVE-VERIFICATION.md).
+## 2026-12-10 18:42 EST — rotation screen 8 : preuve LIVE + amélioration Fongo
+
+- Main vérifié : `614870c04ee4bd4887f4b870e7f4f436004bcc2b`.
+- GitHub Actions `Verify MIMT live release SHAs` run 48668490554 : **SUCCESS** le 2026-12-10 23:32 UTC. Logs : `mimt.ca` et `app.mimt.ca` servent le SHA complet 614870c04ee4bd4887f4b870e7f4f436004bcc2b; `api.mimt.ca` sert `614870c04ee4`; PASS 3/3; aucun appel placé.
+- Concurrent direct relu sur sources officielles Fongo Works/Fongo Mobile. Écart autonome choisi : partage de messagerie vocale visuelle.
+- Branche `agent/fongo-voicemail-share-20261210` : ajout d'un bouton natif Partager/Share au message vocal, utilisant le lien audio privé temporaire déjà signé par l'API; FR/EN; aucun WebView, secret, achat, appel, changement Twilio/Stripe/9-1-1.
+- Rapport : `docs/MIMT-COMPETITOR-FONGO-2026-12-10.md`.
+- Ce changement n'est pas encore sur `main` à cette entrée : PR/CI/fusion et nouvelle preuve LIVE requises.
+- Restent propriétaire/réglementaire : tests appareils physiques + builds/signatures/comptes stores; essai Twilio/Verify non urgent explicitement autorisé; revue Loi 25/ÉFVP/9-1-1; restauration d'une vraie sauvegarde production. Aucun de ces gates n'est déduit d'un healthcheck.
+## 10 décembre 2026 — Alertes et inscriptions ADM, nº 155
+
+Le [contrôle de 18 h 48 HNE](https://github.com/takatakca/mimtcaapp/actions/runs/48668490554/job/149612569913) confirme le main `614870c0` sur les trois domaines. Le suivi des 503 reste ouvert. Sur la base `ea6a0bee`, nativePush.ts et nativePush.test.ts distinguent désormais la désinscription ADM (400 Unregistered) d’une erreur de routage ou d’identité de l’émetteur. L’alerte HMS et ADM propose d’ouvrir MIMT en français et en anglais. Elle ne promet plus de décrocher. [Contrat ADM](https://developer.amazon.com/docs/adm/send-message)
+
+Relire la CI, les tests PostgreSQL et l’essai mobile sur la nouvelle tête. Vérifier les alertes sur appareils après configuration. Conserver 0039 puis 0040 et le nettoyage conditionnel dans les branches suivantes. Accord individuel et autorisation O-14 requis avant publication. Aucune livraison réelle.
+
+## 10 décembre 2026, 18 h 32 HNE — Notifications natives, PR nº 155
+
+Base vérifiée `a52796cb`. Un accusé tardif de jeton périmé pouvait supprimer une réinscription ou un transfert récent. Le nettoyage compare désormais l’inscription utilisée lors de l’envoi, atomiquement sur PostgreSQL et en mémoire. Aucun changement de migration. Voir apps/api/src/services/nativePush.ts et le contrat des dépôts.
+
+Contrôler la CI PostgreSQL et mobile, puis obtenir le oui de Matt pour la nº 155. Maintenir la pause des inscriptions pendant 0039 et 0040. Pour la nº 156, conserver le routage par fournisseur et deletePushTokenIfCurrent(t).
+
+Le [contrôle des trois versions à 18 h 28 HNE](https://github.com/takatakca/mimtcaapp/actions/runs/48668490554/job/149602656957) confirme `614870c0` en production. Les ajouts de cette branche ne sont pas déployés. Aucun appel, envoi externe ou paiement. Voir [le suivi nº 128](https://github.com/takatakca/mimtcaapp/issues/128).
+
+## 2026-12-10 — Push natif Amazon (ADM) et Huawei (HMS), tranche vérifiable sans appareil (claude, branche claude/native-push-hms-adm-20261210, non fusionnée, sans PR)
+
+- **Fait** : `provider` (`fcm|apns|hms|adm`) sur `POST /v1/push/register` (partagé, route, dépôts mémoire + PostgreSQL, migration `0039_push_token_provider.sql` + `MIGRATION_ORDER`); `apps/api/src/services/nativePush.ts` (envoi REST HMS et ADM, `NativePushNotifier`, `CompositeNotifier` branché dans `bootstrap.ts`); variables optionnelles `HMS_PUSH_APP_ID/SECRET`, `ADM_CLIENT_ID/SECRET` (noms seulement); mobile `src/lib/nativePushProvider.ts` + `services/push.ts`; section « Notifications natives » dans `docs/store/AMAZON-HUAWEI.md`.
+- **Constat** : le serveur ne contient AUCUN envoi APNs/FCM natif (les jetons sont stockés, `deps.notifier` n'envoie que Web Push avant cette tranche). Les jetons `fcm`/`apns` ne reçoivent donc toujours rien; ce n'est pas corrigé ici.
+- **Non vérifié** : aucun envoi réel vers Huawei/Amazon (formats d'après la documentation fournisseur), aucun appareil, aucune réponse à un appel app fermée. Module natif `MimtHmsPush`/`MimtAdmPush` absent : l'app ne s'enregistre pas sur ces builds. 9-1-1 non touché.
+- **Prochaine action** : CI (dont PostgreSQL) sur la tête de branche, puis revue; ensuite étapes natives du document (SDK HMS/ADM, fichiers `agconnect-services.json` / `api_key.txt`, plugins réservés à `STORE_TARGET`) et essai sur tablette Fire + appareil Huawei.
+
 ## 2026-12-08 ~22:10 UTC — Finalisation : file 149–153 fusionnée, modèle A complété, preuves LIVE (claude, session 013t9Lv1)
 
 **Fusions (pré-approuvées par ordre de Matt, file 149 → 150 puis fin de file)** :
@@ -21,6 +254,14 @@
 4. Modèle A : jeton du sous-compte dans TWILIO_SUBACCOUNT_TOKENS (Coolify), choix de la cadence et de la marge standard de refacturation ; appel test du 819-803-3772.
 5. Magasins mobiles : compte Google Play, clé + 4 secrets ANDROID_UPLOAD_*, Firebase, captures appareil réel (PR #149 documente tout).
 Aucun secret écrit ; rien chez Twilio modifié ; aucun appel réel placé ; 9-1-1 intact.
+
+## 10 décembre 2026 · Vitrine FR et EN
+
+Le contrôle de 17 h 29 HNE a trouvé 88 pages publiques accessibles et un lien #numero sans cible sur 84 pages. La [PR 179](https://github.com/takatakca/mimtcaapp/pull/179) redirige ce lien vers le sélecteur de la bonne langue, retire les promesses de transfert immédiat et sépare les fonctions prévues. Le contrôle d’export vérifie les ancres et les avis dans les deux langues.
+
+Sur la révision 5cd84ab9, la CI a validé 88 pages et 476 liens vers des sections. La révision suivante retire les badges des magasins sans fiche publiée et présente 1 200 points sur le Web. La mission de 300 points requiert une attestation native, impossible avec un simple raccourci Web. Les règles et le plafond de l’API restent inchangés. Deux tests supplémentaires couvrent le menu mobile, le dialogue d’installation et la restitution du focus.
+
+Les scénarios Chromium ont testé les formulaires et le sélecteur en interceptant le réseau. Aucune réservation ni transmission réelle. Vérifier la CI de la tête publiée et obtenir la décision de Matt. Après publication, contrôler les 88 pages et les versions servies. Le correctif PostgreSQL reste dans la [PR 155](https://github.com/takatakca/mimtcaapp/pull/155).
 
 ## 2026-12-08 02:03 EST — reprise et certification CI de la tête actuelle
 

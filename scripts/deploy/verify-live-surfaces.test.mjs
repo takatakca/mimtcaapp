@@ -20,8 +20,8 @@ test("passes only when three public surfaces serve the exact main release", asyn
   const fake = mock();
   const result = await verifyLiveSurfaces(fullSha, fake.fetchImpl);
   assert.equal(result.ok, true);
-  assert.equal(result.results.length, 3);
-  assert.deepEqual(fake.requests.map((r) => new URL(r.url).hostname), ["mimt.ca", "app.mimt.ca", "api.mimt.ca"]);
+  assert.equal(result.results.length, 4);
+  assert.deepEqual(fake.requests.map((r) => r.url), ["https://mimt.ca/mimt-release.json", "https://app.mimt.ca/mimt-release.json", "https://api.mimt.ca/readyz", "https://api.mimt.ca/healthz"]);
   assert.ok(fake.requests.every((r) => r.opts.method === "GET"));
 });
 test("a stale site manifest fails despite HTTP 200", async () => {
@@ -50,6 +50,38 @@ test("a malformed SHA is rejected and no network requests are made", async () =>
   const fake = mock();
   await assert.rejects(verifyLiveSurfaces("8481cacc", fake.fetchImpl), /40-hex/);
   assert.equal(fake.requests.length, 0);
+});
+
+for (const [kind, type, body, expected] of [
+  ["HTML", "Text/HTML; charset=utf-8", "<html>private details</html>", "HTTP 503 (HTML, readiness unknown)"],
+  ["ping failure", "application/json", { ok: false, db: "down" }, "HTTP 503 (JSON, db=down)"],
+  ["missing migrations", "application/json", { ok: false, db: "up", schema: "outdated" }, "HTTP 503 (JSON, schema=outdated)"],
+  ["unreadable ledger", "application/json; charset=utf-8", { ok: false, db: "up", schema: "unknown" }, "HTTP 503 (JSON, schema=unknown)"],
+  ["unrecognized JSON", "application/json", { ...ready }, "HTTP 503 (unrecognized JSON)"],
+  ["malformed JSON", "application/json", "{private details", "HTTP 503 (unreadable JSON)"],
+  ["plain text", "text/plain", "private details", "HTTP 503 (plain text, readiness unknown)"],
+  ["other content", "application/octet-stream", "private details", "HTTP 503"],
+]) {
+  test("API 503 stays failed and sanitized for " + kind, async () => {
+    const { fetchImpl } = mock();
+    const payload = typeof body === "string" ? body : JSON.stringify({ ...body, error: "private details" });
+    const proof = await verifyLiveSurfaces(fullSha, (url, opts) => new URL(url).hostname === "api.mimt.ca"
+      ? new Response(payload, { status: 503, headers: { "content-type": type } })
+      : fetchImpl(url, opts));
+    assert.equal(proof.ok, false);
+    assert.deepEqual(proof.results[2], { name: "api.mimt.ca", ok: false, status: 503, reason: expected });
+    assert.equal(JSON.stringify(proof).includes("private details"), false);
+  });
+}
+test("readyz success cannot conceal an independent healthz failure", async () => {
+  const { fetchImpl } = mock();
+  for (const response of [new Response("private details", { status: 503 }), Response.json({ ok: false })]) {
+    const result = await verifyLiveSurfaces(fullSha, (url, opts) => url.endsWith("/healthz") ? response : fetchImpl(url, opts));
+    assert.equal(result.results[2].ok, true);
+    assert.equal(result.results[3].ok, false);
+    assert.equal(result.ok, false);
+    assert.equal(JSON.stringify(result).includes("private details"), false);
+  }
 });
 test("network errors fail closed without leaking source exception messages", async () => {
   const result = await verifyLiveSurfaces(fullSha, async () => { throw new Error("Token secret cannot be disclosed"); });

@@ -288,14 +288,23 @@ export async function emitPartnerEvent(deps: AppDeps, p: PartnerRow, eventType: 
  * data }`; header X-MIMT-Signature `t=<unix>,v1=<hex HMAC-SHA256 of "<t>.<body>">` with the partner's secret.
  * A 2xx is delivered; anything else (redirects included) is retried with backoff, dead after 10 attempts.
  */
+/** How long a run owns an event it is delivering: longer than WEBHOOK_TIMEOUT_MS, short enough to retry after a crash. */
+const WEBHOOK_LEASE_MS = 120_000;
+
 export async function deliverPartnerWebhooks(deps: AppDeps, log: Log, opts: { fetchImpl?: typeof fetch; now?: Date } = {}) {
   if (!partnersOn(deps)) return { delivered: 0, failed: 0 };
-  const now = opts.now ?? deps.now();
+  // Keep the same eligibility cutoff for list and claim: another worker may have rescheduled
+  // an event since we read its attempt count. Actual timers must follow the clock as the batch drains.
+  const dueThrough = opts.now ?? deps.now();
   const doFetch = opts.fetchImpl ?? fetch;
   const partners = new Map<string, PartnerRow | null>();
   let delivered = 0;
   let failed = 0;
-  for (const ev of await deps.repo.partners.listDueEvents(now, 50)) {
+  for (const ev of await deps.repo.partners.listDueEvents(dueThrough, 50)) {
+    // Overlapping runs (a slow tick, two instances during a redeploy): only the run that claims the event sends it.
+    // The lease outlives the request timeout; a run that dies leaves the event due again once it expires.
+    const leaseUntil = new Date(deps.now().getTime() + WEBHOOK_LEASE_MS);
+    if (!(await deps.repo.partners.claimEventForDelivery(ev.id, dueThrough, leaseUntil))) continue;
     if (!partners.has(ev.partnerId)) partners.set(ev.partnerId, await deps.repo.partners.getPartner(ev.partnerId));
     const p = partners.get(ev.partnerId);
     if (!p?.webhookUrl || !p.webhookSecretEncrypted || webhookUrlProblem(p.webhookUrl)) {
@@ -310,7 +319,7 @@ export async function deliverPartnerWebhooks(deps: AppDeps, log: Log, opts: { fe
     }
     const body = JSON.stringify({ id: ev.id, type: ev.eventType, created_at: ev.createdAt.toISOString(), data: ev.payload });
     try {
-      const signature = signWebhook(deps.cipher.decrypt(p.webhookSecretEncrypted), body, Math.floor(now.getTime() / 1000));
+      const signature = signWebhook(deps.cipher.decrypt(p.webhookSecretEncrypted), body, Math.floor(deps.now().getTime() / 1000));
       const res = await doFetch(p.webhookUrl, {
         method: "POST",
         headers: {
@@ -330,7 +339,7 @@ export async function deliverPartnerWebhooks(deps: AppDeps, log: Log, opts: { fe
     } catch (err) {
       failed++;
       const attempts = ev.attempts + 1;
-      const next = attempts >= WEBHOOK_MAX_ATTEMPTS ? null : new Date(now.getTime() + Math.min(30_000 * 2 ** ev.attempts, 4 * 3600_000));
+      const next = attempts >= WEBHOOK_MAX_ATTEMPTS ? null : new Date(deps.now().getTime() + Math.min(30_000 * 2 ** ev.attempts, 4 * 3600_000));
       await deps.repo.partners.markEventFailed(ev.id, String(err instanceof Error ? err.message : err), next);
       log.warn({ eventId: ev.id, partnerId: ev.partnerId, type: ev.eventType, attempts, dead: next === null }, "partner webhook delivery failed");
     }
@@ -557,7 +566,7 @@ export async function partnerCallRinging(deps: AppDeps, input: { business: Busin
   if (!p) return;
   if (await deps.repo.partners.getCallBySid(input.callSid)) return; // Twilio retried the webhook.
   const at = deps.now();
-  const call = await deps.repo.partners.createCall({
+  const { call, created } = await deps.repo.partners.createCallOnce({
     partnerId: p.id,
     callSid: input.callSid,
     direction: "inbound",
@@ -566,6 +575,8 @@ export async function partnerCallRinging(deps: AppDeps, input: { business: Busin
     huntGroupKey: await huntKeyFor(deps, p, input.target, at),
     startedAt: at,
   });
+  // Concurrent retries of the same Twilio webhook: only the request that inserted the row announces it.
+  if (!created) return;
   await emitPartnerEvent(deps, p, "call.ringing", {
     call_id: call.id,
     direction: "inbound",
@@ -696,7 +707,8 @@ export async function reconcilePartnerCalls(deps: AppDeps, log: Log | undefined,
 /** One alert per empty balance (cleared by the next top-up): error log for monitoring + audit row. */
 async function creditsExhausted(deps: AppDeps, log: Log | undefined, p: PartnerRow, meta: { callId: string; cost: number; charged: number }) {
   if (p.creditsExhaustedAt) return;
-  await deps.repo.partners.updatePartner(p.id, { creditsExhaustedAt: deps.now() });
+  // Atomic: when several calls end at the same instant on an empty balance, only the one that flags it alerts.
+  if (!(await deps.repo.partners.markCreditsExhausted(p.id, deps.now()))) return;
   log?.error({ partnerId: p.id, ...meta }, "partner credits exhausted: calls keep ringing, unbilled");
   await deps.repo.audit({ actorUserId: null, action: "partner.credits_exhausted", targetType: "partner", targetId: p.id, meta });
 }

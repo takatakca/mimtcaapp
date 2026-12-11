@@ -75,6 +75,50 @@ describe("live number picker: public search", () => {
     expect((await search("418")).json().error).toBe("carrier_unavailable");
   });
 
+  it("does not report an unverified 514 as sold out when 438 answers", async () => {
+    twilio.searchLocalNumbers.mockRejectedValueOnce(new Error("timeout"))
+      .mockResolvedValueOnce([{ e164: "+14385550123", locality: "Montréal", region: "QC" }]);
+    const res = await search("514");
+    expect(res.statusCode).toBe(200);
+    const { fallback, numbers } = res.json();
+    expect(numbers[0].e164).toBe("+14385550123");
+    expect(fallback).toMatchObject({ from: "514", to: "438" });
+    expect(fallback.message.fr).toMatch(/vérifier.*514.*438/);
+    expect(fallback.message.en).toMatch(/verify.*514.*438/);
+    expect(fallback.message.fr).not.toMatch(/épuisé/);
+    expect(fallback.message.en).not.toMatch(/sold out/);
+  });
+
+  it("returns 503 for a partial failure without results and retries the failed code", async () => {
+    twilio.searchLocalNumbers.mockRejectedValueOnce(Object.assign(new Error("offline"), { code: "PRIVATE_REASON" }));
+    const res = await search("514");
+    expect(res.statusCode).toBe(503);
+    expect(res.json().error).toBe("carrier_unavailable");
+    expect(res.body).not.toContain("PRIVATE_REASON");
+    expect((await search("514")).json().numbers).toEqual(NUMBERS);
+  });
+
+  it("still returns a genuine empty result when all checks succeed", async () => {
+    twilio.searchLocalNumbers.mockResolvedValue([]);
+    const res = await search("514");
+    expect(res.statusCode).toBe(200);
+    expect(res.json().numbers).toEqual([]);
+  });
+
+  it("shares only the in-flight carrier lookup and checks local eligibility for each visitor", async () => {
+    let finish!: (value: typeof NUMBERS) => void;
+    const wait = new Promise<typeof NUMBERS>((resolve) => { finish = resolve; });
+    twilio.searchLocalNumbers.mockReturnValue(wait);
+    const local = vi.spyOn(ctx.deps.repo.numberHolds, "liveHeld");
+    const pair = Promise.all([search("514"), search("514", "203.0.113.9")]);
+    await vi.waitFor(() => expect(twilio.searchLocalNumbers).toHaveBeenCalled());
+    finish(NUMBERS);
+    const responses = await pair;
+    expect(twilio.searchLocalNumbers).toHaveBeenCalledTimes(1);
+    expect(local).toHaveBeenCalledTimes(2);
+    for (const res of responses) expect(res.json().numbers).toEqual(NUMBERS);
+  });
+
   it("offers 438 de Montréal when 514 is sold out, and says so", async () => {
     twilio.searchLocalNumbers.mockImplementation((async ({ areaCode }: { areaCode?: string }) =>
       areaCode === "438" ? [{ e164: "+14385550123", locality: "Montréal", region: "QC" }] : []) as never);

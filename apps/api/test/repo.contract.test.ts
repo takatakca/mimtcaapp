@@ -84,6 +84,20 @@ for (const [name, make, enabled] of impls) {
       expect(ents.find((e) => e.feature === "extra_number")?.limit).toBe(2);
     });
 
+    it("filters a carrier batch without offering assigned or quarantined numbers", async () => {
+      const { account } = await seed();
+      const now = new Date();
+      const n = await repo.createNumber({ e164: "+15145550100", twilioSid: "PN1", telecomAccountId: account.id, kind: "local", state: "active", lastActivityAt: now, stateChangedAt: now });
+      const batch = [n.e164, "+15145550102", n.e164];
+      expect(await repo.unreleasedNumbers([])).toEqual(new Set());
+      expect(await repo.unreleasedNumbers(["+15145550102"])).toEqual(new Set());
+      expect(await repo.unreleasedNumbers(batch)).toEqual(new Set([n.e164]));
+      await repo.updateNumber(n.id, { state: "quarantine" });
+      expect(await repo.unreleasedNumbers(batch)).toEqual(new Set([n.e164]));
+      await repo.updateNumber(n.id, { state: "released" });
+      expect(await repo.unreleasedNumbers(batch)).toEqual(new Set());
+    });
+
     it("numbers and e911", async () => {
       const { user, account } = await seed();
       const now = new Date();
@@ -166,6 +180,21 @@ for (const [name, make, enabled] of impls) {
       expect(await repo.countActiveFreeNumbers(now)).toBe(3);
     });
 
+    it("ignores stale progress writes after each terminal call status, preserving the full final row", async () => {
+      const { user, account } = await seed();
+      for (const status of ["completed", "busy", "failed", "no-answer", "canceled"]) {
+        const call = await repo.upsertCall({
+          twilioCallSid: `CA-${status}`, telecomAccountId: account.id, userId: user.id, direction: "inbound", kind: "pstn",
+          fromNumber: "+14165550123", toNumber: "+15145550100", status: "queued", startedAt: new Date(),
+        });
+        expect((await repo.updateCall(call.id, { status: "ringing" })).status).toBe("ringing");
+        const final = await repo.updateCall(call.id, { status, endedAt: new Date(), durationS: 61 });
+        expect(await repo.updateCall(call.id, { status: "in-progress", durationS: null })).toEqual(final);
+        expect(await repo.getCallBySid(call.twilioCallSid)).toEqual(final);
+        expect((await repo.updateCall(call.id, { usageApplied: true })).usageApplied).toBe(true);
+      }
+    });
+
     it("calls page (keyset pagination, own account only)", async () => {
       const { user, account } = await seed();
       const other = await repo.createAccount({ ownerUserId: user.id, kind: "business", status: "ACTIVE_MANAGED", riskTier: "new" });
@@ -210,6 +239,17 @@ for (const [name, make, enabled] of impls) {
       expect(await repo.listConversations(account.id)).toEqual([]);
     });
 
+    it("createVoicemailOnce: exactly one of 6 concurrent callback deliveries inserts the voicemail", async () => {
+      const { account } = await seed();
+      const now = new Date();
+      const n = await repo.createNumber({ e164: "+15145550100", twilioSid: null, telecomAccountId: account.id, kind: "local", state: "active", lastActivityAt: now, stateChangedAt: now });
+      const vm = { telecomAccountId: account.id, phoneNumberId: n.id, callSid: "CA2", recordingSid: "RE2", fromNumber: "+14165550123", audioUrl: "https://x", durationS: 5 };
+      const racers = await Promise.all(Array.from({ length: 6 }, () => repo.createVoicemailOnce(vm)));
+      expect(racers.filter((r) => r.created)).toHaveLength(1);
+      expect(new Set(racers.map((r) => r.voicemail.id)).size).toBe(1);
+      expect((await repo.createVoicemailOnce(vm)).created).toBe(false);
+    });
+
     it("voicemail, consents, fraud events", async () => {
       const { user, account } = await seed();
       const now = new Date();
@@ -244,6 +284,76 @@ for (const [name, make, enabled] of impls) {
       await repo.deletePushTokensForUser(other.id);
       expect(await repo.listPushTokens(other.id)).toEqual([]);
     });
+
+    it("push token provider (default by platform, hms/adm on android, stale delete)", async () => {
+      const { user } = await seed();
+      // No provider (older client): ios = apns, android = fcm.
+      expect((await repo.upsertPushToken({ userId: user.id, platform: "ios", kind: "messages", token: "p-ios" })).provider).toBe("apns");
+      expect((await repo.upsertPushToken({ userId: user.id, platform: "android", kind: "messages", token: "p-and" })).provider).toBe("fcm");
+      const hms = await repo.upsertPushToken({ userId: user.id, platform: "android", kind: "messages", token: "p-hms", provider: "hms" });
+      expect(hms.provider).toBe("hms");
+      expect((await repo.upsertPushToken({ userId: user.id, platform: "android", kind: "messages", token: "p-adm", provider: "adm" })).provider).toBe("adm");
+      // Same token re-registered with another provider: the row follows.
+      expect((await repo.upsertPushToken({ userId: user.id, platform: "android", kind: "messages", token: "p-adm", provider: "fcm" })).provider).toBe("fcm");
+      await repo.deletePushTokenIfCurrent(hms);
+      await repo.deletePushTokenIfCurrent(hms); // already gone: no-op
+      expect((await repo.listPushTokens(user.id)).map((x) => x.token).sort()).toEqual(["p-adm", "p-and", "p-ios"]);
+    });
+
+    it("stale delivery cleanup respects refreshes, transfers and replacements across providers", async () => {
+      const { user } = await seed();
+      const other = await repo.createUser({ globalUserId: "gu_2", locale: "en-CA", displayName: "B" });
+      for (const provider of ["hms", "adm", "fcm", "apns"] as const) {
+        const platform = provider === "apns" ? "ios" : "android";
+        const input = { userId: user.id, platform, kind: "messages", provider, token: `refresh-${provider}` } as const;
+        const original = await repo.upsertPushToken(input);
+        const [sent] = await repo.listPushTokens(user.id);
+        expect(sent).toEqual(original);
+        const renewed = await repo.upsertPushToken(input);
+        expect(renewed.id).toBe(original.id);
+        expect(renewed.registrationVersion).not.toBe(original.registrationVersion);
+        await repo.deletePushTokenIfCurrent(sent!);
+        expect(await repo.listPushTokens(user.id)).toEqual([renewed]);
+        const moved = await repo.upsertPushToken({ ...input, userId: other.id });
+        await repo.deletePushTokenIfCurrent(renewed);
+        expect(await repo.listPushTokens(other.id)).toEqual([moved]);
+        await repo.deletePushTokensForUser(other.id);
+        const replacement = await repo.upsertPushToken({ ...input, userId: other.id });
+        await repo.deletePushTokenIfCurrent(moved);
+        expect(await repo.listPushTokens(other.id)).toEqual([replacement]);
+        await repo.deletePushTokenIfCurrent((await repo.listPushTokens(other.id))[0]!);
+        expect(await repo.listPushTokens(other.id)).toEqual([]);
+      }
+    });
+
+    if (name === "postgres") {
+      it("accepts pre-0039 API inserts and retries without allowing invalid explicit push providers", async () => {
+        if (!(repo instanceof PostgresRepository)) throw new Error("Expected PostgreSQL");
+        const { sql } = repo;
+        const { user } = await seed();
+        const other = await repo.createUser({ globalUserId: "gu_2", locale: "en-CA", displayName: "B" });
+        // Use the exact old SQL shape: the new repository fills provider before calling SQL.
+        const legacy = (userId: string, platform: "ios" | "android", token: string) =>
+          sql`insert into push_tokens (user_id, platform, kind, token) values (${userId}, ${platform}, 'messages', ${token})
+            on conflict (token) do update set user_id = excluded.user_id, platform = excluded.platform, kind = excluded.kind, updated_at = now()
+            returning id, user_id, provider`;
+        const [ios] = await legacy(user.id, "ios", "legacy-ios");
+        expect(ios).toMatchObject({ provider: "apns", userId: user.id });
+        expect((await legacy(other.id, "ios", "legacy-ios"))[0]).toMatchObject({ id: ios!.id, provider: "apns", userId: other.id });
+        expect((await legacy(user.id, "android", "legacy-android"))[0]).toMatchObject({ provider: "fcm" });
+        for (const provider of ["hms", "adm"] as const) {
+          const token = `native-${provider}`;
+          const sent = await repo.upsertPushToken({ userId: user.id, platform: "android", kind: "messages", token, provider });
+          expect((await legacy(user.id, "android", token))[0]).toMatchObject({ provider });
+          await repo.deletePushTokenIfCurrent(sent);
+          expect((await repo.listPushTokens(user.id)).some((t) => t.token === token && t.provider === provider)).toBe(true);
+        }
+        for (const [platform, provider] of [["ios", "fcm"], ["android", "apns"]] as const) {
+          await expect(sql`insert into push_tokens (user_id, platform, token, provider)
+            values (${user.id}, ${platform}, 'invalid-explicit', ${provider})`).rejects.toMatchObject({ code: "23514" });
+        }
+      });
+    }
 
     it("handoffs, single-use keys, opt-outs, outbox, audit", async () => {
       const { user } = await seed();

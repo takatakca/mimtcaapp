@@ -294,6 +294,8 @@ export interface PartnerRepository {
   getPartnerByBusiness(businessId: string): Promise<PartnerRow | null>;
   listPartners(): Promise<PartnerRow[]>;
   updatePartner(id: string, patch: PartnerPatch): Promise<PartnerRow | null>;
+  /** Atomically flags an empty balance: true only for the single caller that flipped it (null → at), false if already flagged. */
+  markCreditsExhausted(id: string, at: Date): Promise<boolean>;
 
   createApiKey(k: Pick<PartnerApiKeyRow, "partnerId" | "prefix" | "keySha256" | "label" | "createdBy">): Promise<PartnerApiKeyRow>;
   findApiKeyByHash(keySha256: string): Promise<PartnerApiKeyRow | null>;
@@ -322,6 +324,8 @@ export interface PartnerRepository {
 
   /** Insert once per CallSid; returns the existing row on a repeat. */
   createCall(c: NewPartnerCall): Promise<PartnerCallRow>;
+  /** Like createCall, but says whether THIS call inserted the row: exactly one of several concurrent callers gets `created: true`. */
+  createCallOnce(c: NewPartnerCall): Promise<{ call: PartnerCallRow; created: boolean }>;
   getCallBySid(callSid: string): Promise<PartnerCallRow | null>;
   getCallByRecording(partnerId: string, recordingId: string): Promise<PartnerCallRow | null>;
   updateCall(id: string, patch: PartnerCallPatch): Promise<PartnerCallRow | null>;
@@ -406,6 +410,12 @@ export interface PartnerRepository {
 
   enqueueEvent(e: { partnerId: string; eventType: PartnerEventType; payload: Record<string, unknown>; at: Date; linkId?: string | null }): Promise<PartnerWebhookEventRow>;
   listDueEvents(now: Date, limit: number): Promise<PartnerWebhookEventRow[]>;
+  /**
+   * Atomically takes an event for one delivery attempt: true only for the single caller that found it due (undelivered,
+   * next_attempt_at <= now) and pushed next_attempt_at to `leaseUntil`. A run that dies leaves the event due again at
+   * `leaseUntil`; a finished attempt overwrites it (delivered, or the real backoff).
+   */
+  claimEventForDelivery(id: string, now: Date, leaseUntil: Date): Promise<boolean>;
   markEventDelivered(id: string, at: Date): Promise<void>;
   /** nextAttemptAt null = dead (no more attempts). */
   markEventFailed(id: string, error: string, nextAttemptAt: Date | null): Promise<void>;

@@ -1,7 +1,7 @@
-import type { NumberState } from "@mimt/shared";
+import { defaultPushProvider, type NumberState } from "@mimt/shared";
 import postgres from "postgres";
 import { resolvePostgresTls } from "./postgresTls.js";
-import { emptyUsage } from "./types.js";
+import { emptyUsage, TERMINAL_CALL_STATUSES } from "./types.js";
 import { PostgresPbxRepository } from "./pbxPostgres.js";
 import { PostgresAudioRepository } from "./audioPostgres.js";
 
@@ -174,8 +174,10 @@ export class PostgresRepository implements Repository {
   async appliedMigrations() {
     try {
       return (await this.sql<{ name: string }[]>`select name from mimt_schema_migrations`).map((r) => r.name);
-    } catch {
-      return [];
+    } catch (error) {
+      // Only a missing ledger table means no migrations were recorded.
+      if (error && typeof error === "object" && "code" in error && error.code === "42P01") return [];
+      throw error;
     }
   }
 
@@ -382,6 +384,12 @@ export class PostgresRepository implements Repository {
   async getNumberByE164(e164: string) {
     return maybe<PhoneNumber>(await this.sql`select * from phone_numbers where e164 = ${e164}`);
   }
+  async unreleasedNumbers(e164s: readonly string[]) {
+    if (!e164s.length) return new Set<string>();
+    const rows = await this.sql<{ e164: string }[]>`select e164 from phone_numbers
+      where e164 in ${this.sql([...e164s])} and state is distinct from 'released'`;
+    return new Set(rows.map((r) => r.e164));
+  }
   async listNumbersByAccount(accountId: string) {
     return (await this.sql`select * from phone_numbers where telecom_account_id = ${accountId} order by created_at`) as unknown as PhoneNumber[];
   }
@@ -432,6 +440,12 @@ export class PostgresRepository implements Repository {
     return maybe<Call>(await this.sql`select * from calls where twilio_call_sid = ${sid}`);
   }
   async updateCall(id: string, patch: Partial<Call>) {
+    if (patch.status !== undefined && !TERMINAL_CALL_STATUSES.includes(patch.status)) {
+      // Check the locked row at write time. The callback may have read an active call before its completion committed.
+      const updated = await this.sql`update calls set ${this.sql(defined(patch))}
+        where id = ${id} and status <> all(${TERMINAL_CALL_STATUSES}::text[]) returning *`;
+      return maybe<Call>(updated) ?? one<Call>(await this.sql`select * from calls where id = ${id}`);
+    }
     return one<Call>(await this.sql`update calls set ${this.sql(defined(patch))} where id = ${id} returning *`);
   }
   async countActiveCalls(accountId: string, since: Date) {
@@ -514,6 +528,12 @@ export class PostgresRepository implements Repository {
   }
 
   // voicemail
+  async createVoicemailOnce(v: Parameters<Repository["createVoicemail"]>[0]) {
+    const inserted = await this.sql`insert into voicemails ${this.sql(defined(v))} on conflict (recording_sid) do nothing returning *`;
+    const row = maybe<Voicemail>(inserted);
+    if (row) return { voicemail: row, created: true };
+    return { voicemail: one<Voicemail>(await this.sql`select * from voicemails where recording_sid = ${v.recordingSid}`), created: false };
+  }
   async createVoicemail(v: Parameters<Repository["createVoicemail"]>[0]) {
     const inserted = await this.sql`insert into voicemails ${this.sql(defined(v))} on conflict (recording_sid) do nothing returning *`;
     return maybe<Voicemail>(inserted) ?? one<Voicemail>(await this.sql`select * from voicemails where recording_sid = ${v.recordingSid}`);
@@ -538,19 +558,26 @@ export class PostgresRepository implements Repository {
     return one<{ n: number }>(await this.sql`select count(*)::int as n from voicemails where created_at >= ${since}`).n;
   }
 
-  // push tokens
+  // Push cleanup compares the row's xmin only for the lifetime of a delivery. Each committed
+  // upsert (even from the legacy API) replaces it, without millisecond timestamp rounding.
   async upsertPushToken(t: Parameters<Repository["upsertPushToken"]>[0]) {
+    const row = { ...t, provider: t.provider ?? defaultPushProvider(t.platform) };
     return one<PushToken>(
-      await this.sql`insert into push_tokens ${this.sql(t)}
-        on conflict (token) do update set user_id = excluded.user_id, platform = excluded.platform, kind = excluded.kind, updated_at = now()
-        returning *`,
+      await this.sql`insert into push_tokens ${this.sql(row)}
+        on conflict (token) do update set user_id = excluded.user_id, platform = excluded.platform, kind = excluded.kind, provider = excluded.provider, updated_at = now()
+        returning *, xmin::text as registration_version`,
     );
   }
   async listPushTokens(userId: string) {
-    return (await this.sql`select * from push_tokens where user_id = ${userId} order by updated_at desc`) as unknown as PushToken[];
+    return (await this.sql`select *, xmin::text as registration_version from push_tokens
+      where user_id = ${userId} order by updated_at desc`) as unknown as PushToken[];
   }
   async deletePushTokensForUser(userId: string) {
     await this.sql`delete from push_tokens where user_id = ${userId}`;
+  }
+  async deletePushTokenIfCurrent(sent: PushToken) {
+    await this.sql`delete from push_tokens where id = ${sent.id} and user_id = ${sent.userId}
+      and provider = ${sent.provider} and xmin::text = ${sent.registrationVersion}`;
   }
 
   // consents

@@ -244,7 +244,10 @@ describe("lot B: number transfers of the linked person", () => {
       { id, e164: PORTED, numbers: [{ e164: PORTED, status: "submitted" }], status: "submitted", updatedAt: expect.any(String), expectedDate: "2026-11-20" },
     ]);
     const all = JSON.stringify([list, events("member.port_in_updated")]);
-    for (const secret of [ACCOUNT_NUMBER, PIN, "Bell Canada", "Sainte-Catherine", "julie@example.ca", "Julie Tremblay", lawyer.user.id]) expect(all).not.toContain(secret);
+    for (const secret of [ACCOUNT_NUMBER, "Bell Canada", "Sainte-Catherine", "julie@example.ca", "Julie Tremblay", lawyer.user.id]) expect(all).not.toContain(secret);
+    // The PIN is 4 digits: as a bare substring it can appear inside a random UUID (flaky). Leaked as a value it would
+    // stand alone ("4321", :4321,), so it is matched as a whole token, never inside an id.
+    expect(all).not.toMatch(new RegExp(`(?<![0-9A-Za-z-])${PIN}(?![0-9A-Za-z-])`));
 
     // Twilio: the losing carrier confirmed a date. Then the same snapshot again: nothing new.
     porting.state.snapshot = { sid: PORT_SID, status: "In progress", numbers: [{ e164: PORTED, status: "Port Date Set", portDate: "2026-11-18", rejectionReason: null }] };

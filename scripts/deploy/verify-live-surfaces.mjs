@@ -2,10 +2,30 @@ const TARGETS = [
   { name: "mimt.ca", url: "https://mimt.ca/mimt-release.json", type: "manifest" },
   { name: "app.mimt.ca", url: "https://app.mimt.ca/mimt-release.json", type: "manifest" },
   { name: "api.mimt.ca", url: "https://api.mimt.ca/readyz", type: "api" },
+  { name: "api.mimt.ca/healthz", url: "https://api.mimt.ca/healthz", type: "liveness" },
 ];
 
 function safeCommit(value, length) {
   return typeof value === "string" && new RegExp("^[a-f0-9]{" + length + "}$", "i").test(value) ? value.toLowerCase() : null;
+}
+
+// Keep 503 failures actionable without echoing raw headers, response bodies or exception messages.
+async function apiUnavailableReason(response) {
+  const mediaType = response.headers.get("content-type")?.split(";")[0].trim().toLowerCase();
+  if (mediaType === "text/html") return "HTTP 503 (HTML, readiness unknown)";
+  if (mediaType === "text/plain") return "HTTP 503 (plain text, readiness unknown)";
+  if (mediaType !== "application/json") return "HTTP 503";
+  try {
+    const data = await response.json();
+    if (data?.ok === false) {
+      if (data.db === "down") return "HTTP 503 (JSON, db=down)";
+      if (data.db === "up" && data.schema === "outdated") return "HTTP 503 (JSON, schema=outdated)";
+      if (data.db === "up" && data.schema === "unknown") return "HTTP 503 (JSON, schema=unknown)";
+    }
+    return "HTTP 503 (unrecognized JSON)";
+  } catch {
+    return "HTTP 503 (unreadable JSON)";
+  }
 }
 
 /** Read-only SHA proof. A healthy but old API or website is not a release. */
@@ -20,8 +40,16 @@ export async function verifyLiveSurfaces(expectedSha, fetchImpl = fetch) {
         headers: { Accept: "application/json", "Cache-Control": "no-cache" },
         signal: AbortSignal.timeout(12_000),
       });
-      if (!response.ok) return { name, ok: false, status: response.status, reason: "HTTP " + response.status };
+      if (!response.ok) {
+        const reason = type !== "manifest" && response.status === 503 ? await apiUnavailableReason(response) : "HTTP " + response.status;
+        return { name, ok: false, status: response.status, reason };
+      }
       const json = await response.json();
+      if (type === "liveness") {
+        return json?.ok === true
+          ? { name, ok: true, status: response.status, actual: "ok" }
+          : { name, ok: false, status: response.status, reason: "API liveness failed" };
+      }
       const actual = type === "manifest" ? safeCommit(json?.commit, 40) : safeCommit(json?.build?.commit, 12);
       if (!actual) return { name, ok: false, status: response.status, reason: "Release commit unavailable or invalid" };
       const matching = type === "manifest" ? actual === expected : actual === expected.slice(0, 12);

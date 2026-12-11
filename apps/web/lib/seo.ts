@@ -178,13 +178,13 @@ export function softwareApplicationLd(lang: Lang): JsonLdObject {
     name: "MIMT",
     applicationCategory: "CommunicationApplication",
     applicationSubCategory: fr ? "Téléphonie par Internet (VoIP)" : "Internet phone (VoIP)",
-    operatingSystem: fr ? "Navigateur Web (iOS et Android : bientôt)" : "Web browser (iOS and Android: coming soon)",
+    operatingSystem: fr ? "Navigateur Web" : "Web browser",
     url: APP_URL,
     installUrl: APP_URL,
     inLanguage: ["fr-CA", "en-CA"],
     description: fr
-      ? "Un numéro de téléphone canadien dans une app : appels et textos par Wi‑Fi ou données, messagerie vocale, transfert de numéro sans frais MIMT."
-      : "A Canadian phone number in an app: calls and texts over Wi‑Fi or data, voicemail, number transfer with no MIMT fee.",
+      ? "Un numéro de téléphone canadien dans une app : appels et textos par Wi‑Fi ou données, messagerie vocale et choix de l’indicatif."
+      : "A Canadian phone number in an app: calls and texts over Wi‑Fi or data, voicemail and area code selection.",
     publisher: { "@id": ORG_ID },
     offers: codes.map((c) => planOfferLd(c, lang)),
   };

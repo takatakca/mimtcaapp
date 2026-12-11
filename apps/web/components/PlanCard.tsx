@@ -1,4 +1,4 @@
-import { featureLabel, capLines, price, yearly, type Plan } from "@/lib/plans-view";
+import { SOON_FEATURES, FEATURE_LABELS, featureLabel, capLines, price, yearly, type Plan } from "@/lib/plans-view";
 import { APP_URL, href, type Lang } from "@/lib/site";
 
 const BLURB: Record<string, { fr: string; en: string }> = {
@@ -14,7 +14,8 @@ export function PlanCard({ plan, lang, highlight, compact }: { plan: Plan; lang:
   const p = price(plan, lang);
   const y = yearly(plan, lang);
   const isBiz = plan.perLine;
-  const features = plan.features.filter((f) => !(compact && f === "number_lock" && plan.code !== "lock"));
+  const planned = plan.features.filter((f) => SOON_FEATURES.includes(f));
+  const features = plan.features.filter((f) => !SOON_FEATURES.includes(f) && !(compact && f === "number_lock" && plan.code !== "lock"));
   return (
     <article className={`card plan${highlight ? " plan--highlight" : ""}`} aria-labelledby={`plan-${plan.code}`} data-tilt="">
       {/* "Recommandé", not "le plus populaire": MIMT has no subscribers yet, so popularity can't be claimed. */}
@@ -40,6 +41,12 @@ export function PlanCard({ plan, lang, highlight, compact }: { plan: Plan; lang:
         {isBiz ? <li>{fr ? "Réceptionniste IA" : "AI receptionist"}</li> : null}
         {isBiz ? <li>{fr ? "Heures d'ouverture et jours fériés du Québec" : "Business hours and Québec holidays"}</li> : null}
       </ul>
+      {planned.length > 0 && (
+        <p className="fineprint">
+          <strong>{fr ? "En préparation" : "Planned"}</strong>
+          {" — "}{planned.map((f) => FEATURE_LABELS[f][lang]).join(" · ")}
+        </p>
+      )}
       <a
         className={`btn ${highlight ? "btn--primary" : "btn--outline"} plan__cta`}
         href={isBiz ? href(lang, "business", "numero") : plan.code === "free" ? APP_URL : href(lang, "home", "numero")}

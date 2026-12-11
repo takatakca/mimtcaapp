@@ -68,25 +68,42 @@ export function privacyNotice(lang: Lang): string[] {
 
 type Status = { kind: "idle" | "sending" | "ok" | "error"; message?: string };
 
+// Keep in sync with MIN_FILL_MS in apps/api/src/routes/affiliates.ts. Faster submissions
+// receive a decoy acknowledgement and are never stored.
+const MIN_FILL_MS = 3000;
+
 /** Application form of /affilies/ (POST /v1/public/affiliates/applications). */
 export function AffiliateForm({ lang }: { lang: Lang }) {
   const uid = useId();
   const fr = lang === "fr";
   const shownAt = useRef(Date.now());
   const [status, setStatus] = useState<Status>({ kind: "idle" });
+  const [ready, setReady] = useState(false);
+  const pending = useRef(false);
   useEffect(() => {
     shownAt.current = Date.now();
+    setReady(true);
   }, []);
   const id = (n: string) => `${uid}-${n}`;
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (!ready || pending.current) return;
     const form = e.currentTarget;
+    if (!form.reportValidity()) return;
     const data = new FormData(form);
+    if (data.get("website") || !data.has("privacy") || !data.has("adult")) return;
     const text = (k: string) => String(data.get(k) ?? "").trim();
     const channels = data.getAll("channels").map(String) as AffiliateChannel[];
     if (channels.length === 0) {
       setStatus({ kind: "error", message: fr ? "Choisissez au moins une façon de faire connaître MIMT." : "Choose at least one way you would promote MIMT." });
+      return;
+    }
+    const elapsedMs = Date.now() - shownAt.current;
+    if (elapsedMs < MIN_FILL_MS) {
+      setStatus({ kind: "error", message: fr
+        ? "Vérifiez vos renseignements et réessayez dans trois secondes. Aucune demande n’a été envoyée."
+        : "Check your details and try again in three seconds. No application was sent." });
       return;
     }
     const body: AffiliateApplicationRequest = {
@@ -103,16 +120,22 @@ export function AffiliateForm({ lang }: { lang: Lang }) {
       consents: { privacyNotice: true, privacyNoticeVersion: AFFILIATE_PRIVACY_NOTICE_VERSION, marketing: data.get("marketing") === "on" },
       adult: true,
       website: text("website"),
-      elapsedMs: Date.now() - shownAt.current,
+      elapsedMs,
     };
+    pending.current = true;
     setStatus({ kind: "sending" });
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 15000);
     try {
       const res = await fetch(`${API_URL}/v1/public/affiliates/applications`, {
         method: "POST",
+        signal: controller.signal,
+        redirect: "error",
         headers: { "content-type": "application/json" },
         body: JSON.stringify(body),
       });
-      if (res.status === 202 || res.ok) {
+      const result = await res.json().catch(() => null);
+      if (res.status === 202 && result?.received === true) {
         form.reset();
         setStatus({
           kind: "ok",
@@ -122,15 +145,18 @@ export function AffiliateForm({ lang }: { lang: Lang }) {
         });
         return;
       }
-      const err = (await res.json().catch(() => ({}))) as { error?: string };
-      setStatus({ kind: "error", message: errorText(res.status, err.error, fr) });
+      setStatus({ kind: "error", message: errorText(res.status, result?.error, fr) });
     } catch {
       setStatus({ kind: "error", message: errorText(0, undefined, fr) });
+    } finally {
+      window.clearTimeout(timeout);
+      pending.current = false;
     }
   }
 
   return (
-    <form className="lead-form lead-form--affiliate" onSubmit={onSubmit}>
+    <form className="lead-form lead-form--affiliate" method="post" onSubmit={onSubmit} aria-busy={status.kind === "sending"}>
+      <noscript>{fr ? "Activez JavaScript pour transmettre cette demande. Gardez vos numéros fiscaux confidentiels." : "Enable JavaScript to submit this application. Keep your tax numbers private."}</noscript>
       <div className="lead-form__grid">
         <div className="field">
           <label htmlFor={id("legalName")}>
@@ -264,7 +290,7 @@ export function AffiliateForm({ lang }: { lang: Lang }) {
         </label>
       </div>
 
-      <button className="btn btn--primary" type="submit" disabled={status.kind === "sending"}>
+      <button className="btn btn--primary" type="submit" disabled={!ready || status.kind === "sending"}>
         {status.kind === "sending" ? (fr ? "Envoi…" : "Sending…") : fr ? "Envoyer ma demande" : "Send my application"}
       </button>
       <p className={`form-status form-status--${status.kind}`} role="status" aria-live="polite">
@@ -278,5 +304,5 @@ function errorText(status: number, code: string | undefined, fr: boolean): strin
   if (status === 429) return fr ? `Trop de demandes depuis votre connexion. Réessayez plus tard ou écrivez à ${CONTACT_EMAIL}.` : `Too many applications from your connection. Try later or write to ${CONTACT_EMAIL}.`;
   if (code === "invalid_phone") return fr ? "Entrez un numéro de téléphone canadien à 10 chiffres." : "Enter a 10-digit Canadian phone number.";
   if (status === 400) return fr ? "Vérifiez les champs : un renseignement n'est pas valide (courriel, TPS ou TVQ)." : "Check the fields: something is not valid (email, GST or QST).";
-  return fr ? `L'envoi n'a pas fonctionné. Réessayez ou écrivez-nous à ${CONTACT_EMAIL}.` : `Sending failed. Try again or write to us at ${CONTACT_EMAIL}.`;
+  return fr ? `Réception non confirmée. Vos réponses restent dans le formulaire. Pour vérifier, écrivez à ${CONTACT_EMAIL} sans joindre vos numéros fiscaux.` : `Receipt not confirmed. Your entries are still in the form. Contact ${CONTACT_EMAIL} to check, without including tax numbers.`;
 }

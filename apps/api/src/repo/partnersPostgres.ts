@@ -160,6 +160,11 @@ export class PostgresPartnerRepository implements PartnerRepository {
     return first<PartnerRow>(await this.sql.unsafe(`update partners set ${set.sql} where id = $1 returning ${PARTNER_COLS}`, [id, ...set.values] as never[]));
   }
 
+  async markCreditsExhausted(id: string, at: Date) {
+    const rows = await this.sql.unsafe(`update partners set credits_exhausted_at = $2, updated_at = now() where id = $1 and credits_exhausted_at is null returning id`, [id, at] as never[]);
+    return rows.length > 0;
+  }
+
   async createApiKey(k: Pick<PartnerApiKeyRow, "partnerId" | "prefix" | "keySha256" | "label" | "createdBy">) {
     return first<PartnerApiKeyRow>(
       await this.sql.unsafe(`insert into partner_api_keys (partner_id, prefix, key_sha256, label, created_by) values ($1, $2, $3, $4, $5) returning ${KEY_COLS}`, [
@@ -280,6 +285,15 @@ export class PostgresPartnerRepository implements PartnerRepository {
       partnerId,
       limit,
     ])) as unknown as PartnerLedgerRow[];
+  }
+
+  async createCallOnce(c: NewPartnerCall) {
+    const rows = await this.sql.unsafe(
+      `insert into partner_calls (partner_id, call_sid, direction, from_number, to_number, hunt_group_key, started_at, member_id, external_id, reference, link_id)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) on conflict (call_sid) do nothing returning id`,
+      [c.partnerId, c.callSid, c.direction, c.fromNumber, c.toNumber, c.huntGroupKey, c.startedAt, c.memberId ?? null, c.externalId ?? null, c.reference ?? null, c.linkId ?? null],
+    );
+    return { call: (await this.getCallBySid(c.callSid))!, created: rows.length > 0 };
   }
 
   async createCall(c: NewPartnerCall) {
@@ -644,6 +658,15 @@ export class PostgresPartnerRepository implements PartnerRepository {
        where delivered_at is null and next_attempt_at is not null and next_attempt_at <= $1 order by created_at limit $2`,
       [now, limit],
     )) as unknown as EventRowText[]).map(eventRow);
+  }
+
+  async claimEventForDelivery(id: string, now: Date, leaseUntil: Date) {
+    const rows = await this.sql.unsafe(
+      `update partner_webhook_events set next_attempt_at = $3
+       where id = $1 and delivered_at is null and next_attempt_at is not null and next_attempt_at <= $2 returning id`,
+      [id, now, leaseUntil] as never[],
+    );
+    return rows.length > 0;
   }
 
   async markEventDelivered(id: string, at: Date) {
