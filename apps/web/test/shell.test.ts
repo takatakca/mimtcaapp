@@ -6,6 +6,11 @@ import { fileURLToPath } from "node:url";
 
 const read = (p: string) => readFileSync(fileURLToPath(new URL(`../${p}`, import.meta.url)), "utf8");
 
+test("CRYPT4 page does not receive the generic MIMT promotional pop-up", () => {
+  const source = read("components/Shell.tsx");
+  assert.match(source, /NO_AUTO_PROMPT: RouteKey\[\] = \[[^\]]*"crypt4"\]/);
+});
+
 test("mobile menu: Escape closes it and gives focus back to its toggle, unless a modal is open", () => {
   const src = read("components/SiteEffects.tsx");
   assert.match(src, /e\.key !== "Escape"/);

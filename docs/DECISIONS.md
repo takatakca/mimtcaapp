@@ -1,3 +1,20 @@
+## 2026-12-10 — Push natif serveur FCM + APNs : pas d'alerte « Appel entrant » en double (branche empilée sur PR #155)
+
+**Décision :** `FcmPushSender` et `ApnsPushSender` (`apps/api/src/services/fcmApnsPush.ts`) envoient les notifications de **texto, message vocal, réceptionniste IA et numéro** (mêmes textes d'écran verrouillé que Web Push, aucun corps de message), mais **jamais `incoming_call`**. Chaque envoyeur déclare `incomingCall: "skip"`; `NativePushNotifier` filtre les jetons en conséquence. HMS et ADM gardent `incomingCall: "alert"` (Twilio ne peut pas les joindre, PR #155).
+
+**Pourquoi :** Twilio Voice livre déjà l'invitation d'appel sur ces appareils avec ses propres identifiants push (PushKit VoIP sur iOS, FCM sur Android; `TWILIO_PUSH_CREDENTIAL_SID_IOS/ANDROID`). Une alerte serveur en plus ferait sonner deux fois (deux bannières ou une bannière par-dessus l'écran d'appel natif), et sur iOS une alerte ordinaire ne peut de toute façon pas afficher l'écran d'appel CallKit. Une alerte « informative sans sonnerie » a été écartée : elle serait redondante pendant l'appel et un appel manqué est déjà couvert par les messages vocaux et l'historique. Les envoyeurs savent quand même envoyer une priorité haute (FCM `HIGH`, APNs `10`) si `urgent` est vrai, pour rester corrects si la politique change; elle n'est simplement jamais déclenchée pour un appel. Test : `fcmApnsPush.test.ts` « INCOMING CALL POLICY ».
+
+**Garde-fous :** variables d'environnement par nom seulement (`FCM_PROJECT_ID`, `FCM_SERVICE_ACCOUNT_JSON_BASE64`, `APNS_KEY_ID`, `APNS_TEAM_ID`, `APNS_PRIVATE_KEY_BASE64`, `APNS_BUNDLE_ID`, `APNS_ENVIRONMENT`); absentes ou malformées = fournisseur ignoré en silence. Jetons OAuth (FCM) et JWT (APNs, ES256, ~50 min) en cache; délai 5 s; jeton avec le détail `UNREGISTERED` sur HTTP 400 ou 404 (FCM) ou 410/`Unregistered`/`BadDeviceToken` (APNs) supprimé. Journaux : comptes seulement. 9-1-1 non touché. **Non vérifié :** aucun appel réel vers FCM ni APNs (formats d'après la documentation fournisseur); un `BadDeviceToken` causé par un mauvais `APNS_ENVIRONMENT` supprimerait des jetons valides, donc régler cette variable avec soin.
+## 2026-12-10 18:42 EST — rotation screen 8 : preuve LIVE + amélioration Fongo
+
+- Main vérifié : `614870c04ee4bd4887f4b870e7f4f436004bcc2b`.
+- GitHub Actions `Verify MIMT live release SHAs` run 48668490554 : **SUCCESS** le 2026-12-10 23:32 UTC. Logs : `mimt.ca` et `app.mimt.ca` servent le SHA complet 614870c04ee4bd4887f4b870e7f4f436004bcc2b; `api.mimt.ca` sert `614870c04ee4`; PASS 3/3; aucun appel placé.
+- Concurrent direct relu sur sources officielles Fongo Works/Fongo Mobile. Écart autonome choisi : partage de messagerie vocale visuelle.
+- Branche `agent/fongo-voicemail-share-20261210` : ajout d'un bouton natif Partager/Share au message vocal, utilisant le lien audio privé temporaire déjà signé par l'API; FR/EN; aucun WebView, secret, achat, appel, changement Twilio/Stripe/9-1-1.
+- Rapport : `docs/MIMT-COMPETITOR-FONGO-2026-12-10.md`.
+- Ce changement n'est pas encore sur `main` à cette entrée : PR/CI/fusion et nouvelle preuve LIVE requises.
+- Restent propriétaire/réglementaire : tests appareils physiques + builds/signatures/comptes stores; essai Twilio/Verify non urgent explicitement autorisé; revue Loi 25/ÉFVP/9-1-1; restauration d'une vraie sauvegarde production. Aucun de ces gates n'est déduit d'un healthcheck.
+
 ## 2026-12-08 02:03 EST — reprise et certification CI de la tête actuelle
 
 - PR #147 confirmée OPEN + DRAFT, base main f906bc8022c4724d6b4792578f11a6c675c7f3c6. Tête vérifiée au début de cette rotation : b06a867c18de0570fc2f0cbbe4f5edd13f6ac099. Aucun merge ni déploiement.
