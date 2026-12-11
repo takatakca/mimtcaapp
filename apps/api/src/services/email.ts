@@ -4,6 +4,8 @@ import type { Config } from "../config.js";
 import type { AppDeps } from "../deps.js";
 import type { EmailOutboxItem } from "../repo/mediaTypes.js";
 import { getFeatures } from "./accounts.js";
+import { SmtpEmailSender } from "./smtp.js";
+export { SmtpEmailSender } from "./smtp.js";
 
 export interface EmailMessage {
   to: string;
@@ -31,26 +33,17 @@ export class LogEmailSender implements EmailSender {
   }
 }
 
-/** Resend HTTP API (https://resend.com/docs/api-reference/emails/send-email). Key from EMAIL_API_KEY. */
-export class ResendEmailSender implements EmailSender {
-  constructor(
-    private readonly apiKey: string,
-    private readonly from: string,
-    private readonly fetchImpl: typeof fetch = fetch,
-  ) {}
-  async send(msg: EmailMessage) {
-    const res = await this.fetchImpl("https://api.resend.com/emails", {
-      method: "POST",
-      headers: { authorization: `Bearer ${this.apiKey}`, "content-type": "application/json" },
-      body: JSON.stringify({ from: this.from, to: [msg.to], subject: msg.subject, text: msg.text }),
-      signal: AbortSignal.timeout(10_000),
-    });
-    if (!res.ok) throw new Error(`email provider answered HTTP ${res.status}`);
-  }
-}
-
 export function createEmailSender(config: Config, log: Pick<FastifyBaseLogger, "info">): EmailSender {
-  if (config.EMAIL_PROVIDER === "resend" && config.EMAIL_API_KEY) return new ResendEmailSender(config.EMAIL_API_KEY, config.EMAIL_FROM);
+  if (config.EMAIL_PROVIDER === "smtp" && config.SMTP_HOST && config.SMTP_USER && config.SMTP_PASSWORD) {
+    return new SmtpEmailSender({
+      host: config.SMTP_HOST,
+      port: config.SMTP_PORT,
+      secure: config.SMTP_SECURE,
+      user: config.SMTP_USER,
+      password: config.SMTP_PASSWORD,
+      from: config.EMAIL_FROM,
+    });
+  }
   return new LogEmailSender(log);
 }
 
