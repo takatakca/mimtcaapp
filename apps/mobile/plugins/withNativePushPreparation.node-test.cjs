@@ -47,3 +47,32 @@ test("provider Gradle dependencies are isolated and idempotent", () => {
   assert.throws(() => plugin.applyProviderGradle("invalid", "huawei"));
   assert.throws(() => plugin.applyProviderGradle(src, "play"));
 });
+
+test("Huawei Maven mod is isolated and idempotent", () => {
+  const Module = require("node:module");
+  const original = Module._load;
+  const mods = [];
+  Module._load = function(id, ...args) {
+    if (id !== "expo/config-plugins") return original.call(this, id, ...args);
+    return {
+      withProjectBuildGradle: (cfg, fn) => { mods.push(fn); return cfg; },
+      withAppBuildGradle: cfg => cfg,
+      withMainApplication: cfg => cfg,
+      withDangerousMod: cfg => cfg
+    };
+  };
+  try {
+    plugin({}, { target: "amazon", enableProvider: true });
+    plugin({}, { target: "huawei" });
+    assert.equal(mods.length, 0);
+    plugin({}, { target: "huawei", enableProvider: true });
+    assert.equal(mods.length, 1);
+    const cfg = { modResults: { language: "groovy", contents: "allprojects {\n repositories { google() }\n}" } };
+    mods[0](cfg);
+    const out = cfg.modResults.contents;
+    assert.ok(out.includes("https://developer.huawei.com/repo/"));
+    mods[0](cfg);
+    assert.equal(cfg.modResults.contents, out);
+    assert.throws(() => mods[0]({ modResults: { contents: "unsupported" } }));
+  } finally { Module._load = original; }
+});
