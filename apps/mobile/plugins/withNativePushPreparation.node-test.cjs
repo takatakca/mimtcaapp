@@ -33,3 +33,17 @@ test("registers only selected package and is idempotent", () => {
   assert.equal(plugin.registerPackage(src,"play"),src);
   assert.throws(()=>plugin.registerPackage("unsupported","amazon"));
 });
+
+test("provider Gradle dependencies are isolated and idempotent", () => {
+  const src = "dependencies {\n}";
+  const h = plugin.applyProviderGradle(src, "huawei");
+  const a = plugin.applyProviderGradle(src, "amazon");
+  assert.ok(h.includes("com.huawei.hms:push:6.13.0.301"));
+  assert.ok(!h.includes("MIMT_ADM_SDK_JAR"));
+  assert.ok(a.includes("compileOnly files"));
+  assert.ok(!a.includes("com.huawei.hms"));
+  assert.equal(plugin.applyProviderGradle(h, "huawei"), h);
+  assert.equal(plugin.applyProviderGradle(a, "amazon"), a);
+  assert.throws(() => plugin.applyProviderGradle("invalid", "huawei"));
+  assert.throws(() => plugin.applyProviderGradle(src, "play"));
+});
