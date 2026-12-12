@@ -1,3 +1,22 @@
+## Reprise superviseur flotte — 2026-12-12 ~08:5x EST — état faisant foi de PR #190
+
+Cette section remplace les snapshots historiques ajoutés auparavant par cette branche lorsqu'ils les contredisent. La base documentaire ci-dessous est reprise intégralement du `main` courant avant ce bloc.
+
+- `main` = `7c1ab8253e791868e569edc2036def81c05992f7`; CI main run 48897822304 SUCCESS.
+- Verify MIMT live release SHAs #78 / run 48911104476 = SUCCESS : mimt.ca + app.mimt.ca sur le SHA complet, api.mimt.ca sur le préfixe `7c1ab8253e79`, /healthz ok; preuve 3/3 datée, aucun appel.
+- Uptime #207 / run 48953687615 = SUCCESS : mimt.ca, app.mimt.ca, api.mimt.ca UP; services down = 0. Aucun nouveau Deploy observé lors de la revalidation 2026-12-12 ~08:41 EST.
+- PR #189 = OPEN/DRAFT/mergeable, HEAD `8e1370948c9e39d24a2c6498f1c19c13b10db045`; CI #770 / 48958812485 SUCCESS (check+e2e, Huawei 5/5) et Mobile #246 / 48958812569 SUCCESS (Android, iOS Simulator, Amazon, Huawei). Builds test/debug seulement : aucune signature/store, QA physique ou push opérateur certifiés.
+- PR #190 reste une branche documentaire DRAFT isolée; aucune fusion/rebase/déploiement autorisés implicitement par cette mise à jour.
+- Issue #128 reste OPEN : les gates Matt/propriétaire (Twilio console/diagnostic `issues: []`, appel réel non urgent explicitement autorisé + six preuves, SMTP/Coolify privé, restauration hors-hôte, appareils/stores, Loi 25/CRTC/9-1-1) restent ouverts.
+- Google Drive est de nouveau accessible dans cette session sans reconnexion; fiche maîtresse et journal MIMT ont été relus.
+
+### Relève exacte
+- Périmètre autonome documentaire : terminé et CI à recertifier sur la tête finale de #190.
+- Ne pas fusionner #189 ou #190 sans décision explicite Matt/TAKATAK; relire tête/base/CI juste avant toute décision.
+- Après tout futur changement de `main`, refaire une preuve LIVE 3/3 sur le nouveau SHA. Les gates propriétaire restent distincts de la convergence SHA.
+
+---
+
 ## 2026-12-11 ~16:1x UTC — Relance (session 013t9Lv1) : #187 (SMTP seul, plus de Resend) et #188 (RFC 2047) fusionnées ; déploiement db71336b d'abord en échec (Coolify n'a pas reconstruit mimt-web sur le push), récupéré par relance du job confirm (build de récupération) ; PASS 3/3 run 48822480361 sur db71336b. File vide. Les crons Uptime + Verify re-certifient périodiquement la tête courante. Gestes propriétaire inchangés (voir WORKLOG).
 
 ## 2026-12-11 09:xx EST — SMTP-only finalisation, PR #187 (ChatGPT GPT-5.6 Sol, écran 8 repli nuage)
