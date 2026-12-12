@@ -27,7 +27,7 @@ async function copyProviderSources(projectRoot, platformProjectRoot, target) {
   if (!klass) throw new Error("Unsupported native push target");
   await copyCommonSource(projectRoot, platformProjectRoot);
   const dest = path.join(platformProjectRoot, "app", "src", "main", "java", "ca", "mimt", "app", "nativepush");
-  for (const file of [klass + ".kt", klass + "Package.kt"]) {
+  for (const file of [klass + ".kt", klass + "Package.kt", ...(target === "huawei" ? ["MimtHmsMessageService.kt"] : [])]) {
     await fs.promises.copyFile(path.join(projectRoot, "native-push", target, file), path.join(dest, file));
   }
 }
@@ -47,10 +47,25 @@ function applyProviderGradle(source, target) {
   return source.replace(anchor, line => line + "\n    " + marker + "\n    " + dependency);
 }
 
+function registerHuaweiService(manifest) {
+  const app = manifest?.manifest?.application?.[0];
+  if (!app) throw new Error("Unsupported Android manifest application template");
+  app.service = app.service || [];
+  const name = "ca.mimt.app.nativepush.MimtHmsMessageService";
+  if (!app.service.some(s => s.$?.["android:name"] === name)) {
+    app.service.push({
+      $: { "android:name": name, "android:exported": "false" },
+      "intent-filter": [{ action: [{ $: { "android:name": "com.huawei.push.action.MESSAGING_EVENT" } }] }]
+    });
+  }
+  return manifest;
+}
+
 function withNativePushPreparation(config, { target, enableProvider = false } = {}) {
   if (target !== "amazon" && target !== "huawei") return config;
-  const { withDangerousMod, withMainApplication, withAppBuildGradle, withProjectBuildGradle } = require("expo/config-plugins");
+  const { withDangerousMod, withMainApplication, withAppBuildGradle, withProjectBuildGradle, withAndroidManifest } = require("expo/config-plugins");
   if (enableProvider) {
+    if (target === "huawei") config = withAndroidManifest(config, cfg => { cfg.modResults = registerHuaweiService(cfg.modResults); return cfg; });
     if (target === "huawei") config = withProjectBuildGradle(config, cfg => {
       const marker = "// mimt-huawei-maven";
       const source = cfg.modResults.contents;
@@ -85,3 +100,5 @@ module.exports.registerPackage = registerPackage;
 module.exports.copyProviderSources = copyProviderSources;
 
 module.exports.applyProviderGradle = applyProviderGradle;
+
+module.exports.registerHuaweiService = registerHuaweiService;
