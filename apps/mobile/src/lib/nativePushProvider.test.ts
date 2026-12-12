@@ -20,6 +20,18 @@ describe("pushProviderFor / storeTargetFrom", () => {
 });
 
 describe("getNonGoogleToken", () => {
+  it("contains a throwing native module lookup", async () => {
+    expect(await getNonGoogleToken("hms", () => { throw new Error("native bridge unavailable"); })).toBeNull();
+  });
+  it("clears the timeout after successful or rejected token acquisition", async () => {
+    vi.useFakeTimers();
+    try {
+      expect(await getNonGoogleToken("adm", () => ({ getToken: async () => "valid-token" }))).toBe("valid-token");
+      expect(vi.getTimerCount()).toBe(0);
+      expect(await getNonGoogleToken("hms", () => ({ getToken: async () => { throw new Error("SDK unavailable"); } }))).toBeNull();
+      expect(vi.getTimerCount()).toBe(0);
+    } finally { vi.useRealTimers(); }
+  });
   it("returns null (no-op) when the native module is not installed", async () => {
     expect(await getNonGoogleToken("hms", () => undefined)).toBeNull();
     expect(await getNonGoogleToken("adm", () => null)).toBeNull();
