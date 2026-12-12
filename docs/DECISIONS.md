@@ -1,3 +1,21 @@
+## Décisions de relève — 2026-12-12 ~08:5x EST — PR #190 DRAFT
+
+- `main` = `7c1ab8253e791868e569edc2036def81c05992f7`; CI main run 48897822304 SUCCESS.
+- Verify MIMT live release SHAs #78 / run 48911104476 = SUCCESS : mimt.ca + app.mimt.ca sur le SHA complet, api.mimt.ca sur le préfixe `7c1ab8253e79`, /healthz ok; preuve 3/3 datée, aucun appel.
+- Uptime #207 / run 48953687615 = SUCCESS : mimt.ca, app.mimt.ca, api.mimt.ca UP; services down = 0. Aucun nouveau Deploy observé lors de la revalidation 2026-12-12 ~08:41 EST.
+- PR #189 = OPEN/DRAFT/mergeable, HEAD `8e1370948c9e39d24a2c6498f1c19c13b10db045`; CI #770 / 48958812485 SUCCESS (check+e2e, Huawei 5/5) et Mobile #246 / 48958812569 SUCCESS (Android, iOS Simulator, Amazon, Huawei). Builds test/debug seulement : aucune signature/store, QA physique ou push opérateur certifiés.
+- PR #190 reste une branche documentaire DRAFT isolée; aucune fusion/rebase/déploiement autorisés implicitement par cette mise à jour.
+- Issue #128 reste OPEN : les gates Matt/propriétaire (Twilio console/diagnostic `issues: []`, appel réel non urgent explicitement autorisé + six preuves, SMTP/Coolify privé, restauration hors-hôte, appareils/stores, Loi 25/CRTC/9-1-1) restent ouverts.
+- Google Drive est de nouveau accessible dans cette session sans reconnexion; fiche maîtresse et journal MIMT ont été relus.
+
+### Décisions actives
+1. #190 : conserver DRAFT; cette mise à jour documentaire n'autorise ni fusion ni rebase.
+2. #189 : techniquement verte sur sa tête exacte, mais décision de fusion réservée à Matt/TAKATAK; builds mobiles ≠ QA physique/store.
+3. Production : le SHA courant reste certifié par Verify #78 et Uptime #207; ne pas confondre ces snapshots avec une validation télécom complète.
+4. Les gates #128 restent propriétaire/opérateur; aucun contournement autonome.
+
+---
+
 ## 2026-12-11 — Courriel MIMT : SMTP uniquement, Resend retiré
 
 **Décision appliquée par l'ordre de finalisation :** MIMT n'utilise plus Resend. Le seul fournisseur d'envoi applicatif autorisé est SMTP (`EMAIL_PROVIDER=smtp`) ; `log` reste le mode fail-closed par défaut qui laisse la file en pause. Les secrets restent uniquement dans Coolify : `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`, `EMAIL_FROM`.
