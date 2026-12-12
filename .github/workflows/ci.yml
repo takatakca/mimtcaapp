@@ -23,6 +23,8 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @mimt/shared build
+      - name: Verify native push source staging and target isolation
+        run: node --test apps/mobile/plugins/withNativePushPreparation.node-test.cjs
       - name: Verify production API release gates with hermetic HTTP fakes
         run: node --test scripts/deploy/verify-api-production.test.mjs
       - name: Verify Coolify deployment response compatibility

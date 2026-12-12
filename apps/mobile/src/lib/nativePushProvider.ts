@@ -49,16 +49,19 @@ export async function getNonGoogleToken(
   lookup: (name: string) => unknown,
   timeoutMs = 8000,
 ): Promise<string | null> {
-  const mod = lookup(NATIVE_PUSH_MODULE_NAMES[provider]) as Partial<NativePushModule> | null | undefined;
-  if (!mod || typeof mod.getToken !== "function") return null;
+  let timer: ReturnType<typeof setTimeout> | undefined;
   try {
+    const mod = lookup(NATIVE_PUSH_MODULE_NAMES[provider]) as Partial<NativePushModule> | null | undefined;
+    if (!mod || typeof mod.getToken !== "function") return null;
     const token = await Promise.race([
       mod.getToken(),
-      new Promise<null>((resolve) => setTimeout(() => resolve(null), timeoutMs)),
+      new Promise<null>((resolve) => { timer = setTimeout(() => resolve(null), timeoutMs); }),
     ]);
     // Same shape the API accepts: printable ASCII, 8..4096.
     return typeof token === "string" && /^[\x21-\x7e]{8,4096}$/.test(token) ? token : null;
   } catch {
     return null;
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
   }
 }
