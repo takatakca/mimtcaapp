@@ -49,8 +49,18 @@ function applyProviderGradle(source, target) {
 
 function withNativePushPreparation(config, { target, enableProvider = false } = {}) {
   if (target !== "amazon" && target !== "huawei") return config;
-  const { withDangerousMod, withMainApplication, withAppBuildGradle } = require("expo/config-plugins");
+  const { withDangerousMod, withMainApplication, withAppBuildGradle, withProjectBuildGradle } = require("expo/config-plugins");
   if (enableProvider) {
+    if (target === "huawei") config = withProjectBuildGradle(config, cfg => {
+      const marker = "// mimt-huawei-maven";
+      const source = cfg.modResults.contents;
+      if (!source.includes(marker)) {
+        const anchor = "allprojects {";
+        if (source.split(anchor).length !== 2) throw new Error("Unsupported root Gradle template");
+        cfg.modResults.contents = source.replace(anchor, anchor + "\n    " + marker + "\n    repositories { maven { url \"https://developer.huawei.com/repo/\" } }");
+      }
+      return cfg;
+    });
     config = withAppBuildGradle(config, cfg => {
       if (cfg.modResults.language !== "groovy") throw new Error("Groovy app Gradle required");
       cfg.modResults.contents = applyProviderGradle(cfg.modResults.contents, target);
