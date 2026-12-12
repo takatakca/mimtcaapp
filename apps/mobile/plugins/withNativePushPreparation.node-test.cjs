@@ -56,6 +56,7 @@ test("Huawei Maven mod is isolated and idempotent", () => {
     if (id !== "expo/config-plugins") return original.call(this, id, ...args);
     return {
       withProjectBuildGradle: (cfg, fn) => { mods.push(fn); return cfg; },
+      withAndroidManifest: cfg => cfg,
       withAppBuildGradle: cfg => cfg,
       withMainApplication: cfg => cfg,
       withDangerousMod: cfg => cfg
