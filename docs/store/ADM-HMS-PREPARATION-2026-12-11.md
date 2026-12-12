@@ -37,3 +37,5 @@ Bilan : fiches FR/EN corrigées f0cd8b5b. Modules natifs MimtAdmPush/MimtHmsPush
 2026-12-11 22:44 HNE — ChatGPT — Reprise e5cd904e : notes GitHub/Drive relues, Maven présent, CI 48926620496 et mobile 48926620505 en cours. Tests Maven ciblés sans activation ni secrets. Aucun courriel, reset, achat, fusion ou déploiement.
 
 2026-12-11 — ChatGPT — Bilan : CI e5cd904e 48926620496 check/e2e et étape Node SUCCESS. Test Maven opt-in/isolation/idempotence/template ajouté 880fb327, aucun run retourné pour ce SHA au contrôle. SDK officiels non résolus, services et compilation activée non réalisés, aucune nouvelle preuve LIVE. Prochaine étape : certifier test Maven, résoudre SDK ADM/HMS et services, compiler opt-in, renouveler preuve LIVE. Aucun courriel, reset, achat, fusion, déploiement ou envoi externe. Handoff principal non modifié.
+
+2026-12-11 — ChatGPT — Reprise 31022e55 : notes GitHub/Drive relues; CI 48930062488 et mobile 48930062487 en cours. Vérification test Maven et disponibilité SDK officiels, sans activation production. Aucun courriel de session, RESET INTERDIT, aucune fusion/déploiement sans Matt.
