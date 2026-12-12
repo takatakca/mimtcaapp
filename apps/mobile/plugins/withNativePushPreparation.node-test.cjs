@@ -21,3 +21,15 @@ test("copies common Kotlin source exactly and idempotently", async () => {
     assert.equal(await fs.readFile(dest, "utf8"), "package ca.mimt.app.nativepush\n");
   } finally { await fs.rm(root, { recursive: true, force: true }); }
 });
+
+test("registers only selected package and is idempotent", () => {
+  const src = "PackageList(this).packages.apply {\n}";
+  for (const [target, klass, other] of [["amazon","MimtAdmPush","MimtHmsPush"],["huawei","MimtHmsPush","MimtAdmPush"]]) {
+    const out = plugin.registerPackage(src,target);
+    assert.ok(out.includes(klass+"Package()"));
+    assert.ok(!out.includes(other));
+    assert.equal(plugin.registerPackage(out,target),out);
+  }
+  assert.equal(plugin.registerPackage(src,"play"),src);
+  assert.throws(()=>plugin.registerPackage("unsupported","amazon"));
+});
