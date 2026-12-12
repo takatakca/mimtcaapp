@@ -1,38 +1,18 @@
-## Reprise MIMT — recontrôle du 11 décembre 2026 ~18:24 UTC
+## Décisions de relève — 2026-12-12 ~08:5x EST — PR #190 DRAFT
 
-**Verdict : NON FINALISÉ à 100 %.** Aucun changement de production, d'API, de base, de secrets ou de configuration n'a été fait.
+- `main` = `7c1ab8253e791868e569edc2036def81c05992f7`; CI main run 48897822304 SUCCESS.
+- Verify MIMT live release SHAs #78 / run 48911104476 = SUCCESS : mimt.ca + app.mimt.ca sur le SHA complet, api.mimt.ca sur le préfixe `7c1ab8253e79`, /healthz ok; preuve 3/3 datée, aucun appel.
+- Uptime #207 / run 48953687615 = SUCCESS : mimt.ca, app.mimt.ca, api.mimt.ca UP; services down = 0. Aucun nouveau Deploy observé lors de la revalidation 2026-12-12 ~08:41 EST.
+- PR #189 = OPEN/DRAFT/mergeable, HEAD `8e1370948c9e39d24a2c6498f1c19c13b10db045`; CI #770 / 48958812485 SUCCESS (check+e2e, Huawei 5/5) et Mobile #246 / 48958812569 SUCCESS (Android, iOS Simulator, Amazon, Huawei). Builds test/debug seulement : aucune signature/store, QA physique ou push opérateur certifiés.
+- PR #190 reste une branche documentaire DRAFT isolée; aucune fusion/rebase/déploiement autorisés implicitement par cette mise à jour.
+- Issue #128 reste OPEN : les gates Matt/propriétaire (Twilio console/diagnostic `issues: []`, appel réel non urgent explicitement autorisé + six preuves, SMTP/Coolify privé, restauration hors-hôte, appareils/stores, Loi 25/CRTC/9-1-1) restent ouverts.
+- Google Drive est de nouveau accessible dans cette session sans reconnexion; fiche maîtresse et journal MIMT ont été relus.
 
-### État vérifié
-- `main` = `399ba960709a3f8726832aeac46a4b8e676fe619`; comparaison avec `d55a45b9c839444215caf0e8df6fa62d918d4e0e` : exactement 1 commit en avance / 0 derrière, un seul fichier `docs/AGENT_HANDOFF.md`, +3 lignes / 0 suppression. Aucun changement de code applicatif ou migration.
-- CI main [run #48846201005](https://github.com/takatakca/mimtcaapp/actions/runs/48846201005) = **SUCCESS** sur le SHA exact `399ba960709a3f8726832aeac46a4b8e676fe619`; jobs `check` et `e2e` SUCCESS (typecheck, tests, builds Web/Webphone, contrôles de sécurité et scénarios E2E).
-- Auto deploy website [run #48846679836](https://github.com/takatakca/mimtcaapp/actions/runs/48846679836) : **IN_PROGRESS** après mise en file, SHA `399ba960709a3f8726832aeac46a4b8e676fe619`; pas encore de réussite de publication constatée.
-- Dernière vérification complète trois surfaces [run #48822480361](https://github.com/takatakca/mimtcaapp/actions/runs/48822480361) : PASS 3/3 sur `db71336b803236ad261bd8c1c404d99d56f6de66`, antérieure à `main` actuel. Elle avait prouvé les deux manifestes web et `api.mimt.ca/readyz` ainsi que `/healthz`, mais ne certifie pas le SHA `399ba960709a3f8726832aeac46a4b8e676fe619`.
-- Aucun nouveau run « Verify MIMT live release SHAs » depuis #74. Les ouvertures directes des 4 URL publiques (`mimt.ca/mimt-release.json`, `app.mimt.ca/mimt-release.json`, `api.mimt.ca/readyz`, `api.mimt.ca/healthz`) sont « non accessibles » dans le lecteur Web de cette session; cela ne permet pas de conclure à une panne publique.
-- PR #189 reste OPEN/DRAFT, tête `268ee99d427fceaa68837ceb62a8d0b766c6c98f`, base `d55a45b9...`; CI #718 / [48838895028](https://github.com/takatakca/mimtcaapp/actions/runs/48838895028) SUCCESS et builds mobiles #202 / [48838895852](https://github.com/takatakca/mimtcaapp/actions/runs/48838895852) SUCCESS 4/4 (Android, iOS Simulator, Amazon, Huawei), mais builds test/debug seulement — pas de signing/store ni QA physique.
-- PR documentaire #190 reste OPEN/DRAFT; base retargetée sur `399ba960709a3f8726832aeac46a4b8e676fe619`. Sa CI antérieure #720 / [48843274004](https://github.com/takatakca/mimtcaapp/actions/runs/48843274004) SUCCESS; après résolution du chevauchement documentaire, nouvelle CI exacte requise.
-- Issue #128 reste OPEN. Elle conserve le blocage historique HTTP 401 comme élément historique, mais le dernier déploiement du site et les preuves récentes doivent être distingués de ce constat ancien.
-
-### Google Drive
-Recherche actuelle du connecteur : `DISABLED_BY_ADMIN`, politique `NOT_AVAILABLE`, `installed=false`. Aucun outil d'écriture Drive accessible. **Aucune note Drive modifiée, aucune synchronisation effectuée ou revendiquée.**
-
-### Prochaine action propriétaire / opérateur
-1. Lire le résultat et le log du déploiement automatique déjà en cours #48846679836; ne pas lancer de deuxième déploiement depuis cette reprise.
-2. Lancer manuellement dans GitHub Actions le workflow GET-only **Verify MIMT live release SHAs** sur le `main` exact `399ba960709a3f8726832aeac46a4b8e676fe619`; il vérifie les manifestes web/app, `/readyz` et `/healthz`. Cette session ne possède pas d'action de dispatch GitHub et le lecteur Web ne peut pas ouvrir ces routes.
-3. Si un SHA diffère, inspecter la ressource Coolify existante **en lecture seule** : webhook GitHub, file/queue et logs de build, `SOURCE_COMMIT`, digest de l'image active, healthcheck et proxy. Diagnostiquer avant toute mutation.
-4. Dans Coolify, contrôler en privé `EMAIL_PROVIDER=smtp` et la présence de `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`, `EMAIL_FROM`; ne jamais partager les valeurs. Aucun courriel de test/envoi.
-5. Les autres gates restent propriétaire/opérateur : Twilio callbacks/Verify/diagnostic admin, liaison BesoinAvocat, un appel non urgent seulement après autorisation explicite et six preuves corrélées, jeton sous-compte/cadence/marge, Firebase/APNs/HMS/ADM, QA appareils réels, signatures et comptes stores, restauration d'une vraie sauvegarde hors-hôte, revue FR/EN/ES, Loi 25/ÉFVP, CRTC et intégrité 9-1-1.
-
-### Actions de cette reprise
-Notes GitHub réconciliées sur une branche documentaire/PR DRAFT; pas de merge, pas de dispatch d'action, pas de déploiement, pas de secret, pas d'appel, pas de paiement, pas d'email, pas d'approbation ou partage de données personnelles.
-
----
-
-## Mise à jour de la décision — 11 décembre 2026, reprise ChatGPT
-
-- PR #187 (SMTP natif seulement, retrait Resend) et PR #188 (RFC 2047) sont désormais dans l'historique de main; le main actuel est `d55a45b9c839444215caf0e8df6fa62d918d4e0e`. La configuration privée SMTP de Coolify n'est pas lisible par GitHub et n'a pas été vérifiée dans cette reprise. Ne pas traiter le merge comme la preuve que les variables SMTP sont présentes.
-- La preuve #74 / run 48822480361 est PASS 3/3 sur le parent applicatif `db71336b...`; le déploiement #677 / run 48823333033 a ensuite confirmé `mimt.ca` sur le main documentaire `d55a45b9c839444215caf0e8df6fa62d918d4e0e`. Il manque une preuve courante post-`d55a45b9c839444215caf0e8df6fa62d918d4e0e` pour `app.mimt.ca` et `api.mimt.ca`. Le workflow Verify est manuel, en lecture seule; prochaine action propriétaire = déclencher le workflow sur le main exact et lire ses quatre résultats.
-- L'ordre « aucun courriel » reste strict : aucune vérification fonctionnelle SMTP ne doit envoyer de message, même vers une adresse de test, sans nouvelle autorisation.
-- Google Drive confirmé `DISABLED_BY_ADMIN`, `NOT_AVAILABLE`, `installed=false`; aucune synchronisation possible depuis cette session.
+### Décisions actives
+1. #190 : conserver DRAFT; cette mise à jour documentaire n'autorise ni fusion ni rebase.
+2. #189 : techniquement verte sur sa tête exacte, mais décision de fusion réservée à Matt/TAKATAK; builds mobiles ≠ QA physique/store.
+3. Production : le SHA courant reste certifié par Verify #78 et Uptime #207; ne pas confondre ces snapshots avec une validation télécom complète.
+4. Les gates #128 restent propriétaire/opérateur; aucun contournement autonome.
 
 ---
 
