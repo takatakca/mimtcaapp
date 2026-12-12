@@ -31,3 +31,5 @@ Bilan : fiches FR/EN corrigées f0cd8b5b. Modules natifs MimtAdmPush/MimtHmsPush
 2026-12-11 — ChatGPT — Reprise f9ea0d17 : GitHub/Drive relus; écriture Maven précédente absente, blob plugin 2fd23b08 inchangé. Reprise contrôlée sans fusion, déploiement, secret, courriel ni reset.
 
 2026-12-11 21:30 HNE — ChatGPT — Reprise : GitHub/Drive relus, plugin 2fd23b08 inchangé après trois interruptions. Vérification CI mobile et préparation ciblée Maven, sans activation ni déploiement.
+
+2026-12-11 — ChatGPT — Bilan : écriture Maven Huawei réussie par modification ciblée f2a7481b, blob e0648f4b relu et URL officielle présente. Activation opt-in uniquement. CI mobile 1012ab95 run 48912136764 SUCCESS 4/4 (Android, iOS, compagnons Amazon/Huawei), ne compile pas SDK activés. Aucun run encore retourné pour f2a7481b. Prochaine étape : tester insertion Maven, vérifier CI, résoudre JAR ADM/HMS, services réception/rotation, prebuild contrôlé et preuve LIVE. Dernier LIVE historique 48822480361 db71336b; aucune nouvelle preuve. Aucun courriel, reset, achat, déconnexion, fusion, déploiement ou secret. Handoff principal intact.
