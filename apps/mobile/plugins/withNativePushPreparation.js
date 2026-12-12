@@ -32,10 +32,30 @@ async function copyProviderSources(projectRoot, platformProjectRoot, target) {
   }
 }
 
+// Compile-only ADM SDK must be supplied locally; never commit the vendor JAR.
+function applyProviderGradle(source, target) {
+  const marker = "// mimt-native-push-" + target;
+  if (source.includes(marker)) return source;
+  const dependency = target === "huawei"
+    ? 'implementation "com.huawei.hms:push:6.13.0.301"'
+    : target === "amazon"
+      ? 'compileOnly files(System.getenv("MIMT_ADM_SDK_JAR") ?: "libs/amazon-device-messaging.jar")'
+      : null;
+  if (!dependency) throw new Error("Unsupported native push target");
+  const anchor = /^dependencies\s*\{/m;
+  if (!anchor.test(source)) throw new Error("Missing app Gradle dependencies block");
+  return source.replace(anchor, line => line + "\n    " + marker + "\n    " + dependency);
+}
+
 function withNativePushPreparation(config, { target, enableProvider = false } = {}) {
   if (target !== "amazon" && target !== "huawei") return config;
-  const { withDangerousMod, withMainApplication } = require("expo/config-plugins");
+  const { withDangerousMod, withMainApplication, withAppBuildGradle } = require("expo/config-plugins");
   if (enableProvider) {
+    config = withAppBuildGradle(config, cfg => {
+      if (cfg.modResults.language !== "groovy") throw new Error("Groovy app Gradle required");
+      cfg.modResults.contents = applyProviderGradle(cfg.modResults.contents, target);
+      return cfg;
+    });
     config = withMainApplication(config, (cfg) => {
       if (cfg.modResults.language !== "kt") throw new Error("Kotlin MainApplication required");
       cfg.modResults.contents = registerPackage(cfg.modResults.contents, target);
@@ -53,3 +73,5 @@ module.exports.copyCommonSource = copyCommonSource;
 
 module.exports.registerPackage = registerPackage;
 module.exports.copyProviderSources = copyProviderSources;
+
+module.exports.applyProviderGradle = applyProviderGradle;
