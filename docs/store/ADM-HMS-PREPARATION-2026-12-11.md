@@ -27,3 +27,5 @@ Bilan : fiches FR/EN corrigées f0cd8b5b. Modules natifs MimtAdmPush/MimtHmsPush
 2026-12-11 — ChatGPT — Reprise 9900eb54 : journal GitHub et Drive relus. CI 48911792318 et mobile 48911792308 en cours. Préparation Gradle fournisseur sans configuration privée, activation toujours désactivée. Aucun courriel, reset, fusion ou déploiement.
 
 2026-12-11 — ChatGPT — Reprise et régularisation du bilan précédent : c93986c5 Gradle opt-in ADM/HMS, 1012ab95 tests isolation/idempotence. CI 9900eb54 étape Node et E2E SUCCESS, check CANCELLED. Connecteur rétabli en lecture. CI 1012ab95 run 48912136742 SUCCESS, mobile 48912136764 en cours. SDK non résolus, services et compilation fournisseur non certifiés. Aucun courriel, reset, achat, déconnexion, fusion ou déploiement.
+
+2026-12-11 — ChatGPT — Reprise f9ea0d17 : GitHub/Drive relus; écriture Maven précédente absente, blob plugin 2fd23b08 inchangé. Reprise contrôlée sans fusion, déploiement, secret, courriel ni reset.
