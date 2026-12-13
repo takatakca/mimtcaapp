@@ -73,7 +73,7 @@ describe("Android storefronts and native push routing", () => {
     expect(android?.blockedPermissions ?? []).not.toContain("android.permission.RECORD_AUDIO");
   });
 
-  it.each(["samsung", "apkpure", "aptoide"])("%s retains optional FCM without purchases or ads", (target) => {
+  it.each(["samsung", "apkpure", "aptoide", "uptodown"])("%s retains optional FCM without purchases or ads", (target) => {
     for (const file of ["", "/tmp/google-services.json"]) {
       const { extra, android } = build({ STORE_TARGET: target, STORE_PURCHASES: "iap", GOOGLE_SERVICES_JSON: file });
       expect(extra).toMatchObject({
@@ -97,7 +97,7 @@ describe("Android storefronts and native push routing", () => {
       "android.permission.ACCESS_ADSERVICES_TOPICS",
       "android.permission.ACCESS_ADSERVICES_ATTRIBUTION",
     ];
-    for (const target of ["amazon", "huawei", "samsung", "apkpure", "aptoide"]) {
+    for (const target of ["amazon", "huawei", "samsung", "apkpure", "aptoide", "uptodown"]) {
       const { android, extra } = build({ STORE_TARGET: target });
       expect(extra?.adsEnabled).toBe(false);
       expect(android?.blockedPermissions).toEqual(expect.arrayContaining(permissions));
@@ -121,7 +121,7 @@ describe("Android storefronts and native push routing", () => {
     };
     expect(eas.build.production?.android?.buildType).toBe("app-bundle");
     expect(eas.build.production?.env?.STORE_TARGET).toBeUndefined();
-    for (const target of ["amazon", "huawei", "samsung", "apkpure", "aptoide"]) {
+    for (const target of ["amazon", "huawei", "samsung", "apkpure", "aptoide", "uptodown"]) {
       expect(eas.build[target]?.android?.buildType).toBe("apk");
       expect(eas.build[target]?.env?.STORE_TARGET).toBe(target);
     }
