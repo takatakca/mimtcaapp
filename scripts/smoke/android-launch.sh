@@ -25,13 +25,24 @@ test -s "$disk/config.ini"
 if [[ ! -s "$ANDROID_AVD_HOME/mimt_launch.ini" ]]; then
   printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-35\n' "$disk" > "$ANDROID_AVD_HOME/mimt_launch.ini"
 fi
-emulator -list-avds | grep -Fx mimt_launch
+if [[ ! -s "$ANDROID_AVD_HOME/mimt_launch.ini" ]] || ! emulator -list-avds | grep -Fx mimt_launch; then
+  echo "::error::The Android emulator cannot find the newly created mimt_launch AVD."
+  exit 1
+fi
 adb start-server
 emulator @mimt_launch -cores 2 -memory 3072 -no-window -no-snapshot -gpu swiftshader -no-audio -no-boot-anim > "$RUNNER_TEMP/emulator.log" 2>&1 &
 emulator_pid=$!
 # Fail immediately if the emulator exits. Log only this empty emulator's startup messages.
 trap 'tail -n 24 "$RUNNER_TEMP/emulator.log"' ERR
-for attempt in {1..150}; do
+timeout 260 adb wait-for-device &
+adb_pid=$!
+wait -n "$adb_pid" "$emulator_pid"
+if ! kill -0 "$emulator_pid" 2>/dev/null; then
+  tail -n 24 "$RUNNER_TEMP/emulator.log"
+  echo "::error::The emulator stopped before the device became available."
+  exit 1
+fi
+for attempt in {1..100}; do
   kill -0 "$emulator_pid"
   if timeout 8 adb shell getprop sys.boot_completed 2>/dev/null | grep -q 1; then break; fi
   sleep 2
