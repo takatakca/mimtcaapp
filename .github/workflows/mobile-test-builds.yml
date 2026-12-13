@@ -72,10 +72,13 @@ jobs:
       - name: Build the test APK
         working-directory: apps/mobile/android
         run: ./gradlew :app:assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a,x86_64
+      - name: Verify the Play test APK
+        run: bash scripts/smoke/android-package.sh play apps/mobile/android/app/build/outputs/apk/release/app-release.apk
       - name: Name the file
         run: |
           mkdir -p out
           cp apps/mobile/android/app/build/outputs/apk/release/app-release.apk "out/MIMT-test-${{ steps.version.outputs.name }}-${{ github.run_number }}.apk"
+          (cd out && sha256sum *.apk > SHA256SUMS)
           ls -la out
       - uses: actions/upload-artifact@v4
         with:
@@ -97,8 +100,7 @@ jobs:
           fi
           gh release upload mobile-test out/MIMT-test.apk --clobber
 
-  # Smoke-compile the Google-free companion variants as unsigned/debug test APKs.
-  # This proves Expo/Gradle configuration for Fire OS and Huawei without store accounts or signing keys.
+  # Bundle JS and native libraries for standalone installation, using only the Expo test signature.
   # These artifacts are NOT uploadable store releases; real-device and owner-console checks remain required.
   companion-store-targets:
     runs-on: ubuntu-latest
@@ -106,7 +108,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target: [amazon, huawei]
+        target: [amazon, huawei, samsung, apkpure, aptoide]
     env:
       STORE_TARGET: ${{ matrix.target }}
       APS_ENVIRONMENT: production
@@ -126,21 +128,75 @@ jobs:
       - run: pnpm --filter @mimt/shared build
       - run: pnpm --filter @mimt/mobile typecheck
       - run: pnpm --filter @mimt/mobile test
-      - name: Expo prebuild without Google services
+      - name: Expo prebuild for companion distribution
         working-directory: apps/mobile
         run: npx expo prebuild --platform android --clean --no-install
       - name: Build companion smoke APK (debug-signed, not for store)
         working-directory: apps/mobile/android
-        run: ./gradlew :app:assembleDebug --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a,x86_64
-      - name: Verify companion manifest settings
-        working-directory: apps/mobile
+        run: ./gradlew :app:assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a,x86_64
+      - name: Verify and identify the companion binary
+        shell: bash
         run: |
-          npx expo config --type public --json > "$RUNNER_TEMP/expo-config.json"
-          node -e 'const c=require(process.env.RUNNER_TEMP+"/expo-config.json"); if(c.extra?.storeTarget!==process.env.STORE_TARGET || c.extra?.storePurchases!=="companion" || c.extra?.androidPush!==false || c.extra?.adsEnabled!==false || c.android?.googleServicesFile) process.exit(1)'
+          apk=apps/mobile/android/app/build/outputs/apk/release/app-release.apk
+          bash scripts/smoke/android-package.sh "$STORE_TARGET" "$apk"
+          mkdir -p out
+          cp "$apk" "out/MIMT-$STORE_TARGET-test.apk"
+          (cd out && sha256sum *.apk > SHA256SUMS)
       - uses: actions/upload-artifact@v4
         with:
-          name: mimt-${{ matrix.target }}-debug-smoke
-          path: apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk
+          name: mimt-${{ matrix.target }}-test-apk
+          path: out/
+          if-no-files-found: error
+          retention-days: 30
+
+  # Fresh emulator, no sign-in, no telecom action, no account or device data.
+  android-launch:
+    needs: android
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: mimt-android-test-apk
+          path: out
+      - name: Launch the built application on an isolated Android emulator
+        shell: bash
+        run: |
+          set -euo pipefail
+          (cd out && sha256sum -c SHA256SUMS)
+          export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
+          # Allow only the hosted runner's current user to accelerate this disposable AVD.
+          if [[ ! -w /dev/kvm ]]; then sudo setfacl -m "u:$(id -un):rw" /dev/kvm; fi
+          image="system-images;android-35;google_apis;x86_64"
+          sdkmanager --install "emulator" "$image"
+          avdmanager create avd --name mimt_launch --package "$image" --device pixel_6 <<< no
+          emulator @mimt_launch -no-window -no-snapshot -gpu swiftshader_indirect -no-audio -no-boot-anim > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          timeout 260 adb wait-for-device
+          timeout 200 bash -c 'until adb shell getprop sys.boot_completed | grep -q 1; do sleep 2; done'
+          adb shell input keyevent 82
+          adb install out/*.apk
+          adb shell am start -W -n ca.mimt.app/.MainActivity
+          for n in {1..20}; do
+            adb shell uiautomator dump /sdcard/welcome.xml >/dev/null || continue
+            if adb exec-out cat /sdcard/welcome.xml | grep -E 'Commencer|Get started' > /dev/null; then
+              adb shell pidof ca.mimt.app
+              adb exec-out screencap -p > welcome.png
+              test -s welcome.png
+              echo "PASS ca.mimt.app — native welcome screen"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "::error::Native welcome screen missing"
+          exit 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mimt-android-welcome
+          path: welcome.png
+          if-no-files-found: error
           retention-days: 30
 
   ios:
