@@ -27,7 +27,7 @@ if [[ ! -s "$ANDROID_AVD_HOME/mimt_launch.ini" ]]; then
 fi
 emulator -list-avds | grep -Fx mimt_launch
 adb start-server
-emulator @mimt_launch -no-window -no-snapshot -gpu swiftshader -no-audio -no-boot-anim > "$RUNNER_TEMP/emulator.log" 2>&1 &
+emulator @mimt_launch -cores 2 -memory 3072 -no-window -no-snapshot -gpu swiftshader -no-audio -no-boot-anim > "$RUNNER_TEMP/emulator.log" 2>&1 &
 emulator_pid=$!
 # Fail immediately if the emulator exits. Log only this empty emulator's startup messages.
 trap 'tail -n 24 "$RUNNER_TEMP/emulator.log"' ERR
@@ -42,6 +42,8 @@ adb shell wm dismiss-keyguard
 adb shell settings put global window_animation_scale 0
 adb shell settings put global transition_animation_scale 0
 adb shell settings put global animator_duration_scale 0
+# Let the AOSP launcher and its permission controller finish first-boot setup.
+sleep 18
 adb install out/*.apk
 adb shell dumpsys package ca.mimt.app | grep -E 'versionCode=|versionName='
 adb shell am start -W -n ca.mimt.app/.MainActivity

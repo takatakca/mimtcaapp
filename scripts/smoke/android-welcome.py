@@ -23,6 +23,20 @@ def locate(labels):
             # On this empty Android 35 AVD the native voice SDK may request microphone,
             # nearby devices and notification access. Exercise the denied path. Never grant.
             nodes = list(root.iter("node"))
+            # A cold AOSP launcher can miss its first frame on a hosted CPU. Allow only
+            # Android's own launcher or System UI to finish. Never suppress a MIMT error.
+            if any(el.get("package") == "android" and el.get("text") in {
+                "Quickstep isn't responding", "Quickstep isn’t responding",
+                "System UI isn't responding", "System UI isn’t responding",
+                "Pixel Launcher isn't responding", "Pixel Launcher isn’t responding",
+            } for el in nodes):
+                wait = next((el for el in nodes if el.get("package") == "android"
+                             and el.get("text") == "Wait" and el.get("enabled") == "true"), None)
+                if wait is not None:
+                    press(wait)
+                    print("Waiting for the Android launcher")
+                    time.sleep(3)
+                    continue
             if any("MIMT" in el.get("text", "") for el in nodes):
                 deny = next((el for el in nodes if el.get("package") in {
                     "com.google.android.permissioncontroller", "com.android.permissioncontroller"
