@@ -12,6 +12,7 @@ import { useI18n } from "../../src/i18n";
 import { textPeer, threadLink } from "../../src/lib/messaging";
 import { formatPhone, toDialableVoice } from "../../src/lib/dial";
 import { formatDuration, formatWhen } from "../../src/lib/format";
+import { voicemailPlayAction } from "../../src/lib/voicemailPlayback";
 import { shareFreshVoicemail } from "../../src/lib/voicemailShare";
 import { useAsync } from "../../src/lib/useAsync";
 import { callService } from "../../src/services/call";
@@ -37,12 +38,9 @@ export default function VoicemailTab() {
   const rows = list.data ?? [];
   const first = rows.find((v) => v.id === pinned);
 
-  /** Signed audio URLs are short-lived: refresh the list before opening one that is about to expire. */
-  async function toggle(vm: VoicemailDto) {
+  function toggle(vm: VoicemailDto) {
     setPinned(null);
     if (openId === vm.id) return setOpenId(null);
-    const expires = vm.audioUrlExpiresAt ? Date.parse(vm.audioUrlExpiresAt) : Infinity;
-    if (expires - Date.now() < 60_000) await list.reload();
     setOpenId(vm.id);
   }
 
@@ -103,7 +101,11 @@ function VoicemailDetail({ vm, onDelete }: { vm: VoicemailDto; onDelete: () => v
   const router = useRouter();
   const recipient = vm.from && textPeer(vm.from);
   const callTarget = vm.from && toDialableVoice(vm.from);
-  const player = useAudioPlayer(vm.audioUrl);
+  // The audio GET records a listen. Merely opening a transcript must not request the media.
+  const player = useAudioPlayer(null);
+  const startPlayback = voicemailPlayAction(vm, api.voicemails, player);
+  const [preparing, setPreparing] = useState(false);
+  const starting = useRef(false);
   const status = useAudioPlayerStatus(player);
   const canTranscribe = !!me && planHas(me.account.plan, "vm_transcription");
   const total = vm.durationS ?? status.duration ?? 0;
@@ -114,16 +116,34 @@ function VoicemailDetail({ vm, onDelete }: { vm: VoicemailDto; onDelete: () => v
   useFocusEffect(useCallback(() => {
     const invalidate = () => {
       active.current = null;
+      starting.current = false;
       pending.current = false;
+      // Expo may already have released the native player during unmount.
+      try { player.pause(); } catch { /* No active player remains. */ }
     };
     active.current = {};
     setSharing(false);
+    setPreparing(false);
     const unsubscribe = onSignedOut(invalidate);
     return () => {
       invalidate();
       unsubscribe();
     };
-  }, [vm.id, me?.user.id, me?.account.id, sessionStatus]));
+  }, [vm.id, me?.user.id, me?.account.id, sessionStatus, player]));
+
+  async function togglePlayback() {
+    const screen = active.current;
+    if (!screen || starting.current || sessionStatus !== "signedIn") return;
+    if (status.playing) return player.pause();
+    if (status.isLoaded && !status.didJustFinish && status.currentTime < total) return player.play();
+    starting.current = true;
+    setPreparing(true);
+    const result = await startPlayback(() => active.current === screen);
+    if (active.current !== screen) return;
+    starting.current = false;
+    setPreparing(false);
+    if (result === "failed") Alert.alert(t("voicemail.title"), t("voicemail.noAudio"));
+  }
 
   function confirmShare() {
     const screen = active.current;
@@ -165,13 +185,8 @@ function VoicemailDetail({ vm, onDelete }: { vm: VoicemailDto; onDelete: () => v
         <Button
           icon={status.playing ? "pause" : "play"}
           label={`${status.playing ? t("voicemail.pause") : t("voicemail.play")} · ${formatDuration(status.currentTime)} / ${formatDuration(total)}`}
-          onPress={() => {
-            if (status.playing) player.pause();
-            else {
-              if (status.didJustFinish || (total > 0 && status.currentTime >= total)) player.seekTo(0);
-              player.play();
-            }
-          }}
+          loading={preparing}
+          onPress={togglePlayback}
         />
       ) : (
         <Body muted>{t("voicemail.noAudio")}</Body>

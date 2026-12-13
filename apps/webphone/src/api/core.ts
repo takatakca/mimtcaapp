@@ -99,8 +99,8 @@ export function coreEndpoints(request: HttpClient["request"]) {
     // Messaging
     conversations: () => request<ConversationsResponse>("GET", "/v1/conversations"),
     /** Newest first; pass nextCursor to load older messages. */
-    messages: (peer: string, cursor?: string) =>
-      request<MessagesResponse>("GET", `/v1/conversations/${seg(peer)}/messages`, { query: { cursor, limit: 30 } }),
+    messages: (peer: string, cursor?: string, ourNumber?: string) =>
+      request<MessagesResponse>("GET", `/v1/conversations/${seg(peer)}/messages`, { query: { cursor, limit: 30, ourNumber } }),
     sendMessage: (body: SendMessageRequest) => request<MessageDto>("POST", "/v1/messages", { body }),
     getHandle: () => request<HandleResponse>("GET", "/v1/me/handle"),
     webPushKey: () => request<{ publicKey: string }>("GET", "/v1/push/web/key", { auth: false }),
@@ -108,7 +108,7 @@ export function coreEndpoints(request: HttpClient["request"]) {
     webPushUnsubscribe: (endpoint: string) => request<void>("POST", "/v1/push/web/unsubscribe", { body: { endpoint } }),
     setHandle: (handle: string) => request<HandleResponse>("PUT", "/v1/me/handle", { body: { handle } }),
     /** AI reply suggestions (needs the "ai_processing" consent). Never sent automatically. */
-    suggestions: (peer: string) => request<ReplySuggestionsResponse>("GET", `/v1/conversations/${seg(peer)}/suggestions`),
+    suggestions: (peer: string, ourNumber?: string) => request<ReplySuggestionsResponse>("GET", `/v1/conversations/${seg(peer)}/suggestions`, { query: { ourNumber } }),
     aiStatus: () => request<AiStatusResponse>("GET", "/v1/ai/status"),
     help: (body: HelpChatRequest) => request<HelpChatResponse>("POST", "/v1/ai/help", { body }),
 

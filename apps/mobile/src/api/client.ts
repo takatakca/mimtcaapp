@@ -246,8 +246,8 @@ export const api = {
   chooseHandle: (handle: string) => request<HandleResponse>("PUT", "/v1/me/handle", { body: { handle } }),
   conversations: () => request<ConversationsResponse>("GET", "/v1/conversations"),
   /** Newest first; pass nextCursor to load older messages. */
-  messages: (peer: string, cursor?: string) =>
-    request<MessagesResponse>("GET", `/v1/conversations/${encodeURIComponent(peer)}/messages`, { query: { cursor } }),
+  messages: (peer: string, cursor?: string, ourNumber?: string) =>
+    request<MessagesResponse>("GET", `/v1/conversations/${encodeURIComponent(peer)}/messages`, { query: { cursor, ourNumber } }),
   sendMessage: (body: SendMessageRequest) => request<MessageDto>("POST", "/v1/messages", { body }),
 
   // Voicemail. Each item carries a short-lived signed audioUrl served by the API (no header needed).

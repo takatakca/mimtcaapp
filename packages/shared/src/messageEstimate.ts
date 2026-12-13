@@ -74,7 +74,7 @@ export function messageEstimate({ peer, from, body, mms, me, locale }: Draft): {
     ? `${remaining} unité${remaining > 1 ? "s" : ""} avant envoi`
     : `${remaining} unit${remaining === 1 ? "" : "s"} before sending`;
   const photoBalance = photos === null ? "" : fr ? `, ${photos} MMS disponible${photos > 1 ? "s" : ""}` : `, ${photos} MMS left`;
-  const warn = remaining < Math.max(1, segments) || photos === 0;
+  const warn = remaining < (mms ? 1 : Math.max(1, segments)) || photos === 0;
   const warning = !warn ? "" : fr ? " Solde possiblement insuffisant." : " Allowance may be insufficient.";
   return { text: `${description}. ${balance}${photoBalance}.${warning}`, warn };
 }

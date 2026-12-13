@@ -1,4 +1,4 @@
-import { isHandle, NANP_E164, normalizeHandle, type MeResponse, type SendMessageRequest } from "@mimt/shared";
+import { isHandle, NANP_E164, normalizeHandle, type MeResponse, type MessageDto, type MessagesResponse, type SendMessageRequest } from "@mimt/shared";
 import { toDialable } from "./dial";
 
 /** Never turn a @name, pasted address or emergency short code into a carrier text. */
@@ -28,7 +28,7 @@ export function sendingLines(numbers: MeResponse["numbers"]): string[] {
 
 /** Never fall back to another caller identity when an old line is no longer held. */
 export function sendingLine(lines: string[], selected?: string): string | null {
-  if (selected) return lines.includes(selected) ? selected : null;
+  if (selected !== undefined) return lines.includes(selected) ? selected : null;
   return lines.length === 1 ? lines[0]! : null;
 }
 
@@ -47,4 +47,32 @@ export function outgoingText(peer: string, sender: string, text: string, mediaId
 export function threadLink(peer: string, line?: string | null): string {
   const query = line && !isHandle(peer) ? "?line=" + encodeURIComponent(line) : "";
   return "/thread/" + encodeURIComponent(peer) + query;
+}
+
+/** Scope history at the server, then again locally for releases which ignore the line filter.
+ * Keep the server cursor even if a legacy page contains only the peer's other conversations. */
+export async function threadPage(
+  fetch: (peer: string, cursor?: string, ourNumber?: string) => Promise<MessagesResponse>,
+  peer: string,
+  line: string | null | undefined,
+  cursor?: string,
+) {
+  if (!line) return { messages: [], nextCursor: null, scoped: false };
+  const page = await fetch(peer, cursor, line);
+  const messages = page.messages.filter((row) => row.peer === peer && row.ourNumber === line);
+  const scoped = page.ourNumber === line && messages.length === page.messages.length;
+  return { messages: messages.reverse(), nextCursor: page.nextCursor, scoped };
+}
+
+export function retryableText(
+  row: Pick<MessageDto, "status" | "peer" | "ourNumber" | "direction" | "numMedia" | "body">,
+  peer: string | null,
+  from: string | null | undefined,
+  hasLocalPhoto: boolean,
+  canMms: boolean,
+) {
+  if (!from || !peer || row.peer !== peer || row.ourNumber !== from || row.direction !== "outbound") return false;
+  if (row.status !== "failed" && row.status !== "undelivered") return false;
+  if (row.numMedia > 0) return row.numMedia === 1 && canMms && hasLocalPhoto && NANP_E164.test(from) && NANP_E164.test(peer);
+  return !!outgoingText(peer, from, row.body);
 }

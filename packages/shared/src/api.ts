@@ -375,6 +375,8 @@ export interface ConversationsResponse {
 
 /** GET /v1/conversations/:peer/messages?cursor&limit — NEWEST FIRST; nextCursor loads older ones. */
 export interface MessagesResponse {
+  /** Included only when the server filtered by this account line before pagination. */
+  ourNumber?: string;
   messages: MessageDto[];
   nextCursor: string | null;
 }

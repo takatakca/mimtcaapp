@@ -110,6 +110,8 @@ export const fr = {
   "handle.alreadySet": "Vous avez déjà un identifiant MIMT.",
   "messages.chooseLine": "Ligne d’envoi",
   "messages.from": "De {number}",
+  "messages.readOnly": "Vous pouvez consulter ces messages. Les textos sortants sont limités au Canada et aux États-Unis.",
+  "messages.draftLine": "Envoyez ou effacez votre brouillon et retirez toute photo avant de changer de ligne.",
   "messages.lineUnavailable": "Cette ligne n’est plus disponible pour l’envoi.",
   "messages.noLine": "Sans numéro, écrivez à un membre MIMT avec son @nom.",
   "messages.removePhoto": "Retirer la photo",

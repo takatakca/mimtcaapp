@@ -73,3 +73,18 @@ it.each(["@alex911", "@lea5145550123"])("never formats %s as a phone number", (n
   expect(toDialable(name)).toBeNull();
   expect(callBlockReason(name, null)).toBeNull();
 });
+
+it("keeps MIMT handles intact through typing and never flags them as emergency calls", async () => {
+  const { isEmergencyDial } = await import("./dial");
+  const { MockEngine } = await import("../phone/mockEngine");
+  const engine = new MockEngine();
+  for (const value of ["@a", "@alex911", "@911", "@lea5145550123", "@user.name"]) {
+    expect(formatAsYouType(value)).toBe(value);
+    expect(normalizeDialInput(value)).toBe(value);
+    expect(isEmergencyDial(value)).toBe(false);
+  }
+  await engine.connect("@alex911");
+  expect(engine.getSnapshot()).toMatchObject({ emergency: false, peer: "@alex911" });
+  await engine.stop();
+  for (const value of ["911", "9-1-1", "+1911"]) expect(isEmergencyDial(value)).toBe(true);
+});

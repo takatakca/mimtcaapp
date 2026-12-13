@@ -9,6 +9,7 @@ import { useSession } from "../auth/SessionProvider";
 import { env } from "../env";
 import { useI18n } from "../i18n/I18nProvider";
 import type { TKey } from "../i18n/core";
+import { sendingLines } from "../lib/messageLines";
 import { toDialable } from "../lib/dial";
 import { Icon } from "./Icon";
 import { ErrorNote } from "./ui";
@@ -26,7 +27,9 @@ export function useMessageDraft(peer: string, from: string | undefined, onSent: 
   const [files, setFiles] = useState<File[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<TKey | null>(null);
-  const canAttach = Boolean(me && planHas(me.account.plan, "mms") && !peer.trim().startsWith("@"));
+  const hasLine = Boolean(from && sendingLines(me).includes(from));
+  const needsLine = !peer.trim().startsWith("@") && !hasLine;
+  const canAttach = Boolean(hasLine && me && planHas(me.account.plan, "mms") && !peer.trim().startsWith("@"));
 
   async function send(e: FormEvent) {
     e.preventDefault();
@@ -34,12 +37,18 @@ export function useMessageDraft(peer: string, from: string | undefined, onSent: 
     const handle = peer.trim().startsWith("@");
     const to = handle ? normalizeHandle(peer) : toDialable(peer);
     if (!to || to === "911") return setError("messages.invalidTo");
-    if (!handle && !from) return setError("messages.noNumber");
+    if (needsLine) return setError("messages.chooseLine");
     if (files.length && !canAttach) return setError("messages.photoNumber");
     if (!validPhotos(files)) return setError("messages.photoLimits");
     setBusy(true);
     setError(null);
     try {
+      // Check the current account before sending bytes to storage, even if the draft was opened hours ago.
+      if (files.length) {
+        const latest = await api.me();
+        if (!from || latest.account.id !== me?.account.id || !sendingLines(latest).includes(from)) return setError("messages.lineUnavailable");
+        if (!planHas(latest.account.plan, "mms")) return setError("messages.photoNumber");
+      }
       const mediaIds: string[] = [];
       for (const file of files) {
         const up = await api.createUpload({ purpose: "mms", contentType: file.type, sizeBytes: file.size });
@@ -62,7 +71,7 @@ export function useMessageDraft(peer: string, from: string | undefined, onSent: 
     }
   }
 
-  return { peer, from, body, setBody, files, setFiles, busy, error, setError, send, canAttach };
+  return { peer, from, body, setBody, files, setFiles, busy, error, setError, send, canAttach, needsLine };
 }
 
 function DraftPhoto({ file, disabled, onRemove }: { file: File; disabled: boolean; onRemove: () => void }) {
@@ -85,7 +94,7 @@ function DraftPhoto({ file, disabled, onRemove }: { file: File; disabled: boolea
 export function MessageComposer({ draft }: { draft: ReturnType<typeof useMessageDraft> }) {
   const { t, locale } = useI18n();
   const { me } = useSession();
-  const { peer, from, body, setBody, files, setFiles, busy, error, setError, canAttach } = draft;
+  const { peer, from, body, setBody, files, setFiles, busy, error, setError, canAttach, needsLine } = draft;
   const picker = useRef<HTMLInputElement>(null);
   const invalidTarget = files.length > 0 && !canAttach;
   const estimate = messageEstimate({ body, peer, from, mms: files.length > 0, me, locale });
@@ -136,7 +145,7 @@ export function MessageComposer({ draft }: { draft: ReturnType<typeof useMessage
             }
           }}
         />
-        <button type="submit" className="btn btn--primary" disabled={busy || invalidTarget || (!body.trim() && !files.length)} aria-label={t("messages.send")}>
+        <button type="submit" className="btn btn--primary" disabled={busy || needsLine || invalidTarget || (!body.trim() && !files.length)} aria-label={t("messages.send")}>
           <Icon name="send" size={18} />
         </button>
       </div>

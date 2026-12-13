@@ -24,6 +24,7 @@ export interface TodoItem {
   key: string;
   /** E.164, @handle, or null for a hidden number. */
   peer: string | null;
+  ourNumber?: string;
   at: string;
   /** AI summary, else transcript (voicemail), or the last text's preview. */
   snippet: string | null;
@@ -72,7 +73,7 @@ export function buildTodo(
     seen.add(c.peer);
     if (!c.missed || c.direction !== "inbound" || c.kind === "emergency" || c.spamLabel) continue;
     if (time(c.startedAt) < since || voicemailPeers.has(c.peer)) continue;
-    items.push({ kind: "missed", key: `call:${c.id}`, peer: c.peer, at: c.startedAt, snippet: null, ai: false, urgent: false });
+    items.push({ kind: "missed", key: `call:${c.id}`, peer: c.peer, ourNumber: c.ourNumber ?? undefined, at: c.startedAt, snippet: null, ai: false, urgent: false });
   }
 
   for (const conv of input.conversations ?? []) {
@@ -81,6 +82,7 @@ export function buildTodo(
       kind: "text",
       key: `text:${conv.ourNumber}:${conv.peer}`,
       peer: conv.peer,
+      ourNumber: conv.ourNumber,
       at: conv.lastMessageAt,
       snippet: conv.lastMessage.preview,
       ai: false,

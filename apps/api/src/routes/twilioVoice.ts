@@ -223,6 +223,8 @@ export async function twilioVoiceWebhooks(app: FastifyInstance, deps: AppDeps) {
 
     const now = deps.now();
     const caller = await callerNumberFor(account.id, p.CallerId);
+    // A line selected for a callback may have expired since the UI loaded it. Never silently substitute another.
+    if (p.CallerId && caller?.e164 !== p.CallerId) return sendTwiml(reply, refuse("no_number"));
     const record = (kind: Call["kind"], fromNumber: string) =>
       p.CallSid
         ? repo.upsertCall({

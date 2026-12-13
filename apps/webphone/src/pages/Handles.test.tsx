@@ -16,11 +16,9 @@ describe("MIMT handle (demo mode)", () => {
     window.history.pushState(null, "", "/");
     const { App } = await import("../App");
     render(<App lang="fr" />);
-    await new Promise((r) => setTimeout(r, 500));
-    await act(async () => {
-      fireEvent.click(await screen.findByRole("button", { name: "Continuer avec TAKATAK" }));
-    });
-    const side = await screen.findByRole("complementary", { name: "Navigation principale" });
+    const signIn = await screen.findByRole("button", { name: "Continuer avec TAKATAK" }, { timeout: 5000 });
+    await act(async () => { fireEvent.click(signIn); });
+    const side = await screen.findByRole("complementary", { name: "Navigation principale" }, { timeout: 5000 });
     await act(async () => {
       fireEvent.click(within(side).getByRole("link", { name: "Mon compte" }));
     });

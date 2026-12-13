@@ -1,9 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import type { MessageDto } from "../api/types";
 import { errorKeyFor } from "../api/errors";
 import { outboundParams } from "./business";
 import { canBlock } from "./callControls";
 import { canPlaceCall, formatPhone, rateQuoteTarget, toDialableVoice } from "./dial";
-import { outgoingText, routePeer, sendingLine, sendingLines, textPeer, threadLink } from "./messaging";
+import { outgoingText, retryableText, routePeer, sendingLine, sendingLines, textPeer, threadLink, threadPage } from "./messaging";
 
 const home = "+15145550123";
 const work = "+14165550124";
@@ -85,5 +86,44 @@ describe("Outbound line and media", () => {
     expect(outgoingText(recipient, work, "", "photo")).toEqual({ from: work, to: recipient, body: "", mediaIds: ["photo"] });
     expect(outgoingText(recipient, home, " caption ", "photo")).toEqual({ from: home, to: recipient, body: "caption", mediaIds: ["photo"] });
     expect(outgoingText(recipient, home, "hi")).toEqual({ from: home, to: recipient, body: "hi" });
+  });
+});
+
+describe("Line-scoped history and retries", () => {
+  const row: MessageDto = {
+    id: "m1", direction: "outbound", status: "failed", peer: recipient, ourNumber: work, body: "Hello",
+    segments: 1, numMedia: 0, createdAt: "2026-12-12T18:00:00Z",
+  };
+  it("does not request combined history while the sender is unknown", async () => {
+    const fetch = vi.fn();
+    expect(await threadPage(fetch, recipient, null)).toEqual({ messages: [], nextCursor: null, scoped: false });
+    expect(fetch).not.toHaveBeenCalled();
+    expect(sendingLine([work], "")).toBeNull();
+  });
+  it("passes the exact line before paging and accepts the server scope only if all rows match", async () => {
+    const fetch = vi.fn(async () => ({ messages: [{ ...row, id: "m2" }, row], ourNumber: work, nextCursor: null }));
+    const page = await threadPage(fetch, recipient, work, "cursor");
+    expect(fetch).toHaveBeenCalledExactlyOnceWith(recipient, "cursor", work);
+    expect(page.scoped).toBe(true);
+    expect(page.messages.map((m) => m.id)).toEqual(["m1", "m2"]);
+    fetch.mockResolvedValueOnce({ messages: [{ ...row, ourNumber: home }, { ...row, peer: home }, row], ourNumber: work, nextCursor: null });
+    expect(await threadPage(fetch, recipient, work)).toEqual({ messages: [row], scoped: false, nextCursor: null });
+  });
+  it("keeps the older cursor if every result comes from another line on an older server", async () => {
+    const fetch = vi.fn().mockResolvedValueOnce({ messages: [{ ...row, ourNumber: home }], nextCursor: "older" })
+      .mockResolvedValueOnce({ messages: [row], nextCursor: null });
+    expect(await threadPage(fetch, recipient, work)).toEqual({ messages: [], nextCursor: "older", scoped: false });
+    expect(await threadPage(fetch, recipient, work, "older")).toEqual({ messages: [row], nextCursor: null, scoped: false });
+    expect(fetch).toHaveBeenNthCalledWith(2, recipient, "older", work);
+  });
+  it("does not offer dead retries, cross-line sends or caption-only MMS retries", () => {
+    expect(retryableText(row, recipient, work, false, false)).toBe(true);
+    expect(retryableText(row, recipient, home, false, true)).toBe(false);
+    expect(retryableText(row, recipient, null, false, true)).toBe(false);
+    const international = "+33123456789";
+    expect(retryableText({ ...row, peer: international }, international, work, false, true)).toBe(false);
+    expect(retryableText({ ...row, numMedia: 1 }, recipient, work, false, true)).toBe(false);
+    expect(retryableText({ ...row, numMedia: 1 }, recipient, work, true, false)).toBe(false);
+    expect(retryableText({ ...row, numMedia: 1 }, recipient, work, true, true)).toBe(true);
   });
 });

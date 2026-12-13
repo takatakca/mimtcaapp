@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import { isHandle, planHas } from "@mimt/shared";
+import { isHandle, NANP_E164, planHas } from "@mimt/shared";
 import * as ImagePicker from "expo-image-picker";
 import { Redirect, Stack, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -14,7 +14,7 @@ import { Body, Button, ErrorText, Field, Notice } from "../../src/components/ui"
 import { useI18n, type TKey } from "../../src/i18n";
 import { canBlock, isBlockedPeer } from "../../src/lib/callControls";
 import { formatPhone, toDialableVoice } from "../../src/lib/dial";
-import { outgoingText, routePeer, sendingLine, sendingLines, textPeer, threadLink } from "../../src/lib/messaging";
+import { outgoingText, retryableText, routePeer, sendingLine, sendingLines, textPeer, threadLink, threadPage } from "../../src/lib/messaging";
 import { MessageEstimate } from "../../src/components/MessageEstimate";
 import { formatWhen } from "../../src/lib/format";
 import { confirmBlockToggle } from "../../src/services/blocks";
@@ -36,9 +36,6 @@ const lastInboundId = (list: MessageDto[]) => {
   const last = list[list.length - 1];
   return last && last.direction === "inbound" ? last.id : null;
 };
-
-/** The API pages newest first; the thread shows oldest first. */
-const chronological = (list: MessageDto[]) => [...list].reverse();
 
 /** Conversation thread. Route "/thread/new" starts a new conversation with a "To" field. */
 export default function Thread() {
@@ -63,6 +60,8 @@ function Conversation({ id, line }: { id: string; line?: string }) {
   const [messages, setMessages] = useState<ThreadMessage[]>([]);
   const [olderCursor, setOlderCursor] = useState<string | null>(null);
   const [loadingOlder, setLoadingOlder] = useState(false);
+  const [verifiedLine, setVerifiedLine] = useState<string | null>(null);
+  const historyRequest = useRef(0);
   const [draft, setDraft] = useState("");
   const [errorKey, setErrorKey] = useState<TKey | null>(null);
   const [mmsHint, setMmsHint] = useState(false);
@@ -78,9 +77,11 @@ function Conversation({ id, line }: { id: string; line?: string }) {
   const lines = sendingLines(me?.numbers ?? []);
   const from = onNet ? handle : sendingLine(lines, selected);
   const self = !!peer && onNet && peer === handle;
-  const canSend = !!peer && !!textPeer(peer) && !!from && !self && !sending && (!!draft.trim() || !!photo);
+  const currentLine = from ?? (!onNet && selected && NANP_E164.test(selected) ? selected : null);
+  const supported = !!peer && !!textPeer(peer) && !!from && (onNet || NANP_E164.test(from)) && !self;
+  const canSend = supported && !sending && (photo ? canMms && !onNet : !!draft.trim());
   const canCall = !!peer && !!toDialableVoice(peer) && !self && !!from && (onNet || !isNew);
-  const visible = messages.filter((m) => m.peer === peer && (onNet || m.ourNumber === (selected ?? from)));
+  const visible = messages.filter((m) => m.peer === peer && m.ourNumber === currentLine);
 
   useFocusEffect(useCallback(() => {
     if (!onNet) return;
@@ -112,39 +113,52 @@ function Conversation({ id, line }: { id: string; line?: string }) {
   }
 
   useEffect(() => {
-    if (isNew || !peer) return;
-    api
-      .messages(peer)
-      .then((r) => {
+    if (isNew) return;
+    const revision = ++historyRequest.current;
+    setVerifiedLine(null);
+    setOlderCursor(null);
+    setLoadingOlder(false);
+    setErrorKey(null);
+    setMessages([]);
+    if (!peer || !currentLine) return;
+    void threadPage(api.messages, peer, currentLine)
+      .then((page) => {
+        if (historyRequest.current !== revision) return;
         stickToEnd.current = true;
         setMessages((current) => [
-          ...chronological(r.messages),
-          ...current.filter((m) => !r.messages.some((loaded) => loaded.id === m.id)),
+          ...page.messages,
+          ...current.filter((m) => !page.messages.some((loaded) => loaded.id === m.id)),
         ]);
-        setOlderCursor(r.nextCursor);
+        setOlderCursor(page.nextCursor);
+        if (page.scoped) setVerifiedLine(currentLine);
       })
-      .catch((e) => setErrorKey(toErrorKey(e)));
-  }, [isNew, peer]);
+      .catch((e) => { if (historyRequest.current === revision) setErrorKey(toErrorKey(e)); });
+    return () => { ++historyRequest.current; };
+  }, [isNew, peer, currentLine]);
 
   async function loadOlder() {
-    if (!peer || !olderCursor || loadingOlder) return;
+    if (!peer || !currentLine || !olderCursor || loadingOlder) return;
+    const revision = historyRequest.current;
     setLoadingOlder(true);
     try {
-      const r = await api.messages(peer, olderCursor);
+      const page = await threadPage(api.messages, peer, currentLine, olderCursor);
+      if (historyRequest.current !== revision) return;
       stickToEnd.current = false;
-      setMessages((m) => [...chronological(r.messages), ...m]);
-      setOlderCursor(r.nextCursor);
+      setMessages((m) => [...page.messages, ...m]);
+      setOlderCursor(page.nextCursor);
+      if (!page.scoped) setVerifiedLine(null);
+      setErrorKey(null);
     } catch (e) {
-      setErrorKey(toErrorKey(e));
+      if (historyRequest.current === revision) setErrorKey(toErrorKey(e));
     } finally {
-      setLoadingOlder(false);
+      if (historyRequest.current === revision) setLoadingOlder(false);
     }
   }
 
   async function send(body: string, image?: Photo | null, retry?: ThreadMessage) {
-    if (locked.current || !peer || !from || self || !textPeer(peer)) return;
+    if (locked.current || !peer || !from || !supported) return;
     // A retry belongs to the original peer and line, including on /thread/new.
-    if (retry && (retry.peer !== peer || retry.ourNumber !== from || (retry.numMedia > 0 && !image))) return;
+    if (retry && !retryableText(retry, peer, from, !!image, canMms)) return;
     if (image && (!canMms || onNet)) return;
     if (!body.trim() && !image) return;
     locked.current = true;
@@ -253,16 +267,22 @@ function Conversation({ id, line }: { id: string; line?: string }) {
             !handle ? <Button icon="at" label={t("handle.choose")} onPress={() => router.push("/settings/handle")} /> :
             self ? <ErrorText>{t("handle.self")}</ErrorText> :
             <Body muted>{t("handle.from", { handle })}</Body>
+          ) : line !== undefined && !from ? (
+            <ErrorText>{t("messages.lineUnavailable")}</ErrorText>
           ) : lines.length === 0 ? (
             <Body muted>{t("messages.noLine")}</Body>
-          ) : line && !from ? (
-            <ErrorText>{t("messages.lineUnavailable")}</ErrorText>
           ) : !line && lines.length > 1 ? (
             <View style={styles.lines} accessibilityRole="radiogroup">
               <Body muted>{t("messages.chooseLine")}</Body>
               {lines.map((number) => (
                 <Pressable key={number} accessibilityRole="radio" accessibilityState={{ checked: number === from }}
-                  disabled={sending} onPress={() => setSelected(number)} style={styles.line}>
+                  disabled={sending} onPress={() => {
+                    if (number === from) return;
+                    // Keep drafts and photo previews tied to an existing thread's identity.
+                    if (!isNew && (draft || photo)) return setErrorKey("messages.draftLine");
+                    setSelected(number);
+                    setErrorKey(null);
+                  }} style={styles.line}>
                   <Ionicons name={number === from ? "radio-button-on" : "radio-button-off"} size={20} color={colors.cyan} />
                   <Text style={styles.lineText}>{formatPhone(number)}</Text>
                 </Pressable>
@@ -286,7 +306,7 @@ function Conversation({ id, line }: { id: string; line?: string }) {
             // Twilio reports "failed" or "undelivered"; "queued" from the API means accepted, only local drafts are still sending.
             const failed = item.status === "failed" || item.status === "undelivered";
             const pending = item.id.startsWith("local-") && item.status === "queued";
-            const canRetry = failed && mine && item.ourNumber === from && (!item.numMedia || !!item.photo);
+            const canRetry = retryableText(item, peer, from, !!item.photo, canMms);
             const failedText = t(canRetry ? "messages.failed" : "messages.notSent");
             return (
               <Pressable
@@ -324,7 +344,7 @@ function Conversation({ id, line }: { id: string; line?: string }) {
         />
         {blocked ? <Notice tone="warning">{t("blocks.isBlocked")}</Notice> : null}
         {info ? <Notice tone={info.startsWith("error.") ? "warning" : "success"}>{t(info)}</Notice> : null}
-        {!isNew && peer && !onNet && lines.length === 1 && from && !sending ? <SmartReplies peer={peer} lastInboundId={lastInboundId(visible)} onPick={setDraft} /> : null}
+        {!isNew && peer && !onNet && supported && from && verifiedLine === from && !sending ? <SmartReplies key={from} peer={peer} ourNumber={from} lastInboundId={lastInboundId(visible)} onPick={setDraft} /> : null}
         {mmsHint ? <Notice>{t("messages.attachPremium")}</Notice> : null}
         {errorKey ? (
           <View style={{ paddingHorizontal: spacing.md }}>
@@ -337,9 +357,10 @@ function Conversation({ id, line }: { id: string; line?: string }) {
             <Button variant="ghost" icon="close" label={t("messages.removePhoto")} disabled={sending} onPress={() => setPhoto(null)} />
           </View>
         ) : null}
-        <MessageEstimate body={draft} peer={peer} from={from} mms={!!photo} />
+        {!isNew && peer && !textPeer(peer) ? <Notice>{t("messages.readOnly")}</Notice> : null}
+        {supported ? <MessageEstimate body={draft} peer={peer} from={from} mms={!!photo} /> : null}
         <View style={styles.composer}>
-          {!onNet ? <Pressable
+          {!onNet && (isNew || supported) ? <Pressable
             accessibilityRole="button"
             accessibilityLabel={canMms ? t("messages.attach") : t("messages.attachPremium")}
             accessibilityState={{ disabled: sending }}
@@ -353,7 +374,7 @@ function Conversation({ id, line }: { id: string; line?: string }) {
             accessibilityLabel={t("messages.placeholder")}
             placeholder={t("messages.placeholder")}
             placeholderTextColor="#6F7F99"
-            editable={!sending}
+            editable={!sending && (isNew || supported)}
             value={draft}
             onChangeText={setDraft}
             multiline

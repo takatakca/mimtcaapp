@@ -99,6 +99,8 @@ export const en: Record<TKey, string> = {
   "handle.alreadySet": "You already have a MIMT handle.",
   "messages.chooseLine": "Sending line",
   "messages.from": "From {number}",
+  "messages.readOnly": "You can read this conversation. Outgoing texts are limited to Canada and the US.",
+  "messages.draftLine": "Send or clear your draft and remove any photo before switching lines.",
   "messages.lineUnavailable": "This line is no longer available for sending.",
   "messages.noLine": "No number? Text a MIMT member using their @name.",
   "messages.removePhoto": "Remove photo",

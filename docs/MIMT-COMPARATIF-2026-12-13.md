@@ -90,3 +90,13 @@ Relevé du 13 décembre 2026 UTC. Les parcours des concurrents proviennent de le
 Voir le [dossier des magasins](store/ANDROID-2026-12-13.md). Le numéro canadien gratuit, le trafic illimité et l’abaissement des tarifs demandent une validation des coûts et une décision commerciale. Les abonnements, les numéros, les essais facturables et les envois réels n’ont pas été déclenchés. Les autorisations PBX, Twilio, 9-1-1, la conformité, les notifications et les essais sur appareil restent distincts des tests logiciels. Le blocage par identifiant demanderait une évolution de la base qui accepte aujourd’hui les numéros E.164. Aucun changement de schéma.
 
 Signé par OpenAI Codex, le 13 décembre 2026 UTC. Analyse des six offres et mise en œuvre MIMT. L’attestation de version doit citer la révision effectivement servie.
+
+## Contrôles de la PR 191
+
+Le filtre par ligne est appliqué avant la pagination, y compris au contexte des suggestions. Les clients vérifient la ligne retournée. Un rappel ne doit pas basculer silencieusement sur une autre ligne personnelle si la ligne choisie a expiré. La voie téléphonique 9-1-1 conserve son traitement prioritaire. La lecture audio mobile ne commence que sur action explicite. Le contrôle préalable des SMS réutilise les règles de l’aperçu pour les caractères étendus, les paires Unicode et les numéros sans frais. Le fournisseur conserve le décompte final.
+
+Le [contrôle de signature sans envoi](https://github.com/takatakca/mimtcaapp/actions/runs/49048727934) s’est arrêté au premier contrôle de l’AAB. Les quatre paramètres manquent dans le contexte d’exécution de cette branche. Il s’agit de `ANDROID_UPLOAD_KEYSTORE_BASE64`, `ANDROID_UPLOAD_KEYSTORE_PASSWORD`, `ANDROID_UPLOAD_KEY_ALIAS` et `ANDROID_UPLOAD_KEY_PASSWORD`. Ne pas remplacer une identité de signature existante. Les APK d’essai ne sont pas recevables comme livrables signés pour les magasins.
+
+Le contrôle initial du 13 décembre a trouvé la révision `685b527c2862afc380aedd8150d92b33f2a5b00a` sur les deux manifestes et `685b527c2862` sur l’API, avec base disponible et schéma à jour. L’APK public initial indiquait `54ba378`, code 248, signature Android Debug. Pour la vérification après publication, voir le [journal de la PR 191](https://github.com/takatakca/mimtcaapp/pull/191). Une révision de branche et un résultat de CI ne suffisent pas à la prouver.
+
+Signé par OpenAI Codex, 13 décembre 2026 UTC.

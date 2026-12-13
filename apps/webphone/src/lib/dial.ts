@@ -1,9 +1,15 @@
 // Dial pad and phone-number helpers (pure, unit-tested). Adapted from apps/mobile/src/lib/dial.ts.
 import { NANP_E164, isEmergencyNumber, normalizeHandle } from "@mimt/shared";
 
-/** Keep only what a dial pad can type: digits, *, # and a single leading +. */
+/** A MIMT identity can contain the digits 911. The API also routes handles before emergency numbers. */
+export function isEmergencyDial(input: string): boolean {
+  return !input.trim().startsWith("@") && isEmergencyNumber(input);
+}
+
+/** Preserve the complete handle draft, including invalid characters, for validation at dispatch. */
 export function normalizeDialInput(raw: string): string {
   const trimmed = raw.trim();
+  if (trimmed.startsWith("@")) return trimmed;
   const plus = trimmed.startsWith("+") ? "+" : "";
   return plus + trimmed.replace(/[^\d*#]/g, "");
 }
@@ -46,7 +52,7 @@ export function formatPhone(value: string | null | undefined): string {
 /** Progressive formatting while typing on the dial pad. */
 export function formatAsYouType(input: string): string {
   const n = normalizeDialInput(input);
-  if (n.startsWith("+") || /[*#]/.test(n) || n.length <= 3 || isEmergencyNumber(n)) return n;
+  if (n.startsWith("@") || n.startsWith("+") || /[*#]/.test(n) || n.length <= 3 || isEmergencyNumber(n)) return n;
   const lead = n.startsWith("1") && n.length > 10 ? "1 " : "";
   const d = lead ? n.slice(1) : n;
   if (d.length <= 3) return lead + d;

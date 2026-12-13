@@ -16,8 +16,8 @@ import { Body, Button, ErrorText, Notice, Row, Screen, Title } from "../../src/c
 import { canBlock, isBlockedPeer } from "../../src/lib/callControls";
 import { confirmBlockToggle } from "../../src/services/blocks";
 import { useI18n, type TKey } from "../../src/i18n";
-import { canPlaceCall, formatAsYouType, formatPhone, normalizeDialInput, rateQuoteTarget } from "../../src/lib/dial";
-import { threadLink } from "../../src/lib/messaging";
+import { canPlaceCall, formatAsYouType, formatPhone, normalizeDialInput, rateQuoteTarget, toDialableVoice } from "../../src/lib/dial";
+import { sendingLines, textPeer, threadLink } from "../../src/lib/messaging";
 import { rateNotice } from "../../src/lib/rates";
 import { formatDuration, formatWhen } from "../../src/lib/format";
 import { useAsync } from "../../src/lib/useAsync";
@@ -150,6 +150,8 @@ function Keypad() {
 
 function Recents() {
   const { t, locale } = useI18n();
+  const { me } = useSession();
+  const lines = sendingLines(me?.numbers ?? []);
   const router = useRouter();
   // First page on focus; older pages are appended as the list scrolls (GET /v1/calls?cursor=).
   const list = useAsync(() => api.calls());
@@ -184,6 +186,10 @@ function Recents() {
 
   const renderItem = ({ item }: { item: CallRecord }) => {
     const kindText = item.missed ? t("calls.missed") : t(item.direction === "inbound" ? "calls.incoming" : "calls.outgoing");
+    const lineAvailable = !item.ourNumber || lines.includes(item.ourNumber);
+    const dialable = toDialableVoice(item.peer);
+    const canCall = dialable === "911" || (dialable && lineAvailable);
+    const canText = lineAvailable && textPeer(item.peer);
     const blocked = isBlockedPeer(blocks.data?.blocks, item.peer);
     // « Spam probable » never blocks calling back; the server never labels 9-1-1.
     const spam = spamText(item.spamLabel);
@@ -194,20 +200,20 @@ function Recents() {
         danger={item.missed}
         title={formatPhone(item.peer)}
         subtitle={`${kind} · ${formatWhen(item.startedAt, locale, t)}${item.durationS ? ` · ${formatDuration(item.durationS)}` : ""}`}
-        label={`${t("calls.callNumber", { number: formatPhone(item.peer) })}. ${kind}`}
-        onPress={() => callService.connect(item.peer)}
-        {...(item.kind === "emergency" ? {} : { onLongPress: () => menu(item.peer) })}
+        label={canCall ? `${t("calls.callNumber", { number: formatPhone(item.peer) })}. ${kind}` : undefined}
+        onPress={canCall ? () => callService.connect(item.peer, { callerId: item.ourNumber }) : undefined}
+        {...(item.kind === "emergency" || !canBlock(item.peer) ? {} : { onLongPress: () => menu(item.peer) })}
         right={
           item.kind === "emergency" ? undefined : (
           <View style={{ flexDirection: "row" }}>
-            <Pressable
+            {canText ? <Pressable
               accessibilityRole="button"
               accessibilityLabel={t("contacts.text", { name: formatPhone(item.peer) })}
               onPress={() => router.push(threadLink(item.peer, item.ourNumber))}
               style={styles.iconButton}
             >
               <Ionicons name="chatbubble" size={22} color={colors.electric} />
-            </Pressable>
+            </Pressable> : null}
             {canBlock(item.peer) ? (
               <Pressable
                 accessibilityRole="button"

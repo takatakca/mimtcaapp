@@ -13,6 +13,7 @@ import { Icon, type IconName } from "../components/Icon";
 import { Badge, ErrorNote, Loading } from "../components/ui";
 import { useI18n } from "../i18n/I18nProvider";
 import type { TKey } from "../i18n/core";
+import { threadPath } from "../lib/messageLines";
 import { formatPhone } from "../lib/dial";
 import { formatWhen } from "../lib/format";
 import {
@@ -464,7 +465,7 @@ function TodoCard() {
                     </Link>
                   ) : item.peer ? (
                     <Link
-                      to={`/messages/${encodeURIComponent(item.peer)}`}
+                      to={threadPath(item.peer, item.ourNumber)}
                       className="btn btn--ghost btn--sm"
                       aria-label={t("home.todo.replyLabel", { number: who })}
                     >

@@ -30,8 +30,6 @@ jobs:
   android:
     runs-on: ubuntu-latest
     timeout-minutes: 60
-    permissions:
-      contents: write # only to publish the test APK on the "mobile-test" pre-release page
     steps:
       - uses: actions/checkout@v4
       - name: Validate Android upload-key helper syntax
@@ -85,21 +83,6 @@ jobs:
           name: mimt-android-test-apk
           path: out/
           retention-days: 30
-      # One fixed page the owner opens on the phone (signed in to GitHub): Releases › « MIMT — version de test » › MIMT-test.apk.
-      - name: Publish the APK on the test release page
-        if: github.event_name != 'pull_request'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          cp out/*.apk out/MIMT-test.apk
-          notes="Version de TEST de l'app MIMT pour Android (signée avec la clé de débogage, pas pour Google Play). Commit ${GITHUB_SHA::7}, branche ${GITHUB_REF_NAME}, $(date -u +%F). Installation : docs/store/INSTALLER-APK-TEST.md"
-          if gh release view mobile-test >/dev/null 2>&1; then
-            gh release edit mobile-test --notes "$notes" --prerelease
-          else
-            gh release create mobile-test --prerelease --target "$GITHUB_SHA" --title "MIMT — version de test (Android)" --notes "$notes"
-          fi
-          gh release upload mobile-test out/MIMT-test.apk --clobber
-
   # Bundle JS and native libraries for standalone installation, using only the Expo test signature.
   # These artifacts are NOT uploadable store releases; real-device and owner-console checks remain required.
   companion-store-targets:
@@ -111,6 +94,7 @@ jobs:
         target: [amazon, huawei, samsung, apkpure, aptoide]
     env:
       STORE_TARGET: ${{ matrix.target }}
+      ANDROID_VERSION_CODE: ${{ github.run_number }}
       APS_ENVIRONMENT: production
     steps:
       - uses: actions/checkout@v4
@@ -179,25 +163,47 @@ jobs:
           adb shell input keyevent 82
           adb install out/*.apk
           adb shell am start -W -n ca.mimt.app/.MainActivity
-          for n in {1..20}; do
-            adb shell uiautomator dump /sdcard/welcome.xml >/dev/null || continue
-            if adb exec-out cat /sdcard/welcome.xml | grep -E 'Commencer|Get started' > /dev/null; then
-              adb shell pidof ca.mimt.app
-              adb exec-out screencap -p > welcome.png
-              test -s welcome.png
-              echo "PASS ca.mimt.app — native welcome screen"
-              exit 0
-            fi
-            sleep 2
-          done
-          echo "::error::Native welcome screen missing"
-          exit 1
+          python3 scripts/smoke/android-welcome.py
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: mimt-android-welcome
-          path: welcome.png
-          if-no-files-found: error
+          path: native-proof/
+          if-no-files-found: warn
           retention-days: 30
+
+  # The public test download never points at an unlaunched or superseded build.
+  publish-android-test:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: android-launch
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: mimt-android-test-apk
+          path: out
+      - name: Publish the verified test APK from current main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          (cd out && sha256sum -c SHA256SUMS)
+          if [[ "$(gh api "repos/$GH_REPO/commits/main" --jq .sha)" != "$GITHUB_SHA" ]]; then
+            echo "::notice::A newer main exists. Leaving the public APK unchanged."
+            exit 0
+          fi
+          cp out/*.apk MIMT-test.apk
+          digest=$(sha256sum MIMT-test.apk | cut -d' ' -f1)
+          notes="MIMT Android • TEST • ca.mimt.app • versionCode $GITHUB_RUN_NUMBER • $GITHUB_SHA • SHA-256 $digest. Clé de débogage. Conservez les données en cas de conflit de signature. Voir docs/store/INSTALLER-APK-TEST.md."
+          if gh release view mobile-test >/dev/null 2>&1; then
+            gh release upload mobile-test MIMT-test.apk --clobber
+            gh release edit mobile-test --notes "$notes" --prerelease
+          else
+            gh release create mobile-test MIMT-test.apk --prerelease --target "$GITHUB_SHA" --title "MIMT — version de test (Android)" --notes "$notes"
+          fi
 
   ios:
     runs-on: macos-26

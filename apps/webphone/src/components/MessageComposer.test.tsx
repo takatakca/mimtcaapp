@@ -5,12 +5,12 @@ import { I18nProvider } from "../i18n/I18nProvider";
 import { matchesConversation } from "../pages/Messages";
 import { MessageComposer, Photo, useMessageDraft, validPhotos } from "./MessageComposer";
 
-const mocks = vi.hoisted(() => ({ upload: vi.fn(), send: vi.fn(), create: vi.fn(), sent: vi.fn(), refresh: vi.fn() }));
+const mocks = vi.hoisted(() => ({ me: vi.fn(), upload: vi.fn(), send: vi.fn(), create: vi.fn(), sent: vi.fn(), refresh: vi.fn() }));
 vi.mock("../api/client", () => ({
-  api: { sendMessage: mocks.send, createUpload: mocks.create }, uploadFile: mocks.upload, setApiLocale: vi.fn(),
+  api: { me: mocks.me, sendMessage: mocks.send, createUpload: mocks.create }, uploadFile: mocks.upload, setApiLocale: vi.fn(),
 }));
 vi.mock("../auth/SessionProvider", () => ({
-  useSession: () => ({ me: { account: { plan: "business" } }, refreshMe: mocks.refresh }),
+  useSession: () => ({ me: { account: { id: "a", plan: "business" }, numbers: [{ state: "active", e164: from }] }, refreshMe: mocks.refresh }),
 }));
 
 const from = "+14185550111";
@@ -25,6 +25,7 @@ const page = (to = peer) => <I18nProvider initial="en"><Compose to={to} /></I18n
 describe("text and MMS drafts", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.me.mockResolvedValue({ account: { id: "a", plan: "business" }, numbers: [{ state: "active", e164: from }] });
     mocks.create.mockResolvedValue({ mediaId: "photo1" });
     mocks.upload.mockResolvedValue(undefined);
     mocks.send.mockResolvedValue({ peer });
@@ -58,6 +59,16 @@ describe("text and MMS drafts", () => {
     fireEvent.click(screen.getByRole("button", { name: "Send" }));
     expect(await screen.findByRole("alert")).toBeVisible();
     expect(screen.getByRole("button", { name: "Remove mimt.png" })).toBeVisible();
+    expect(mocks.send).not.toHaveBeenCalled();
+  });
+
+  it("checks that the selected line is still active before creating any upload", async () => {
+    render(page());
+    fireEvent.change(screen.getByLabelText("Attachments"), { target: { files: [image] } });
+    mocks.me.mockResolvedValueOnce({ account: { id: "a", plan: "business" }, numbers: [{ state: "released", e164: from }] });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    expect(await screen.findByRole("alert")).toBeVisible();
+    expect(mocks.create).not.toHaveBeenCalled();
     expect(mocks.send).not.toHaveBeenCalled();
   });
 

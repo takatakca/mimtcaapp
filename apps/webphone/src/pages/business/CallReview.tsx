@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { api } from "../../api/client";
 import { toErrorKey } from "../../api/errors";
-import { useSession } from "../../auth/SessionProvider";
 import { Icon } from "../../components/Icon";
 import { Badge, Empty, ErrorNote, Loading } from "../../components/ui";
 import { useI18n } from "../../i18n/I18nProvider";
@@ -10,7 +9,6 @@ import { callReview, isUnanswered } from "../../lib/businessCalls";
 import { formatPhone } from "../../lib/dial";
 import { formatDateTime, formatDuration } from "../../lib/format";
 import { useAsync } from "../../lib/useAsync";
-import { usePhone } from "../../phone/PhoneProvider";
 import { useBusiness } from "./shared";
 
 const filters = { all: "biz.review.all", missed: "biz.review.missed", followUp: "biz.review.followUp" } as const;
@@ -18,16 +16,22 @@ type Filter = keyof typeof filters;
 
 export function CallReview() {
   const { t, locale } = useI18n();
-  const { id, biz, canAdmin } = useBusiness();
-  const { me } = useSession();
-  const { prepare } = usePhone();
+  const { id, canAdmin } = useBusiness();
+  const [copyStatus, setCopyStatus] = useState<string | null>(null);
+  async function copyNumber(number: string) {
+    try {
+      await navigator.clipboard.writeText(number);
+      setCopyStatus(t("biz.review.copied", { number: formatPhone(number) }));
+    } catch {
+      setCopyStatus(t("biz.review.copyFailed"));
+    }
+  }
   const [filter, setFilter] = useState<Filter>("all");
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<TKey | null>(null);
   const page = useAsync(() => api.businessCalls(id), [id]);
   const review = callReview(page.data?.calls ?? []);
   const rows = review[filter];
-  const canPrepare = biz.business.telecomAccountId === me?.account.id;
   const busy = loadingMore || page.loading;
 
   async function loadMore() {
@@ -60,13 +64,14 @@ export function CallReview() {
         <>
           <div className="chips" role="group" aria-label={t("biz.review.filter")}>
             {(Object.keys(filters) as Filter[]).map((key) => (
-              <button key={key} type="button" aria-pressed={key === filter} className={key === filter ? "chip is-active" : "chip"} onClick={() => setFilter(key)}>
+              <button key={key} type="button" aria-pressed={key === filter} className={key === filter ? "chip is-active" : "chip"} onClick={() => { setCopyStatus(null); setFilter(key); }}>
                 {t(filters[key])} <Badge tone={key === "followUp" && review[key].length ? "warn" : "muted"}>{review[key].length}</Badge>
               </button>
             ))}
           </div>
           {filter === "followUp" ? <p className="muted small">{t("biz.review.hint")}</p> : null}
           {!rows.length ? <Empty>{t("biz.review.empty")}</Empty> : null}
+          {copyStatus ? <p role="status" className="small">{copyStatus}</p> : null}
           <ul className="list">
             {rows.map((c) => (
               <li key={c.id} className="list__row row--wrap">
@@ -79,10 +84,10 @@ export function CallReview() {
                     {c.durationS ? ` · ${formatDuration(c.durationS)}` : ""} · <time dateTime={c.startedAt}>{formatDateTime(c.startedAt, locale)}</time>
                   </span>
                 </div>
-                {canPrepare && filter === "followUp" ? (
-                  <button type="button" className="btn btn--ghost btn--sm" onClick={() => prepare(c.from)}
-                    aria-label={t("biz.review.prepare", { number: formatPhone(c.from) })}>
-                    <Icon name="dialpad" size={16} /> {t("calls.keypad")}
+                {filter === "followUp" ? (
+                  <button type="button" className="btn btn--ghost btn--sm" onClick={() => void copyNumber(c.from)}
+                    aria-label={t("biz.review.copyNumber", { number: formatPhone(c.from) })}>
+                    <Icon name="copy" size={16} /> {t("biz.review.copy")}
                   </button>
                 ) : null}
               </li>

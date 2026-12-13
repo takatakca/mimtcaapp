@@ -1,5 +1,5 @@
 // Demo engine for VITE_MOCK_API=1: simulates calls without Twilio, so screens can be reviewed.
-import { isEmergencyNumber } from "@mimt/shared";
+import { isEmergencyDial } from "../lib/dial";
 import type { ConnectionTestResult } from "./connectionTest";
 import { IDLE_CALL, SnapshotStore, type PhoneEngine } from "./types";
 
@@ -40,7 +40,7 @@ export class MockEngine implements PhoneEngine {
 
   async connect(to: string): Promise<void> {
     this.clear();
-    this.store.set({ ...IDLE_CALL, status: "connecting", direction: "outbound", peer: to, emergency: isEmergencyNumber(to), error: null });
+    this.store.set({ ...IDLE_CALL, status: "connecting", direction: "outbound", peer: to, emergency: isEmergencyDial(to), error: null });
     this.timers.push(setTimeout(() => this.store.set({ status: "ringing" }), 600));
     this.timers.push(setTimeout(() => this.store.set({ status: "connected", connectedAt: Date.now() }), 1800));
   }

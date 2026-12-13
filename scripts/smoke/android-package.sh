@@ -6,7 +6,7 @@ apk="${2:?assembled APK}"
 tools="$(find "${ANDROID_HOME:?}/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)"
 "$tools/apksigner" verify "$apk"
 badging="$("$tools/aapt" dump badging "$apk")"
-grep -Fq "package: name='ca.mimt.app'" <<< "$badging"
+grep -Fq "package: name='ca.mimt.app' versionCode='${ANDROID_VERSION_CODE:?}'" <<< "$badging"
 grep -Fq "launchable-activity: name='ca.mimt.app.MainActivity'" <<< "$badging"
 grep -Fq "android.permission.RECORD_AUDIO" <<< "$badging"
 if [[ "$channel" != play ]] && grep -Eq "com.android.vending.BILLING|com.google.android.gms.permission.AD_ID" <<< "$badging"; then

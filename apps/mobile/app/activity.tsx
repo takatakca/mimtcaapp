@@ -59,9 +59,10 @@ function Recent() {
     const channel = t(item.kind === "missed" ? "calls.missed" : item.kind === "message" ? "messages.title" : "voicemail.title");
     const subtitle = [spam, channel, when, line && formatPhone(line), item.preview].filter(Boolean).join(" · ");
     const openThread = () => peer && router.push(threadLink(peer, line));
-    const canText = peer && textPeer(peer);
+    const lineAvailable = !line || sendingLines(me?.numbers ?? []).includes(line);
+    const canText = peer && lineAvailable && textPeer(peer);
     const voice = peer && toDialableVoice(peer);
-    const canCall = voice && voice !== "911" && (!line || sendingLines(me?.numbers ?? []).includes(line));
+    const canCall = voice && voice !== "911" && lineAvailable;
     function missedActions() {
       if (!peer) return;
       Alert.alert(name, subtitle, [

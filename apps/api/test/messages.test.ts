@@ -14,6 +14,14 @@ afterEach(() => ctx.app.close());
 const send = (auth: Record<string, string>, payload: object) => ctx.app.inject({ method: "POST", url: "/v1/messages", headers: auth, payload });
 
 describe("sending SMS", () => {
+  it.each(["👍".repeat(36), "€".repeat(81)])("preflights multi-unit SMS against remaining segments", async (body) => {
+    const u = await makeUser(ctx, { number: "+15145550100" });
+    await ctx.repo.addUsage(u.account.id, [monthPeriod(new Date())], { smsOut: 99 });
+    const res = await send(u.auth, { from: "+15145550100", to: "+15145550199", body });
+    expect(res.json().error).toBe("sms_quota_exhausted");
+    expect(ctx.twilio!.sendMessage).not.toHaveBeenCalled();
+  });
+
   it("sends from an owned number and stores the body encrypted", async () => {
     const u = await makeUser(ctx, { number: "+15145550100" });
     const res = await send(u.auth, { from: "+15145550100", to: "514-555-0199", body: "Salut, ça va?" });
@@ -124,6 +132,29 @@ describe("opt-out keywords", () => {
 });
 
 describe("inbound SMS and conversations", () => {
+  it("pages a contact by account line before applying the limit", async () => {
+    const u = await makeUser(ctx, { number: "+15145550100" });
+    const peer = "+15145550199";
+    const line = "+15145550100";
+    for (const ourNumber of [line, line, "+15145550101", "+15145550101"]) {
+      await ctx.repo.createMessage({
+        twilioSid: null, telecomAccountId: u.account.id, peer, ourNumber, direction: "inbound",
+        bodyEncrypted: ctx.deps.cipher.encrypt(ourNumber), bodyFingerprint: ctx.deps.cipher.fingerprint(ourNumber), status: "received", segments: 1, numMedia: 0,
+      });
+    }
+    const get = (n: string, cursor = "") => ctx.app.inject({
+      headers: u.auth, url: `/v1/conversations/${encodeURIComponent(peer)}/messages?limit=1&ourNumber=${encodeURIComponent(n)}${cursor ? "&cursor=" + encodeURIComponent(cursor) : ""}`,
+    });
+    const first = (await get(line)).json();
+    expect(first).toMatchObject({ ourNumber: line, messages: [{ body: line }] });
+    expect(first.nextCursor).toBeTruthy();
+    const last = (await get(line, first.nextCursor)).json();
+    expect(last).toMatchObject({ ourNumber: line, messages: [{ body: line }], nextCursor: null });
+    expect(last.messages[0].id).not.toBe(first.messages[0].id);
+    expect((await get("+15145550102")).json().messages).toEqual([]);
+    expect((await get("invalid")).statusCode).toBe(400);
+  });
+
   it("stores inbound messages encrypted and pages conversations with a cursor", async () => {
     const u = await makeUser(ctx, { number: "+15145550100" });
     for (let i = 0; i < 5; i++) {

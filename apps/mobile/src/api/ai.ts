@@ -37,8 +37,8 @@ export function makeAiApi(request: Requester) {
     /** On-demand voicemail summary; returns the voicemail with `ai` filled in. */
     summarizeVoicemail: (id: string) => request<VoicemailDto>("POST", `/v1/voicemails/${encodeURIComponent(id)}/summary`),
     /** Up to 3 smart replies for a thread. Never sent automatically: the user picks and edits. */
-    suggestions: (peer: string) =>
-      request<ReplySuggestionsResponse>("GET", `/v1/conversations/${encodeURIComponent(peer)}/suggestions`),
+    suggestions: (peer: string, ourNumber: string) =>
+      request<ReplySuggestionsResponse>("GET", `/v1/conversations/${encodeURIComponent(peer)}/suggestions`, { query: { ourNumber } }),
   };
 }
 

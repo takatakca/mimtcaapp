@@ -61,6 +61,7 @@ describe("message composer", () => {
   it("accounts for the separate MMS and shared message pools even without a caption", () => {
     const photo = { ...draft, mms: true, body: "", locale: "en-CA" as const };
     expect(messageEstimate(photo)).toEqual({ text: "1 MMS. 1 unit before sending, 2 MMS left.", warn: false });
+    expect(messageEstimate({ ...photo, body: "Caption".repeat(70) })?.warn).toBe(false);
     for (const delta of [{ mmsOut: 10 }, { messages: 101 }]) {
       expect(messageEstimate({ ...photo, me: { usage: { ...me.usage, ...delta } } })?.warn).toBe(true);
     }
