@@ -51,7 +51,10 @@ export function Home() {
           <Numbers />
         </div>
         <div className="home__actions">
-          <button type="button" className="btn btn--primary btn--sm" onClick={() => setPanelOpen(true)}>
+          {!me.numbers.length ? (
+            <Link to="/compte#numero" className="btn btn--primary btn--sm">{t("home.alert.noNumberAction")}</Link>
+          ) : null}
+          <button type="button" className={me.numbers.length ? "btn btn--primary btn--sm" : "btn btn--ghost btn--sm"} onClick={() => setPanelOpen(true)}>
             <Icon name="dialpad" size={18} />
             {t("home.compose")}
           </button>
@@ -89,6 +92,13 @@ function Numbers() {
   const { t } = useI18n();
   const { me } = useSession();
   const numbers = me?.numbers ?? [];
+  if (!numbers.length && me?.account.plan === "free") {
+    return (
+      <p className="muted small">
+        {t("home.freeStart")} <Link to="/compte#nom">{t("home.myHandle")}</Link>
+      </p>
+    );
+  }
   if (!numbers.length) return <p className="muted small">{t("home.noNumber")}</p>;
   return (
     <ul className="home__numbers" aria-label={t("home.numbers")}>
@@ -143,7 +153,9 @@ function AvailabilityCard() {
                 from: formatHhmm(state.schedule.from, lang),
                 to: formatHhmm(state.schedule.to, lang),
               })}. ${t("home.avail.scheduledHint")}`
-            : t(state.dnd ? "home.avail.dndHint" : "home.avail.availableHint")}
+            : t(state.dnd ? "home.avail.dndHint"
+                : me?.numbers.some((line) => line.state === "active" || line.state === "locked")
+                  ? "home.avail.availableHint" : "home.avail.noLine")}
         </p>
       </div>
       {state.schedule ? (
@@ -183,7 +195,7 @@ function Alerts({ points }: { points: PointsState }) {
   const { t, lang } = useI18n();
   const { me } = useSession();
   if (!me) return null;
-  const alerts = accountAlerts(me, points.data?.owed ?? 0).map((a) => ({
+  const alerts = accountAlerts(me, points.data?.owed ?? 0).filter((a) => a.key !== "number").map((a) => ({
     ...a,
     text: t(a.text, { points: formatPoints(points.data?.owed ?? 0, lang) }),
     action: { to: a.to, label: t(a.action) },

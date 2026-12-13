@@ -19,6 +19,7 @@ import { calendarCallEnded, calendarVoicemailRecorded } from "../services/calend
 import { getFeatures, HELD_STATES, outboundBlocked, setAccountStatus, usagePeriods } from "../services/accounts.js";
 import { planOf } from "../plansConfig.js";
 import { afterDialControls, inboundCallControls } from "../services/callControls.js";
+import { notifyNewVoicemail } from "../services/voicemailPush.js";
 import { queueVoicemailEmail } from "../services/email.js";
 import { greetingPlayUrl } from "../services/greeting.js";
 import { FREE_OUTBOUND_PAUSED_TWIML, freeOutboundBlock } from "../services/freeTier.js";
@@ -553,6 +554,10 @@ export async function twilioVoiceWebhooks(app: FastifyInstance, deps: AppDeps) {
     }
     // Twilio retries a callback until it gets a 2xx: only the delivery that stored the voicemail notifies about it.
     if (created) {
+      // A delayed callback for a number since reassigned must never alert the new owner.
+      if (HELD_STATES.has(number.state) && (!call || call.telecomAccountId === vm.telecomAccountId)) {
+        void notifyNewVoicemail(deps, vm, req.log);
+      }
       await queueVoicemailEmail(deps, number.telecomAccountId, vm.id, req.log);
       await calendarVoicemailRecorded(deps, req.log, vm);
     }

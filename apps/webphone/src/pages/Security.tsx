@@ -2,7 +2,8 @@
 // API: apps/api/src/routes/security.ts. Spec and Law 25 notes: docs/MIMT-SECURITY.md.
 import type { AuthMethod, PasskeyDto, SessionDto } from "@mimt/shared";
 import { useState } from "react";
-import { Link } from "react-router";
+import { Link, useLocation } from "react-router";
+import { pendingHold } from "../lib/numberHold";
 import { api } from "../api/client";
 import { toErrorKey } from "../api/errors";
 import { useSession } from "../auth/SessionProvider";
@@ -36,7 +37,8 @@ export function useAgo() {
 }
 
 export function Security() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
+  const fromActivation = useLocation().state?.fromActivation === true && pendingHold();
   return (
     <div className="page">
       <PageHeader
@@ -48,6 +50,11 @@ export function Security() {
           </Link>
         }
       />
+      {fromActivation ? (
+        <Link className="btn btn--ghost" to="/billing/success">
+          {lang === "fr" ? "Revenir au suivi de l’activation" : "Return to activation status"}
+        </Link>
+      ) : null}
       <SessionsSection />
       <PasskeysSection />
     </div>

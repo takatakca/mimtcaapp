@@ -1,0 +1,93 @@
+{
+  "environment": "loopback in-memory, fake provider, initially no users or accounts",
+  "proofs": [
+    {
+      "at": "2026-12-13T03:43:58.067Z",
+      "path": "/v1/auth/otp/start",
+      "method": "POST",
+      "http": 202,
+      "userExists": false,
+      "verified": false,
+      "ownerAccount": false,
+      "firstAccountMatches": false,
+      "status": null
+    },
+    {
+      "at": "2026-12-13T03:43:58.397Z",
+      "path": "/v1/auth/otp/verify",
+      "method": "POST",
+      "http": 401,
+      "userExists": false,
+      "verified": false,
+      "ownerAccount": false,
+      "firstAccountMatches": false,
+      "status": null
+    },
+    {
+      "at": "2026-12-13T03:43:58.781Z",
+      "path": "/v1/auth/otp/verify",
+      "method": "POST",
+      "http": 200,
+      "userExists": true,
+      "verified": true,
+      "ownerAccount": true,
+      "firstAccountMatches": true,
+      "status": "ACTIVE_INDEPENDENT"
+    },
+    {
+      "at": "2026-12-13T03:43:58.824Z",
+      "path": "/v1/me",
+      "method": "GET",
+      "http": 200,
+      "userExists": true,
+      "verified": true,
+      "ownerAccount": true,
+      "firstAccountMatches": true,
+      "status": "ACTIVE_INDEPENDENT"
+    },
+    {
+      "at": "2026-12-13T03:44:00.448Z",
+      "path": "/v1/me",
+      "method": "GET",
+      "http": 200,
+      "userExists": true,
+      "verified": true,
+      "ownerAccount": true,
+      "firstAccountMatches": true,
+      "status": "ACTIVE_INDEPENDENT"
+    },
+    {
+      "at": "2026-12-13T03:44:01.568Z",
+      "path": "/v1/auth/otp/start",
+      "method": "POST",
+      "http": 202,
+      "userExists": true,
+      "verified": true,
+      "ownerAccount": true,
+      "firstAccountMatches": true,
+      "status": "ACTIVE_INDEPENDENT"
+    },
+    {
+      "at": "2026-12-13T03:44:01.900Z",
+      "path": "/v1/auth/otp/verify",
+      "method": "POST",
+      "http": 200,
+      "userExists": true,
+      "verified": true,
+      "ownerAccount": true,
+      "firstAccountMatches": true,
+      "status": "ACTIVE_INDEPENDENT"
+    },
+    {
+      "at": "2026-12-13T03:44:01.925Z",
+      "path": "/v1/me",
+      "method": "GET",
+      "http": 200,
+      "userExists": true,
+      "verified": true,
+      "ownerAccount": true,
+      "firstAccountMatches": true,
+      "status": "ACTIVE_INDEPENDENT"
+    }
+  ]
+}

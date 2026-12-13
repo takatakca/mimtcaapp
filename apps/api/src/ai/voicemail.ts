@@ -37,7 +37,7 @@ export async function processVoicemailTranscript(deps: AppDeps, vm: Voicemail): 
   const out = await ai.gateway.summarizeVoicemail({ transcript, locale: user.locale, callerNumber: vm.fromNumber });
   await recordAiUsage(deps, ai, account.id, "voicemail_summary", out.usage);
   if (!out.ok) {
-    // Refusal or unusable output: keep the plain transcript, no AI fields, no AI notification text.
+    // Refusal or unusable output: keep the plain transcript without AI fields.
     return out.reason;
   }
 
@@ -50,14 +50,5 @@ export async function processVoicemailTranscript(deps: AppDeps, vm: Voicemail): 
     spamLikelihood: Math.min(1, Math.max(0, out.value.spamLikelihood)),
   };
   await ai.store.setVoicemailInsight(vm.id, insight, out.usage.model);
-
-  const fr = user.locale === "fr-CA";
-  await deps.notifier.notify(user.id, "voicemail_received", {
-    voicemailId: vm.id,
-    title: fr ? `Message vocal de ${vm.fromNumber ?? "numéro inconnu"}` : `Voicemail from ${vm.fromNumber ?? "unknown number"}`,
-    text: insight.summary,
-    urgency: insight.urgency,
-    suspect: insight.spamLikelihood >= 0.7,
-  });
   return "done";
 }

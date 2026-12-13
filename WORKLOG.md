@@ -1,3 +1,5 @@
+2026-12-13 | OpenAI Codex | codex/mimt-validation-mobile-20261213 → PR #194 | vérification de l’intégration | Avis de message vocal ordinaire, continuité du retour, inscription isolée | Vérifier les six paquets et le déploiement.
+
 2026-12-13 | OpenAI Codex | codex/mimt-mobile-stores-20261213 → PR #194 | PR #194 • en vérification | Vérifier la ligne native, mettre fin à l’attente et dégager le titre SMS | Vérifier le dernier paquet Android.
 
 2026-12-13 | OpenAI Codex | codex/mimt-controles-clients-20261213 | done • production bloquée | Attribution explicite dans le portail pour le premier numéro d’un forfait existant | Vérifier l’état du service et le même numéro sur le profil après activation autorisée.
