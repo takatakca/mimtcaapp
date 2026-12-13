@@ -125,7 +125,7 @@ describe("Android storefronts and native push routing", () => {
       const base = listings.locales[locale]!;
       const description = [base.intro, channel.notice, base.features.join(" "), base.conditions, base.emergency].join(" ");
       expect(channel.short.length).toBeLessThanOrEqual(70);
-      expect(description.trim().split(/\\s+/).length).toBeGreaterThanOrEqual(50);
+      expect(description.trim().split(/\s+/).length).toBeGreaterThanOrEqual(50);
     }
   });
 
