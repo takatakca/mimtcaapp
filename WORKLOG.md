@@ -1,3 +1,5 @@
+2026-12-13 | claude (MIMT, session 013t9Luz) | claude/finalisation-179713902611340 | blocked: Coolify/vps1 (propriétaire) | Jeton Coolify de nouveau accepté (Deploy 49066464472 mis en file), mais l'API sert encore d9d078014527, mimt.ca 685b527c ; statut hôte `unavailable` ; tests locaux 1198 verts | Matt : lire les journaux de build Coolify (mimt-api déploiement u2arvqb7zjkpohpjagcjoq7b, mimt-web), disque/mémoire vps1 ; puis relancer Deploy et lire les diagnostics du 855.
+
 2026-12-13 | OpenAI Codex | codex/mimt-etat-publication-20261213 | suivi en lecture seule | État des publications des trois applications MIMT | Confirmer la révision publique séparément.
 
 2026-12-13 | OpenAI Codex | codex/mimt-inventaire-exact-20261213 | correctifs en validation | Conserver le premier chiffre Android et protéger les aperçus publics pendant la transition de version | Refaire les essais Android et vérifier les trois versions. Aucun envoi Play.

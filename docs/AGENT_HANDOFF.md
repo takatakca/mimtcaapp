@@ -1,3 +1,7 @@
+## 2026-12-13 • Finalisation Claude (session 013t9Luz) • blocage hôte
+
+Tâche : revérifier l'état en direct et le dépôt. Dernier commit principal vérifié : `20295a0` (CI et migrations en succès). Constat corrigé : `COOLIFY_TOKEN` n'est plus refusé (Deploy 49066464472 : déploiement mis en file). Blocage : l'API sert `d9d078014527` et mimt.ca `685b527c` ; le statut hôte lecture seule (run 49070876394) répond `unavailable` pour les trois domaines. Contrôles : typecheck de tous les paquets, 1198 tests API réussis. Accès requis (noms seulement) : console Coolify de vps1. Action exacte : le propriétaire lit les journaux de build Coolify et la capacité de vps1, puis on relance Deploy et la vérification des SHA, puis on lit `GET /v1/admin/twilio/diagnostics` (855 : `issues: []`). Aucun appel, achat, courriel, reset.
+
 ## 2026-12-13 • État de la publication MIMT en lecture seule
 
 La vérification de 39995e2 a trouvé trois versions antérieures. Sur la base 7487ef5, le flux manuel mimt-host-status.yml est limité à main. Il affiche pour chaque domaine MIMT jusqu’à trois états d’hébergement, la correspondance de version et le type de déclenchement. Le script scripts/deploy/host-status.mjs ne divulgue ni identifiant d’application, ni journal, ni configuration. Cinq essais locaux sans réseau. Confirmer ensuite les versions publiques avec verify-live-shas.yml. Aucun redéploiement ni envoi Play par ce flux. Signé par OpenAI Codex.

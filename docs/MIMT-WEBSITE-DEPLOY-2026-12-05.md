@@ -53,3 +53,18 @@ Créer dans Coolify un nouveau jeton API (lecture + déploiement) et remplacer l
 Le diagnostic admin du 855 (commits `33c497c`, `528ba19`) a été poussé après la fusion de la PR #123 : il n'est pas dans `main`. Repris sur `claude/twilio-855-diagnostics-179649419815632` depuis `main` `193f309`, nouvelle PR. Vérifié en local : `pnpm --filter @mimt/api typecheck` OK, `pnpm --filter @mimt/api test` 851 réussis, 86 ignorés (contrats Postgres, exécutés par la CI).
 
 — claude (agent MIMT, session 013t9Luz)
+
+
+## 2026-12-13 05:25 UTC — Reprise finalisation (claude, session 013t9Luz) — AVANT / PENDANT / APRÈS
+
+**AVANT.** Relu : WORKLOG, fiche maître Drive, journal BesoinAvocat Drive, issue #128. `main` = `20295a0`. Ma branche `claude/api-deploy-blocked-17965189158465` (6 déc., docs seulement) est périmée et remplacée par cette note. Aucun courriel, achat, reset, déconnexion, appel au 855, jeton créé.
+
+**PENDANT (preuves, journaux GitHub Actions seulement ; ce bac à sable n'atteint pas mimt.ca, app.mimt.ca, api.mimt.ca).**
+- **Correction d'un constat précédent :** `COOLIFY_TOKEN` n'est plus refusé. Deploy run 49066464472 (04:24 UTC, main `39995e2`) : l'étape « Trigger Coolify deploy » a réussi (`deployment queued`, HTTP 200). L'ancien blocage 401 (runs 47489644938, 47590858954) est levé.
+- **Nouveau blocage :** ce même Deploy a échoué à la vérification : l'API sert toujours `d9d078014527` après 40 essais, avec `healthz not healthy` intermittent (essais 22 à 27). Le déploiement mis en file n'a donc pas publié (build échoué, retour arrière ou hôte saturé ; cause visible seulement dans Coolify).
+- « MIMT hosting status (read only) » run 49070876394 (05:17 UTC, main `20295a0`) : les trois domaines répondent `unavailable` (erreur réseau ou délai de 18 s vers l'API Coolify, ce n'est pas un HTTP 401). Cohérent avec l'hôte vps1 saturé ou injoignable.
+- « Verify MIMT live release SHAs » run 49070922638 : mimt.ca = `685b527c` (24 commits de retard), app.mimt.ca = `d9d078014527` (14), api.mimt.ca = `d9d078014527` (14). `/healthz` de l'API : ok. Vitrine, application et API sont donc toutes en retard sur `main`.
+- Le code des diagnostics du 855 (PR #124, `6aa4cc7`) est ancêtre de `d9d078014527` : l'API en ligne contient déjà `GET /v1/admin/twilio/diagnostics`. Lecture non faite (session administrateur requise, API injoignable d'ici).
+- Local sur `20295a0` : `pnpm --filter @mimt/shared build` puis typecheck de tous les paquets OK ; `@mimt/api` 108 fichiers, 1198 tests réussis, 141 ignorés (Postgres, joués en CI), 0 échec. CI main 49070858013 et migrations 49070857947 : succès. (Un premier essai local a échoué à cause d'un `dist` de `@mimt/shared` périmé, pas du code ; reconstruit.)
+
+**APRÈS.** Rien de réparable côté code : la CI est verte, le déploiement est mis en file mais ne publie pas. Aucun contournement tenté, pas de second Deploy (D-API-RELEASE : pas de redéploiement répété sur une infra malsaine). Blocage restant, propriétaire seulement : **ouvrir Coolify sur vps1, lire le journal de build du déploiement `u2arvqb7zjkpohpjagcjoq7b` (mimt-api) et celui de mimt-web, vérifier disque, mémoire et état de Coolify lui-même.** Ensuite relancer Deploy (API) et « Verify MIMT live release SHAs », puis lire `GET /v1/admin/twilio/diagnostics` : la ligne `+18553286228` doit montrer `issues: []`. Appel d'essai au 855 : non fait, non autorisé.
