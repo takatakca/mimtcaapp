@@ -18,7 +18,7 @@ function build(channel, extra = {}) {
   };
 }
 
-for (const store of ["play", "amazon", "huawei", "samsung", "apkpure", "aptoide"]) {
+for (const store of ["play", "amazon", "huawei", "samsung", "apkpure", "aptoide", "uptodown"]) {
   test(`embedded ${store} settings, routing and mismatches`, () => {
     assert.equal(checkSettings(store, build(store)).channel, store);
     assert.equal(checkSettings(store, build(store, { androidPush: false })).fcmConfigured, false);
