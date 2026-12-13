@@ -434,7 +434,7 @@ export const fr = {
 
   "otp.codeLabel": "Code reçu par texto",
   "otp.codePlaceholder": "123456",
-  "otp.invalidPhone": "Entrez un numéro canadien ou américain à 10 chiffres ou un identifiant MIMT (@nom).",
+  "otp.invalidPhone": "Entrez un numéro canadien ou américain à 10 chiffres.",
   "otp.phoneLabel": "Votre numéro de cellulaire",
   "otp.phonePlaceholder": "514 555-0123",
   "otp.resend": "Renvoyer le code",
@@ -585,7 +585,7 @@ export const fr = {
 
   "validation.duplicateDigit": "Cette touche est déjà utilisée.",
   "validation.externalEmergency": "Impossible de renvoyer vers le 9-1-1.",
-  "validation.externalNotNanp": "Entrez un numéro canadien ou américain à 10 chiffres ou un identifiant MIMT (@nom).",
+  "validation.externalNotNanp": "Entrez un numéro canadien ou américain à 10 chiffres.",
   "validation.greetingFr": "Le message en français est obligatoire.",
   "validation.invalidDigit": "Touche invalide.",
   "validation.noOptions": "Ajoutez au moins une touche.",

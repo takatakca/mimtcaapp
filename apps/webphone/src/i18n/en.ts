@@ -431,7 +431,7 @@ export const en: Record<TKey, string> = {
 
   "otp.codeLabel": "Code from the text message",
   "otp.codePlaceholder": "123456",
-  "otp.invalidPhone": "Enter a 10-digit Canadian or US number or a MIMT handle (@name).",
+  "otp.invalidPhone": "Enter a 10-digit Canadian or US number.",
   "otp.phoneLabel": "Your mobile number",
   "otp.phonePlaceholder": "514 555-0123",
   "otp.resend": "Send the code again",
@@ -582,7 +582,7 @@ export const en: Record<TKey, string> = {
 
   "validation.duplicateDigit": "This key is already used.",
   "validation.externalEmergency": "Calls cannot be forwarded to 9-1-1.",
-  "validation.externalNotNanp": "Enter a 10-digit Canadian or US number or a MIMT handle (@name).",
+  "validation.externalNotNanp": "Enter a 10-digit Canadian or US number.",
   "validation.greetingFr": "The French message is required.",
   "validation.invalidDigit": "Invalid key.",
   "validation.noOptions": "Add at least one key.",

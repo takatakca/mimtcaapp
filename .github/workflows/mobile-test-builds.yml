@@ -7,9 +7,9 @@ name: Mobile test builds (free, no secret)
 on:
   push:
     branches: [main, 'claude/**']
-    paths: ['apps/mobile/**', 'packages/shared/**', '.github/workflows/mobile-test-builds.yml']
+    paths: ['apps/mobile/**', 'packages/shared/**', 'scripts/smoke/android-*', '.github/workflows/mobile-test-builds.yml']
   pull_request:
-    paths: ['apps/mobile/**', 'packages/shared/**', '.github/workflows/mobile-test-builds.yml']
+    paths: ['apps/mobile/**', 'packages/shared/**', 'scripts/smoke/android-*', '.github/workflows/mobile-test-builds.yml']
   workflow_dispatch:
 
 permissions:
@@ -69,7 +69,7 @@ jobs:
         run: npx expo prebuild --platform android --clean --no-install
       - name: Build the test APK
         working-directory: apps/mobile/android
-        run: ./gradlew :app:assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a,x86_64
+        run: bash "$GITHUB_WORKSPACE/scripts/smoke/android-assemble.sh"
       - name: Verify the Play test APK
         run: bash scripts/smoke/android-package.sh play apps/mobile/android/app/build/outputs/apk/release/app-release.apk
       - name: Name the file
@@ -117,7 +117,7 @@ jobs:
         run: npx expo prebuild --platform android --clean --no-install
       - name: Build companion smoke APK (debug-signed, not for store)
         working-directory: apps/mobile/android
-        run: ./gradlew :app:assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a,x86_64
+        run: bash "$GITHUB_WORKSPACE/scripts/smoke/android-assemble.sh"
       - name: Verify and identify the companion binary
         shell: bash
         run: |
@@ -148,26 +148,39 @@ jobs:
           path: out
       - name: Launch the built application on an isolated Android emulator
         shell: bash
-        run: |
-          set -euo pipefail
-          (cd out && sha256sum -c SHA256SUMS)
-          export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
-          # Allow only the hosted runner's current user to accelerate this disposable AVD.
-          if [[ ! -w /dev/kvm ]]; then sudo setfacl -m "u:$(id -un):rw" /dev/kvm; fi
-          image="system-images;android-35;google_apis;x86_64"
-          sdkmanager --install "emulator" "$image"
-          avdmanager create avd --name mimt_launch --package "$image" --device pixel_6 <<< no
-          emulator @mimt_launch -no-window -no-snapshot -gpu swiftshader_indirect -no-audio -no-boot-anim > "$RUNNER_TEMP/emulator.log" 2>&1 &
-          timeout 260 adb wait-for-device
-          timeout 200 bash -c 'until adb shell getprop sys.boot_completed | grep -q 1; do sleep 2; done'
-          adb shell input keyevent 82
-          adb install out/*.apk
-          adb shell am start -W -n ca.mimt.app/.MainActivity
-          python3 scripts/smoke/android-welcome.py
+        run: bash scripts/smoke/android-launch.sh play
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: mimt-android-welcome
+          path: native-proof/
+          if-no-files-found: warn
+          retention-days: 30
+
+  # Fresh emulator, no sign-in, no telecom action, no account or device data.
+  companion-launch:
+    needs: companion-store-targets
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [amazon, huawei, samsung, apkpure, aptoide]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: mimt-${{ matrix.target }}-test-apk
+          path: out
+      - name: Launch the built application on an isolated Android emulator
+        shell: bash
+        run: bash scripts/smoke/android-launch.sh "${{ matrix.target }}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mimt-${{ matrix.target }}-welcome
           path: native-proof/
           if-no-files-found: warn
           retention-days: 30
@@ -184,6 +197,10 @@ jobs:
         with:
           name: mimt-android-test-apk
           path: out
+      - uses: actions/download-artifact@v4
+        with:
+          name: mimt-android-welcome
+          path: proof
       - name: Publish the verified test APK from current main
         env:
           GH_TOKEN: ${{ github.token }}
@@ -195,14 +212,17 @@ jobs:
             echo "::notice::A newer main exists. Leaving the public APK unchanged."
             exit 0
           fi
+          (cd proof && sha256sum -c SHA256SUMS)
           cp out/*.apk MIMT-test.apk
+          (cd proof && zip -q ../MIMT-test-preuves.zip *.png SHA256SUMS)
+          sha256sum MIMT-test.apk MIMT-test-preuves.zip > MIMT-test-SHA256SUMS
           digest=$(sha256sum MIMT-test.apk | cut -d' ' -f1)
           notes="MIMT Android • TEST • ca.mimt.app • versionCode $GITHUB_RUN_NUMBER • $GITHUB_SHA • SHA-256 $digest. Clé de débogage. Conservez les données en cas de conflit de signature. Voir docs/store/INSTALLER-APK-TEST.md."
           if gh release view mobile-test >/dev/null 2>&1; then
-            gh release upload mobile-test MIMT-test.apk --clobber
+            gh release upload mobile-test MIMT-test.apk MIMT-test-preuves.zip MIMT-test-SHA256SUMS --clobber
             gh release edit mobile-test --notes "$notes" --prerelease
           else
-            gh release create mobile-test MIMT-test.apk --prerelease --target "$GITHUB_SHA" --title "MIMT — version de test (Android)" --notes "$notes"
+            gh release create mobile-test MIMT-test.apk MIMT-test-preuves.zip MIMT-test-SHA256SUMS --prerelease --target "$GITHUB_SHA" --title "MIMT — version de test (Android)" --notes "$notes"
           fi
 
   ios:

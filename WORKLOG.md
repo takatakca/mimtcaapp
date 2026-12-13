@@ -1,4 +1,4 @@
-2026-12-13 | OpenAI Codex | codex/mimt-20261213 → PR #191 | PR #191 • signature Play bloquée | Six offres, calculateur, appels et textos par identifiant, suivi, six APK d’essai | Vérifier CI, versions publiques, appareils et accès. Voir docs/MIMT-COMPARATIF-2026-12-13.md.
+2026-12-13 | OpenAI Codex | codex/mimt-20261213 → PR #191 | PR #191 • signature Play bloquée | Six offres, calculateur, appels et textos par identifiant, historique par contact, statistiques par ligne, six profils Android | Vérifier CI, versions publiques, appareils et accès. Voir docs/MIMT-COMPARATIF-2026-12-13.md.
 
 2026-12-12 | GPT-5.6 Sol (superviseur flotte, écran 8) | docs/mimt-finalisation-recheck-20261211-chat → PR #190 DRAFT | docs reconciled / owner gates remain | main 7c1ab825; Verify #78 3/3 SUCCESS; Uptime #207 3 UP/0 DOWN; #189@8e137094 CI #770 + Mobile #246 SUCCESS; 7 docs reset to current main baseline then refreshed, no merge/rebase/deploy | Matt/TAKATAK decides #189/#190; owner closes Twilio/real-call/SMTP/restore/device/store/compliance gates
 
