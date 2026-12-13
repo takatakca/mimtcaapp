@@ -1,3 +1,7 @@
+## 2026-12-13 • Vérification de la PR 194 au commit aab8426
+
+[Dossier signé](preuves-2026-12-13/README.md) et [preuves HTTP et CI](preuves-2026-12-13/production.md). État public non confirmé. Les tests locaux sont séparés des contrôles de disponibilité. Prochaine action, vérifier la reprise des trois services et le lancement de chaque paquet puis compléter les contrôles de signature et de distribution. Aucune opération de publication depuis cette branche documentaire.
+
 ## 2026-12-13 • Contrôles clients • PR 194
 
 [Modifications, tests, incident en cours et accès requis](MIMT-CONTROLES-2026-12-13.md). Vérifier la reprise du site, du portail et de l’API puis le lancement Android. La livraison Play et les essais opérateur restent bloqués.

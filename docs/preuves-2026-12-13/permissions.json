@@ -1,0 +1,254 @@
+[
+  {
+    "permission": "android.permission.INTERNET",
+    "fonction": "Relier l’application à l’API, à la voix sur IP et aux services activés.",
+    "limite": "Vérifier les destinations et le chiffrement de chaque SDK dans la version livrée.",
+    "fichier": "apps/mobile/src/api/client.ts"
+  },
+  {
+    "permission": "android.permission.MODIFY_AUDIO_SETTINGS",
+    "fonction": "Basculer entre écouteur et haut-parleur pendant l’appel.",
+    "limite": "Tester casque, reprise audio et interruptions sur appareil.",
+    "fichier": "apps/mobile/src/services/call.ts"
+  },
+  {
+    "permission": "android.permission.POST_NOTIFICATIONS",
+    "fonction": "Afficher alertes de messages et notifications d’appel.",
+    "limite": "Autorisation à la demande sur Android 13 et plus. La variante inspectée n’a pas Firebase configuré.",
+    "fichier": "apps/mobile/src/services/push.ts"
+  },
+  {
+    "permission": "android.permission.READ_CONTACTS",
+    "fonction": "Choisir un contact local depuis le clavier et parcourir le carnet dans Contacts.",
+    "limite": "Tester refus et saisie manuelle. Seul le numéro sélectionné est nécessaire à l’appel, sans importation du carnet.",
+    "fichier": "apps/mobile/src/components/PhoneKeypad.tsx"
+  },
+  {
+    "permission": "android.permission.RECORD_AUDIO",
+    "fonction": "Capter la voix pour un appel ou préparer un accueil vocal local dans le code actuel.",
+    "limite": "Permission d’exécution. Vérifier refus, voyant du micro, arrêt et confirmation de l’accueil avant transfert.",
+    "fichier": "apps/mobile/src/components/AndroidGreetingRecorder.tsx"
+  },
+  {
+    "permission": "android.permission.VIBRATE",
+    "fonction": "Permettre les vibrations d’alerte.",
+    "limite": "Dépend des canaux et des préférences système. Ne prouve pas la livraison.",
+    "fichier": "apps/mobile/src/services/push.ts"
+  },
+  {
+    "permission": "com.google.android.gms.permission.AD_ID",
+    "fonction": "Accès potentiel à l’identifiant publicitaire Google.",
+    "limite": "Déclarer la finalité publicitaire dans Play Console et contrôler le refus de personnalisation. Unités de test sur cet APK.",
+    "fichier": "apps/mobile/src/services/ads.ts"
+  },
+  {
+    "permission": "android.permission.WAKE_LOCK",
+    "fonction": "Maintenir l’activité nécessaire à l’appel en cours.",
+    "limite": "Contrôler la libération du verrou après la fin de l’appel et l’impact sur la batterie.",
+    "fichier": "apps/mobile/src/services/call.ts"
+  },
+  {
+    "permission": "android.permission.ACCESS_NETWORK_STATE",
+    "fonction": "Vérifier la disponibilité du réseau pour les bibliothèques embarquées.",
+    "limite": "La permission ne confirme ni la qualité audio ni la disponibilité de l’API.",
+    "fichier": "apps/mobile/app.config.ts"
+  },
+  {
+    "permission": "com.android.vending.BILLING",
+    "fonction": "Accéder à la facturation intégrée Google Play.",
+    "limite": "Client 9.1.0 présent. Vérifier le catalogue, les droits et la restauration sur une piste autorisée.",
+    "fichier": "apps/mobile/src/services/iap.ts"
+  },
+  {
+    "permission": "android.permission.DISABLE_KEYGUARD",
+    "fonction": "Prise en charge historique de l’affichage d’appel sur écran verrouillé.",
+    "limite": "Justifier la présence dans le manifeste fusionné et vérifier le maintien du verrouillage sécurisé.",
+    "fichier": "docs/store/google-play.md"
+  },
+  {
+    "permission": "android.permission.USE_FULL_SCREEN_INTENT",
+    "fonction": "Présenter un appel entrant en plein écran selon les réglages du système.",
+    "limite": "Déclaration Play spécifique à la téléphonie. Tester autorisation, refus et repli sur notification.",
+    "fichier": "apps/mobile/src/services/call.ts"
+  },
+  {
+    "permission": "android.permission.FOREGROUND_SERVICE",
+    "fonction": "Permettre le service au premier plan pendant un appel.",
+    "limite": "Déclarer le cas d’usage réel et contrôler que la notification cesse à la fin de l’appel.",
+    "fichier": "apps/mobile/src/services/call.ts"
+  },
+  {
+    "permission": "android.permission.FOREGROUND_SERVICE_MICROPHONE",
+    "fonction": "Utiliser le micro dans le service vocal au premier plan.",
+    "limite": "Type microphone constaté sur VoiceService. Fournir la démonstration requise et valider la continuité en arrière-plan.",
+    "fichier": "apps/mobile/app.config.ts"
+  },
+  {
+    "permission": "android.permission.BLUETOOTH",
+    "fonction": "Router la voix vers un périphérique Bluetooth sur Android ancien.",
+    "limite": "maxSdkVersion 30 observé. Vérifier un appareil Android 11 ou antérieur.",
+    "fichier": "apps/mobile/app.config.ts"
+  },
+  {
+    "permission": "android.permission.BLUETOOTH_CONNECT",
+    "fonction": "Connecter un périphérique audio Bluetooth sur Android récent.",
+    "limite": "Tester l’autorisation Appareils à proximité sur Android 12 et plus et le repli sans casque.",
+    "fichier": "apps/mobile/app.config.ts"
+  },
+  {
+    "permission": "android.permission.RECEIVE_BOOT_COMPLETED",
+    "fonction": "Permettre aux composants de notification de réagir au redémarrage.",
+    "limite": "Vérifier les récepteurs fusionnés et limiter la reprise aux usages nécessaires. Ne prouve pas un appel entrant.",
+    "fichier": "docs/store/google-play.md"
+  },
+  {
+    "permission": "com.google.android.c2dm.permission.RECEIVE",
+    "fonction": "Réception de messages Google pour les alertes et invitations vocales.",
+    "limite": "Intégration de la bibliothèque uniquement. androidPush vaut false sur cet APK.",
+    "fichier": "apps/mobile/src/lib/pushConfig.ts"
+  },
+  {
+    "permission": "android.permission.USE_BIOMETRIC",
+    "fonction": "Support biométrique potentiel du stockage sécurisé.",
+    "limite": "Le code de session consulté ne force pas la biométrie. Ne pas annoncer une connexion biométrique.",
+    "fichier": "apps/mobile/src/api/tokens.ts"
+  },
+  {
+    "permission": "android.permission.USE_FINGERPRINT",
+    "fonction": "Compatibilité historique avec le lecteur d’empreintes via le stockage sécurisé.",
+    "limite": "Aucune preuve de collecte d’empreintes. Vérifier la nécessité de la compatibilité ancienne.",
+    "fichier": "apps/mobile/src/api/tokens.ts"
+  },
+  {
+    "permission": "android.permission.ACCESS_ADSERVICES_AD_ID",
+    "fonction": "Accès potentiel à l’identifiant publicitaire via les services publicitaires Android.",
+    "limite": "Distinguer cette permission du droit Google Play Services. Contrôler les usages effectifs du SDK.",
+    "fichier": "apps/mobile/src/services/ads.ts"
+  },
+  {
+    "permission": "android.permission.ACCESS_ADSERVICES_ATTRIBUTION",
+    "fonction": "Accès potentiel à la mesure d’attribution publicitaire Android.",
+    "limite": "Examiner les flux du SDK et leurs finalités avant la déclaration de partage.",
+    "fichier": "apps/mobile/src/services/ads.ts"
+  },
+  {
+    "permission": "android.permission.ACCESS_ADSERVICES_TOPICS",
+    "fonction": "Accès potentiel aux thèmes publicitaires Android.",
+    "limite": "L’inclusion ne démontre aucune consultation des thèmes. Contrôler l’effet du refus de consentement.",
+    "fichier": "apps/mobile/src/services/ads.ts"
+  },
+  {
+    "permission": "ca.mimt.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
+    "fonction": "Protéger les récepteurs dynamiques internes de l’application.",
+    "limite": "Permission locale définie et demandée une seule fois chacune. Niveau signature observé, sans demande interactive à l’utilisateur.",
+    "fichier": "apps/mobile/app.config.ts"
+  },
+  {
+    "permission": "android.permission.ACCESS_WIFI_STATE",
+    "fonction": "Lecture d’état de la connectivité Wi-Fi par les composants embarqués.",
+    "limite": "Vérifier les usages réseau sans assimiler cette permission à une autorisation de géolocalisation.",
+    "fichier": "docs/store/google-play.md"
+  },
+  {
+    "permission": "com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE",
+    "fonction": "Liaison potentielle au service de provenance des installations Google Play.",
+    "limite": "Vérifier attribution et divulgations des SDK. La présence ne prouve aucun suivi actif.",
+    "fichier": "apps/mobile/src/services/ads.ts"
+  },
+  {
+    "permission": "com.sec.android.provider.badge.permission.READ",
+    "fonction": "Lire le compteur de pastille du lanceur Samsung.",
+    "limite": "Interface constructeur. Vérifier le compteur sur un appareil compatible.",
+    "fichier": "docs/store/google-play.md"
+  },
+  {
+    "permission": "com.sec.android.provider.badge.permission.WRITE",
+    "fonction": "Actualiser le compteur de pastille du lanceur Samsung.",
+    "limite": "Vérifier l’effacement du compteur après consultation.",
+    "fichier": "docs/store/google-play.md"
+  },
+  {
+    "permission": "com.htc.launcher.permission.READ_SETTINGS",
+    "fonction": "Lire les réglages de raccourci du lanceur HTC.",
+    "limite": "Dépendance de compatibilité. Confirmer la nécessité dans le manifeste final.",
+    "fichier": "docs/store/google-play.md"
+  },
+  {
+    "permission": "com.htc.launcher.permission.UPDATE_SHORTCUT",
+    "fonction": "Actualiser un raccourci ou sa pastille sur le lanceur HTC.",
+    "limite": "La prise en charge dépend de la version du lanceur.",
+    "fichier": "docs/store/google-play.md"
+  },
+  {
+    "permission": "com.sonyericsson.home.permission.BROADCAST_BADGE",
+    "fonction": "Diffuser une mise à jour de pastille au lanceur Sony Ericsson.",
+    "limite": "Aucun fonctionnement sur cet appareil n’a été vérifié.",
+    "fichier": "docs/store/google-play.md"
+  },
+  {
+    "permission": "com.sonymobile.home.permission.PROVIDER_INSERT_BADGE",
+    "fonction": "Mettre à jour une pastille par le fournisseur du lanceur Sony Mobile.",
+    "limite": "Contrôler la compatibilité avec le lanceur utilisé.",
+    "fichier": "docs/store/google-play.md"
+  },
+  {
+    "permission": "com.anddoes.launcher.permission.UPDATE_COUNT",
+    "fonction": "Mettre à jour le compteur du lanceur compatible AndDoes.",
+    "limite": "Vérifier si ce composant de compatibilité reste nécessaire.",
+    "fichier": "docs/store/google-play.md"
+  },
+  {
+    "permission": "com.majeur.launcher.permission.UPDATE_BADGE",
+    "fonction": "Mettre à jour une pastille via l’interface Majeur.",
+    "limite": "Dépend du lanceur installé. Aucun essai matériel.",
+    "fichier": "docs/store/google-play.md"
+  },
+  {
+    "permission": "com.huawei.android.launcher.permission.CHANGE_BADGE",
+    "fonction": "Modifier une pastille du lanceur Huawei.",
+    "limite": "Cette autorisation ne prouve ni la présence du service HMS ni la distribution sur AppGallery.",
+    "fichier": "docs/store/google-play.md"
+  },
+  {
+    "permission": "com.huawei.android.launcher.permission.READ_SETTINGS",
+    "fonction": "Lire des réglages du lanceur Huawei liés aux pastilles.",
+    "limite": "Confirmer le besoin et le comportement du lanceur. Ne démontre aucune notification reçue.",
+    "fichier": "docs/store/google-play.md"
+  },
+  {
+    "permission": "com.huawei.android.launcher.permission.WRITE_SETTINGS",
+    "fonction": "Actualiser les réglages de pastille du lanceur Huawei.",
+    "limite": "Contrôler le compteur sur appareil compatible. Usage distinct du transport des messages.",
+    "fichier": "docs/store/google-play.md"
+  },
+  {
+    "permission": "android.permission.READ_APP_BADGE",
+    "fonction": "Lire une pastille applicative sur les systèmes qui exposent cette interface.",
+    "limite": "Vérifier le comportement sans prise en charge du lanceur.",
+    "fichier": "docs/store/google-play.md"
+  },
+  {
+    "permission": "com.oppo.launcher.permission.READ_SETTINGS",
+    "fonction": "Consulter les réglages du lanceur OPPO associés aux pastilles.",
+    "limite": "Dépend du fabricant. Aucun test d’appareil effectué.",
+    "fichier": "docs/store/google-play.md"
+  },
+  {
+    "permission": "com.oppo.launcher.permission.WRITE_SETTINGS",
+    "fonction": "Mettre à jour les réglages de pastille du lanceur OPPO.",
+    "limite": "Confirmer que seul le compteur attendu est actualisé.",
+    "fichier": "docs/store/google-play.md"
+  },
+  {
+    "permission": "me.everything.badger.permission.BADGE_COUNT_READ",
+    "fonction": "Lire un compteur de pastilles via l’interface de compatibilité Badger.",
+    "limite": "Vérifier la nécessité de l’intégration et le repli sans compteur.",
+    "fichier": "docs/store/google-play.md"
+  },
+  {
+    "permission": "me.everything.badger.permission.BADGE_COUNT_WRITE",
+    "fonction": "Écrire un compteur de pastilles via l’interface de compatibilité Badger.",
+    "limite": "Vérifier la cohérence du compteur et son effacement sur appareil compatible.",
+    "fichier": "docs/store/google-play.md"
+  }
+]

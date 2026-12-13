@@ -1,3 +1,5 @@
+2026-12-13 | OpenAI Codex | codex/mimt-preuves-20261213 | done • preuve intermédiaire | 234 visuels, 936 critères et 773 parcours sur la PR 194 | Contrôler les résultats Android et les surfaces publiques.
+
 2026-12-13 | OpenAI Codex | codex/mimt-mobile-stores-20261213 → PR #194 | PR #194 • validation en cours | États d’attribution et suppression, accès Affaires, postes par entreprise, choix cohérent des forfaits | Vérifier les huit écrans par variante et la reprise des services.
 
 2026-12-13 | OpenAI Codex | codex/mimt-mobile-stores-20261213 → PR #194 | PR #194 • en vérification | Indicatif canadien à trois chiffres seulement sur toutes les interfaces | Refaire les preuves depuis ce changement.

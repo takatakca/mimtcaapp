@@ -1,0 +1,103 @@
+{
+  "scope": "Isolated local test client with synthetic inventory, no real carrier or account",
+  "dashboardAfterPageReload": true,
+  "receivedFixture": true,
+  "requests": [
+    {
+      "time": "2026-12-13T02:47:50.771Z",
+      "method": "POST",
+      "path": "/v1/auth/otp/start",
+      "status": 202
+    },
+    {
+      "time": "2026-12-13T02:47:51.038Z",
+      "method": "POST",
+      "path": "/v1/auth/otp/start",
+      "status": 202
+    },
+    {
+      "time": "2026-12-13T02:47:51.154Z",
+      "method": "POST",
+      "path": "/v1/auth/otp/verify",
+      "status": 200
+    },
+    {
+      "time": "2026-12-13T02:47:51.189Z",
+      "method": "GET",
+      "path": "/v1/me",
+      "status": 200
+    },
+    {
+      "time": "2026-12-13T02:47:51.840Z",
+      "method": "GET",
+      "path": "/v1/voicemails",
+      "status": 200
+    },
+    {
+      "time": "2026-12-13T02:47:51.840Z",
+      "method": "GET",
+      "path": "/v1/conversations",
+      "status": 200
+    },
+    {
+      "time": "2026-12-13T02:47:52.664Z",
+      "method": "GET",
+      "path": "/v1/me",
+      "status": 200
+    },
+    {
+      "time": "2026-12-13T02:47:52.824Z",
+      "method": "GET",
+      "path": "/v1/voicemails",
+      "status": 200
+    },
+    {
+      "time": "2026-12-13T02:47:52.867Z",
+      "method": "GET",
+      "path": "/v1/conversations",
+      "status": 200
+    },
+    {
+      "time": "2026-12-13T02:47:53.583Z",
+      "method": "GET",
+      "path": "/v1/me",
+      "status": 200
+    },
+    {
+      "time": "2026-12-13T02:47:53.676Z",
+      "method": "GET",
+      "path": "/v1/conversations",
+      "status": 200
+    },
+    {
+      "time": "2026-12-13T02:47:54.273Z",
+      "method": "GET",
+      "path": "/v1/me",
+      "status": 200
+    },
+    {
+      "time": "2026-12-13T02:47:54.364Z",
+      "method": "GET",
+      "path": "/v1/voicemails",
+      "status": 200
+    },
+    {
+      "time": "2026-12-13T02:47:55.166Z",
+      "method": "GET",
+      "path": "/v1/me",
+      "status": 200
+    },
+    {
+      "time": "2026-12-13T02:47:55.616Z",
+      "method": "GET",
+      "path": "/v1/numbers/available",
+      "status": 200
+    },
+    {
+      "time": "2026-12-13T02:47:56.240Z",
+      "method": "GET",
+      "path": "/v1/numbers/available",
+      "status": 200
+    }
+  ]
+}
