@@ -1,8 +1,12 @@
+## File de tâches — 2026-12-12 ~08:5x EST — PR #190 DRAFT
+
+> Note historique de la PR #190. Les PR #189 et #190 ont depuis été fusionnées. Les résultats ci-dessous datés de 20 h 46 HNE ou après remplacent les consignes de mise en attente de ces deux PR.
+
 ## Prochaine preuve de sauvegarde — 12 décembre 2026, Écran 6
 
-Vérifier les deux rejets attendus et le retour du témoin sur PostgreSQL 17 dans le job `drill`. Garder le suivi #128 ouvert jusqu’à la restauration indépendante d’une archive récente hors hôte et au contrôle des alertes. [Procédure](MIMT-BACKUPS.md) · [Suivi et résultats actualisés](https://github.com/takatakca/mimtcaapp/issues/128).
+Les deux rejets attendus et le retour du témoin sur PostgreSQL 17 sont vérifiés dans le [job de la PR #193](https://github.com/takatakca/mimtcaapp/actions/runs/49053209048/job/150886895597). Garder le suivi #128 ouvert jusqu’à la restauration indépendante d’une archive récente hors hôte et au contrôle des alertes. [Procédure](MIMT-BACKUPS.md) · [Suivi et résultats actualisés](https://github.com/takatakca/mimtcaapp/issues/128).
 
-## File de tâches — 2026-12-12 ~08:5x EST — PR #190 DRAFT
+### Historique avant les fusions du 12 décembre
 
 - `main` = `7c1ab8253e791868e569edc2036def81c05992f7`; CI main run 48897822304 SUCCESS.
 - Verify MIMT live release SHAs #78 / run 48911104476 = SUCCESS : mimt.ca + app.mimt.ca sur le SHA complet, api.mimt.ca sur le préfixe `7c1ab8253e79`, /healthz ok; preuve 3/3 datée, aucun appel.
