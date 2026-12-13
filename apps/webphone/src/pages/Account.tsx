@@ -5,6 +5,7 @@ import { api } from "../api/client";
 import { ApiClientError, toErrorKey } from "../api/errors";
 import { useAds } from "../ads/Ads";
 import { useSession } from "../auth/SessionProvider";
+import { NumberLookup } from "../components/NumberLookup";
 import { Icon } from "../components/Icon";
 import { useStepUp } from "../components/StepUp";
 import { Badge, ErrorNote, Field, Loading, PageHeader, UsageBar } from "../components/ui";
@@ -12,27 +13,28 @@ import { useI18n } from "../i18n/I18nProvider";
 import type { TKey } from "../i18n/core";
 import { PROVINCES, normalizePostalCode } from "../lib/address";
 import { formatPhone } from "../lib/dial";
-import { usageRows } from "../lib/usage";
+import { usageRows, type UsageRow } from "../lib/usage";
 
 import { useAsync } from "../lib/useAsync";
 import { celebrateGrant, celebrateMission, celebrationsOf } from "../lib/missions";
 import { IntervalToggle, PlanPrice, intervalPrice, type BillingInterval } from "../components/IntervalToggle";
 import { disableWebPush, enableWebPush, webPushState, type PushState } from "../lib/webPush";
 
-const USAGE_LABEL: Record<"outboundMinutes" | "inboundMinutes" | "messages" | "onNetMinutes", TKey> = {
+const USAGE_LABEL: Record<UsageRow["key"], TKey> = {
   outboundMinutes: "account.usageOutMin",
   inboundMinutes: "account.usageInMin",
   messages: "account.usageSms",
+  mmsOut: "account.usageMms",
   onNetMinutes: "account.usageOnNetMin",
 };
 
 export function Account() {
   const { t, lang, setLang } = useI18n();
-  const { me, signOut } = useSession();
+  const { me, signOut, refreshMe } = useSession();
   // Links from the Missions page land on a section (/compte#nom, #notifications, #forfait).
   useEffect(() => {
     const id = window.location.hash.slice(1);
-    if (me && /^(nom|notifications|forfait)$/.test(id)) document.getElementById(id)?.scrollIntoView?.({ block: "start" });
+    if (me && /^(nom|notifications|forfait|numero|e911)$/.test(id)) document.getElementById(id)?.scrollIntoView?.({ block: "start" });
   }, [me]);
   if (!me) return <Loading />;
   const plan = PLANS[me.account.plan];
@@ -77,6 +79,15 @@ export function Account() {
             <p className="note note--warn">{t("account.usageWarn")}</p>
           ) : null}
         </section>
+      </div>
+
+      <div className="card" id="numero">
+        <NumberLookup access="account" key={me.account.id} assignment={{ me, refreshMe }} />
+        {me.account.plan === "free" && !me.numbers.length ? (
+          <a className="btn btn--ghost" href={lang === "fr" ? "https://mimt.ca/#numero" : "https://mimt.ca/en/#numero"}>
+            {t("home.alert.noNumberAction")}
+          </a>
+        ) : null}
       </div>
 
       <Link to="/missions" className="card mission-card">

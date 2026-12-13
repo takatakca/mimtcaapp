@@ -38,3 +38,22 @@ describe("usageRows", () => {
     expect(usageRows("free", { outboundMinutes: 0, inboundMinutes: 0, messages: 0 })).toEqual([]);
   });
 });
+
+describe("usage shown on the account screen", () => {
+  it("displays app-to-app minutes including rewards on free accounts", () => {
+    expect(usageRows("free", { outboundMinutes: 0, inboundMinutes: 0, messages: 0, onNetMinutes: 30, bonusOnNetMinutes: 30 })).toEqual([
+      { key: "onNetMinutes", used: 30, cap: 150, percent: 20, level: "ok" },
+    ]);
+  });
+
+  it("prefers effective limits over public caps and includes MMS without double-counting any bonus", () => {
+    const rows = usageRows("premium", {
+      outboundMinutes: 45, inboundMinutes: 12, messages: 206, mmsOut: 20, bonusMessages: 7, bonusOutboundMinutes: 30,
+      limits: { outboundMinutes: 130, inboundMinutes: 300, messages: 207, mmsOut: 25, onNetMinutes: null },
+    });
+    expect(rows.map((r) => [r.key, r.used, r.cap, r.level])).toEqual([
+      ["outboundMinutes", 45, 130, "ok"], ["inboundMinutes", 12, 300, "ok"],
+      ["messages", 206, 207, "warn"], ["mmsOut", 20, 25, "warn"],
+    ]);
+  });
+});

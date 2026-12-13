@@ -1,0 +1,158 @@
+{
+  "revision": "a31535f77cd7503c5f789082e3c396bbeec8d5c8",
+  "dateUTC": "2026-12-13",
+  "node": "24.22.3",
+  "pnpm": "10.28.0",
+  "lots": [
+    {
+      "lot": "administration",
+      "commande": "pnpm --filter @mimt/api exec vitest run test/adminDashboard.test.ts test/freeTier.test.ts -t 'admin dashboard|GET /v1/admin/costs' --reporter=verbose",
+      "codeSortie": 0,
+      "nombreTestsReussis": 11,
+      "horsSelection": 18,
+      "cas": [
+        "test/adminDashboard.test.ts > admin dashboard > rejects unauthenticated and non-admin users on every dashboard route",
+        "test/adminDashboard.test.ts > admin dashboard > overview returns the KPI set",
+        "test/freeTier.test.ts > GET /v1/admin/costs > requires a signed-in MIMT admin",
+        "test/adminDashboard.test.ts > admin dashboard > overview counts MRR from live plan subscriptions",
+        "test/freeTier.test.ts > GET /v1/admin/costs > reports the month, free spend, budget and today's free numbers",
+        "test/adminDashboard.test.ts > admin dashboard > users searches by name and enriches with account, plan and numbers",
+        "test/adminDashboard.test.ts > admin dashboard > usage returns per-account usage, top talkers, e911 gaps and number inventory",
+        "test/adminDashboard.test.ts > admin dashboard > revenue groups subscriptions, lists trials/dunning and affiliate payouts",
+        "test/adminDashboard.test.ts > admin dashboard > fraud returns recent events with rule/action breakdown",
+        "test/adminDashboard.test.ts > admin dashboard > support-queue surfaces unverified users, e911 gaps and audit trail",
+        "test/adminDashboard.test.ts > admin dashboard > rejects invalid query parameters with 400"
+      ]
+    },
+    {
+      "lot": "entreprise",
+      "commande": "pnpm --filter @mimt/api exec vitest run test/business.routes.test.ts -t 'non-members get 404|usage pools the per-line|calls: admins see' --reporter=verbose",
+      "codeSortie": 0,
+      "nombreTestsReussis": 3,
+      "horsSelection": 16,
+      "cas": [
+        "test/business.routes.test.ts > business: access control > non-members get 404 on every business route; members get 403 on admin routes",
+        "test/business.routes.test.ts > business: recording policy, seats, usage, calls > usage pools the per-line caps over the seats synced from Stripe (PBX-01 tests: business.seats.test.ts)",
+        "test/business.routes.test.ts > business: recording policy, seats, usage, calls > calls: admins see every call, members only their own"
+      ]
+    },
+    {
+      "lot": "compte",
+      "commande": "pnpm --filter @mimt/api exec vitest run test/me.test.ts -t 'returns the MeResponse|effective pools|trial allowances' --reporter=verbose",
+      "codeSortie": 0,
+      "nombreTestsReussis": 3,
+      "horsSelection": 7,
+      "cas": [
+        "test/me.test.ts > /v1/me > returns the MeResponse shape",
+        "test/me.test.ts > /v1/me > returns the signed-in account’s effective pools with both directions and bonuses counted once",
+        "test/me.test.ts > /v1/me > shows trial allowances instead of the paid plan defaults"
+      ]
+    },
+    {
+      "lot": "portail",
+      "commande": "pnpm --filter @mimt/webphone exec vitest run src/lib/businessCalls.test.ts src/pages/business/Overview.test.tsx src/pages/business/CallReview.test.tsx --reporter=verbose",
+      "codeSortie": 0,
+      "nombreTestsReussis": 10,
+      "horsSelection": 0,
+      "cas": [
+        "src/lib/businessCalls.test.ts > business call review > keeps only the most recent missed call per pair and ignores duplicate page entries",
+        "src/lib/businessCalls.test.ts > business call review > closes only after a later completed call with a positive duration on the same line",
+        "src/lib/businessCalls.test.ts > business call review > never suggests withheld numbers, app identities, invalid inputs or emergency calls",
+        "src/lib/businessCalls.test.ts > loaded phone-network activity > counts terminal outcomes separately from unknowns and times both directions only when connected",
+        "src/lib/businessCalls.test.ts > loaded phone-network activity > includes both edges of a Montréal daylight-saving day and filters by the business side of each call",
+        "src/lib/businessCalls.test.ts > loaded phone-network activity > honours a later connection beyond the period but doesn't treat identical timestamps as later",
+        "src/pages/business/CallReview.test.tsx > limits member metrics to loaded rows, keeps filters through pagination and uses Montréal dates",
+        "src/pages/business/CallReview.test.tsx > shows a date error instead of reporting an apparent zero for an inverted range",
+        "src/pages/business/Overview.test.tsx > keeps the member call review without requesting restricted pooled usage",
+        "src/pages/business/Overview.test.tsx > loads pooled usage for managers and removes it when the role changes to member"
+      ]
+    },
+    {
+      "lot": "mobile",
+      "commande": "pnpm --filter @mimt/mobile exec vitest run src/lib/usage.test.ts src/lib/callDetail.test.ts src/lib/activity.test.ts --reporter=verbose",
+      "codeSortie": 0,
+      "nombreTestsReussis": 19,
+      "horsSelection": 0,
+      "cas": [
+        "src/lib/activity.test.ts > Contact and line history > requires an exact held line and an explicit phone peer",
+        "src/lib/activity.test.ts > Contact and line history > merges missed calls, connected calls and messages only on the specified pair",
+        "src/lib/activity.test.ts > Contact and line history > includes calls routed in-app only when both phone numbers match",
+        "src/lib/activity.test.ts > Contact and line history > does not count the voicemail leg as a connected call",
+        "src/lib/activity.test.ts > Local recent activity > orders cross-channel results, omits emergency records, preserves spam and excludes private audio URLs",
+        "src/lib/activity.test.ts > Local recent activity > keeps each line separate and excludes only later completed calls from follow-ups",
+        "src/lib/activity.test.ts > Local recent activity > does not label outbound previews or played voicemail as requiring a response",
+        "src/lib/usage.test.ts > usagePercent > computes and clamps",
+        "src/lib/usage.test.ts > usagePercent > treats a zero cap as full only when something was used",
+        "src/lib/usage.test.ts > usageLevel > warns at 80 % and is full at 100 %",
+        "src/lib/usage.test.ts > usageRows > uses the plan caps from @mimt/shared",
+        "src/lib/usage.test.ts > usageRows > shows no row for what the plan does not include (Gratuit: no phone-network minutes or texts)",
+        "src/lib/usage.test.ts > usage shown on the account screen > displays app-to-app minutes including rewards on free accounts",
+        "src/lib/usage.test.ts > usage shown on the account screen > prefers effective limits over public caps and includes MMS without double-counting any bonus",
+        "src/lib/callDetail.test.ts > call details > uses the sole held line and latest effective cap, including bonuses",
+        "src/lib/callDetail.test.ts > call details > never infers included minutes from +1 or a stale quote",
+        "src/lib/callDetail.test.ts > call details > hides ambiguous, inbound, emergency and ended call details",
+        "src/lib/callDetail.test.ts > call details > labels a requested line without attaching a personal balance to a business call",
+        "src/lib/callDetail.test.ts > call details > uses only the applicable pool for handles and omits unconfirmed amounts"
+      ]
+    },
+    {
+      "lot": "site",
+      "commande": "node --test apps/web/test/tags.test.ts",
+      "codeSortie": 0,
+      "nombreTestsReussis": 4,
+      "horsSelection": 0,
+      "cas": [
+        "accepting requests tag loading; refusing never requests it",
+        "only valid ids turn a tag on",
+        "consent defaults come first and third-party tags load only after explicit grant",
+        "no GA4 or Ads id: no gtag.js is loaded"
+      ]
+    },
+    {
+      "lot": "types",
+      "commande": "pnpm --filter @mimt/dashboard typecheck",
+      "codeSortie": 0,
+      "nombreTestsReussis": 0,
+      "horsSelection": 0,
+      "cas": []
+    },
+    {
+      "lot": "synthese",
+      "commande": "pnpm --filter @mimt/api exec vitest run test/ai.test.ts -t 'Affaires: AI call summaries' --reporter=verbose",
+      "codeSortie": 0,
+      "nombreTestsReussis": 2,
+      "horsSelection": 28,
+      "cas": [
+        "test/ai.test.ts > Affaires: AI call summaries > stores an encrypted French summary with action items and lists it with the recording",
+        "test/ai.test.ts > Affaires: AI call summaries > sends nothing to the AI without the owner's consent or without Affaires Pro"
+      ]
+    },
+    {
+      "lot": "bonus",
+      "commande": "pnpm --filter @mimt/webphone exec vitest run src/pages/Missions.test.tsx -t 'usage rows with mission minutes' --reporter=verbose",
+      "codeSortie": 0,
+      "nombreTestsReussis": 1,
+      "horsSelection": 2,
+      "cas": [
+        "src/pages/Missions.test.tsx > usage rows with mission minutes > bonus minutes raise this month's cap; the free plan shows its app-to-app pool"
+      ]
+    }
+  ],
+  "totalReussi": 53,
+  "horsSelection": 71,
+  "sourcesTestsSHA256": {
+    "apps/api/test/adminDashboard.test.ts": "163d1bc7dd0b5776941ccb4cb36a677cdea2aeda4d469082fd500aaf52db3ff0",
+    "apps/api/test/ai.test.ts": "80c0ae49070971b98c9a1520f4192d3abb271e4df5df2ad91aaa8bd180f9fc81",
+    "apps/api/test/business.routes.test.ts": "478b75490e2d082ff3e8edd303fbd7e76d8db46b653091329363e391d446ba47",
+    "apps/api/test/freeTier.test.ts": "700c767a7aa098c476854d4c3e4e8e6813cff6696c705125ddfc9ec561f4ceb1",
+    "apps/api/test/me.test.ts": "f27d7c84a3ec8ce28f86691e0604cee376fb164b10d01cddaa2c27fc298ec1f3",
+    "apps/mobile/src/lib/activity.test.ts": "84f6b08014924ddec43d37050e5b9dbfeec9dc399e055112a0b6d4e1a00c8f96",
+    "apps/mobile/src/lib/callDetail.test.ts": "4daf95c93bb4294d6ba4aafa26bb156b3b75bdb37a329c379b1d9af17af56db2",
+    "apps/mobile/src/lib/usage.test.ts": "7b86955b5ea34a6342276bbe14322602e2497e51ab5fc8abfff0f5b28ea51800",
+    "apps/web/test/tags.test.ts": "a34e6ab903e6a826d1a4a0ed44c40b51dba87d6d593ba2f5294133fedcc259db",
+    "apps/webphone/src/lib/businessCalls.test.ts": "6b2913969e78ddbf78c59674a744746bc6363c4187f19877e7af7db5c45f8008",
+    "apps/webphone/src/pages/Missions.test.tsx": "cda95d3288f02b7be518ec0c37e355bb4e3fe301f74b940b74fe55b39d51a256",
+    "apps/webphone/src/pages/business/CallReview.test.tsx": "70c44bcae93c349e4cc32094a98e118031b46ae63492c1f909c72a754cfd42c6",
+    "apps/webphone/src/pages/business/Overview.test.tsx": "9dcf8e2fb5fd77d1b90817ca6df1557afc447a122e2adf76c20f7c1f6a2bace4"
+  }
+}

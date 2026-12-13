@@ -134,12 +134,13 @@ export async function aiRoutes(app: FastifyInstance, deps: AppDeps) {
   // Smart replies: never sent automatically; the user picks and edits.
   app.get("/v1/conversations/:peer/suggestions", auth, async (req): Promise<ReplySuggestionsResponse> => {
     const { peer } = parse(z.object({ peer: z.string().regex(E164) }), req.params);
+    const { ourNumber } = parse(z.object({ ourNumber: z.string().regex(E164).optional() }), req.query);
     const { user, account } = await loadContext(deps, req);
     const { ai, gateway } = requireAi(deps);
     if (!(await hasAiConsent(repo, user.id))) throw consentRequired();
     if (!(await aiBudget(deps, ai, account.id)).available) throw budgetExhausted();
 
-    const rows = await repo.listMessages(account.id, peer, { limit: AI_LIMITS.suggestionsContextMessages });
+    const rows = await repo.listMessages(account.id, peer, { ourNumber, limit: AI_LIMITS.suggestionsContextMessages });
     if (rows.length === 0) return { suggestions: [], language: user.locale };
     const messages = rows.reverse().map((m) => ({ direction: m.direction, text: deps.cipher.decrypt(m.bodyEncrypted) }));
     const out = await gateway.suggestReplies({ locale: user.locale, messages });

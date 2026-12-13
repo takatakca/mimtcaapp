@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { api } from "../../api/client";
+import { GreetingPreview, GreetingRecorder } from "../../components/GreetingRecorder";
 import { ErrorNote, Loading } from "../../components/ui";
 import { useI18n } from "../../i18n/I18nProvider";
 import { useAsync } from "../../lib/useAsync";
@@ -55,19 +56,26 @@ export function AudioLibrary() {
         <form className="stack" onSubmit={upload}>
           <label className="field">
             <span>{t("biz.audio.name")}</span>
-            <input value={name} onChange={e => setName(e.target.value)} maxLength={120} required />
+            <input disabled={busy} className="input" value={name} onChange={e => setName(e.target.value)} maxLength={120} required />
           </label>
           <label className="field">
             <span>{t("biz.audio.kind")}</span>
-            <select value={kind} onChange={e => setKind(e.target.value as AudioKind)}>
+            <select disabled={busy} className="input" value={kind} onChange={e => setKind(e.target.value as AudioKind)}>
               <option value="greeting">{t("biz.audio.greeting")}</option>
               <option value="hold_music">{t("biz.audio.hold")}</option>
             </select>
           </label>
           <label className="field">
             <span>{t("biz.audio.upload")}</span>
-            <input type="file" accept="audio/mpeg,audio/wav,.mp3,.wav" onChange={e => setFile(e.target.files?.[0] ?? null)} />
+            <input className="input" type="file" disabled={busy} accept="audio/mpeg,audio/wav,.mp3,.wav" onChange={e => {
+              setDone(false); setError(null); setFile(e.target.files?.[0] ?? null); e.target.value = "";
+            }} />
           </label>
+          {file ? (
+            <GreetingPreview file={file} disabled={busy} onDiscard={() => { setFile(null); setError(null); }} />
+          ) : kind === "greeting" ? (
+            <GreetingRecorder disabled={busy} onSelect={(draft) => { setDone(false); setError(null); setFile(draft); }} />
+          ) : null}
           <button className="btn btn--primary" type="submit" disabled={busy || !file || !name.trim()}>{t("biz.audio.upload")}</button>
         </form>
       ) : null}

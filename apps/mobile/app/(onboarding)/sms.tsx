@@ -1,4 +1,4 @@
-import { useRouter } from "expo-router";
+import { Stack, useRouter } from "expo-router";
 import { useState } from "react";
 import { api } from "../../src/api/client";
 import { ApiClientError, toErrorKey } from "../../src/api/errors";
@@ -20,12 +20,14 @@ export default function SmsSignIn() {
   const [errorKey, setErrorKey] = useState<TKey | null>(null);
 
   async function send(channel: "sms" | "call" = "sms") {
-    const e164 = toDialable(phone);
+    if (busy) return;
+    const e164 = /^[+0-9(). -]+$/.test(phone) ? toDialable(phone) : null;
     if (!e164 || e164 === "911") return setErrorKey("otp.invalidPhone");
     setBusy(true);
     setErrorKey(null);
     try {
       await api.otpStart(e164, channel);
+      setCode("");
       setVia(channel);
       setSentTo(e164);
     } catch (e) {
@@ -36,7 +38,7 @@ export default function SmsSignIn() {
   }
 
   async function verify() {
-    if (!sentTo) return;
+    if (busy || !sentTo || !/^[0-9]{4,10}$/.test(code)) return;
     setBusy(true);
     setErrorKey(null);
     try {
@@ -53,14 +55,19 @@ export default function SmsSignIn() {
 
   return (
     <Screen>
+      <Stack.Screen options={{ headerShown: false }} />
+      <Button label={t("common.back")} icon="arrow-back" variant="ghost" disabled={busy}
+        onPress={() => router.canGoBack() ? router.back() : router.replace("/sign-in")} />
       <Title>{t("otp.title")}</Title>
       {!sentTo ? (
         <>
+          <Body muted style={{ marginBottom: 16 }}>{t("otp.lead")}</Body>
           <Field
             label={t("otp.phoneLabel")}
             placeholder={t("otp.phonePlaceholder")}
             value={phone}
-            onChangeText={setPhone}
+            editable={!busy}
+            onChangeText={text => { setPhone(text); setErrorKey(null); }}
             keyboardType="phone-pad"
             autoComplete="tel"
             textContentType="telephoneNumber"
@@ -73,17 +80,21 @@ export default function SmsSignIn() {
         <>
           <Body muted>{t(via === "call" ? "otp.sentCall" : "otp.sentTo", { phone: formatPhone(sentTo) })}</Body>
           <Field
-            label={t("otp.codeLabel")}
+            label={t(via === "call" ? "otp.proofLabel" : "otp.codeLabel")}
             placeholder={t("otp.codePlaceholder")}
             value={code}
-            onChangeText={setCode}
+            editable={!busy}
+            onChangeText={text => setCode(text.replace(/\D/g, ""))}
             keyboardType="number-pad"
             autoComplete="sms-otp"
             textContentType="oneTimeCode"
-            maxLength={8}
+            maxLength={10}
           />
           <Button label={t("otp.verify")} onPress={verify} loading={busy} disabled={code.trim().length < 4} />
           <Button variant="ghost" label={t("otp.resend")} onPress={() => void send(via)} disabled={busy} />
+          <Button variant="ghost" label={t("otp.editPhone")} disabled={busy} onPress={() => {
+            setCode(""); setSentTo(null); setErrorKey(null);
+          }} />
           {via === "sms" ? <Button variant="ghost" label={t("otp.callMe")} onPress={() => void send("call")} disabled={busy} /> : null}
         </>
       )}

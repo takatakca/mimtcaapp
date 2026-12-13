@@ -11,8 +11,8 @@ export default function OnboardingNotice() {
       <E911NoticeView
         requireAck
         onAccepted={async () => {
-          const me = await refreshMe();
-          router.replace(me && me.numbers.length > 0 ? "/" : "/number");
+          await refreshMe();
+          router.replace("/");
         }}
       />
     </Screen>

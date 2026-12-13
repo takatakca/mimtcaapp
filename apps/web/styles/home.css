@@ -1631,6 +1631,20 @@ html[data-sheet] .mobile-cta {
   margin: 12px 0 0;
   padding: 0;
 }
+.picker__chips:empty {
+  display: none;
+}
+.picker__chips .chip {
+  min-height: 44px;
+  min-width: 52px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.picker__chips .chip[aria-pressed="true"] {
+  color: var(--navy);
+  background: var(--cyan);
+  border-color: var(--cyan);
+}
 .chip {
   border: 1px solid rgba(184, 196, 211, 0.3);
   background: transparent;
@@ -1692,7 +1706,7 @@ html[data-sheet] .mobile-cta {
   font-variant-numeric: tabular-nums;
   font-size: 1.05rem;
 }
-.picker__place {
+.picker__badge {
   color: var(--silver);
   font-size: 0.85rem;
 }
@@ -1741,7 +1755,7 @@ html[data-sheet] .mobile-cta {
   .picker__item {
     grid-template-columns: 1fr auto;
   }
-  .picker__place {
+  .picker__badge {
     display: none;
   }
 }

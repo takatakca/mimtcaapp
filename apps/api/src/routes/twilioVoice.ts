@@ -1,5 +1,5 @@
 import type { FastifyInstance } from "fastify";
-import { isEmergencyNumber, normalizeHandle } from "@mimt/shared";
+import { BUSINESS_EXTENSION_DESTINATION, isEmergencyNumber, normalizeHandle } from "@mimt/shared";
 import type { AppDeps } from "../deps.js";
 import { checkInboundCaps, checkOnNetCaps, checkVoiceCaps, effectiveCaps, exceedsDailySpend } from "../fraud/caps.js";
 import { checkVoiceDestination } from "../fraud/destinations.js";
@@ -19,6 +19,7 @@ import { calendarCallEnded, calendarVoicemailRecorded } from "../services/calend
 import { getFeatures, HELD_STATES, outboundBlocked, setAccountStatus, usagePeriods } from "../services/accounts.js";
 import { planOf } from "../plansConfig.js";
 import { afterDialControls, inboundCallControls } from "../services/callControls.js";
+import { notifyNewVoicemail } from "../services/voicemailPush.js";
 import { queueVoicemailEmail } from "../services/email.js";
 import { greetingPlayUrl } from "../services/greeting.js";
 import { FREE_OUTBOUND_PAUSED_TWIML, freeOutboundBlock } from "../services/freeTier.js";
@@ -191,11 +192,16 @@ export async function twilioVoiceWebhooks(app: FastifyInstance, deps: AppDeps) {
     const dialed = p.To ?? "";
     const identity = p.From?.startsWith("client:") ? p.From.slice("client:".length) : null;
 
-    if (isEmergencyNumber(dialed)) return sendTwiml(reply, await emergency(identity, p.CallSid, p.CallerId));
+    // An explicit @name is never a PSTN destination. Stripping letters from @alex911
+    // or @alex5145550123 must not turn an app call into a call to an outside number.
+    const byHandle = dialed.trim().startsWith("@");
+    if (!byHandle && isEmergencyNumber(dialed)) return sendTwiml(reply, await emergency(identity, p.CallSid, p.CallerId));
 
     const user = identity ? await repo.getUser(identity) : null;
     const account = user && user.status === "active" ? await repo.getAccountByOwner(user.id) : null;
     if (!user || !account) return sendTwiml(reply, refuse("unknown_user"));
+
+    if (byHandle) return sendTwiml(reply, await callByHandle(user, account, dialed, p.CallSid));
 
     // Connection test: Twilio's preflight places a call with no `To`. Keep the line open a few seconds so the
     // browser can measure jitter, loss and round-trip time, then hang up. Nothing is dialed; 9-1-1 is handled above.
@@ -208,12 +214,21 @@ export async function twilioVoiceWebhooks(app: FastifyInstance, deps: AppDeps) {
       return sendTwiml(reply, vr);
     }
 
+    // Never fall through to another business or an outside number on a scoped extension request.
+    if (dialed === BUSINESS_EXTENSION_DESTINATION) {
+      if (typeof p.MimtBusinessId !== "string" || !p.MimtBusinessId || typeof p.MimtExtension !== "string") {
+        return sendTwiml(reply, refuse("invalid_number"));
+      }
+      const result = await pbxOutbound(deps, app.log, {
+        user, consumerAccount: account, dialed: p.MimtExtension, extensionBusinessId: p.MimtBusinessId,
+        callSid: p.CallSid, callerId: undefined,
+      });
+      return sendTwiml(reply, result ?? refuse("invalid_number"));
+    }
+
     // MIMT Affaires: extensions, business DIDs and calls on behalf of a business. Runs after the 9-1-1 path.
     const business = await pbxOutbound(deps, app.log, { user, consumerAccount: account, dialed, callSid: p.CallSid, callerId: p.CallerId });
     if (business) return sendTwiml(reply, business);
-
-    // "@nom": MIMT-to-MIMT call by handle, app to app, no phone number needed on either side.
-    if (dialed.trim().startsWith("@")) return sendTwiml(reply, await callByHandle(user, account, dialed, p.CallSid));
 
     const to = normalizeDialed(dialed);
     if (!to) return sendTwiml(reply, refuse("invalid_number"));
@@ -221,6 +236,8 @@ export async function twilioVoiceWebhooks(app: FastifyInstance, deps: AppDeps) {
 
     const now = deps.now();
     const caller = await callerNumberFor(account.id, p.CallerId);
+    // A line selected for a callback may have expired since the UI loaded it. Never silently substitute another.
+    if (p.CallerId && caller?.e164 !== p.CallerId) return sendTwiml(reply, refuse("no_number"));
     const record = (kind: Call["kind"], fromNumber: string) =>
       p.CallSid
         ? repo.upsertCall({
@@ -537,6 +554,10 @@ export async function twilioVoiceWebhooks(app: FastifyInstance, deps: AppDeps) {
     }
     // Twilio retries a callback until it gets a 2xx: only the delivery that stored the voicemail notifies about it.
     if (created) {
+      // A delayed callback for a number since reassigned must never alert the new owner.
+      if (HELD_STATES.has(number.state) && (!call || call.telecomAccountId === vm.telecomAccountId)) {
+        void notifyNewVoicemail(deps, vm, req.log);
+      }
       await queueVoicemailEmail(deps, number.telecomAccountId, vm.id, req.log);
       await calendarVoicemailRecorded(deps, req.log, vm);
     }

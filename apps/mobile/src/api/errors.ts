@@ -15,6 +15,13 @@ const CODE_TO_KEY: Record<string, TKey> = {
   rate_limited: "error.rateLimited",
   // Codes sent by apps/api (body: { error, message }).
   invalid_request: "error.validation",
+  invalid_handle: "handle.invalid",
+  handle_required: "handle.choose",
+  handle_taken: "handle.taken",
+  handle_not_found: "handle.notFound",
+  cannot_text_yourself: "handle.self",
+  handle_already_set: "handle.alreadySet",
+  not_your_number: "messages.lineUnavailable",
   e911_address_required: "error.e911Required",
   e911_ack_required: "error.e911Required",
   sms_quota_exhausted: "error.capReached",

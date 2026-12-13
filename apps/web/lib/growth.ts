@@ -91,7 +91,7 @@ export function formatPoints(n: number, lang: Lang): string {
 export function tickerOffers(lang: Lang): { strong: string; text: string; href: string }[] {
   const fr = lang === "fr";
   const list = [
-    { strong: fr ? "Nouveau numéro" : "New number", text: fr ? "Cherchez par ville ou par indicatif." : "Search by city or area code.", href: fr ? "/#numero" : "/en/#numero" },
+    { strong: fr ? "Nouveau numéro" : "New number", text: fr ? "Cherchez par indicatif régional canadien." : "Search by Canadian area code.", href: fr ? "/#numero" : "/en/#numero" },
     {
       strong: fr ? "Missions :" : "Missions:",
       text: fr

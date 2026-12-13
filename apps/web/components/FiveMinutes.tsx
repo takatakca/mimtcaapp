@@ -9,8 +9,8 @@ import type { Lang } from "@/lib/site";
 const STEPS: { icon: IconName; fr: [string, string]; en: [string, string] }[] = [
   {
     icon: "number",
-    fr: ["Choisissez votre numéro", "Par indicatif ou par ville : 514, 438, 418, Québec… Il est réservé 10 minutes pour vous."],
-    en: ["Pick your number", "By area code or city: 514, 438, 418, Québec… It is held for you for 10 minutes."],
+    fr: ["Choisissez votre numéro", "Entrez un indicatif de trois chiffres et choisissez un numéro à réserver pour 10 minutes."],
+    en: ["Pick your number", "Enter a three-digit area code and choose a number to hold for 10 minutes."],
   },
   {
     icon: "lock",

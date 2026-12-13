@@ -73,6 +73,7 @@ export function missionTarget(id: MissionId, lang: "fr" | "en"): { to: string; e
     case "install_app":
       return { to: lang === "fr" ? "https://mimt.ca/bientot" : "https://mimt.ca/en/coming-soon", external: true };
     case "first_number":
+      return { to: "/compte#numero" };
     case "go_yearly":
       return { to: "/compte#forfait" };
     case "invite_friend":

@@ -1,7 +1,6 @@
 // Floating softphone: launcher button + panel (dial pad, contacts, audio devices) and the in-call
 // view. Keyboard: type digits in the number field, Enter calls, Escape closes the panel; during a
 // call, digit keys send DTMF.
-import { isEmergencyNumber } from "@mimt/shared";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Link } from "react-router";
 import { api } from "../api/client";
@@ -9,7 +8,7 @@ import { useSession } from "../auth/SessionProvider";
 import { Icon } from "../components/Icon";
 import { useI18n } from "../i18n/I18nProvider";
 import type { TKey } from "../i18n/core";
-import { formatAsYouType, formatPhone, isDialKey, normalizeDialInput, type CallBlockReason } from "../lib/dial";
+import { formatAsYouType, formatPhone, isEmergencyDial, isDialKey, normalizeDialInput, type CallBlockReason } from "../lib/dial";
 import { formatDuration } from "../lib/format";
 import { needsNetworkTip, qualityLabelKey, type ConnectionTestResult } from "./connectionTest";
 import { DialPad } from "./DialPad";
@@ -61,6 +60,7 @@ export function Softphone() {
           onClick={() => setPanelOpen(!panelOpen)}
         >
           <Icon name={panelOpen ? "close" : "phone"} size={24} />
+          <span className="launcher-caption" aria-hidden="true">{t("phone.title")}</span>
           <span className={`softphone-launcher__dot${state.registered ? " is-on" : ""}`} aria-hidden="true" />
         </button>
       ) : null}
@@ -134,7 +134,7 @@ function Keypad() {
   const { draft, setDraft, dial } = usePhone();
   const [blocked, setBlocked] = useState<CallBlockReason>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const emergency = isEmergencyNumber(draft);
+  const emergency = isEmergencyDial(draft);
 
   useEffect(() => {
     inputRef.current?.focus();
@@ -156,9 +156,11 @@ function Keypad() {
           ref={inputRef}
           id="dial-input"
           className="keypad__input"
-          type="tel"
-          inputMode="tel"
-          autoComplete="tel"
+          type="text"
+          inputMode="text"
+          autoCapitalize="none"
+          autoComplete="off"
+          spellCheck={false}
           placeholder={t("phone.numberPlaceholder")}
           value={formatAsYouType(draft)}
           onChange={(e) => {
@@ -166,7 +168,7 @@ function Keypad() {
             setBlocked(null);
           }}
           onKeyDown={(e) => {
-            if (e.key === "Enter") {
+            if (e.key === "Enter" && !e.nativeEvent.isComposing) {
               e.preventDefault();
               call();
             }

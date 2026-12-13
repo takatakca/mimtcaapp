@@ -1,253 +1,224 @@
 import { Ionicons } from "@expo/vector-icons";
-import { isEmergencyNumber, type RateResponse } from "@mimt/shared";
-import * as Contacts from "expo-contacts/legacy";
 import { useFocusEffect, useRouter } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
-import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from "react-native";
+import { useCallback, useMemo, useState } from "react";
+import { FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { api } from "../../src/api/client";
 import type { CallRecord } from "../../src/api/types";
 import { useSession } from "../../src/auth/session";
 import { AdBanner } from "../../src/components/Ads";
 import { useSpamText } from "../../src/components/Ai";
-import { DialPad } from "../../src/components/DialPad";
-import { RoundButton } from "../../src/components/RoundButton";
-import { EmergencyBanner } from "../../src/components/EmergencyBanner";
-import { Body, ErrorText, Notice, Row, Screen, Title } from "../../src/components/ui";
-import { canBlock, isBlockedPeer } from "../../src/lib/callControls";
-import { confirmBlockToggle } from "../../src/services/blocks";
+import { PhoneKeypad } from "../../src/components/PhoneKeypad";
+import { Body, Button, ErrorText, Notice, Screen, Title } from "../../src/components/ui";
 import { useI18n, type TKey } from "../../src/i18n";
-import { canPlaceCall, formatAsYouType, formatPhone, normalizeDialInput, rateQuoteTarget } from "../../src/lib/dial";
-import { rateNotice } from "../../src/lib/rates";
+import { isBlockedPeer } from "../../src/lib/callControls";
 import { formatDuration, formatWhen } from "../../src/lib/format";
+import { sendingLines, threadLink } from "../../src/lib/messaging";
+import {
+  callFilters, callHistory, displayNumber, emptyHistory, filterCalls, recentActions, recentStatus, type CallFilter,
+} from "../../src/lib/recentCalls";
 import { useAsync } from "../../src/lib/useAsync";
+import { confirmBlockToggle } from "../../src/services/blocks";
 import { callService } from "../../src/services/call";
 import { colors, radius, spacing, TAP } from "../../src/theme";
 
 export default function Calls() {
   const { t } = useI18n();
-  const [tab, setTab] = useState<"keypad" | "recents">("keypad");
+  const { me } = useSession();
+  const router = useRouter();
+  const [tab, setTab] = useState<"keypad" | "recents">("recents");
   return (
     <Screen scroll={false} edges={["top"]}>
-      <View style={{ paddingHorizontal: spacing.md, paddingTop: spacing.md }}>
-        <Title>{t("calls.title")}</Title>
+      <View style={styles.top}>
+        <View style={styles.title}>
+          <Title>{t("calls.title")}</Title>
+          <Button variant="secondary" icon="at" label={t("handle.contact")} onPress={() => router.push("/settings/handle")} />
+        </View>
         <View style={styles.segment} accessibilityRole="tablist">
-          {(["keypad", "recents"] as const).map((k) => (
-            <Pressable
-              key={k}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: tab === k }}
-              accessibilityLabel={t(k === "keypad" ? "calls.keypad" : "calls.recents")}
-              onPress={() => setTab(k)}
-              style={[styles.segmentItem, tab === k && styles.segmentOn]}
-            >
-              <Text style={[styles.segmentText, tab === k && { color: colors.navy }]}>
-                {t(k === "keypad" ? "calls.keypad" : "calls.recents")}
+          {(["recents", "keypad"] as const).map((key) => (
+            <Pressable key={key} accessibilityRole="tab" accessibilityState={{ selected: tab === key }}
+              onPress={() => setTab(key)} style={[styles.segmentItem, tab === key && styles.segmentOn]}>
+              <Text style={[styles.segmentText, tab === key && styles.on]}>
+                {t(key === "keypad" ? "calls.keypad" : "calls.recents")}
               </Text>
             </Pressable>
           ))}
         </View>
       </View>
-      {tab === "keypad" ? <Keypad /> : <Recents />}
-      <AdBanner />
+      {tab === "keypad" ? <PhoneKeypad key={me?.account.id} /> : <Recents key={me?.account.id} />}
+      {tab === "recents" ? <AdBanner /> : null}
     </Screen>
-  );
-}
-
-/** Asks GET /v1/rates once typing pauses on a complete number; null while typing or for Canada/US. */
-function useRateQuote(input: string): { rate: RateResponse | null; loading: boolean } {
-  const target = rateQuoteTarget(input);
-  const [rate, setRate] = useState<RateResponse | null>(null);
-  const [loading, setLoading] = useState(false);
-  useEffect(() => {
-    setRate(null);
-    if (!target) return setLoading(false);
-    let alive = true;
-    setLoading(true);
-    const timer = setTimeout(() => {
-      api
-        .rate(target)
-        .then((r) => alive && setRate(r))
-        .catch(() => undefined) // No rate line on error: the server still enforces credit and destinations.
-        .finally(() => alive && setLoading(false));
-    }, 400);
-    return () => {
-      alive = false;
-      clearTimeout(timer);
-    };
-  }, [target]);
-  return { rate, loading };
-}
-
-function Keypad() {
-  const { t, lang } = useI18n();
-  const { me } = useSession();
-  const [input, setInput] = useState("");
-  const [errorKey, setErrorKey] = useState<TKey | null>(null);
-  const emergency = isEmergencyNumber(input);
-  const allowed = canPlaceCall(input, me?.e911);
-  const blockedByE911 = !emergency && !!input && !!me && !(me.e911.addressRegistered && me.e911.noticeAccepted);
-  const quote = useRateQuote(emergency ? "" : input);
-  const notice = quote.rate ? rateNotice(quote.rate, lang) : null;
-
-  async function pickContact() {
-    setErrorKey(null);
-    const { granted } = await Contacts.requestPermissionsAsync();
-    if (!granted) return setErrorKey("contacts.denied");
-    const contact = await Contacts.presentContactPickerAsync();
-    const number = contact?.phoneNumbers?.[0]?.number;
-    if (contact && !number) return setErrorKey("calls.noPhone");
-    if (number) setInput(normalizeDialInput(number));
-  }
-
-  async function call() {
-    setErrorKey(null);
-    // 9-1-1 is never blocked: canPlaceCall() returns true for it whatever the plan or onboarding state.
-    if (!allowed) return setErrorKey(blockedByE911 ? "calls.blockedNoE911" : "messages.invalidTo");
-    await callService.connect(input);
-  }
-
-  return (
-    <View style={styles.keypad}>
-      {emergency ? <EmergencyBanner /> : null}
-      <Text
-        accessibilityRole="text"
-        accessibilityLiveRegion="polite"
-        style={styles.display}
-        numberOfLines={1}
-        adjustsFontSizeToFit
-      >
-        {formatAsYouType(input) || " "}
-      </Text>
-      {blockedByE911 ? <Notice tone="warning">{t("calls.blockedNoE911")}</Notice> : null}
-      {notice ? (
-        <Notice tone={notice.tone === "warning" ? "warning" : "info"}>
-          {notice.lines.map((l) => t(l.key, l.vars)).join("\n")}
-        </Notice>
-      ) : quote.loading && input.startsWith("+") ? (
-        <Body muted style={{ textAlign: "center" }}>{t("calls.rateLoading")}</Body>
-      ) : null}
-      {errorKey ? <ErrorText>{t(errorKey)}</ErrorText> : null}
-      <DialPad onKey={(k) => setInput((v) => normalizeDialInput(v + k).slice(0, 16))} />
-      <View style={styles.actions}>
-        <RoundButton icon="people" label={t("calls.contacts")} onPress={pickContact} />
-        <RoundButton
-          icon="call"
-          label={input ? t("calls.callNumber", { number: formatPhone(input) }) : t("calls.call")}
-          onPress={call}
-          color={emergency ? colors.danger : colors.success}
-          big
-        />
-        <RoundButton icon="backspace" label={t("calls.delete")} onPress={() => setInput((v) => v.slice(0, -1))} />
-      </View>
-    </View>
   );
 }
 
 function Recents() {
   const { t, locale } = useI18n();
+  const { me } = useSession();
   const router = useRouter();
-  // First page on focus; older pages are appended as the list scrolls (GET /v1/calls?cursor=).
-  const list = useAsync(() => api.calls());
-  const blocks = useAsync(() => api.blocks());
-  const [loadingMore, setLoadingMore] = useState(false);
+  const lines = sendingLines(me?.numbers ?? []);
+  const [list, setList] = useState(emptyHistory);
+  const [history] = useState(() => callHistory(api.calls, setList));
+  const blocks = useAsync(api.blocks);
   const [info, setInfo] = useState<TKey | null>(null);
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<CallFilter>("all");
+  const visible = useMemo(() => filterCalls(list.calls, filter, query), [list.calls, filter, query]);
+  const filtered = filter !== "all" || !!query.trim();
   const spamText = useSpamText();
-  useFocusEffect(useCallback(() => void list.reload(), [list.reload]));
 
-  /** Call-log menu: "Bloquer" / "Débloquer" (never offered for 9-1-1). */
+  useFocusEffect(useCallback(() => {
+    void history.refresh();
+    return history.cancel;
+  }, [history]));
+
   async function menu(peer: string) {
-    if (!canBlock(peer)) return;
-    const key = await confirmBlockToggle(t, peer, isBlockedPeer(blocks.data?.blocks, peer));
+    if (!blocks.data) return;
+    const key = await confirmBlockToggle(t, peer, isBlockedPeer(blocks.data.blocks, peer));
     if (!key) return;
     setInfo(key);
     await blocks.reload();
   }
 
-  async function loadMore() {
-    const current = list.data;
-    if (!current?.nextCursor || loadingMore) return;
-    setLoadingMore(true);
-    try {
-      const next = await api.calls(current.nextCursor);
-      list.setData({ calls: [...current.calls, ...next.calls], nextCursor: next.nextCursor });
-    } catch {
-      // Keep what is shown; pull-to-refresh retries.
-    } finally {
-      setLoadingMore(false);
-    }
-  }
-
-  const renderItem = ({ item }: { item: CallRecord }) => {
-    const kindText = item.missed ? t("calls.missed") : t(item.direction === "inbound" ? "calls.incoming" : "calls.outgoing");
+  function renderItem({ item }: { item: CallRecord }) {
+    const actions = recentActions(item, lines);
+    const incoming = item.direction === "inbound";
     const blocked = isBlockedPeer(blocks.data?.blocks, item.peer);
-    // « Spam probable » never blocks calling back; the server never labels 9-1-1.
-    const spam = spamText(item.spamLabel);
-    const kind = spam ? `${spam} · ${kindText}` : kindText;
+    const status = recentStatus(item);
+    const title = actions.known ? displayNumber(item.peer) : t("recent.unknown");
+    const line = item.ourNumber ? t("recent.line", { number: displayNumber(item.ourNumber) }) : null;
+    const detail = [
+      spamText(item.spamLabel), status && t(status), t(incoming ? "calls.incoming" : "calls.outgoing"),
+      formatWhen(item.startedAt, locale, t), item.durationS ? formatDuration(item.durationS) : null,
+    ].filter(Boolean).join(" · ");
+    const identity = [item.kind === "app" && t("recent.app"), line, actions.stale && t("recent.retired")].filter(Boolean).join(" · ");
+    const callLabel = actions.call ? t("contacts.call", { name: title }) : title;
+    const blockable = actions.block && !!blocks.data && !blocks.errorKey;
+
     return (
-      <Row
-        icon={blocked ? "ban" : item.missed ? "call-outline" : item.direction === "inbound" ? "arrow-down" : "arrow-up"}
-        danger={item.missed}
-        title={formatPhone(item.peer)}
-        subtitle={`${kind} · ${formatWhen(item.startedAt, locale, t)}${item.durationS ? ` · ${formatDuration(item.durationS)}` : ""}`}
-        label={`${t("calls.callNumber", { number: formatPhone(item.peer) })}. ${kind}`}
-        onPress={() => callService.connect(item.peer)}
-        {...(item.kind === "emergency" ? {} : { onLongPress: () => menu(item.peer) })}
-        right={
-          item.kind === "emergency" ? undefined : (
-          <View style={{ flexDirection: "row" }}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t("contacts.text", { name: formatPhone(item.peer) })}
-              onPress={() => router.push(`/thread/${encodeURIComponent(item.peer)}`)}
-              style={styles.iconButton}
-            >
-              <Ionicons name="chatbubble" size={22} color={colors.electric} />
-            </Pressable>
-            {canBlock(item.peer) ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`${t(blocked ? "blocks.unblock" : "blocks.block")} ${formatPhone(item.peer)}`}
-                onPress={() => menu(item.peer)}
-                style={styles.iconButton}
-              >
-                <Ionicons name="ellipsis-vertical" size={22} color={colors.silver} />
-              </Pressable>
-            ) : null}
+      <View style={styles.row}>
+        <Pressable
+          accessibilityRole={actions.call ? "button" : "text"}
+          accessibilityLabel={[callLabel, detail, identity].filter(Boolean).join(". ")}
+          disabled={!actions.call && !blockable}
+          onPress={actions.call ? () => callService.connect(item.peer, { callerId: actions.callerId }) : undefined}
+          onLongPress={blockable ? () => menu(item.peer) : undefined}
+          style={({ pressed }) => [styles.record, pressed && styles.pressed]}
+        >
+          <Ionicons name={blocked ? "ban" : item.missed ? "call-outline" : incoming ? "arrow-down" : "arrow-up"}
+            size={20} color={item.missed ? colors.warning : colors.cyan} />
+          <View style={styles.column}>
+            <Text style={styles.number}>{title}</Text>
+            <Text style={[styles.meta, item.missed && styles.missed]}>{detail}</Text>
+            {identity ? <Text style={styles.meta}>{identity}</Text> : null}
           </View>
-          )
-        }
-      />
+        </Pressable>
+        {actions.text ? (
+          <Pressable accessibilityRole="button"
+            accessibilityLabel={[t("contacts.text", { name: title }), line].filter(Boolean).join(". ")}
+            onPress={() => router.push(threadLink(item.peer, item.ourNumber))}
+            style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}>
+            <Ionicons name="chatbubble-outline" size={22} color={colors.cyan} />
+          </Pressable>
+        ) : null}
+        {blockable ? (
+          <Pressable accessibilityRole="button"
+            accessibilityLabel={t(blocked ? "blocks.unblock" : "blocks.block") + " " + title}
+            onPress={() => menu(item.peer)}
+            style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}>
+            <Ionicons name="ellipsis-vertical" size={22} color={colors.silver} />
+          </Pressable>
+        ) : null}
+      </View>
     );
-  };
+  }
 
   return (
     <FlatList
-      data={list.data?.calls ?? []}
-      keyExtractor={(c) => c.id}
-      onEndReached={loadMore}
-      onEndReachedThreshold={0.5}
+      data={visible}
+      keyExtractor={(item) => item.id}
+      keyboardShouldPersistTaps="handled"
+      onEndReached={!filtered && !list.failure ? history.older : undefined}
+      onEndReachedThreshold={0.3}
       renderItem={renderItem}
-      contentContainerStyle={{ padding: spacing.md }}
-      refreshControl={<RefreshControl refreshing={list.loading} onRefresh={list.reload} tintColor={colors.electric} />}
-      extraData={blocks.data}
+      contentContainerStyle={styles.list}
+      refreshControl={<RefreshControl refreshing={list.loading === "refresh"} onRefresh={history.refresh} tintColor={colors.electric} />}
       ListHeaderComponent={
         <>
-          {list.errorKey ? <ErrorText>{t(list.errorKey)}</ErrorText> : null}
+          <View style={styles.search}>
+            <Ionicons name="search" size={20} color={colors.silver} />
+            <TextInput accessibilityLabel={t("recent.search")} placeholder={t("recent.search")} placeholderTextColor={colors.silver}
+              value={query} onChangeText={setQuery} autoCorrect={false} autoCapitalize="none" returnKeyType="search" style={styles.input} />
+            {query ? (
+              <Pressable accessibilityRole="button" accessibilityLabel={t("recent.clear")} style={styles.iconButton} onPress={() => setQuery("")}>
+                <Ionicons name="close-circle" size={22} color={colors.silver} />
+              </Pressable>
+            ) : null}
+          </View>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.filters}>
+            {callFilters.map((key) => (
+              <Pressable key={key} accessibilityRole="button" accessibilityState={{ selected: key === filter }}
+                style={[styles.filter, key === filter && styles.active]} onPress={() => setFilter(key)}>
+                <Text style={[styles.filterText, key === filter && styles.selected]}>{t(`recent.${key}`)}</Text>
+              </Pressable>
+            ))}
+          </ScrollView>
+          {filtered ? (
+            <Text accessibilityLiveRegion="polite" style={styles.meta}>{t("recent.results", { shown: visible.length, total: list.calls.length })}</Text>
+          ) : null}
+          {list.failure === "refresh" ? (
+            <View>
+              <ErrorText>{t("recent.refreshFailed")}</ErrorText>
+              <Button icon="refresh" label={t("common.retry")} onPress={history.refresh} />
+            </View>
+          ) : null}
+          {blocks.errorKey && !list.failure ? (
+            <View>
+              <ErrorText>{t("recent.blockUnavailable")}</ErrorText>
+              <Button variant="ghost" icon="refresh" label={t("common.retry")} loading={blocks.loading} onPress={blocks.reload} />
+            </View>
+          ) : null}
           {info ? <Notice tone={info.startsWith("error.") ? "warning" : "success"}>{t(info)}</Notice> : null}
         </>
       }
-      ListEmptyComponent={!list.loading ? <Body muted>{t("calls.empty")}</Body> : null}
+      ListEmptyComponent={!list.loading && !list.failure ? <Body muted>{t(filtered ? "recent.noMatch" : "calls.empty")}</Body> : null}
+      ListFooterComponent={
+        list.nextCursor && list.failure !== "refresh" && list.loading !== "refresh" ? (
+          <View>
+            {list.failure === "older" ? <ErrorText>{t("recent.olderFailed")}</ErrorText> : null}
+            {list.loading === "older" ? (
+              <Text accessibilityLiveRegion="polite" style={styles.meta}>{t("recent.loadingOlder")}</Text>
+            ) : (
+              <Button variant="ghost" label={t(list.failure === "older" ? "common.retry" : "recent.older")} onPress={history.older} />
+            )}
+          </View>
+        ) : null
+      }
     />
   );
 }
 
 const styles = StyleSheet.create({
+  top: { paddingHorizontal: spacing.md, paddingTop: spacing.sm },
+  title: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center" },
   segment: { flexDirection: "row", backgroundColor: colors.midnight, borderRadius: radius.pill, padding: 4, marginBottom: spacing.sm },
-  segmentItem: { flex: 1, minHeight: TAP - 4, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
+  segmentItem: { flex: 1, minHeight: TAP, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
   segmentOn: { backgroundColor: colors.electric },
   segmentText: { color: colors.white, fontWeight: "700", fontSize: 16 },
-  keypad: { flex: 1, paddingHorizontal: spacing.md, justifyContent: "center" },
-  display: { color: colors.white, fontSize: 36, fontWeight: "600", textAlign: "center", marginVertical: spacing.md },
-  actions: { flexDirection: "row", justifyContent: "space-around", alignItems: "center", marginTop: spacing.lg },
-  iconButton: { width: TAP, height: TAP, alignItems: "center", justifyContent: "center" },
+  on: { color: colors.navy },
+  list: { paddingHorizontal: spacing.md, paddingBottom: spacing.lg },
+  search: { flexDirection: "row", alignItems: "center", paddingLeft: spacing.md, backgroundColor: colors.midnight, borderRadius: radius.md },
+  input: { flex: 1, fontSize: 16, color: colors.white, paddingHorizontal: spacing.sm, minHeight: TAP },
+  filters: { gap: spacing.sm, paddingVertical: spacing.sm },
+  filter: { minHeight: TAP, borderRadius: radius.pill, paddingHorizontal: spacing.md, justifyContent: "center",
+    borderColor: colors.border, borderWidth: 1 },
+  active: { borderColor: colors.electric, backgroundColor: colors.midnightRaised },
+  filterText: { fontSize: 15, color: colors.silver, fontWeight: "600" },
+  selected: { color: colors.cyan },
+  row: { flexDirection: "row", alignItems: "center", borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
+  record: { flex: 1, flexDirection: "row", alignItems: "center", paddingVertical: spacing.md, gap: spacing.sm, minHeight: TAP },
+  column: { flex: 1, gap: spacing.xs },
+  number: { color: colors.white, fontSize: 17, fontWeight: "700" },
+  meta: { color: colors.silver, fontSize: 14 },
+  missed: { color: colors.warning },
+  pressed: { backgroundColor: colors.midnightRaised },
+  iconButton: { width: TAP, minHeight: TAP, alignItems: "center", justifyContent: "center" },
 });

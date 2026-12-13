@@ -1,0 +1,150 @@
+{
+  "revision": "947474b",
+  "mode": "Simulation locale du client mobile et des routes de l’API avec opérateur fictif",
+  "production": false,
+  "reseauExterne": false,
+  "stockage": "en mémoire",
+  "nombreControles": 17,
+  "controles": [
+    {
+      "controle": "Profil avant attribution",
+      "resultat": "Aucune ligne. Forfait admissible et prérequis simulés.",
+      "http": [
+        200
+      ]
+    },
+    {
+      "controle": "Inventaire indisponible",
+      "resultat": "Erreur signalée. Aucune commande.",
+      "http": [
+        503
+      ]
+    },
+    {
+      "controle": "Nouvelle consultation",
+      "resultat": "Un seul résultat dans l’indicatif exact.",
+      "http": [
+        200
+      ]
+    },
+    {
+      "controle": "Attribution par le client natif",
+      "resultat": "Profil et inventaire revérifiés. Une seule attribution simulée puis relecture du profil.",
+      "http": [
+        200,
+        200,
+        201,
+        200
+      ]
+    },
+    {
+      "controle": "Profil après attribution",
+      "resultat": "Une ligne active identique au reçu. Les deux textes de confirmation natifs contiennent le numéro attendu.",
+      "http": [
+        200
+      ]
+    },
+    {
+      "controle": "Identité SMS non détenue",
+      "resultat": "Refus avant tout appel au double de l’opérateur.",
+      "http": [
+        403
+      ]
+    },
+    {
+      "controle": "SMS sortant",
+      "resultat": "Mis en file, stocké sous forme chiffrée puis livré selon la notification simulée.",
+      "http": [
+        201,
+        204
+      ]
+    },
+    {
+      "controle": "SMS entrant",
+      "resultat": "Réponse signée traitée, stockée sous forme chiffrée puis relue.",
+      "http": [
+        200
+      ]
+    },
+    {
+      "controle": "Échec immédiat de l’envoi",
+      "resultat": "Aucun faux message livré ou enregistré.",
+      "http": [
+        502
+      ]
+    },
+    {
+      "controle": "Échec de livraison différé",
+      "resultat": "Le statut de non-livraison remplace l’état en file.",
+      "http": [
+        201,
+        204
+      ]
+    },
+    {
+      "controle": "Historique SMS filtré",
+      "resultat": "Trois messages sur la bonne ligne. Une reprise manuelle est possible seulement depuis la ligne d’origine. Aucun nouvel envoi.",
+      "http": [
+        200
+      ]
+    },
+    {
+      "controle": "Appel sortant Android simulé",
+      "resultat": "Identité vocale de test et instructions de composition vers le correspondant avec la bonne ligne.",
+      "http": [
+        200,
+        200
+      ]
+    },
+    {
+      "controle": "Fin d’appel sortant",
+      "resultat": "Deux avis de fin et un avis de sonnerie tardif. Le contrôle final vérifie le décompte unique.",
+      "http": [
+        204,
+        204,
+        204
+      ]
+    },
+    {
+      "controle": "Appel entrant répondu",
+      "resultat": "Instructions vers le bon destinataire puis fin normale sans messagerie vocale.",
+      "http": [
+        200,
+        200,
+        204
+      ]
+    },
+    {
+      "controle": "Appel entrant sans réponse",
+      "resultat": "Instruction de messagerie vocale détectée. Aucun enregistrement effectué.",
+      "http": [
+        200,
+        200,
+        204
+      ]
+    },
+    {
+      "controle": "Historique des appels",
+      "resultat": "Trois entrées distinctes. Les filtres natifs retrouvent un sortant, deux entrants et un manqué.",
+      "http": [
+        200
+      ]
+    },
+    {
+      "controle": "Compteurs du profil final",
+      "resultat": "Deux minutes sortantes, une entrante, trois segments SMS. Ligne inchangée et aucune double attribution.",
+      "http": [
+        200
+      ]
+    }
+  ],
+  "mesures": {
+    "demandesAttribution": 1,
+    "activationsSimulees": 1,
+    "messagesConserves": 3,
+    "appelsConserves": 3,
+    "connexionsExternes": 0
+  },
+  "limite": "Aucun transport réel, rendu sur appareil, enregistrement ni paiement.",
+  "signature": "Codex · MIMT · 13 décembre 2026"
+}

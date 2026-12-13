@@ -467,7 +467,7 @@ export interface Repository {
   createMessage(m: New<Message, "price" | "priceUnit" | "errorCode">): Promise<Message>;
   updateMessageBySid(sid: string, patch: Partial<Pick<Message, "status" | "segments" | "price" | "priceUnit" | "errorCode">>): Promise<Message | null>;
   listConversations(accountId: string): Promise<Conversation[]>;
-  listMessages(accountId: string, peer: string, opts: { limit: number; before?: { createdAt: Date; id: string } }): Promise<Message[]>;
+  listMessages(accountId: string, peer: string, opts: { limit: number; ourNumber?: string; before?: { createdAt: Date; id: string } }): Promise<Message[]>;
   countOutboundSince(accountId: string, since: Date): Promise<number>;
   countFingerprintRecipientsSince(accountId: string, fingerprint: string, since: Date): Promise<number>;
   hasOutboundTo(accountId: string, peer: string, before: Date): Promise<boolean>;

@@ -1,4 +1,4 @@
-import { formatCad, type Locale, type PlanCode } from "@mimt/shared";
+import { formatCad, NUMBER_HOLD_MINUTES, type Locale, type PlanCode } from "@mimt/shared";
 import type { PlanTable } from "../plansConfig.js";
 
 /**
@@ -19,8 +19,8 @@ export function helpKnowledge(plans: PlanTable, locale: Locale): string {
     "## Plans (prices in CAD, GST/QST and the Québec 9-1-1 municipal tax are extra; no contract, cancel any time)",
     (["free", "lock", "premium", "business", "business_pro"] as const).map(line).join("\n"),
     "## Getting a number",
-    "- On mimt.ca or the Affaires page: type an area code or a city, pick a number; it is held 10 minutes; then sign in, enter the 9-1-1 address, choose a plan and pay with Stripe. The number turns on as soon as the payment clears.",
-    "- If an area code is sold out at the carrier (514, 263, 418, 416, 647 often are), the picker offers a neighbouring code (for example 438 for Montréal, 581 for Québec).",
+    "- Enter a supported three-digit Canadian area code, such as 514. Only numbers with that area code are shown. If no number is available, choose another area code or try again later.",
+    `- Searching alone does not reserve a number. On mimt.ca and the Affaires page, selecting an available number starts a ${NUMBER_HOLD_MINUTES}-minute hold. To continue, sign in, enter your 9-1-1 address, select a plan and complete checkout. Activation depends on verification and carrier availability.`,
     "- Number transfer (porting) is free: in the app, Boutique › Transférer un numéro. It needs the account number and PIN from the current carrier; it takes a few business days.",
     "## Free MIMT-to-MIMT",
     "- Every user picks a handle (@name) once in Compte › Mon identifiant MIMT. Texts to an @handle are free and unlimited on every plan, no phone number needed. App-to-app calls by @handle use the plan's app-to-app minutes.",

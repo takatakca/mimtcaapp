@@ -24,6 +24,7 @@ export interface TodoItem {
   key: string;
   /** E.164, @handle, or null for a hidden number. */
   peer: string | null;
+  ourNumber?: string;
   at: string;
   /** AI summary, else transcript (voicemail), or the last text's preview. */
   snippet: string | null;
@@ -72,7 +73,7 @@ export function buildTodo(
     seen.add(c.peer);
     if (!c.missed || c.direction !== "inbound" || c.kind === "emergency" || c.spamLabel) continue;
     if (time(c.startedAt) < since || voicemailPeers.has(c.peer)) continue;
-    items.push({ kind: "missed", key: `call:${c.id}`, peer: c.peer, at: c.startedAt, snippet: null, ai: false, urgent: false });
+    items.push({ kind: "missed", key: `call:${c.id}`, peer: c.peer, ourNumber: c.ourNumber ?? undefined, at: c.startedAt, snippet: null, ai: false, urgent: false });
   }
 
   for (const conv of input.conversations ?? []) {
@@ -81,6 +82,7 @@ export function buildTodo(
       kind: "text",
       key: `text:${conv.ourNumber}:${conv.peer}`,
       peer: conv.peer,
+      ourNumber: conv.ourNumber,
       at: conv.lastMessageAt,
       snippet: conv.lastMessage.preview,
       ai: false,
@@ -172,8 +174,8 @@ export function accountAlerts(me: Pick<MeResponse, "e911" | "account" | "numbers
   const out: AccountAlert[] = [];
   if (!me.e911.addressRegistered) out.push({ key: "e911", tone: "error", text: "home.alert.e911", action: "home.alert.e911Action", to: "/compte#e911" });
   else if (!me.e911.noticeAccepted) out.push({ key: "notice", tone: "warn", text: "home.alert.notice", action: "home.alert.noticeAction", to: "/compte#e911" });
-  if (me.account.status !== "active") out.push({ key: "status", tone: "warn", text: "home.alert.status", action: "home.alert.statusAction", to: "/compte#forfait" });
-  if (!me.numbers.length) out.push({ key: "number", tone: "warn", text: "home.alert.noNumber", action: "home.alert.noNumberAction", to: "/compte#forfait" });
+  if (!["ACTIVE_INDEPENDENT", "ACTIVE_MANAGED", "active"].includes(me.account.status)) out.push({ key: "status", tone: "warn", text: "home.alert.status", action: "home.alert.statusAction", to: "/compte#forfait" });
+  if (!me.numbers.length) out.push({ key: "number", tone: "warn", text: "home.alert.noNumber", action: "home.alert.noNumberAction", to: "/compte#numero" });
   if (pointsOwed > 0) out.push({ key: "owed", tone: "warn", text: "home.alert.owed", action: "home.alert.owedAction", to: "/points" });
   return out;
 }

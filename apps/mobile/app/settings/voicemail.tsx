@@ -16,6 +16,7 @@ import { Alert, Platform, Switch, View } from "react-native";
 import { api } from "../../src/api/client";
 import { toErrorKey } from "../../src/api/errors";
 import type { VoicemailSettingsDto } from "../../src/api/types";
+import { AndroidGreetingRecorder } from "../../src/components/AndroidGreetingRecorder";
 import { Body, Button, Card, ErrorText, Heading, Notice, Row, Screen } from "../../src/components/ui";
 import { useI18n, type TKey } from "../../src/i18n";
 import { useAsync } from "../../src/lib/useAsync";
@@ -24,9 +25,8 @@ import { colors, spacing } from "../../src/theme";
 
 /**
  * Twilio <Play> accepts MP3 and WAV only. iOS records WAV (16 kHz mono PCM, about 2 MB per minute).
- * Android cannot record WAV, so it records the greeting by phone call instead (Twilio produces the MP3).
+ * Android uses a PCM microphone stream instead of MediaRecorder to produce a real WAV.
  */
-const CAN_RECORD_IN_APP = Platform.OS === "ios";
 const GREETING_RECORDING: RecordingOptions = {
   extension: ".wav",
   sampleRate: 16000,
@@ -51,6 +51,7 @@ export default function VoicemailSettings() {
   const [busy, setBusy] = useState<string | null>(null);
   const [errorKey, setErrorKey] = useState<TKey | null>(null);
   const [info, setInfo] = useState<TKey | null>(null);
+  const [editing, setEditing] = useState(false);
   const recorder = useAudioRecorder(GREETING_RECORDING);
   const recorderState = useAudioRecorderState(recorder);
   const s = settings.data;
@@ -63,8 +64,10 @@ export default function VoicemailSettings() {
       const next = await fn();
       if (next) settings.setData(next);
       if (done) setInfo(done);
+      return true;
     } catch (e) {
       setErrorKey(toErrorKey(e));
+      return false;
     } finally {
       setBusy(null);
     }
@@ -91,7 +94,11 @@ export default function VoicemailSettings() {
     await setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true });
     const uri = recorder.uri;
     if (!uri) return setErrorKey("error.generic");
-    await run(
+    await saveGreeting(uri);
+  }
+
+  function saveGreeting(uri: string) {
+    return run(
       "record",
       async () => {
         const mediaId = await uploadMedia("greeting", uri, "audio/wav");
@@ -119,9 +126,11 @@ export default function VoicemailSettings() {
         <Card>
           <Heading>{t("vmSettings.greeting")}</Heading>
           <Body muted>{s.greeting ? t("vmSettings.greetingCustom") : t("vmSettings.greetingDefault")}</Body>
-          {s.greeting?.url ? <GreetingPreview url={s.greeting.url} /> : null}
+          {!editing && s.greeting?.url ? <GreetingPreview url={s.greeting.url} /> : null}
           <View style={{ gap: spacing.sm, marginTop: spacing.sm }}>
-            {CAN_RECORD_IN_APP ? (
+            {Platform.OS === "android" ? (
+              <AndroidGreetingRecorder busy={!!busy} onEditing={setEditing} onSave={saveGreeting} />
+            ) : Platform.OS === "ios" ? (
               recorderState.isRecording ? (
                 <Button
                   icon="stop"
@@ -135,6 +144,7 @@ export default function VoicemailSettings() {
             ) : null}
             <Button
               icon="call"
+              disabled={editing || !!busy || recorderState.isRecording}
               variant="secondary"
               label={t("vmSettings.recordByCall")}
               loading={busy === "call"}
@@ -142,7 +152,7 @@ export default function VoicemailSettings() {
             />
             <Body muted>{t("vmSettings.recordByCallHint")}</Body>
             {s.greeting ? (
-              <Button icon="refresh" variant="ghost" label={t("vmSettings.reset")} loading={busy === "reset"} onPress={confirmReset} />
+              <Button icon="refresh" variant="ghost" label={t("vmSettings.reset")} disabled={editing || !!busy || recorderState.isRecording} loading={busy === "reset"} onPress={confirmReset} />
             ) : null}
           </View>
         </Card>
@@ -157,7 +167,7 @@ export default function VoicemailSettings() {
               <Switch
                 accessibilityLabel={t("vmSettings.email")}
                 value={s.emailEnabled}
-                disabled={!s.email || busy === "email"}
+                disabled={!s.email || editing || !!busy || recorderState.isRecording}
                 trackColor={{ true: colors.electric, false: colors.midnightRaised }}
                 onValueChange={(v) => void run("email", () => api.updateVoicemailSettings({ emailEnabled: v }))}
               />
@@ -166,7 +176,7 @@ export default function VoicemailSettings() {
         </Card>
       ) : null}
 
-      {info ? <Notice tone="success">{t(info)}</Notice> : null}
+      {info && !editing ? <Notice tone="success">{t(info)}</Notice> : null}
       {errorKey ? <ErrorText>{t(errorKey)}</ErrorText> : null}
     </Screen>
   );

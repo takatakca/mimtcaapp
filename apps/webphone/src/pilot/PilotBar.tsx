@@ -234,6 +234,7 @@ export function PilotBar() {
         onClick={() => setOpen((o) => !o)}
       >
         <Icon name="sparkle" size={24} />
+        <span className="launcher-caption" aria-hidden="true">{t("ai.pilot.title")}</span>
         <span className="pilot-launcher__kbd" aria-hidden="true">
           ⌘K
         </span>

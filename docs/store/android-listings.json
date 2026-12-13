@@ -1,0 +1,115 @@
+{
+  "package": "ca.mimt.app",
+  "website": "https://mimt.ca/",
+  "category": "Communication",
+  "contact": "info@mimt.ca",
+  "accountDeletion": "https://mimt.ca/confidentialite/#suppression",
+  "locales": {
+    "fr-CA": {
+      "title": "MIMT – Téléphonie au Canada",
+      "privacy": "https://mimt.ca/confidentialite/",
+      "support": "https://mimt.ca/aide/",
+      "intro": "Un message vocal après une journée chargée ? Retrouvez-le dans MIMT, réécoutez-le et rappelez depuis le même écran. Vos appels, vos conversations et votre boîte vocale restent à portée de main.",
+      "features": [
+        "Consultez les appels récents et retrouvez ceux que vous avez manqués.",
+        "Envoyez un texto ou joignez une photo à une conversation selon votre forfait.",
+        "Écoutez vos messages vocaux et rappelez la personne qui a laissé le message.",
+        "Réglez le mode Ne pas déranger ou bloquez un numéro indésirable."
+      ],
+      "conditions": "Un compte MIMT actif et une connexion Internet sont nécessaires. Les appels sortants et les textos dépendent du forfait, de la ligne activée et des destinations autorisées. Des frais de données peuvent s’appliquer.",
+      "emergency": "Le 9-1-1 par Internet a des limites. Gardez votre adresse à jour et prévoyez un autre moyen de joindre les secours en cas de panne de courant ou d’Internet.",
+      "keywords": "appels, textos, messagerie vocale, Canada, VoIP",
+      "releaseNotes": "Dans Messages, ouvrez Activité récente. Recherchez un numéro dans les extraits de textos, les appels manqués et les messages vocaux, puis filtrez les éléments à suivre."
+    },
+    "en-CA": {
+      "title": "MIMT – Calling in Canada",
+      "privacy": "https://mimt.ca/en/privacy/",
+      "support": "https://mimt.ca/en/help/",
+      "intro": "Catching up after a busy day? Open a voicemail in MIMT, listen again and call back from the same screen. Keep your calls, conversations and voicemail together.",
+      "features": [
+        "Find missed calls in your recent call history.",
+        "Send a text or attach a photo to a conversation if your plan allows it.",
+        "Listen to voicemail and call the sender back.",
+        "Set Do Not Disturb or block an unwanted number."
+      ],
+      "conditions": "Requires an active MIMT account and internet access. Outgoing calls and texts depend on your plan, active line and permitted destinations. Data charges may apply.",
+      "emergency": "Internet-based 9-1-1 has limitations. Keep your address current and have another way to reach emergency services if power or internet access fails.",
+      "keywords": "calls, texting, voicemail, Canada, VoIP",
+      "releaseNotes": "Open Recent activity from Messages. Look up a number across text previews, missed calls and voicemail, then filter to see what needs a follow-up."
+    }
+  },
+  "channels": {
+    "play": {
+      "label": "Google Play",
+      "console": "https://play.google.com/console/",
+      "fr-CA": {
+        "short": "Gérez vos appels, textos et messages vocaux sur Android.",
+        "notice": "Les forfaits Gratuit et Essentiel peuvent afficher des annonces, sauf avec l’option Sans pub. Des achats intégrés peuvent être proposés. Les alertes d’appel nécessitent les services Google Play et les notifications."
+      },
+      "en-CA": {
+        "short": "Manage calls, texts and voicemail on Android.",
+        "notice": "Free and Essential plans may show ads unless the ad-free option is active. In-app purchases may be available. Call alerts require Google Play services and notifications."
+      }
+    },
+    "amazon": {
+      "label": "Amazon Appstore",
+      "console": "https://developer.amazon.com/apps-and-games/console",
+      "fr-CA": {
+        "short": "Consultez vos textos et messages vocaux sur votre tablette Fire.",
+        "notice": "Sur tablette Fire, cette version ne prend pas en charge la réception d’appels en direct. Consultez votre historique et votre boîte vocale dans l’application. Aucun achat intégré."
+      },
+      "en-CA": {
+        "short": "Check your texts and voicemail on your Fire tablet.",
+        "notice": "This Fire tablet version does not support answering incoming calls. Open the app to check call history and voicemail. No in-app purchases."
+      }
+    },
+    "huawei": {
+      "label": "Huawei AppGallery",
+      "console": "https://developer.huawei.com/consumer/en/appgallery/",
+      "fr-CA": {
+        "short": "Retrouvez vos textos et messages vocaux sur votre appareil Huawei.",
+        "notice": "Cette version pour Huawei ne prend pas en charge la réception d’appels en direct. Ouvrez l’application pour consulter vos messages. Aucun achat intégré."
+      },
+      "en-CA": {
+        "short": "Read your texts and listen to voicemail on your Huawei device.",
+        "notice": "This Huawei version does not support answering incoming calls. Open the app to check messages. No in-app purchases."
+      }
+    },
+    "samsung": {
+      "label": "Samsung Galaxy Store",
+      "console": "https://seller.samsungapps.com/",
+      "fr-CA": {
+        "short": "Accédez à vos appels, textos et messages vocaux sur votre Galaxy.",
+        "notice": "Sur Galaxy, les alertes d’appel nécessitent les services Google Play et les notifications. Vérifiez les restrictions de batterie de l’appareil. Aucun achat intégré."
+      },
+      "en-CA": {
+        "short": "Keep calls, texts and voicemail together on your Galaxy.",
+        "notice": "Call alerts on Galaxy require Google Play services and notifications. Check your device’s battery restrictions. No in-app purchases."
+      }
+    },
+    "apkpure": {
+      "label": "APKPure",
+      "console": "https://developer.apkpure.com/",
+      "fr-CA": {
+        "short": "Retrouvez vos appels récents, vos textos et votre messagerie vocale.",
+        "notice": "Cette version Android fonctionne avec votre compte MIMT. Sans les services Google Play et les notifications, ne comptez pas sur les alertes d’appel. Aucun achat intégré."
+      },
+      "en-CA": {
+        "short": "Access your recent calls, texts and voicemail on Android.",
+        "notice": "This Android version works with your MIMT account. Do not rely on call alerts without Google Play services and notifications. No in-app purchases."
+      }
+    },
+    "aptoide": {
+      "label": "Aptoide Connect",
+      "console": "https://connect.aptoide.com/",
+      "fr-CA": {
+        "short": "Écoutez un message vocal et rappelez depuis le même écran.",
+        "notice": "Cette édition pour Android donne accès à votre ligne MIMT existante. Les alertes d’appel nécessitent les services Google Play et les notifications. Aucun achat intégré."
+      },
+      "en-CA": {
+        "short": "Listen to voicemail and call back from the same screen.",
+        "notice": "Use this Android edition with your existing MIMT line. Call alerts require Google Play services and notifications. No in-app purchases."
+      }
+    }
+  }
+}

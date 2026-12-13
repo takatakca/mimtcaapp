@@ -29,16 +29,18 @@ const collected = (type: string) => ({
 });
 
 export default ({ config }: ConfigContext): ExpoConfig => {
-  // Read at call time (not import time) so the store target can change between builds and in tests.
-  // Store target (src/lib/storeMode.ts): "play" (default), "amazon" (Fire OS) or "huawei" (AppGallery). The last two have
-  // no Google services: purchases are forced to "companion", push and ads are off (docs/store/AMAZON-HUAWEI.md).
-  // (Inline, not imported: Expo loads this file alone, it cannot resolve ./src/*.ts. Same rule as src/lib/storeMode.ts.)
-  const storeTarget = env.STORE_TARGET === "amazon" || env.STORE_TARGET === "huawei" ? env.STORE_TARGET : "play";
+  // Keep storefront identity separate from the native push routing family (src/lib/storeMode.ts).
+  // Expo evaluates this file without resolving imports from src. Read at call time for multi-store builds.
+  const channel = env.STORE_TARGET;
+  const distributionChannel =
+    channel === "amazon" || channel === "huawei" || channel === "samsung" || channel === "apkpure" || channel === "aptoide"
+      ? channel
+      : "play";
+  const storeTarget = distributionChannel === "amazon" || distributionChannel === "huawei" ? distributionChannel : "play";
   const googleServices = storeTarget === "play";
-
-  // Store purchases (src/lib/storeMode.ts): "iap" (default, Apple/Google in-app purchase) or "companion" (nothing sold
-  // in the app, App Review 3.1.3(f)). The app never opens Stripe in either mode.
-  const storePurchases = googleServices && env.STORE_PURCHASES !== "companion" ? "iap" : "companion";
+  // An unrecognised nonempty value must never accidentally sell via Play Billing or start AdMob.
+  const play = !channel || channel === "play";
+  const storePurchases = play && env.STORE_PURCHASES !== "companion" ? "iap" : "companion";
 
   return {
     ...config,
@@ -126,6 +128,15 @@ export default ({ config }: ConfigContext): ExpoConfig => {
         "android.permission.READ_MEDIA_AUDIO",
         "android.permission.CAMERA",
         "android.permission.WRITE_CONTACTS",
+        // Native SDK dependencies can add these to the merged manifest even when unused in JS.
+        ...(storePurchases === "companion" ? ["com.android.vending.BILLING"] : []),
+        ...(play ? [] : ["com.google.android.gms.permission.AD_ID"]),
+        // Some companion builds retain Google push. Their bundled SDKs must not request AdServices.
+        ...(distributionChannel === "play" ? [] : [
+          "android.permission.ACCESS_ADSERVICES_AD_ID",
+          "android.permission.ACCESS_ADSERVICES_TOPICS",
+          "android.permission.ACCESS_ADSERVICES_ATTRIBUTION",
+        ]),
       ],
       adaptiveIcon: {
         foregroundImage: "./assets/adaptive-icon.png",
@@ -208,8 +219,8 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       eas: env.EAS_PROJECT_ID ? { projectId: env.EAS_PROJECT_ID } : undefined,
       storePurchases,
       storeTarget,
-      // AdMob needs Google services: off in the Amazon and Huawei builds (the free plan then shows no ads there).
-      adsEnabled: googleServices,
+      distributionChannel,
+      adsEnabled: play,
       // Firebase (FCM) is in the Android build: src/lib/pushConfig.ts skips push registration without it.
       androidPush: googleServices && Boolean(env.GOOGLE_SERVICES_JSON),
       // Real AdMob ad units (public ids). Unset: Google's test units, so a build never shows fake-revenue ads.

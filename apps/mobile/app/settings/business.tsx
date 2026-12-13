@@ -1,6 +1,6 @@
 // MIMT Affaires for members: my businesses, my extension, the business number, calls shown with the
 // business number, and claiming email invitations. No admin screens on mobile: app.mimt.ca has them.
-import { isEmergencyNumber, type Extension } from "@mimt/shared";
+import type { Extension } from "@mimt/shared";
 import { Stack } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { useState } from "react";
@@ -11,8 +11,8 @@ import { useSession } from "../../src/auth/session";
 import { settingsHeader } from "../../src/components/settingsHeader";
 import { Body, Button, Card, ErrorText, Field, Heading, Label, Notice, Row, Screen } from "../../src/components/ui";
 import { useI18n, type TKey } from "../../src/i18n";
-import { BUSINESS_PORTAL_URL, businessLines, type BusinessLine } from "../../src/lib/business";
-import { canPlaceCall, formatPhone } from "../../src/lib/dial";
+import { BUSINESS_PORTAL_URL, businessDialError, businessExtensionParams, businessLines, type BusinessLine } from "../../src/lib/business";
+import { formatPhone, toDialableVoice } from "../../src/lib/dial";
 import { useAsync } from "../../src/lib/useAsync";
 import { callService } from "../../src/services/call";
 import { colors, spacing } from "../../src/theme";
@@ -90,14 +90,20 @@ function BusinessCard({ line }: { line: BusinessLine }) {
   const [input, setInput] = useState("");
   const [errorKey, setErrorKey] = useState<TKey | null>(null);
 
+  const extension = businessExtensionParams(input, line.businessId);
+  const to = toDialableVoice(input);
+  const hint = to === "911"
+    ? t("business.emergencyNote")
+    : line.callerId && to && !to.startsWith("@")
+      ? t("business.callAsHint", { number: formatPhone(line.callerId) })
+      : t("business.extensionHint", { name: line.name });
+
   async function call() {
-    setErrorKey(null);
-    // Same gate as the keypad; 9-1-1 is always allowed and connect() never sends a business caller ID for it.
-    if (!canPlaceCall(input, me?.e911)) {
-      const e911Missing = !isEmergencyNumber(input) && !!me && !(me.e911.addressRegistered && me.e911.noticeAccepted);
-      return setErrorKey(e911Missing ? "calls.blockedNoE911" : "messages.invalidTo");
-    }
-    await callService.connect(input, { callerId: line.callerId });
+    const error = businessDialError(input, line, me?.e911);
+    setErrorKey(error);
+    if (error) return;
+    const opts = extension ? { extensionBusinessId: line.businessId } : { callerId: line.callerId };
+    if (!(await callService.connect(input, opts))) setErrorKey("business.invalidDestination");
   }
 
   return (
@@ -115,32 +121,32 @@ function BusinessCard({ line }: { line: BusinessLine }) {
           <Body>{formatPhone(line.mainNumber)}</Body>
         </View>
       ) : null}
-      {line.callerId ? (
-        <View style={{ marginTop: spacing.md }}>
-          <Field
-            label={t("business.dial")}
-            value={input}
-            onChangeText={setInput}
-            keyboardType="phone-pad"
-            placeholder={t("messages.toPlaceholder")}
-          />
-          <Button
-            icon="call"
-            variant="success"
-            label={t("business.callAs", { name: line.name })}
-            hint={t("business.callAsHint", { number: formatPhone(line.callerId) })}
-            disabled={!input.trim()}
-            onPress={call}
-          />
-          <Body muted>{t("business.callAsHint", { number: formatPhone(line.callerId) })}</Body>
-          {errorKey ? <ErrorText>{t(errorKey)}</ErrorText> : null}
-        </View>
-      ) : (
-        <Notice>{t("business.noCallerId")}</Notice>
-      )}
-      <Body muted style={{ marginTop: spacing.sm }}>
-        {t("business.emergencyNote")}
-      </Body>
+      <View style={{ marginTop: spacing.md }}>
+        <Field
+          label={t(line.callerId ? "business.dial" : "business.internalDial")}
+          value={input}
+          onChangeText={(value) => { setInput(value); setErrorKey(null); }}
+          keyboardType="phone-pad"
+          placeholder={t("business.extensionExample")}
+        />
+        <Button
+          icon="call"
+          variant="success"
+          label={to === "911" ? t("business.emergencyCall") : extension
+            ? t("business.callExtension", { name: line.name, number: extension.MimtExtension })
+            : t("business.callAs", { name: line.name })}
+          hint={hint}
+          disabled={!input.trim()}
+          onPress={call}
+        />
+        <Body muted>{hint}</Body>
+        {errorKey ? <ErrorText>{t(errorKey)}</ErrorText> : null}
+      </View>
+      {to !== "911" ? (
+        <Body muted style={{ marginTop: spacing.sm }}>
+          {t("business.emergencyNote")}
+        </Body>
+      ) : null}
     </Card>
   );
 }

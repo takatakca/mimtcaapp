@@ -11,6 +11,8 @@ import { validateTarget } from "../../lib/ivr";
 import { useAsync } from "../../lib/useAsync";
 import { TargetPicker, targetContext, useBusiness, useDescribeTarget, useDirectory, useIssueText, type Directory } from "./shared";
 
+const RING_TIMEOUT_MAX_S = 120;
+
 const STRATEGY_KEY: Record<RingStrategy, TKey> = {
   simultaneous: "biz.rg.simultaneous",
   sequential: "biz.rg.sequential",
@@ -154,7 +156,7 @@ function RingGroupForm({
     if (number.trim() && !isValidExtension(number.trim())) found.number = t("biz.ext.invalidNumber");
     else if (number.trim() && taken.includes(number.trim())) found.number = t("error.duplicate");
     if (members.length === 0) found.members = t("biz.rg.needMember");
-    if (timeoutS < 5 || timeoutS > 300) found.timeoutS = t("validation.ringTimeout");
+    if (!Number.isInteger(timeoutS) || timeoutS < 5 || timeoutS > RING_TIMEOUT_MAX_S) found.timeoutS = t("validation.ringTimeout");
     const overflowIssue = issueText("overflow");
     if (overflowIssue) found.overflow = overflowIssue;
     if (queueEnabled && !number.trim()) found.queue = t("biz.rg.queueNeedsNumber");
@@ -193,7 +195,7 @@ function RingGroupForm({
           </select>
         </Field>
         <Field id="rg-timeout" label={strategy === "sequential" ? t("biz.rg.timeoutEach") : t("biz.rg.timeoutTotal")} error={errors.timeoutS}>
-          <input id="rg-timeout" className="input" type="number" min={5} max={300} value={timeoutS} onChange={(e) => setTimeoutS(Number(e.target.value) || 0)} />
+          <input id="rg-timeout" className="input" type="number" min={5} max={RING_TIMEOUT_MAX_S} value={timeoutS} onChange={(e) => setTimeoutS(Number(e.target.value) || 0)} />
         </Field>
         <Field id="rg-schedule" label={t("biz.rg.schedule")} hint={t("biz.rg.scheduleHint")}>
           <select id="rg-schedule" className="input" value={scheduleId} onChange={(e) => setScheduleId(e.target.value)}>

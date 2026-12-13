@@ -13,6 +13,7 @@ import { Icon, type IconName } from "../components/Icon";
 import { Badge, ErrorNote, Loading } from "../components/ui";
 import { useI18n } from "../i18n/I18nProvider";
 import type { TKey } from "../i18n/core";
+import { threadPath } from "../lib/messageLines";
 import { formatPhone } from "../lib/dial";
 import { formatWhen } from "../lib/format";
 import {
@@ -31,6 +32,7 @@ import { missionLabel, missionProgress, missionTarget } from "../lib/missions";
 import { formatPoints } from "../lib/points";
 import { useAsync, type AsyncState } from "../lib/useAsync";
 import { usePhone } from "../phone/PhoneProvider";
+import { ContactHistory } from "./ContactHistory";
 
 export function Home() {
   const { t } = useI18n();
@@ -49,7 +51,10 @@ export function Home() {
           <Numbers />
         </div>
         <div className="home__actions">
-          <button type="button" className="btn btn--primary btn--sm" onClick={() => setPanelOpen(true)}>
+          {!me.numbers.length ? (
+            <Link to="/compte#numero" className="btn btn--primary btn--sm">{t("home.alert.noNumberAction")}</Link>
+          ) : null}
+          <button type="button" className={me.numbers.length ? "btn btn--primary btn--sm" : "btn btn--ghost btn--sm"} onClick={() => setPanelOpen(true)}>
             <Icon name="dialpad" size={18} />
             {t("home.compose")}
           </button>
@@ -69,10 +74,7 @@ export function Home() {
           <GreetingCard />
           <WalletCard points={points} />
         </div>
-        <div className="home__work">
-          <TodoCard />
-          <StartCard />
-        </div>
+        <HomeWork key={me.account.id} />
       </div>
 
       <p className="home__help muted small">
@@ -90,6 +92,13 @@ function Numbers() {
   const { t } = useI18n();
   const { me } = useSession();
   const numbers = me?.numbers ?? [];
+  if (!numbers.length && me?.account.plan === "free") {
+    return (
+      <p className="muted small">
+        {t("home.freeStart")} <Link to="/compte#nom">{t("home.myHandle")}</Link>
+      </p>
+    );
+  }
   if (!numbers.length) return <p className="muted small">{t("home.noNumber")}</p>;
   return (
     <ul className="home__numbers" aria-label={t("home.numbers")}>
@@ -144,7 +153,9 @@ function AvailabilityCard() {
                 from: formatHhmm(state.schedule.from, lang),
                 to: formatHhmm(state.schedule.to, lang),
               })}. ${t("home.avail.scheduledHint")}`
-            : t(state.dnd ? "home.avail.dndHint" : "home.avail.availableHint")}
+            : t(state.dnd ? "home.avail.dndHint"
+                : me?.numbers.some((line) => line.state === "active" || line.state === "locked")
+                  ? "home.avail.availableHint" : "home.avail.noLine")}
         </p>
       </div>
       {state.schedule ? (
@@ -184,7 +195,7 @@ function Alerts({ points }: { points: PointsState }) {
   const { t, lang } = useI18n();
   const { me } = useSession();
   if (!me) return null;
-  const alerts = accountAlerts(me, points.data?.owed ?? 0).map((a) => ({
+  const alerts = accountAlerts(me, points.data?.owed ?? 0).filter((a) => a.key !== "number").map((a) => ({
     ...a,
     text: t(a.text, { points: formatPoints(points.data?.owed ?? 0, lang) }),
     action: { to: a.to, label: t(a.action) },
@@ -382,26 +393,43 @@ const TODO_META: Record<TodoItem["kind"], { icon: IconName; label: TKey }> = {
   text: { icon: "messages", label: "home.todo.unanswered" },
 };
 
-function TodoCard() {
-  const { t, locale } = useI18n();
-  const { prepare } = usePhone();
+/** The queue and searchable history share the same requests and retry state. */
+function HomeWork() {
   const vms = useAsync(() => api.voicemails(), []);
   const calls = useAsync(() => api.calls(), []);
   const convs = useAsync(() => api.conversations(), []);
   const loading = (vms.loading && !vms.data) || (calls.loading && !calls.data) || (convs.loading && !convs.data);
   const error = vms.error ?? calls.error ?? convs.error;
-  const { items, counts } = buildTodo({
+  const sources = {
     voicemails: vms.data?.voicemails,
     calls: calls.data?.calls,
     conversations: convs.data?.conversations,
-  });
-  const shown = items.slice(0, TODO_LIMIT);
+  };
   const retry = () => {
     if (vms.error) vms.reload();
     if (calls.error) calls.reload();
     if (convs.error) convs.reload();
   };
 
+  return (
+    <>
+      <div className="home__work">
+        <TodoCard {...buildTodo(sources)} loading={loading} error={error} retry={retry} />
+        <StartCard />
+      </div>
+      <ContactHistory {...sources} loading={loading} partial={!!error} />
+    </>
+  );
+}
+
+function TodoCard({ items, counts, loading, error, retry }: ReturnType<typeof buildTodo> & {
+  loading: boolean;
+  error: TKey | null;
+  retry: () => void;
+}) {
+  const { t, locale } = useI18n();
+  const { prepare } = usePhone();
+  const shown = items.slice(0, TODO_LIMIT);
   return (
     <section className="card hud-card home-todo" aria-labelledby="todo-h">
       <div className="card__head">
@@ -464,7 +492,7 @@ function TodoCard() {
                     </Link>
                   ) : item.peer ? (
                     <Link
-                      to={`/messages/${encodeURIComponent(item.peer)}`}
+                      to={threadPath(item.peer, item.ourNumber)}
                       className="btn btn--ghost btn--sm"
                       aria-label={t("home.todo.replyLabel", { number: who })}
                     >

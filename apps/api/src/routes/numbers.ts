@@ -12,28 +12,28 @@ import { FREE_QUOTA_MESSAGE, freeNumberAvailable, NUMBER_REQUIRES_PAID_MESSAGE }
 import { planOf } from "../plansConfig.js";
 import { e911Ready } from "./e911.js";
 import { grantMission } from "../services/missions.js";
+import { AreaCode, numbersInArea, stillAvailable } from "../services/numberAvailability.js";
 import { provisionHeldNumber } from "../services/numberProvisioning.js";
 import { LIVE_HOLD_STATES } from "../repo/numberHolds.js";
 import { holdTokenMatches } from "./numberPicker.js";
 
+const AvailableQuery = z.strictObject({ areaCode: AreaCode.optional() });
 const DEFAULT_AREA_CODES = ["514", "438", "450", "418", "819", "581", "579", "873"] as const satisfies readonly (typeof QUEBEC_AREA_CODES)[number][];
 
 export async function numberRoutes(app: FastifyInstance, deps: AppDeps) {
   const { repo, config } = deps;
   const base = config.PUBLIC_BASE_URL.replace(/\/$/, "");
 
-  app.get("/v1/numbers/available", { preHandler: requireUser(deps) }, async (req): Promise<AvailableNumbersResponse> => {
-    const { areaCode } = parse(z.object({ areaCode: z.string().regex(/^[2-9]\d{2}$/).optional() }), req.query);
+  app.get("/v1/numbers/available", { preHandler: requireUser(deps) }, async (req, reply): Promise<AvailableNumbersResponse> => {
+    const { areaCode } = parse(AvailableQuery, req.query);
     if (!deps.twilio) throw notConfigured("Number search");
-    const codes = areaCode ? [areaCode] : DEFAULT_AREA_CODES;
-    for (const code of codes) {
-      const found = await deps.twilio.searchLocalNumbers({ areaCode: code, limit: 20 });
-      // Never offer a number we still hold or keep in quarantine.
-      const free = [];
-      for (const n of found) {
-        const existing = await repo.getNumberByE164(n.e164);
-        if (!existing || existing.state === "released") free.push(n);
-      }
+    reply.header("Cache-Control", "no-store");
+    // Only a legacy request with no query string may try the default sequence.
+    for (const code of areaCode ? [areaCode] : DEFAULT_AREA_CODES) {
+      const found = await deps.twilio.searchLocalNumbers({ areaCode: code, limit: 20 }).catch(() => {
+        throw new HttpError(503, "carrier_unavailable", "La recherche de numéros ne répond pas. Réessayez dans un instant.");
+      });
+      const free = await stillAvailable(deps, numbersInArea(found, code));
       if (free.length) return { areaCode: code, numbers: free };
     }
     return { areaCode: areaCode ?? null, numbers: [] };

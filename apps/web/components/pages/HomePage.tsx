@@ -429,7 +429,7 @@ const FR: Copy = {
   ],
   howTitle: "Votre numéro en deux étapes",
   steps: [
-    { icon: "number", title: "Choisissez votre numéro", text: "Tapez un indicatif ou une ville, cliquez sur le numéro qui vous plaît : il est réservé 10 minutes." },
+    { icon: "number", title: "Choisissez votre numéro", text: "Entrez un indicatif canadien et choisissez un numéro. MIMT vous le réserve pendant 10 minutes." },
     { icon: "phone", title: "Vérifiez votre forfait", text: "Vérifiez votre adresse 9-1-1, le numéro choisi et le total avant de confirmer votre abonnement." },
   ],
   plansTitle: "Des prix clairs, sans contrat",
@@ -506,7 +506,7 @@ const EN: Copy = {
   ],
   howTitle: "Your number in two steps",
   steps: [
-    { icon: "number", title: "Pick your number", text: "Type an area code or a city and click the number you like: it is held for 10 minutes." },
+    { icon: "number", title: "Pick your number", text: "Enter a Canadian area code and choose a number. MIMT holds it for you for 10 minutes." },
     { icon: "phone", title: "Review your plan", text: "Check your 9-1-1 address, chosen number and total before confirming your subscription." },
   ],
   plansTitle: "Clear prices, no contract",

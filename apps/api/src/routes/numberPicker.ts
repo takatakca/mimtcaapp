@@ -16,6 +16,7 @@ import { z } from "zod";
 import type { AppDeps } from "../deps.js";
 import { badRequest, conflict, HttpError, notConfigured, notFound } from "../lib/errors.js";
 import { parse } from "../lib/validate.js";
+import { AreaCode, numbersInArea, stillAvailable } from "../services/numberAvailability.js";
 import { recordHoldTouch } from "../services/affiliates.js";
 import type { RateRule } from "../fraud/rateLimiter.js";
 import type { NumberHoldRow } from "../repo/numberHolds.js";
@@ -33,6 +34,11 @@ const SEARCH_RULE: RateRule = { capacity: 20, windowSeconds: 60 };
 const HOLD_RULE: RateRule = { capacity: 5, windowSeconds: 600 };
 const HOLDS_PER_IP_PER_DAY = 20;
 const RESULTS = 12;
+// areaCode is an exact inventory request. q remains the legacy public picker contract.
+const SearchQuery = z.union([
+  z.strictObject({ areaCode: AreaCode }),
+  z.strictObject({ q: z.string().min(1).max(60) }),
+]);
 
 const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");
 /** Rotates with the process: enough for abuse limits, and IPs are never stored in a reversible form. */
@@ -67,7 +73,7 @@ export async function numberPickerRoutes(app: FastifyInstance, deps: AppDeps) {
     const existing = pending.get(code);
     if (existing) return existing;
     const lookup = deps.twilio!.searchLocalNumbers({ areaCode: code, limit: 20 }).then((found) => {
-      const numbers = found.filter((n) => NANP_E164.test(n.e164));
+      const numbers = numbersInArea(found, code);
       cache.set(code, { at: deps.now().getTime(), numbers });
       if (cache.size > 500) cache.delete(cache.keys().next().value!);
       return numbers;
@@ -80,27 +86,19 @@ export async function numberPickerRoutes(app: FastifyInstance, deps: AppDeps) {
     }
   }
 
-  /** Removes numbers MIMT already assigns, keeps in quarantine, or holds for someone else. */
-  async function stillFree(numbers: PublicNumber[]): Promise<PublicNumber[]> {
-    if (!numbers.length) return [];
-    const candidates = numbers.map((n) => n.e164);
-    const [held, unreleased] = await Promise.all([
-      repo.numberHolds.liveHeld(candidates, deps.now()),
-      repo.unreleasedNumbers(candidates),
-    ]);
-    return numbers.filter((n) => !held.has(n.e164) && !unreleased.has(n.e164));
-  }
-
   const ipOf = (req: FastifyRequest) => req.ip || "unknown";
 
   app.get("/v1/public/numbers/search", async (req, reply): Promise<PublicNumberSearchResponse> => {
-    const { q } = parse(z.object({ q: z.string().min(1).max(60) }), req.query);
+    const input = parse(SearchQuery, req.query);
+    const exact = "areaCode" in input;
     if (!(await deps.rateLimiter.take(`pick:search:${holdIpHash(ipOf(req))}`, SEARCH_RULE))) throw tooMany();
-    const resolved = resolveNumberQuery(q);
+    const resolved = exact
+      ? { areaCodes: [input.areaCode], label: { fr: input.areaCode, en: input.areaCode } }
+      : resolveNumberQuery(input.q);
     if (!resolved) throw badRequest("unknown_place", "Entrez un indicatif canadien (ex. 514) ou une ville.");
     if (!deps.twilio) throw notConfigured("Number search");
 
-    // Asked area codes first; if they are all sold out, the closest neighbours (AREA_CODE_FALLBACKS), said plainly.
+    // Only a legacy q search may widen to neighbouring area codes.
     const tried = new Set<string>();
     const failed = new Set<string>();
     let carrierCode: string | undefined;
@@ -110,7 +108,7 @@ export async function numberPickerRoutes(app: FastifyInstance, deps: AppDeps) {
         if (out.length >= RESULTS || tried.has(code)) continue;
         tried.add(code);
         try {
-          out.push(...(await stillFree(await searchAreaCode(code))));
+          out.push(...(await stillAvailable(deps, await searchAreaCode(code))));
         } catch (err) {
           // One area code failing at the carrier must not hide the others; the cause goes to the logs.
           failed.add(code);
@@ -124,7 +122,7 @@ export async function numberPickerRoutes(app: FastifyInstance, deps: AppDeps) {
     }
     let numbers = await collect(resolved.areaCodes);
     let fallback: PublicNumberSearchResponse["fallback"];
-    if (!numbers.length) {
+    if (!exact && !numbers.length) {
       const asked = resolved.areaCodes[0]!;
       for (const next of AREA_CODE_FALLBACKS[asked] ?? []) {
         const found = await collect([next]);

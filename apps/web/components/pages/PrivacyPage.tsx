@@ -1,7 +1,7 @@
 import { PageHero, Shell } from "@/components/Shell";
 import { RetentionTable } from "@/components/RetentionTable";
 import { DEFAULT_RECORDING_POLICY } from "@mimt/shared";
-import { COMPANY, CONTACT_EMAIL, LEGAL_UPDATED, PRIVACY_EMAIL, PRIVACY_OFFICER, href, type Lang } from "@/lib/site";
+import { COMPANY, CONTACT_EMAIL, PRIVACY_LEGAL_UPDATED, PRIVACY_EMAIL, PRIVACY_OFFICER, href, type Lang } from "@/lib/site";
 
 // Legal review (lawyer): AI section (ai_processing consent), AI receptionist and call recording; full policy under
 // Law 25 / P-39.1, PIPEDA and the CRTC privacy rules; provider list and transfers outside Québec.
@@ -15,8 +15,8 @@ const PROCESSORS = [
   { name: "Stripe", fr: "Paiements sur le Web et facturation.", en: "Web payments and billing." },
   {
     name: "Google",
-    fr: "Notifications Android, achats sur Google Play, publicités sur mimt.ca et sur le forfait Gratuit (AdSense, AdMob).",
-    en: "Android notifications, Google Play purchases, ads on mimt.ca and on the Free plan (AdSense, AdMob).",
+    fr: "Notifications Android, achats sur Google Play, annonces sur mimt.ca et dans les forfaits Gratuit et Essentiel sans l’option Sans pub (AdSense et AdMob).",
+    en: "Android notifications, Google Play purchases, ads on mimt.ca and on Free and Essential plans without the ad-free option (AdSense and AdMob).",
   },
   { name: "Apple", fr: "Notifications iPhone et achats sur l'App Store.", en: "iPhone notifications and App Store purchases." },
   {
@@ -44,7 +44,7 @@ export function PrivacyPage({ lang }: { lang: Lang }) {
         <div className="container prose">
           <p className="legal-updated">
             {fr ? "Dernière mise à jour : " : "Last updated: "}
-            <time dateTime={LEGAL_UPDATED.iso}>{LEGAL_UPDATED[lang]}</time>
+            <time dateTime={PRIVACY_LEGAL_UPDATED.iso}>{PRIVACY_LEGAL_UPDATED[lang]}</time>
           </p>
           <p>
             {fr
@@ -112,7 +112,8 @@ export function PrivacyPage({ lang }: { lang: Lang }) {
                 <li>Facturer, prévenir la fraude et protéger le réseau.</li>
                 <li>Vous répondre et vous aider.</li>
                 <li>Respecter nos obligations légales et réglementaires.</li>
-                <li>Publicités du forfait Gratuit : la personnalisation est <strong>désactivée par défaut</strong>; vous pouvez l&apos;activer dans l&apos;app.</li>
+                <li>Les forfaits Gratuit et Essentiel peuvent afficher des annonces, sauf avec l’option Sans pub. La personnalisation est <strong>désactivée par défaut</strong>. Vous pouvez modifier ce choix dans l’application.</li>
+                <li>Si vous choisissez une vidéo récompensée, MIMT communique un identifiant interne à Google AdMob pour valider le crédit sur votre compte.</li>
                 <li>Courriels marketing : seulement avec votre consentement, distinct et facultatif. Désabonnement en tout temps.</li>
               </ul>
               <p>Nous ne vendons pas vos renseignements personnels.</p>
@@ -187,7 +188,8 @@ export function PrivacyPage({ lang }: { lang: Lang }) {
                 <li>Bill, prevent fraud and protect the network.</li>
                 <li>Answer and help you.</li>
                 <li>Meet our legal and regulatory obligations.</li>
-                <li>Ads on the Free plan: personalization is <strong>off by default</strong>; you can turn it on in the app.</li>
+                <li>Free and Essential plans may show ads unless the ad-free option is active. Personalization is <strong>off by default</strong>. You can change this choice in the app.</li>
+                <li>If you choose a rewarded video, MIMT shares an internal identifier with Google AdMob to validate the credit for your account.</li>
                 <li>Marketing emails: only with your separate, optional consent. Unsubscribe at any time.</li>
               </ul>
               <p>We don&apos;t sell your personal information.</p>
@@ -311,15 +313,16 @@ export function PrivacyPage({ lang }: { lang: Lang }) {
               </p>
 
               <h2 id="temoins">Témoins (cookies) et publicités Google</h2>
+              <p>Si vous utilisez un lien d’affiliation, MIMT enregistre dans votre navigateur le premier code partenaire et la date du clic pour attribuer une éventuelle souscription pendant 60 jours. Ce mécanisme distinct fonctionne aussi lorsque vous refusez les témoins publicitaires.</p>
               <p>
-                mimt.ca et le forfait Gratuit de app.mimt.ca affichent des annonces de Google AdSense. Google et ses partenaires
+                mimt.ca peut afficher des annonces Google AdSense. Sur app.mimt.ca, les forfaits Gratuit et Essentiel peuvent en afficher si l’option Sans pub est inactive. Google et ses partenaires
                 (des fournisseurs tiers) utilisent des témoins pour diffuser des annonces selon vos visites antérieures sur ce site
                 et sur d&apos;autres sites. Les témoins publicitaires de Google lui permettent, ainsi qu&apos;à ses partenaires, de
                 vous montrer des annonces fondées sur ces visites.
               </p>
               <ul>
                 <li>
-                  Sans votre accord, les témoins de personnalisation sont refusés et les annonces sont non personnalisées. Vous
+                  Sur mimt.ca, votre accord permet de charger les balises configurées pour la publicité et la mesure des visites. Une réservation peut alors être comptée sans transmettre le numéro choisi dans l’événement. Vous
                   choisissez dans la bannière, et vous pouvez changer d&apos;idée en tout temps avec le lien « Gérer les témoins »
                   au bas de chaque page.
                 </li>
@@ -391,14 +394,15 @@ export function PrivacyPage({ lang }: { lang: Lang }) {
               </p>
 
               <h2 id="temoins">Cookies and Google ads</h2>
+              <p>If you use an affiliate link, MIMT stores the first partner code and click date in your browser to attribute a subscription for 60 days. This separate process also runs when you refuse advertising cookies.</p>
               <p>
-                mimt.ca and the Free plan of app.mimt.ca show Google AdSense ads. Google and its partners (third-party vendors)
+                mimt.ca may show Google AdSense ads. On app.mimt.ca, Free and Essential plans may show ads without the ad-free option. Google and its partners (third-party vendors)
                 use cookies to serve ads based on your prior visits to this site and other sites. Google&apos;s advertising cookies
                 let it and its partners serve you ads based on those visits.
               </p>
               <ul>
                 <li>
-                  Without your agreement, personalisation cookies are refused and ads are non-personalised. You choose in the
+                  On mimt.ca, your agreement allows us to load configured advertising and analytics tags. A number reservation may then be counted without including the selected number in the event. You choose in the
                   banner and can change your mind at any time with the &quot;Cookie settings&quot; link at the bottom of every page.
                 </li>
                 <li>
@@ -423,7 +427,7 @@ export function PrivacyPage({ lang }: { lang: Lang }) {
           )}
           <p className="fineprint">
             {fr ? "Dernière mise à jour : " : "Last updated: "}
-            {LEGAL_UPDATED[lang]}
+            {PRIVACY_LEGAL_UPDATED[lang]}
             {fr ? ". Voir aussi nos " : ". See also our "}
             <a href={href(lang, "terms")}>{fr ? "conditions" : "terms"}</a>.
           </p>

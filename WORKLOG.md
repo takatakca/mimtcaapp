@@ -1,3 +1,25 @@
+2026-12-13 | OpenAI Codex | codex/mimt-etat-publication-20261213 | suivi en lecture seule | État des publications des trois applications MIMT | Confirmer la révision publique séparément.
+
+2026-12-13 | OpenAI Codex | codex/mimt-inventaire-exact-20261213 | correctifs en validation | Conserver le premier chiffre Android et protéger les aperçus publics pendant la transition de version | Refaire les essais Android et vérifier les trois versions. Aucun envoi Play.
+
+2026-12-13 | OpenAI Codex | codex/mimt-consentement-20261213 → PR #196 | blocage de la publication, code vérifié localement | Corriger les mentions des forfaits publicitaires et les mesures après refus | Vérifier les sept conditions avant toute soumission.
+
+2026-12-13 | OpenAI Codex | codex/mimt-validation-mobile-20261213 → PR #194 | vérification de l’intégration | Avis de message vocal ordinaire, continuité du retour, inscription isolée | Vérifier les six paquets et le déploiement.
+
+2026-12-13 | OpenAI Codex | codex/mimt-mobile-stores-20261213 → PR #194 | PR #194 • en vérification | Vérifier la ligne native, mettre fin à l’attente et dégager le titre SMS | Vérifier le dernier paquet Android.
+
+2026-12-13 | OpenAI Codex | codex/mimt-controles-clients-20261213 | done • production bloquée | Attribution explicite dans le portail pour le premier numéro d’un forfait existant | Vérifier l’état du service et le même numéro sur le profil après activation autorisée.
+
+2026-12-13 | OpenAI Codex | codex/mimt-mobile-stores-20261213 → PR #194 | PR #194 • validation en cours | États d’attribution et suppression, accès Affaires, postes par entreprise, choix cohérent des forfaits | Vérifier les huit écrans par variante et la reprise des services.
+
+2026-12-13 | OpenAI Codex | codex/mimt-mobile-stores-20261213 → PR #194 | PR #194 • en vérification | Indicatif canadien à trois chiffres seulement sur toutes les interfaces | Refaire les preuves depuis ce changement.
+
+2026-12-13 | OpenAI Codex | codex/mimt-mobile-stores-20261213 | done • publication bloquée par la signature | Douze fiches mobiles, parcours natifs par ligne, diagnostic et 200 tests | Vérifier les six émulateurs et la production dans le journal de la PR mobile.
+
+2026-12-13 | OpenAI Codex | codex/mimt-envoi-visible → PR #192 dans #191 | PR #192 • CI réussie | Éviter que les boutons flottants masquent Envoyer dans le portail | Vérifier la révision du portail public après la PR #191.
+
+2026-12-13 | OpenAI Codex | codex/mimt-20261213 → PR #191 | PR #191 • signature Play bloquée | Six offres, calculateur, appels et textos par identifiant, historique par contact, statistiques par ligne, six profils Android | Vérifier CI, versions publiques, appareils et accès. Voir docs/MIMT-COMPARATIF-2026-12-13.md.
+
 2026-12-12 | GPT-5.6 Sol (superviseur flotte, écran 8) | docs/mimt-finalisation-recheck-20261211-chat → PR #190 DRAFT | docs reconciled / owner gates remain | main 7c1ab825; Verify #78 3/3 SUCCESS; Uptime #207 3 UP/0 DOWN; #189@8e137094 CI #770 + Mobile #246 SUCCESS; 7 docs reset to current main baseline then refreshed, no merge/rebase/deploy | Matt/TAKATAK decides #189/#190; owner closes Twilio/real-call/SMTP/restore/device/store/compliance gates
 
 2026-12-12 | Codex Écran 6 | codex/mimt-restore-fixture-20261212 → PR #193 | blocked: restauration hors hôte réelle | Jeu synthétique PostgreSQL vérifié, deux rejets et une restauration de 41 migrations | Job drill 150886895597 réussi, obtenir une preuve distincte de restauration hors hôte.

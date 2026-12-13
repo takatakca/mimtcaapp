@@ -109,7 +109,7 @@ function Tag({ icon, text }: { icon: "alert-circle" | "call"; text: string }) {
  * Smart reply chips above the composer. Loads when the last message is inbound (lastInboundId) and the
  * user consented; tapping a chip only fills the draft. Without consent: a link to the consent screen.
  */
-export function SmartReplies({ peer, lastInboundId, onPick }: { peer: string; lastInboundId: string | null; onPick: (text: string) => void }) {
+export function SmartReplies({ peer, ourNumber, lastInboundId, onPick }: { peer: string; ourNumber: string; lastInboundId: string | null; onPick: (text: string) => void }) {
   const { t } = useI18n();
   const router = useRouter();
   const ai = useAiStatus();
@@ -125,7 +125,7 @@ export function SmartReplies({ peer, lastInboundId, onPick }: { peer: string; la
     let alive = true;
     setBusy(true);
     aiApi
-      .suggestions(peer)
+      .suggestions(peer, ourNumber)
       .then((r) => alive && setSuggestions(r.suggestions.slice(0, 3)))
       .catch((e) => {
         if (!alive) return;
@@ -138,7 +138,7 @@ export function SmartReplies({ peer, lastInboundId, onPick }: { peer: string; la
     return () => {
       alive = false;
     };
-  }, [peer, lastInboundId, usable]);
+  }, [peer, ourNumber, lastInboundId, usable]);
 
   if (!ai.ui.visible || !lastInboundId) return null;
   if (ai.ui.needsConsent) {

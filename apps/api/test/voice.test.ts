@@ -54,6 +54,13 @@ describe("outbound voice: 9-1-1", () => {
 });
 
 describe("outbound voice: PSTN rules", () => {
+  it("never substitutes a different line on a callback, retaining the emergency fallback", async () => {
+    const u = await makeUser(ctx, { number: "+15145550100", e911: true, ack: true });
+    const dial = (To: string) => twilioPost(ctx, OUT, { From: `client:${u.user.id}`, To, CallerId: "+15145550151" });
+    expect((await dial("+14165550123")).body).not.toContain("<Dial");
+    expect((await dial("9-1-1")).body).toContain('<Dial callerId="+15145550100"><Number>911</Number></Dial>');
+  });
+
   it("dials Canada/US with caller ID and a time limit from the remaining minutes", async () => {
     const u = await makeUser(ctx, { number: "+15145550100", e911: true, ack: true });
     const res = await outbound(u.user.id, "(416) 555-0123");

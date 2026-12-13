@@ -1,0 +1,53 @@
+.number-lookup .input {
+  flex: 1 1 7rem;
+  min-width: 0;
+  max-width: 11rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .15em;
+}
+.number-lookup ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 8px;
+  padding: 0;
+  margin: 8px 0 0;
+  list-style: none;
+}
+.number-lookup li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding-left: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--navy);
+  font-variant-numeric: tabular-nums;
+}
+.number-lookup li span {
+  user-select: all;
+}
+.number-lookup .icon-btn {
+  width: 44px;
+  height: 44px;
+}
+
+.number-lookup li .btn {
+  flex-basis: 100%;
+  margin: 0 8px 8px 0;
+}
+.number-lookup .btn {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  min-height: 44px;
+}
+.number-review {
+  margin-top: 12px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+.number-review h3 {
+  scroll-margin-top: 6rem;
+}

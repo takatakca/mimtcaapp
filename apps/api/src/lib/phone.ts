@@ -1,4 +1,4 @@
-import { NANP_E164 } from "@mimt/shared";
+import { NANP_E164, estimateSms } from "@mimt/shared";
 
 export const E164 = /^\+[1-9]\d{6,14}$/;
 
@@ -41,10 +41,7 @@ export function classifyDestination(e164: string): DestinationZone {
 
 export const isDomesticZone = (z: DestinationZone) => z === "ca" || z === "us";
 
-/** SMS segment count (GSM-7 vs UCS-2), good enough for caps before Twilio reports the real value. */
-export function smsSegments(body: string): number {
-  const gsm = /^[\n\r @£$¥èéùìòÇØøÅåΔ_ΦΓΛΩΠΨΣΘΞÆæßÉ!"#¤%&'()*+,\-./0-9:;<=>?¡A-ZÄÖÑÜ§¿a-zäöñüà^{}\\[~\]|€]*$/.test(body);
-  const len = [...body].length;
-  if (gsm) return len <= 160 ? 1 : Math.ceil(len / 153);
-  return len <= 70 ? 1 : Math.ceil(len / 67);
+/** Preflight uses the same GSM and Unicode rules as the composer. Final segments come from the provider. */
+export function smsSegments(body: string, from?: string): number {
+  return Math.max(1, estimateSms(body, from).segments);
 }

@@ -1,9 +1,15 @@
 // Dial pad and phone-number helpers (pure, unit-tested). Adapted from apps/mobile/src/lib/dial.ts.
 import { NANP_E164, isEmergencyNumber, normalizeHandle } from "@mimt/shared";
 
-/** Keep only what a dial pad can type: digits, *, # and a single leading +. */
+/** A MIMT identity can contain the digits 911. The API also routes handles before emergency numbers. */
+export function isEmergencyDial(input: string): boolean {
+  return !input.trim().startsWith("@") && isEmergencyNumber(input);
+}
+
+/** Preserve the complete handle draft, including invalid characters, for validation at dispatch. */
 export function normalizeDialInput(raw: string): string {
   const trimmed = raw.trim();
+  if (trimmed.startsWith("@")) return trimmed;
   const plus = trimmed.startsWith("+") ? "+" : "";
   return plus + trimmed.replace(/[^\d*#]/g, "");
 }
@@ -15,6 +21,7 @@ export function normalizeDialInput(raw: string): string {
  * - Anything else returns null (invalid for PSTN from the web).
  */
 export function toDialable(input: string): string | null {
+  if (input.trim().startsWith("@")) return null;
   if (isEmergencyNumber(input)) return "911";
   const n = normalizeDialInput(input);
   if (/[*#]/.test(n)) return null;
@@ -34,6 +41,7 @@ export function isNanpE164(value: string): boolean {
 /** Display a NANP number the Quebec way: "514 555-0123". Leaves other input unchanged. */
 export function formatPhone(value: string | null | undefined): string {
   if (!value) return "";
+  if (value.trim().startsWith("@")) return value;
   if (isEmergencyNumber(value)) return "9-1-1";
   const digits = value.replace(/\D/g, "");
   const national = digits.length === 11 && digits.startsWith("1") ? digits.slice(1) : digits;
@@ -44,7 +52,7 @@ export function formatPhone(value: string | null | undefined): string {
 /** Progressive formatting while typing on the dial pad. */
 export function formatAsYouType(input: string): string {
   const n = normalizeDialInput(input);
-  if (n.startsWith("+") || /[*#]/.test(n) || n.length <= 3 || isEmergencyNumber(n)) return n;
+  if (n.startsWith("@") || n.startsWith("+") || /[*#]/.test(n) || n.length <= 3 || isEmergencyNumber(n)) return n;
   const lead = n.startsWith("1") && n.length > 10 ? "1 " : "";
   const d = lead ? n.slice(1) : n;
   if (d.length <= 3) return lead + d;
@@ -66,9 +74,9 @@ export type CallBlockReason = "invalid" | "e911_setup" | null;
  * plan caps are enforced by the server.
  */
 export function callBlockReason(dialed: string, gate: CallGate | null | undefined): CallBlockReason {
-  if (isEmergencyNumber(dialed)) return null;
   // "@nom": app-to-app call by MIMT handle; no phone network, so no 9-1-1 address needed for it.
   if (dialed.trim().startsWith("@")) return normalizeHandle(dialed) ? null : "invalid";
+  if (isEmergencyNumber(dialed)) return null;
   if (!toDialable(dialed)) return "invalid";
   if (!gate || !gate.addressRegistered || !gate.noticeAccepted) return "e911_setup";
   return null;

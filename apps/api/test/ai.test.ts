@@ -181,6 +181,18 @@ describe("AI monthly budget", () => {
 });
 
 describe("AI happy paths (fake gateway)", () => {
+  it("limits smart reply context to the requested line", async () => {
+    const u = await premiumUser();
+    await consent(u.token);
+    await inboundSms("+15145550100", "+14185550199", "Bonjour!");
+    const replies = (line: string) => ctx.app.inject({ headers: u.auth,
+      url: "/v1/conversations/%2B14185550199/suggestions?ourNumber=" + encodeURIComponent(line) });
+    expect((await replies("+15145550101")).json().suggestions).toEqual([]);
+    expect(gw.suggestReplies).not.toHaveBeenCalled();
+    expect((await replies("+15145550100")).statusCode).toBe(200);
+    expect(gw.suggestReplies.mock.calls[0]![0].messages.map((m) => m.text)).toEqual(["Bonjour!"]);
+  });
+
   it("smart replies: recent messages oldest first, usage recorded, never sent", async () => {
     const u = await premiumUser();
     await consent(u.token);
@@ -208,18 +220,26 @@ describe("AI happy paths (fake gateway)", () => {
   it("voicemail: the transcript webhook produces a summary shown in the list", async () => {
     const u = await premiumUser();
     await consent(u.token);
-    const vm = await ctx.repo.createVoicemail({ telecomAccountId: u.account.id, phoneNumberId: u.number!.id, callSid: "CA1", recordingSid: "RE1", fromNumber: "+14185550199", audioUrl: null, durationS: 12 });
+    await twilioPost(ctx, "/webhooks/twilio/voice/inbound", { CallSid: "CA1", From: "+14185550199", To: u.number!.e164 });
+    await twilioPost(ctx, `/webhooks/twilio/voice/recording?n=${u.number!.id}`, {
+      CallSid: "CA1", RecordingSid: "RE1", RecordingDuration: "12", RecordingStatus: "completed",
+    });
+    const vm = (await ctx.repo.listVoicemails(u.account.id))[0]!;
+    const alerts = () => ctx.notifier.sent.filter((n) => Array.isArray(n) && n[1] === "voicemail_received");
+    expect(alerts()).toEqual([[u.user.id, "voicemail_received", {}]]);
     await twilioPost(ctx, "/webhooks/twilio/voice/transcription", { RecordingSid: "RE1", TranscriptionStatus: "completed", TranscriptionText: "Bonjour, c'est Marie, je voudrais déplacer mon rendez-vous." });
     await ai.idle();
     expect(gw.summarizeVoicemail).toHaveBeenCalledWith(expect.objectContaining({ locale: "fr-CA", callerNumber: "+14185550199" }));
     const list = (await ctx.app.inject({ method: "GET", url: "/v1/voicemails", headers: u.auth })).json().voicemails;
     expect(list[0]).toMatchObject({ id: vm.id, ai: { summary: "Marie veut déplacer son rendez-vous à jeudi.", urgency: "normal", locale: "fr-CA" } });
-    expect(ctx.notifier.sent).toContainEqual([u.user.id, "voicemail_received", expect.objectContaining({ voicemailId: vm.id })]);
+    // Transcription and manual summaries are updates, never new voicemail deliveries.
+    expect(alerts()).toHaveLength(1);
 
     // On demand (e.g. re-run): same checks, returns the voicemail with its summary.
     const again = await ctx.app.inject({ method: "POST", url: `/v1/voicemails/${vm.id}/summary`, headers: u.auth });
     expect(again.statusCode).toBe(200);
     expect(again.json().ai.callerIntent).toBe("rendez-vous");
+    expect(alerts()).toHaveLength(1);
     // Another user's voicemail: 404.
     const other = await makeUser(ctx);
     expect((await ctx.app.inject({ method: "POST", url: `/v1/voicemails/${vm.id}/summary`, headers: other.auth })).statusCode).toBe(404);

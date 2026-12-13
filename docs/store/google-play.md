@@ -1,5 +1,7 @@
 # MIMT sur Google Play : fiche, déclarations et formulaires
 
+**Brouillon existant uniquement · 13 décembre 2026.** Ne pas soumettre. La validation sur la version signée doit couvrir inscription, choix et attribution par indicatif, appels, textos, publicité, sécurité et mesure. Les codes et écrans de simulation ne sont pas des accès de revue. Valider chaque déclaration avec les responsables à partir du binaire final.
+
 Application : **MIMT**, paquet `ca.mimt.app`, éditeur GROUPE TAKATAK (Québec). Ce document donne les réponses à saisir dans Play Console, tirées de ce que le code fait vraiment (`apps/mobile`, `apps/api`). À relire par le propriétaire (et un conseiller juridique pour la confidentialité et le 9-1-1) avant l'envoi en production. Build et signature : `docs/store/android-build.md`.
 
 > Règle : rien dans la fiche ne promet plus que l'app. Pas de nom de concurrent. Français d'abord.
@@ -28,7 +30,7 @@ MIMT met un numéro de téléphone canadien dans votre téléphone. Vous appelez
 
 9-1-1 : MIMT n'est pas un service téléphonique traditionnel. Les appels au 9-1-1 ont des limites (panne d'Internet ou de courant, adresse à tenir à jour). Vous les lisez et les acceptez dans l'app avant votre premier appel. Gardez un autre moyen d'appeler les secours.
 
-Le forfait Gratuit affiche des publicités. Les forfaits payants s'achètent dans l'app par Google Play.
+Les forfaits Gratuit et Essentiel peuvent afficher des annonces, sauf avec l’option Sans pub. Les achats intégrés admissibles passent par Google Play.
 
 Fait au Québec par GROUPE TAKATAK.
 Confidentialité : https://mimt.ca/confidentialite/
@@ -54,7 +56,7 @@ MIMT puts a Canadian phone number on your phone. Call and text over Wi-Fi or mob
 
 9-1-1: MIMT is not a traditional phone service. 9-1-1 calls have limits (Internet or power outage, address to keep up to date). You read and accept them in the app before your first call. Keep another way to reach emergency services.
 
-The Free plan shows ads. Paid plans are bought in the app through Google Play.
+Free and Essential plans may show ads unless the ad-free option is active. Eligible in-app purchases use Google Play.
 
 Made in Québec by GROUPE TAKATAK.
 Privacy: https://mimt.ca/en/privacy/
@@ -91,7 +93,7 @@ Captures : elles doivent montrer **l'app Android réelle**. Ce conteneur n'a pas
 `https://mimt.ca/confidentialite/`
 
 ### Publicités
-**Oui, l'app contient des annonces** : AdMob (`react-native-google-mobile-ads`) sur le forfait Gratuit, après le consentement (UMP, Loi 25; publicités non personnalisées sans consentement). Les forfaits payants et l'option « Sans pub » n'en ont pas.
+**Oui, l’application peut présenter des annonces.** Gratuit et Essentiel sont admissibles à AdMob, sauf avec l’option Sans pub ou une suppression temporaire active. Premium, Affaires et Affaires Pro sont sans annonces intégrées. La personnalisation est désactivée par défaut. Respecter les choix de consentement et les restrictions du SDK. La vidéo volontaire utilise un identifiant interne pour rattacher la récompense au compte. Valider sa déclaration de collecte et de partage avec le responsable avant tout envoi. Les unités de test ne prouvent aucune diffusion commerciale.
 
 ### Accès à l'application (instructions pour l'examen)
 L'app exige une connexion. Fournir à Google un compte d'examen : numéro de téléphone de test et code de vérification fixe (ou compte TAKATAK de test), adresse 9-1-1 fictive déjà acceptée. Écrire : « Connexion par texto au numéro X, code 123456. Ne pas appeler le 9-1-1. » **À créer par le propriétaire** (aucun compte de test n'existe dans le dépôt).
@@ -163,7 +165,7 @@ Manifeste fusionné du build (vérifié localement, voir PR) : seulement ce qu'u
 | `INTERNET`, `ACCESS_NETWORK_STATE`, `ACCESS_WIFI_STATE`, `VIBRATE`, `RECEIVE_BOOT_COMPLETED`, `c2dm.RECEIVE` (FCM), pastilles de lanceurs | réseau, sonnerie, notifications push | aucune |
 | `USE_BIOMETRIC`, `USE_FINGERPRINT` | ajoutées par `expo-secure-store` (coffre des jetons de connexion) | aucune |
 | `ACCESS_ADSERVICES_*`, `BIND_GET_INSTALL_REFERRER_SERVICE` | ajoutées par le SDK Google Mobile Ads | couvertes par la déclaration ID publicitaire |
-| `com.google.android.gms.permission.AD_ID` | ID publicitaire (AdMob, forfait Gratuit) | **Oui** : **ID publicitaire** › « Oui, l'app utilise un ID publicitaire » › Publicité |
+| `com.google.android.gms.permission.AD_ID` | ID publicitaire (AdMob, Gratuit et Essentiel) | **Oui** : **ID publicitaire** › « Oui, l'app utilise un ID publicitaire » › Publicité |
 
 Retirées exprès (`android.blockedPermissions` dans `app.config.ts`) : caméra, lecture/écriture du stockage, médias (photos par le sélecteur système, sans autorisation), écriture des contacts, superposition (`SYSTEM_ALERT_WINDOW`), service de lecture média en arrière-plan. Aucune autorisation SMS ni journal d'appels du téléphone (`READ_SMS`, `READ_CALL_LOG`) : MIMT n'utilise pas le téléphone comme appli SMS ou Téléphone par défaut, donc pas de formulaire « Autorisations SMS et journal d'appels ».
 

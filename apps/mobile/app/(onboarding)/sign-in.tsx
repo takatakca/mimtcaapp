@@ -17,6 +17,7 @@ export default function SignIn() {
     <Screen>
       <Wordmark by={t("app.by")} />
       <Title>{t("signin.title")}</Title>
+      <Body muted style={{ marginBottom: 16 }}>{t("otp.hint")}</Body>
       <Button
         icon="log-in"
         label={t("signin.takatak")}

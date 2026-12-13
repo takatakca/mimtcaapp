@@ -1,0 +1,122 @@
+diff --git a/apps/webphone/src/ads/Ads.tsx b/apps/webphone/src/ads/Ads.tsx
+--- a/apps/webphone/src/ads/Ads.tsx
++++ b/apps/webphone/src/ads/Ads.tsx
+@@ -1,5 +1,5 @@
+ // Free-plan ads in the signed-in shell (rules in adsense.ts). <AdsProvider> sits in Shell: it reads the
+-// user's "ads_personalised" consent, then lazy-loads AdSense after the first render, only for accounts
++// user's "ads_personalised" consent, then exposes the configuration to eligible slots, only for accounts
+ // that see ads. <AdSlot> renders a banner (list pages) or a desktop sidebar unit, with « Publicité »
+ // and « Enlever les publicités » next to it.
+ import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+@@ -54,19 +54,15 @@
+     };
+   }, [load]);
+
+-  // After the first render and the consent read: inject adsbygoogle.js once, flag first.
+-  useEffect(() => {
+-    if (load && consentRead && config) loadAdSense(config.client, personalised);
+-  }, [load, consentRead, config, personalised]);
+-
+   const setPersonalised = useCallback((granted: boolean) => {
+     setPersonalisedState(granted);
+     applyAdConsent(granted);
+   }, []);
+
+   const value = useMemo<AdsState>(
+-    () => ({ plan, addOns, config, mock: env.mock, inCall: callInProgress(state.status), personalised, setPersonalised }),
+-    [plan, addOns, config, state.status, personalised, setPersonalised],
++    // No live slot or queued ad until the preference read has settled.
++    () => ({ plan, addOns, config: consentRead ? config : null, mock: env.mock, inCall: callInProgress(state.status), personalised, setPersonalised }),
++    [plan, addOns, config, consentRead, state.status, personalised, setPersonalised],
+   );
+   return <AdsContext.Provider value={value}>{children}</AdsContext.Provider>;
+ }
+@@ -79,6 +75,10 @@
+ }
+
+ function LiveUnit({ client, slot, placement }: { client: string; slot: string; placement: AdPlacement }) {
++  const ads = useAds();
++  const personalised = ads?.personalised === true;
++  // Only an eligible, visible unit needs the loader. Set the flag before queuing its request.
++  useEffect(() => loadAdSense(client, personalised), [client, personalised]);
+   useEffect(() => requestAd(), []);
+   return (
+     <ins
+diff --git a/apps/webphone/src/ads/AdsProvider.test.tsx b/apps/webphone/src/ads/AdsProvider.test.tsx
+--- a/apps/webphone/src/ads/AdsProvider.test.tsx
++++ b/apps/webphone/src/ads/AdsProvider.test.tsx
+@@ -1,5 +1,6 @@
+ // <AdsProvider>: reads the "ads_personalised" consent first, then loads AdSense with the right npa flag;
+ // never loads for ad-free accounts; a failed consent read means non-personalised ads.
++import { MemoryRouter } from "react-router";
+ import { render, waitFor } from "@testing-library/react";
+ import { afterEach, describe, expect, it, vi } from "vitest";
+
+@@ -11,11 +12,21 @@
+ vi.mock("../phone/PhoneProvider", () => ({ usePhone: () => ({ state: { status: "idle" } }) }));
+ vi.mock("../env", () => ({ env: { mock: false, adsense: {} } }));
+
+-const { AdsProvider } = await import("./Ads");
++vi.mock("../i18n/I18nProvider", () => ({ useI18n: () => ({ lang: "fr", t: (key: string) => key }) }));
++
++const { AdsProvider, AdSlot } = await import("./Ads");
+ const { adSenseConfig, ADSENSE_SCRIPT_ID } = await import("./adsense");
+ const CONFIG = adSenseConfig({ client: "ca-pub-0123456789012345", slotBanner: "1234567890" });
+ const npa = () => (window as unknown as { adsbygoogle?: { requestNonPersonalizedAds?: number } }).adsbygoogle?.requestNonPersonalizedAds;
+ const script = () => document.getElementById(ADSENSE_SCRIPT_ID);
++
++function renderAds(config = CONFIG, path = "/messages") {
++  return render(
++    <MemoryRouter initialEntries={[path]}>
++      <AdsProvider config={config}><AdSlot placement="banner" /></AdsProvider>
++    </MemoryRouter>,
++  );
++}
+
+ afterEach(() => {
+   script()?.remove();
+@@ -25,9 +36,25 @@
+ });
+
+ describe("AdsProvider", () => {
++  it("never queues an ad while the consent read is pending", () => {
++    consents.mockReturnValue(new Promise(() => {}));
++    const { container } = renderAds();
++    expect(container.querySelector("ins")).toBeNull();
++    expect(script()).toBeNull();
++    expect((window as unknown as { adsbygoogle?: unknown[] }).adsbygoogle).toBeUndefined();
++  });
++
++  it("keeps the loader off account pages even for an eligible plan", async () => {
++    consents.mockResolvedValue({ consents: [] });
++    const { container } = renderAds(CONFIG, "/compte");
++    await waitFor(() => expect(consents).toHaveBeenCalled());
++    expect(container.querySelector("ins")).toBeNull();
++    expect(script()).toBeNull();
++  });
++
+   it("loads AdSense with personalised ads (npa = 0) only after ads_personalised was granted", async () => {
+     consents.mockResolvedValue({ consents: [{ kind: "ads_personalised", granted: true }] });
+-    render(<AdsProvider config={CONFIG}>x</AdsProvider>);
++    renderAds();
+     await waitFor(() => expect(script()).not.toBeNull());
+     expect(npa()).toBe(0);
+   });
+@@ -39,7 +66,7 @@
+       () => Promise.reject(new Error("offline")),
+     ]) {
+       consents.mockImplementationOnce(answer);
+-      const { unmount } = render(<AdsProvider config={CONFIG}>x</AdsProvider>);
++      const { unmount } = renderAds();
+       await waitFor(() => expect(script()).not.toBeNull());
+       expect(npa()).toBe(1);
+       unmount();
+@@ -55,7 +82,7 @@
+       [{ plan: "free" }, null],
+     ] as const) {
+       account = acc as typeof account;
+-      const { unmount } = render(<AdsProvider config={config}>x</AdsProvider>);
++      const { unmount } = renderAds(config);
+       await new Promise((r) => setTimeout(r, 20));
+       expect(script()).toBeNull();
+       unmount();

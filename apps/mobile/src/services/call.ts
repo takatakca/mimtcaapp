@@ -11,11 +11,11 @@
 // The SDK is native: it needs a development build (expo prebuild / EAS), not Expo Go. It is loaded
 // lazily so the rest of the app still runs (without calling) where the native module is missing.
 import type * as TwilioVoice from "@twilio/voice-react-native-sdk";
-import { isEmergencyNumber } from "@mimt/shared";
+import { isEmergencyNumber, isHandle } from "@mimt/shared";
 import { useSyncExternalStore } from "react";
 import { Platform } from "react-native";
 import { api } from "../api/client";
-import { outboundParams } from "../lib/business";
+import { businessExtensionParams, outboundParams } from "../lib/business";
 import { formatPhone, toDialableVoice } from "../lib/dial";
 import { canRegisterPush } from "../lib/pushConfig";
 
@@ -35,8 +35,12 @@ export interface CallSnapshot {
   registered: boolean;
   status: CallStatus;
   direction: "inbound" | "outbound" | null;
-  /** E.164 or "911". */
+  /** E.164, @name, a business extension or "911". */
   peer: string | null;
+  /** Display only. Business routing may override the requested outgoing identity. */
+  requestedLine: string | null;
+  /** UI only. Confirmed by the server rate lookup for this exact number. */
+  domesticTarget: string | null;
   emergency: boolean;
   muted: boolean;
   onHold: boolean;
@@ -50,6 +54,8 @@ const IDLE: Omit<CallSnapshot, "available" | "registered"> = {
   status: "idle",
   direction: null,
   peer: null,
+  requestedLine: null,
+  domesticTarget: null,
   emergency: false,
   muted: false,
   onHold: false,
@@ -66,6 +72,13 @@ function loadSdk(): Sdk | null {
   } catch {
     return null;
   }
+}
+
+function incomingPeer(source: Call | CallInvite): string | null {
+  const handle = source.getCustomParameters()?.fromHandle;
+  if (handle && isHandle(handle)) return handle;
+  const from = source.getFrom();
+  return from?.startsWith("client:") ? null : from ?? null;
 }
 
 class CallService {
@@ -142,7 +155,7 @@ class CallService {
         callKitIncludesCallsInRecents: true,
         callKitMaximumCallGroups: 1,
         callKitMaximumCallsPerCallGroup: 1,
-        callKitSupportedHandleTypes: [CallKit.HandleType.PhoneNumber],
+        callKitSupportedHandleTypes: [CallKit.HandleType.PhoneNumber, CallKit.HandleType.Generic],
       };
       await voice.setCallKitConfiguration(callKit as TwilioVoice.CallKit.ConfigurationOptions);
     }
@@ -150,7 +163,7 @@ class CallService {
     // A call answered from CallKit / the Android notification before JS started.
     const calls = await voice.getCalls();
     const existing = calls.values().next().value;
-    if (existing) this.bindCall(existing, "inbound", existing.getFrom() ?? null);
+    if (existing) this.bindCall(existing, "inbound", incomingPeer(existing));
     const invites = await voice.getCallInvites();
     const pending = invites.values().next().value;
     if (pending && !existing) this.onInvite(pending);
@@ -183,11 +196,16 @@ class CallService {
    * `callerId` (optional) asks the API to call from that number, e.g. a MIMT Affaires line; it is
    * ignored for 9-1-1 (see outboundParams).
    */
-  async connect(input: string, opts: { callerId?: string | null } = {}): Promise<boolean> {
-    const to = toDialableVoice(input);
-    if (!to) return false;
+  async connect(input: string, opts: { callerId?: string | null; domesticTarget?: string | null; extensionBusinessId?: string } = {}): Promise<boolean> {
+    const extension = opts.extensionBusinessId === undefined ? null : businessExtensionParams(input, opts.extensionBusinessId);
+    const to = extension?.MimtExtension ?? toDialableVoice(input);
+    if (!to || (opts.extensionBusinessId !== undefined && !extension && to !== "911")) return false;
     const emergency = isEmergencyNumber(to);
-    this.set({ ...IDLE, status: "connecting", direction: "outbound", peer: to, emergency });
+    this.set({
+      ...IDLE, status: "connecting", direction: "outbound", peer: to, emergency,
+      domesticTarget: !emergency && opts.domesticTarget === to ? to : null,
+      requestedLine: emergency || extension || isHandle(to) ? null : opts.callerId ?? null,
+    });
     if (!this.voice) await this.init().catch(() => undefined);
     if (!this.voice) {
       this.reset("failed", "unavailable");
@@ -196,8 +214,8 @@ class CallService {
     try {
       const { token } = await api.voiceToken(voicePlatform());
       const call = await this.voice.connect(token, {
-        params: outboundParams(to, opts.callerId),
-        contactHandle: to,
+        params: extension ?? outboundParams(to, opts.callerId),
+        contactHandle: extension ? `ext:${to}` : to,
         notificationDisplayName: emergency ? "9-1-1" : formatPhone(to),
       });
       this.bindCall(call, "outbound", to);
@@ -212,8 +230,8 @@ class CallService {
   private onInvite(invite: CallInvite): void {
     const sdk = this.sdk!;
     this.invite = invite;
-    this.set({ ...IDLE, status: "incoming", direction: "inbound", peer: invite.getFrom() });
-    invite.on(sdk.CallInvite.Event.Accepted, (call: Call) => this.bindCall(call, "inbound", invite.getFrom()));
+    this.set({ ...IDLE, status: "incoming", direction: "inbound", peer: incomingPeer(invite) });
+    invite.on(sdk.CallInvite.Event.Accepted, (call: Call) => this.bindCall(call, "inbound", incomingPeer(invite)));
     invite.on(sdk.CallInvite.Event.Rejected, () => this.reset("ended"));
     invite.on(sdk.CallInvite.Event.Cancelled, () => this.reset("ended"));
   }
@@ -224,7 +242,7 @@ class CallService {
     this.set({ status: "connecting" });
     try {
       const call = await invite.accept();
-      this.bindCall(call, "inbound", invite.getFrom());
+      this.bindCall(call, "inbound", incomingPeer(invite));
     } catch (e) {
       this.reset("failed", e instanceof Error ? e.message : "accept failed");
     }

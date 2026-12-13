@@ -10,7 +10,7 @@
 // or onboarding state. The server routes "911" to the emergency call centre with the registered
 // 9-1-1 address. The SDK is loaded lazily so the first page stays light.
 import type { Call, Device } from "@twilio/voice-sdk";
-import { isEmergencyNumber } from "@mimt/shared";
+import { isEmergencyDial } from "../lib/dial";
 import { summarizePreflight, type ConnectionTestResult } from "./connectionTest";
 import { IDLE_CALL, SnapshotStore, type AudioDeviceOption, type PhoneEngine, type PhoneErrorCode } from "./types";
 
@@ -126,7 +126,7 @@ export class TwilioEngine implements PhoneEngine {
   }
 
   async connect(to: string): Promise<void> {
-    const emergency = isEmergencyNumber(to);
+    const emergency = isEmergencyDial(to);
     this.store.set({ ...IDLE_CALL, status: "connecting", direction: "outbound", peer: to, emergency, error: null });
     try {
       if (!this.device) await this.start();

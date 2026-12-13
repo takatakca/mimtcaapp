@@ -51,6 +51,7 @@ describe("app.mimt.ca .htaccess", () => {
     for (const origin of ["https://api.mimt.ca", "https://takatak.ca", "wss://*.twilio.com", "https://*.twilio.com", "wss://rtc.mimt.ca", "https://rtc.mimt.ca"]) {
       expect(connect).toContain(origin);
     }
+    expect(directive("img-src")).toContain("https://api.mimt.ca");
     expect(directive("media-src")).toEqual(expect.arrayContaining(["blob:", "https://api.mimt.ca"]));
   });
 

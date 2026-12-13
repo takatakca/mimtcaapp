@@ -1,5 +1,5 @@
 import type { MeResponse } from "@mimt/shared";
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { api, hasSession, onSignedOut, setApiLocale, setTokens, signOutLocally } from "../api/client";
 import { ApiClientError } from "../api/errors";
 import type { AuthTokens } from "../api/types";
@@ -7,11 +7,13 @@ import { useI18n } from "../i18n";
 
 type Status = "loading" | "signedOut" | "signedIn";
 
+type ProfileCheck = { accountId: string; userId: string; signal: AbortSignal };
+
 interface Session {
   status: Status;
   me: MeResponse | null;
   /** Reloads /v1/me (plan, usage, onboarding flags). */
-  refreshMe: () => Promise<MeResponse | null>;
+  refreshMe: (check?: ProfileCheck) => Promise<MeResponse | null>;
   signIn: (tokens: AuthTokens) => Promise<MeResponse | null>;
   signOut: () => Promise<void>;
 }
@@ -25,13 +27,18 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => setApiLocale(locale), [locale]);
 
-  const refreshMe = useCallback(async () => {
+  const generation = useRef(0);
+  const refreshMe = useCallback(async (check?: ProfileCheck) => {
+    const started = generation.current;
     try {
-      const next = await api.me();
+      const next = await api.me(check?.signal);
+      if (started !== generation.current || check?.signal.aborted) return null;
+      if (check && (next?.account?.id !== check.accountId || next.user?.id !== check.userId || !Array.isArray(next.numbers))) return null;
       setMe(next);
       setStatus("signedIn");
       return next;
     } catch (e) {
+      if (started !== generation.current || check?.signal.aborted) return null;
       if (e instanceof ApiClientError && e.status === 401) setStatus("signedOut");
       return null;
     }
@@ -39,6 +46,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const off = onSignedOut(() => {
+      generation.current++;
       setMe(null);
       setStatus("signedOut");
     });
@@ -55,6 +63,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const signIn = useCallback(
     async (tokens: AuthTokens) => {
+      generation.current++;
       await setTokens(tokens);
       setStatus("signedIn");
       return refreshMe();

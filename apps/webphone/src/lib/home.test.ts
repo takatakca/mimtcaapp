@@ -104,6 +104,13 @@ describe("routeSummary and availability", () => {
 });
 
 describe("accountAlerts", () => {
+  it.each(["ACTIVE_INDEPENDENT", "ACTIVE_MANAGED"])("recognizes an active API profile without a public line (%s)", (status) => {
+    const alerts = accountAlerts({ ...ok, account: { ...ok.account, status }, numbers: [] }, 0);
+    expect(alerts.map((a) => a.key)).toEqual(["number"]);
+  });
+  it.each(["OUTBOUND_SUSPENDED", "SUSPENDED", "CLOSED", "unknown"])("keeps the alert for %s", (status) => {
+    expect(accountAlerts({ ...ok, account: { ...ok.account, status } }, 0).map(a => a.key)).toEqual(["status"]);
+  });
   const ok = { e911: { addressRegistered: true, noticeAccepted: true, noticeVersion: "v1" }, account: { id: "a", kind: "consumer" as const, plan: "free" as const, status: "active" }, numbers: [{ id: "n", e164: "+15145550100", state: "active" as const }] };
   it("is empty for a healthy account", () => {
     expect(accountAlerts(ok, 0)).toEqual([]);
@@ -111,6 +118,7 @@ describe("accountAlerts", () => {
   it("puts a missing 9-1-1 address first, then the rest", () => {
     const alerts = accountAlerts({ ...ok, e911: { ...ok.e911, addressRegistered: false }, account: { ...ok.account, status: "past_due" }, numbers: [] }, 50);
     expect(alerts.map((a) => a.key)).toEqual(["e911", "status", "number", "owed"]);
+    expect(alerts[2]).toMatchObject({ key: "number", to: "/compte#numero" });
     expect(alerts[0]).toMatchObject({ tone: "error", to: "/compte#e911" });
   });
 });

@@ -1,7 +1,7 @@
 // Glue between the Twilio voice webhooks and the pure router: loads a business's PBX snapshot,
 // handles calls to business DIDs, internal extension dialing and business outbound calls.
 
-import { isValidExtension, type PlanCode } from "@mimt/shared";
+import { isDialableBusinessExtension, isValidExtension, type PlanCode } from "@mimt/shared";
 import { planOf } from "../plansConfig.js";
 import type twilio from "twilio";
 import type { AppDeps } from "../deps.js";
@@ -208,14 +208,17 @@ async function memberships(deps: AppDeps, userId: string) {
 export async function pbxOutbound(
   deps: AppDeps,
   log: Log,
-  input: { user: User; consumerAccount: TelecomAccount; dialed: string; callSid: string | undefined; callerId: string | undefined },
+  input: { user: User; consumerAccount: TelecomAccount; dialed: string; callSid: string | undefined; callerId: string | undefined; extensionBusinessId?: string },
 ): Promise<VR | null> {
   const { repo } = deps;
   const dialed = input.dialed.trim();
 
+  if (input.extensionBusinessId !== undefined && !isDialableBusinessExtension(dialed)) return null;
+
   // 1. Internal extension (or ring group number) of one of the caller's businesses: rings the apps, free.
   if (isValidExtension(dialed)) {
     for (const m of await memberships(deps, input.user.id)) {
+      if (input.extensionBusinessId !== undefined && m.business.id !== input.extensionBusinessId) continue;
       const ext = await repo.pbx.findExtensionByNumber(m.business.id, dialed);
       const group = ext ? null : (await repo.pbx.listRingGroups(m.business.id)).find((g) => g.number === dialed);
       if (!ext && !group) continue;

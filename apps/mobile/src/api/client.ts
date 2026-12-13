@@ -1,5 +1,6 @@
 // Typed client for the MIMT API (apps/api). Handles bearer tokens, single-flight refresh on expiry
 // or 401, and maps every failure to a translated message key (see errors.ts).
+import { searchExactPublicNumbers, type PublicNumberSearchResponse } from "@mimt/shared";
 import Constants from "expo-constants";
 import { setPersonalisedConsent } from "../services/ads";
 import { ApiClientError, errorKeyFor } from "./errors";
@@ -24,6 +25,7 @@ import type {
   E911AckRequest,
   E911AckResponse,
   E911Address,
+  HandleResponse,
   E911AddressResponse,
   E911NoticeResponse,
   Locale,
@@ -57,6 +59,9 @@ type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 interface RequestOptions {
   body?: unknown;
   auth?: boolean;
+  signal?: AbortSignal;
+  /** The carrier may have accepted a claim even when the client did not receive its answer. */
+  noReplay?: boolean;
   query?: Record<string, string | undefined>;
 }
 
@@ -126,7 +131,10 @@ async function rawFetch(method: Method, path: string, opts: RequestOptions, acce
   if (opts.body !== undefined) headers["Content-Type"] = "application/json";
   if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
   try {
+    if (opts.signal?.aborted) throw new Error("request expired");
     return await fetch(buildUrl(path, opts.query), {
+      ...(opts.signal ? { signal: opts.signal } : {}),
+      ...(opts.noReplay ? { redirect: "error" } : {}),
       method,
       headers,
       body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
@@ -179,7 +187,7 @@ async function toError(res: Response): Promise<ApiClientError> {
 export async function request<T>(method: Method, path: string, opts: RequestOptions = {}): Promise<T> {
   const auth = opts.auth ?? true;
   let res = await rawFetch(method, path, opts, auth ? await validAccessToken() : undefined);
-  if (auth && res.status === 401) {
+  if (auth && !opts.noReplay && res.status === 401) {
     const refreshed = await refreshSession();
     if (!refreshed) throw new ApiClientError(401, "unauthorized", "error.session", "session expired");
     res = await rawFetch(method, path, opts, refreshed.accessToken);
@@ -210,7 +218,7 @@ export const api = {
     request<AuthTokens>("POST", "/v1/auth/otp/verify", { body: { phone, code }, auth: false }),
   logout,
 
-  me: () => request<MeResponse>("GET", "/v1/me"),
+  me: (signal?: AbortSignal) => request<MeResponse>("GET", "/v1/me", { signal }),
   updateMe: (body: UpdateMeRequest) => request<UpdateMeResponse>("PATCH", "/v1/me", { body }),
   /** Law 25 portability: the full export as JSON (the app hands it to the share sheet). */
   exportData: () => request<MeExportResponse>("GET", "/v1/me/export"),
@@ -233,18 +241,25 @@ export const api = {
   e911Ack: (body: E911AckRequest) => request<E911AckResponse>("POST", "/v1/e911/acknowledge", { body }),
 
   // Numbers
-  availableNumbers: (areaCode: string) => request<AvailableNumbersResponse>("GET", "/v1/numbers/available", { query: { areaCode } }),
-  claimNumber: (e164: string) => request<ClaimNumberResponse>("POST", "/v1/numbers/claim", { body: { e164 } }),
+  previewNumbers: (areaCode: string, signal?: AbortSignal) => searchExactPublicNumbers(
+    areaCode,
+    query => request<PublicNumberSearchResponse>("GET", "/v1/public/numbers/search", { query, auth: false, signal }),
+    signal,
+  ),
+  availableNumbers: (areaCode: string, signal?: AbortSignal) => request<AvailableNumbersResponse>("GET", "/v1/numbers/available", { query: { areaCode }, signal }),
+  claimNumber: (e164: string, signal: AbortSignal) => request<ClaimNumberResponse>("POST", "/v1/numbers/claim", { body: { e164 }, signal, noReplay: true }),
 
   // Voice. The platform picks the VoIP push credential: without it incoming calls cannot ring the device.
   voiceToken: (platform: VoicePlatform) => request<VoiceTokenResponse>("GET", "/v1/voice/token", { query: { platform } }),
   calls: (cursor?: string) => request<CallsResponse>("GET", "/v1/calls", { query: { cursor } }),
 
   // Messaging
+  handle: () => request<HandleResponse>("GET", "/v1/me/handle"),
+  chooseHandle: (handle: string) => request<HandleResponse>("PUT", "/v1/me/handle", { body: { handle } }),
   conversations: () => request<ConversationsResponse>("GET", "/v1/conversations"),
   /** Newest first; pass nextCursor to load older messages. */
-  messages: (peer: string, cursor?: string) =>
-    request<MessagesResponse>("GET", `/v1/conversations/${encodeURIComponent(peer)}/messages`, { query: { cursor } }),
+  messages: (peer: string, cursor?: string, ourNumber?: string) =>
+    request<MessagesResponse>("GET", `/v1/conversations/${encodeURIComponent(peer)}/messages`, { query: { cursor, ourNumber } }),
   sendMessage: (body: SendMessageRequest) => request<MessageDto>("POST", "/v1/messages", { body }),
 
   // Voicemail. Each item carries a short-lived signed audioUrl served by the API (no header needed).

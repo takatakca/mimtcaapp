@@ -1,5 +1,7 @@
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { summarizeBusinessCall } from "../ai/callSummary.js";
+import { HELD_STATES } from "../services/accounts.js";
+import { notifyNewVoicemail } from "../services/voicemailPush.js";
 import { calendarVoicemailRecorded } from "../services/calendar.js";
 import { z } from "zod";
 import type { AppDeps } from "../deps.js";
@@ -285,7 +287,15 @@ export async function twilioPbxWebhooks(app: FastifyInstance, deps: AppDeps) {
       audioUrl: p.RecordingUrl ?? null,
       durationS: p.RecordingDuration ? Number(p.RecordingDuration) : null,
     });
-    if (created) await calendarVoicemailRecorded(deps, req.log, vm);
+    if (created) {
+      // Never redirect an extension alert to the general box if the extension disappeared.
+      const sameBusiness = number.telecomAccountId === business.telecomAccountId
+        && (!call || call.telecomAccountId === business.telecomAccountId);
+      if (sameBusiness && HELD_STATES.has(number.state) && (!q.data.x || owner)) {
+        void notifyNewVoicemail(deps, vm, req.log, q.data.x ? business.id : undefined);
+      }
+      await calendarVoicemailRecorded(deps, req.log, vm);
+    }
     return reply.code(204).send();
   });
 

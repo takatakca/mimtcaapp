@@ -6,11 +6,14 @@ import type {
   AffiliateDashboardResponse,
   AiStatusResponse,
   AuthTokensResponse,
+  AvailableNumbersResponse,
+  PublicNumberSearchResponse,
   BillingPortalResponse,
   BlockedNumberDto,
   BlockNumberRequest,
   BlocksResponse,
   CallsResponse,
+  ClaimNumberResponse,
   CheckoutRequest,
   CheckoutResponse,
   ConsentRequest,
@@ -54,6 +57,7 @@ import type {
   VoiceTokenResponse,
 } from "@mimt/shared";
 import type { HttpClient } from "./http";
+import { isCanadianAreaCode, NANP_E164, searchExactPublicNumbers } from "@mimt/shared";
 import { checkoutAffiliate } from "../lib/affiliate";
 
 const seg = (s: string) => encodeURIComponent(s);
@@ -99,8 +103,8 @@ export function coreEndpoints(request: HttpClient["request"]) {
     // Messaging
     conversations: () => request<ConversationsResponse>("GET", "/v1/conversations"),
     /** Newest first; pass nextCursor to load older messages. */
-    messages: (peer: string, cursor?: string) =>
-      request<MessagesResponse>("GET", `/v1/conversations/${seg(peer)}/messages`, { query: { cursor, limit: 30 } }),
+    messages: (peer: string, cursor?: string, ourNumber?: string) =>
+      request<MessagesResponse>("GET", `/v1/conversations/${seg(peer)}/messages`, { query: { cursor, limit: 30, ourNumber } }),
     sendMessage: (body: SendMessageRequest) => request<MessageDto>("POST", "/v1/messages", { body }),
     getHandle: () => request<HandleResponse>("GET", "/v1/me/handle"),
     webPushKey: () => request<{ publicKey: string }>("GET", "/v1/push/web/key", { auth: false }),
@@ -108,7 +112,7 @@ export function coreEndpoints(request: HttpClient["request"]) {
     webPushUnsubscribe: (endpoint: string) => request<void>("POST", "/v1/push/web/unsubscribe", { body: { endpoint } }),
     setHandle: (handle: string) => request<HandleResponse>("PUT", "/v1/me/handle", { body: { handle } }),
     /** AI reply suggestions (needs the "ai_processing" consent). Never sent automatically. */
-    suggestions: (peer: string) => request<ReplySuggestionsResponse>("GET", `/v1/conversations/${seg(peer)}/suggestions`),
+    suggestions: (peer: string, ourNumber?: string) => request<ReplySuggestionsResponse>("GET", `/v1/conversations/${seg(peer)}/suggestions`, { query: { ourNumber } }),
     aiStatus: () => request<AiStatusResponse>("GET", "/v1/ai/status"),
     help: (body: HelpChatRequest) => request<HelpChatResponse>("POST", "/v1/ai/help", { body }),
 
@@ -135,7 +139,25 @@ export function coreEndpoints(request: HttpClient["request"]) {
     /** Carries the pending affiliate link (lib/affiliate.ts) so the API records it before the payment. */
     checkout: (body: CheckoutRequest) => {
       const affiliate = body.affiliate ?? checkoutAffiliate();
-      return request<CheckoutResponse>("POST", "/v1/billing/checkout", { body: affiliate ? { ...body, affiliate } : body });
+      return request<CheckoutResponse>("POST", "/v1/billing/checkout", {
+        body: affiliate ? { ...body, affiliate } : body,
+        ...(body.numberHold && { noRetry: true }),
+      });
+    },
+    /** Read-only, exact area code only. Missing codes can trigger legacy server defaults. */
+    numberAvailability: async (areaCode: string, access: "account" | "public") => {
+      if (!isCanadianAreaCode(areaCode)) throw new RangeError("Invalid area code");
+      if (access === "public") {
+        return searchExactPublicNumbers(areaCode, (query) =>
+          request<PublicNumberSearchResponse>("GET", "/v1/public/numbers/search", { query, auth: false }),
+        );
+      }
+      return request<AvailableNumbersResponse>("GET", "/v1/numbers/available", { query: { areaCode } });
+    },
+    /** A real carrier order. Call only after a separate, explicit confirmation. */
+    claimNumber: async (e164: string, signal: AbortSignal) => {
+      if (!NANP_E164.test(e164) || !isCanadianAreaCode(e164.slice(2, 5))) throw new RangeError("Invalid Canadian number");
+      return request<ClaimNumberResponse>("POST", "/v1/numbers/claim", { body: { e164 }, noRetry: true, signal });
     },
     /** Live picker hold (public: the token is the proof). */
     numberHold: (id: string, token: string) =>

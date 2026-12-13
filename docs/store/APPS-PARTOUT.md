@@ -1,5 +1,7 @@
 # MIMT partout : téléphones, ordinateurs, télés
 
+> Pour Android, consulter le [dossier des six magasins du 13 décembre 2026](ANDROID-2026-12-13.md) avant ce relevé historique. Il précise les profils de compilation, les limites des appels entrants, les frais et les justificatifs encore nécessaires.
+
 Demande du propriétaire, 18 novembre 2026 : MIMT au même standard « apps partout » que BesoinAvocat (portail installable + paquets pour les magasins), avec les images, les fiches et les liens. Ce fichier est la page d'entrée; les détails par magasin sont dans `google-play.md`, `android-build.md`, `app-store.md` et `ios-build.md`.
 
 English summary at the end.

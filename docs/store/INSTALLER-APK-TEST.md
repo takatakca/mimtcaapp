@@ -1,20 +1,15 @@
-# Installer la version de test MIMT sur un téléphone Android
+# MIMT pour Android | Version d’essai
 
-*English below.*
+La [page officielle des essais](https://github.com/takatakca/mimtcaapp/releases/tag/mobile-test) indique la révision de l’application. Ce fichier de test signé avec une clé de débogage n’est pas une version de magasin. Utiliser un appareil d’essai sans données personnelles.
 
-Cette version sert à essayer l'app native MIMT avant Google Play. Elle est gratuite, signée avec une clé de test (Google Play ne l'accepte pas, c'est normal).
+Lorsque la version d’essai est accompagnée de `MIMT-test-SHA256SUMS` et `MIMT-test-preuves.zip`, enregistrer les trois fichiers ensemble puis lancer `sha256sum -c MIMT-test-SHA256SUMS` sur Linux. Le ZIP contient les captures du démarrage bilingue sur émulateur et leurs empreintes. Il ne contient aucune application à installer.
 
-1. Sur le téléphone Android, ouvrir **github.com/takatakca/mimtcaapp/releases** (connecté au compte GitHub `takatakca`).
-2. Ouvrir **« MIMT — version de test (Android) »** et toucher **MIMT-test.apk**.
-3. Quand le téléphone demande, toucher **Paramètres** puis **Autoriser cette source** (Chrome), puis revenir et toucher **Installer**.
-4. Si Play Protect affiche un avertissement : **Plus de détails** › **Installer quand même** (l'app ne vient pas encore du Play Store).
-5. Ouvrir **MIMT**.
+1. Vérifier la révision, le code de version et l’empreinte SHA-256 publiés pour `MIMT-test.apk`. Confirmer le paquet `ca.mimt.app`.
+2. Si Android refuse la mise à jour, si la signature diffère, si le code de version est inférieur ou si Play Protect avertit d’un problème, arrêter. Conserver l’application et toutes ses données. Ne pas désinstaller ni effacer le stockage.
+3. Sur l’appareil d’essai autorisé, ouvrir le fichier et utiliser l’installateur Android normal. Ouvrir MIMT, vérifier l’écran d’accueil, basculer de langue et vérifier l’écran de connexion. Ces contrôles ne nécessitent ni code de connexion ni appel.
 
-Ce qui marche dans cette version : toutes les pages (appels, textos, messagerie vocale, contacts, compte, MIMT Affaires), la connexion et les appels sortants **si l'API api.mimt.ca est en ligne avec Twilio configuré**.
-Ce qui attend : un appel entrant ne fait pas sonner l'app fermée tant que Firebase n'est pas ajouté (secret `GOOGLE_SERVICES_JSON_BASE64`). La connexion par texto demande `TWILIO_VERIFY_SERVICE_SID` sur l'API. « Continuer avec TAKATAK » demande les variables `TAKATAK_ISSUER` et `TAKATAK_MOBILE_CLIENT_ID`.
+Une réception en arrière-plan dépend du service de notification et de son intégration voix. Les essais d’installation ne valident ni ce service ni un appel réel. Ne jamais appeler les services d’urgence pour un test.
 
-Mettre à jour : chaque nouvelle compilation remplace le fichier au même endroit ; le réinstaller par-dessus garde les données.
+## Android test build
 
-## English
-
-Test build of the native MIMT app (debug-signed, not for Google Play). On the Android phone, signed in to GitHub: open github.com/takatakca/mimtcaapp/releases › "MIMT — version de test (Android)" › MIMT-test.apk, allow installs from this source, install, open MIMT. Incoming calls on a closed app need Firebase (`GOOGLE_SERVICES_JSON_BASE64`); SMS sign-in needs `TWILIO_VERIFY_SERVICE_SID` on the API. Built by `.github/workflows/mobile-test-builds.yml`.
+Check the revision, version code and SHA-256 of `MIMT-test.apk` on the [test release page](https://github.com/takatakca/mimtcaapp/releases/tag/mobile-test). This debug-signed build uses `ca.mimt.app`. Use an authorized test device with no personal data. Stop on a signature mismatch, version downgrade, Play Protect warning or installation refusal. Keep the existing app and its data intact. Use the standard Android installer. Open MIMT, change language and check the sign-in screen without requesting a code or placing a call. Background ringing requires separate device verification.

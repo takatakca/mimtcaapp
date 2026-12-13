@@ -214,9 +214,9 @@ export async function messageRoutes(app: FastifyInstance, deps: AppDeps) {
     }
     if (plan === "free" && looksLikeOtp(body.body)) await block(account, "sms_otp_content", 403, "otp_content_blocked");
 
-    const segments = smsSegments(body.body);
     const caps = effectiveCaps(plan, account.riskTier, account.createdAt, now, trialing);
     const isMms = Boolean(body.mediaUrls?.length || body.mediaIds?.length);
+    const segments = isMms ? 1 : smsSegments(body.body, from.e164);
     const cap = checkSmsCaps({ caps, usage: await repo.getUsage(account.id, monthPeriod(now)), segments, mms: isMms });
     if (!cap.ok) {
       if (cap.reason === "mms_exhausted") throw forbidden("mms_quota_exhausted", "Monthly MMS allowance used");
@@ -286,9 +286,12 @@ export async function messageRoutes(app: FastifyInstance, deps: AppDeps) {
 
   app.get("/v1/conversations/:peer/messages", auth, async (req): Promise<MessagesResponse> => {
     const { peer } = parse(z.object({ peer: z.string().refine((p) => E164.test(p) || MIMT_HANDLE.test(p), "phone number or @handle") }), req.params);
-    const q = parse(z.object({ cursor: z.string().max(200).optional(), limit: z.coerce.number().int().min(1).max(100).default(50) }), req.query);
+    const q = parse(z.object({
+      ourNumber: z.string().refine((n) => E164.test(n) || MIMT_HANDLE.test(n)).optional(),
+      cursor: z.string().max(200).optional(), limit: z.coerce.number().int().min(1).max(100).default(50),
+    }), req.query);
     const { account } = await loadContext(deps, req);
-    const rows = await repo.listMessages(account.id, peer, { limit: q.limit + 1, ...(q.cursor ? { before: toBefore(decodeCursor(q.cursor)) } : {}) });
+    const rows = await repo.listMessages(account.id, peer, { ourNumber: q.ourNumber, limit: q.limit + 1, ...(q.cursor ? { before: toBefore(decodeCursor(q.cursor)) } : {}) });
     const page = rows.slice(0, q.limit);
     const last = page[page.length - 1];
     const spam = deps.ai ? await deps.ai.store.getSpamScores("message", page.filter((m) => m.direction === "inbound").map((m) => m.id)) : new Map();
@@ -297,7 +300,7 @@ export async function messageRoutes(app: FastifyInstance, deps: AppDeps) {
       const label = spamLabelOf(spam.get(m.id));
       return { ...messageDto(deps, m, media.get(m.id)), ...(label ? { spamLabel: label } : {}) };
     };
-    return { messages: page.map(withLabel), nextCursor: rows.length > q.limit && last ? encodeCursor(last.createdAt, last.id) : null };
+    return { ...(q.ourNumber ? { ourNumber: q.ourNumber } : {}), messages: page.map(withLabel), nextCursor: rows.length > q.limit && last ? encodeCursor(last.createdAt, last.id) : null };
   });
 }
 
