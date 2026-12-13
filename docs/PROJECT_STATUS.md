@@ -1,5 +1,9 @@
 ## 2026-12-13 • MIMT • Vérification de la diffusion
 
+La saisie 51, le refus de 999 et les numéros 438 sont visibles sur le paquet 263. Vérifier les six distributions et la signature de diffusion. [Sept conditions et preuves](preuves-2026-12-13/livraison.md) · [Relevé des services](preuves-2026-12-13/production.md). Aucune soumission Play. Signé par OpenAI Codex.
+
+## 2026-12-13 • MIMT • Vérification de la diffusion
+
 Paquet 262 au commit 39995e2. Écart de versions confirmé. La PR 198 corrige la saisie Android. Vérifier le test d’installation et le contrat de recherche sur le prochain APK. [Sept conditions et preuves](preuves-2026-12-13/livraison.md) · [Relevé des services](preuves-2026-12-13/production.md). Aucune soumission Play. Signé par OpenAI Codex.
 
 ## 2026-12-13 • Vérification de la PR 194 au commit aab8426

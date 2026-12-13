@@ -1,0 +1,30 @@
+[
+  {
+    "source": "https://github.com/takatakca/mimtcaapp/actions/runs/49068186854/job/150935341495",
+    "job": "check",
+    "conclusion": "success",
+    "evidence": [
+      "2026-12-13T04:46:03.6845262Z packages/shared test:       Tests  289 passed (289)",
+      "2026-12-13T04:46:17.0145215Z apps/mobile test:       Tests  273 passed (273)",
+      "2026-12-13T04:47:02.6399112Z apps/webphone test:       Tests  283 passed (283)",
+      "2026-12-13T04:47:41.4415131Z apps/api test:       Tests  1198 passed | 141 skipped (1339)"
+    ]
+  },
+  {
+    "source": "https://github.com/takatakca/mimtcaapp/actions/runs/49068186854/job/150935341756",
+    "job": "e2e",
+    "conclusion": "success",
+    "evidence": [
+      "2026-12-13T04:47:17.7018076Z   32 passed (1.2m)"
+    ]
+  },
+  {
+    "source": "https://github.com/takatakca/mimtcaapp/actions/runs/49068186874/job/150935341853",
+    "job": "repo-contract-tests",
+    "conclusion": "success",
+    "evidence": [
+      "2026-12-13T04:49:00.3998902Z       Tests  1339 passed (1339)",
+      "2026-12-13T04:49:00.5549208Z postgres run: 1339 passed, 0 failed, 0 skipped"
+    ]
+  }
+]

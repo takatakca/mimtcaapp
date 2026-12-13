@@ -1,0 +1,13 @@
+2026-12-13T04:58:40Z
+package: name='ca.mimt.app' versionCode='263' versionName='0.1.0' platformBuildVersionName='16' platformBuildVersionCode='36' compileSdkVersion='36' compileSdkVersionCodename='16'
+minSdkVersion:'24'
+targetSdkVersion:'36'
+uses-permission: name='android.permission.RECORD_AUDIO'
+launchable-activity: name='ca.mimt.app.MainActivity'  label='' icon=''
+native-code: 'arm64-v8a' 'armeabi-v7a' 'x86_64'
+{"package":"ca.mimt.app","channel":"play","version":"0.1.0","purchases":"iap","ads":true,"fcmConfigured":false,"sha256":"767d670ca256e170d7e177d7caec19e394304fd938c03edcac5f80114a17f3d9"}
+Verified APK signature (v2: true, v3: false)
+CN=Android Debug, OU=Android, O=Unknown, L=Unknown, ST=Unknown, C=US
+fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c
+c092308bc1c024ee7bafe6f7070fa585b11f792ba0e0d92f4ee7234926b68d28  assets/index.android.bundle
+SHA256 archive 7802f40798acc91f23086f1c5119a5cb54a93b20eea733020a4fc4db687d9c92
