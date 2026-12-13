@@ -1,5 +1,5 @@
-// Free-plan ads in the signed-in shell (rules in adsense.ts). <AdsProvider> sits in Shell: it reads the
-// user's "ads_personalised" consent, then lazy-loads AdSense after the first render, only for accounts
+// Ads on eligible Free and Essential plans in the signed-in shell (rules in adsense.ts). <AdsProvider> sits in Shell: it reads the
+// user's "ads_personalised" consent, then exposes the configuration to eligible slots, only for accounts
 // that see ads. <AdSlot> renders a banner (list pages) or a desktop sidebar unit, with « Publicité »
 // and « Enlever les publicités » next to it.
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
@@ -54,19 +54,15 @@ export function AdsProvider({ children, config = adSenseConfig(env.adsense) }: {
     };
   }, [load]);
 
-  // After the first render and the consent read: inject adsbygoogle.js once, flag first.
-  useEffect(() => {
-    if (load && consentRead && config) loadAdSense(config.client, personalised);
-  }, [load, consentRead, config, personalised]);
-
   const setPersonalised = useCallback((granted: boolean) => {
     setPersonalisedState(granted);
     applyAdConsent(granted);
   }, []);
 
   const value = useMemo<AdsState>(
-    () => ({ plan, addOns, config, mock: env.mock, inCall: callInProgress(state.status), personalised, setPersonalised }),
-    [plan, addOns, config, state.status, personalised, setPersonalised],
+    // No live slot or queued ad until the preference read has settled.
+    () => ({ plan, addOns, config: consentRead ? config : null, mock: env.mock, inCall: callInProgress(state.status), personalised, setPersonalised }),
+    [plan, addOns, config, consentRead, state.status, personalised, setPersonalised],
   );
   return <AdsContext.Provider value={value}>{children}</AdsContext.Provider>;
 }
@@ -79,6 +75,10 @@ export function useAdMode(placement: AdPlacement): AdMode {
 }
 
 function LiveUnit({ client, slot, placement }: { client: string; slot: string; placement: AdPlacement }) {
+  const ads = useAds();
+  const personalised = ads?.personalised === true;
+  // Only an eligible, visible unit needs the loader. Set the flag before queuing its request.
+  useEffect(() => loadAdSense(client, personalised), [client, personalised]);
   useEffect(() => requestAd(), []);
   return (
     <ins

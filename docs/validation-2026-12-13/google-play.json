@@ -1,0 +1,406 @@
+{
+  "titre": "MIMT · Conditions de diffusion et sécurité des données",
+  "canal": "Google Play",
+  "paquet": "ca.mimt.app",
+  "revision": "a31535f77cd7503c5f789082e3c396bbeec8d5c8",
+  "reference": "https://github.com/takatakca/mimtcaapp/tree/a31535f77cd7503c5f789082e3c396bbeec8d5c8",
+  "dateUTC": "2026-12-13",
+  "decision": "Conserver uniquement le brouillon Google Play existant. Aucune soumission. Aucun téléversement sur une piste, aucune création de fiche ou de compte et aucune diffusion. Les sept contrôles restent bloquants. Cette annexe hors ligne ne confirme ni l’état de la console ni la disponibilité publique.",
+  "soumissionAutorisee": false,
+  "televersementAutorise": false,
+  "publicationAutorisee": false,
+  "controlesProductionValides": 0,
+  "conditions": "Toute pièce doit préciser la révision, le code de version, l’empreinte du fichier, l’appareil, la version Android, l’environnement, la date UTC et le résultat. Les preuves doivent être expurgées. Aucun paiement, courriel, changement de compte, déconnexion ou réinitialisation. Arrêt avant toute étape facturable ou irréversible.",
+  "pieces": [
+    {
+      "id": "P1",
+      "fichier": "MIMT-preuves-257.zip",
+      "sha256": "0b901b4b7c6eb717ce45aad590e4e3a9bb6a45f972a4e8d5889d325d85b1e31f",
+      "objet": "controles/play-check.txt et android/ · huit captures avant connexion. APK 257 de test signé Android Debug, révision aab8426. Les réglages indiquent achats intégrés et annonces autorisés, FCM désactivé. Cet APK est antérieur au code examiné."
+    },
+    {
+      "id": "P2",
+      "fichier": "MIMT-parcours-a31535f.zip",
+      "sha256": "c8808a738b849eb5c35ac03f2e1fa8a2b22b7c51a7679b707151a530c2965f13",
+      "objet": "inscription/creation.json et simulation/simulation.json · parcours du portail et simulation client/API. La simulation sur 947474b compte 17 contrôles, une attribution simulée, trois messages, trois appels et zéro connexion externe."
+    },
+    {
+      "id": "P3",
+      "fichier": "MIMT-Stores-257.zip",
+      "sha256": "82f24f5c03ddadcdd84007f4fc3e77b534fbad98c4cddc50293edbe88035fc2e",
+      "objet": "manifest.json et play/fr-CA/description.txt · brouillon antérieur. Les douze vérifications d’emplacements Web figurent dans P1, controles/ad-proof.log."
+    },
+    {
+      "id": "P4",
+      "fichier": "MIMT-preuves-257.zip · notes/play.md",
+      "objet": "Historique des conditions de signature. La tentative mentionnée au dossier ne fournit pas d’AAB signé. Le statut actuel des accès n’a pas été interrogé.",
+      "url": "https://github.com/takatakca/mimtcaapp/actions/runs/49057697629/job/150901678752"
+    }
+  ],
+  "controles": [
+    {
+      "id": "G01",
+      "fonction": "Inscription et retour dans l’application",
+      "statut": "bloqué",
+      "preuveProduction": false,
+      "acquis": "Le portail local sans profil initial valide le refus d’un numéro incomplet, la demande (202), le refus du code (401), la création du compte (200), le rechargement et le retour sur le même compte, avec 8 observations. Dans l’APK 257, la capture atteint le formulaire vide.",
+      "manque": "Le compte et la livraison du code sont simulés. L’inscription du client Android jusqu’à l’accueil, la conservation de sa session et la récupération par voix restent à prouver sur appareil.",
+      "preuveAttendue": "Relevé du parcours Android autorisé, avec refus, validation, profil unique, retour à l’accueil après réouverture et continuité du compte. Distinguer les canaux SMS et voix. Masquer le code et le numéro.",
+      "sources": [
+        "apps/mobile/app/(onboarding)/sms.tsx",
+        "apps/api/src/routes/auth.ts",
+        "apps/mobile/src/auth/session.tsx"
+      ],
+      "pieces": [
+        "P1",
+        "P2"
+      ]
+    },
+    {
+      "id": "G02",
+      "fonction": "Indicatif canadien à trois chiffres et attribution",
+      "statut": "bloqué",
+      "preuveProduction": false,
+      "acquis": "La recherche accepte un indicatif canadien complet. Elle exclut les réponses de repli, les doublons et les numéros hors zone. L’aperçu invité ne réserve rien. La simulation 947474b vérifie un échec de recherche, une seule commande acceptée (201) et la ligne active retrouvée dans le profil.",
+      "manque": "Les captures 514 attestent l’écran. La disponibilité courante et le rattachement d’une ligne réelle au titulaire ne sont pas établis. Le code vérifie le forfait, le compte actif sans ligne, l’adresse et l’avis 9-1-1.",
+      "preuveAttendue": "Preuves distinctes de recherche exacte, entrée invalide, absence de résultat, confirmation explicite et reçu concordant avec le profil rechargé. En cas de délai dépassé, observer une relecture sans seconde commande. Si l’attribution engage des frais, arrêt avant l’action.",
+      "sources": [
+        "apps/mobile/src/lib/numberRegion.ts",
+        "apps/mobile/src/lib/numberClaim.ts",
+        "apps/mobile/app/(onboarding)/number.tsx",
+        "apps/api/src/routes/numbers.ts"
+      ],
+      "pieces": [
+        "P1",
+        "P2"
+      ]
+    },
+    {
+      "id": "G03",
+      "fonction": "Voix et réception",
+      "statut": "bloqué",
+      "preuveProduction": false,
+      "acquis": "Le scénario 947474b simule un appel sortant de 61 s, un entrant de 42 s et un manqué orienté vers la boîte vocale. Le rapport de la variante Play 257 indique FCM désactivé.",
+      "manque": "Aucun audio bidirectionnel réel ni signalisation entrante fiable n’est attesté. La configuration de ce test ne démontre pas la sonnerie, même application ouverte.",
+      "preuveAttendue": "Trace expurgée et observation sur appareil de la bonne ligne, des deux sens audio, du micro et du haut-parleur, puis de la réception au premier plan, en arrière-plan, à froid et écran verrouillé. Vérifier le refus de permission et le renvoi vocal. Aucun test au 9-1-1.",
+      "sources": [
+        "apps/mobile/src/services/call.ts",
+        "apps/mobile/src/lib/pushConfig.ts",
+        "apps/mobile/src/services/push.ts",
+        "apps/api/src/routes/twilioVoice.ts"
+      ],
+      "pieces": [
+        "P1",
+        "P2"
+      ]
+    },
+    {
+      "id": "G04",
+      "fonction": "SMS entrants et sortants",
+      "statut": "bloqué",
+      "preuveProduction": false,
+      "acquis": "La simulation 947474b contrôle le refus d’une ligne non détenue (403), la livraison simulée, la réponse, l’erreur immédiate (502), l’échec différé et la reprise manuelle sans renvoi automatique.",
+      "manque": "Le transport réel, le bon expéditeur et la réception sur un second appareil ne sont pas confirmés. Une conversation interne MIMT et un code de connexion ne suffisent pas.",
+      "preuveAttendue": "Deux extrémités de test autorisées, sans frais. Corréler les horodatages de départ et d’arrivée, l’accusé et l’historique de la ligne après réouverture. Conserver uniquement le résultat anonymisé et un cas d’échec sans doublon.",
+      "sources": [
+        "apps/mobile/app/thread/[id].tsx",
+        "apps/mobile/src/lib/messaging.ts",
+        "apps/api/src/routes/messages.ts",
+        "apps/api/src/routes/twilioSms.ts"
+      ],
+      "pieces": [
+        "P2"
+      ]
+    },
+    {
+      "id": "G05",
+      "fonction": "Publicité et consentement",
+      "statut": "bloqué",
+      "preuveProduction": false,
+      "acquis": "Douze scénarios d’emplacements du portail local ont été consignés. Le client Android contient les règles de placement et de personnalisation. Gratuit et Essentiel sans option Sans pub sont admissibles dans le code examiné.",
+      "manque": "Les emplacements du portail ne démontrent aucune diffusion native. Le guide Play et la politique décrivent insuffisamment Essentiel. Aucun reçu de récompense ni contrôle de retrait sur appareil n’est établi.",
+      "preuveAttendue": "Harmoniser règles, politique et fiches. Fournir une matrice sur appareil avec annonces de test, refus, accord et retrait, Gratuit et Essentiel avec et sans option, Premium et Affaires, appel actif et écran en retrait. Vérifier l’unicité du crédit simulé et le comportement en attente, sans clic sur une annonce commerciale.",
+      "sources": [
+        "apps/mobile/src/components/Ads.tsx",
+        "apps/mobile/src/services/ads.ts",
+        "packages/shared/src/addons.test.ts",
+        "docs/store/google-play.md",
+        "apps/web/components/pages/PrivacyPage.tsx"
+      ],
+      "pieces": [
+        "P1",
+        "P3"
+      ]
+    },
+    {
+      "id": "G06",
+      "fonction": "Sécurité et confidentialité",
+      "statut": "bloqué",
+      "preuveProduction": false,
+      "acquis": "La session utilise SecureStore. L’API mobile cible HTTPS par défaut. Le test simulé vérifie le stockage des messages. Le certificat de l’APK 257 est Android Debug. Le dossier antérieur rapporte une tentative de signature interrompue.",
+      "manque": "Aucun AAB de diffusion signé et rattaché au brouillon existant, ni validation complète des flux, permissions, consentements et durées de conservation du candidat final.",
+      "preuveAttendue": "Preuve de propriété et de continuité de signature, version, empreinte AAB, manifeste final, inventaire des SDK et validation de confidentialité par le responsable. Vérifier refus de permissions et observations de transport approuvées, sans donnée client, accès aux secrets ni suppression réelle.",
+      "sources": [
+        "apps/mobile/src/api/tokens.ts",
+        "apps/mobile/src/api/client.ts",
+        "apps/mobile/app.config.ts",
+        "apps/api/src/jobs/accountDeletion.ts",
+        ".github/workflows/mobile-android.yml"
+      ],
+      "pieces": [
+        "P1",
+        "P2",
+        "P4"
+      ]
+    },
+    {
+      "id": "G07",
+      "fonction": "Mesure d’audience et rapports de plantage",
+      "statut": "bloqué",
+      "preuveProduction": false,
+      "acquis": "Aucun suivi produit explicite ni outil dédié de rapport de plantage trouvé dans les sources natives directes examinées. Des dépendances de mesure figurent dans l’APK 257. Le site et l’API ont des dispositifs distincts.",
+      "manque": "Aucune preuve du comportement d’exécution sur le client final. Le statut des mesures automatiques, les destinataires, l’effet du retrait et la déclaration Sécurité des données restent à confirmer.",
+      "preuveAttendue": "Documenter le choix approuvé par finalité. Si la mesure est désactivée, fournir sa configuration et des observations de non-émission. Si activée, fournir un dictionnaire d’événements, un relevé sans identifiants avant et après chaque choix, une agrégation concordante et les garanties de minimisation. Vérifier séparément les diagnostics techniques.",
+      "sources": [
+        "apps/mobile/package.json",
+        "apps/mobile/app.config.ts",
+        "apps/web/lib/tags.ts",
+        "apps/api/src/monitoring/report.ts"
+      ],
+      "pieces": [
+        "P1"
+      ]
+    }
+  ],
+  "consignesDeclaration": "Pour chaque ligne, établir la collecte hors appareil, le partage et ses éventuelles exceptions contractuelles, la finalité, le caractère obligatoire ou facultatif, le traitement éphémère, les destinataires et pays, le chiffrement en transit, la conservation et la suppression. L’analyse locale sert à préparer les réponses. Toute déclaration définitive exige les observations du binaire final et les engagements des prestataires.",
+  "inventaireSDK": {
+    "client": "Déclarations du client a31535f dans apps/mobile/package.json, versions et plages prévues",
+    "declarations": {
+      "expo": "~57.0.27",
+      "react-native": "0.86.3",
+      "@twilio/voice-react-native-sdk": "1.8.0",
+      "react-native-google-mobile-ads": "17.2.0",
+      "expo-iap": "6.1.1",
+      "expo-notifications": "~57.0.22",
+      "expo-secure-store": "~57.0.4",
+      "expo-contacts": "~57.0.6",
+      "expo-image-picker": "~57.0.20",
+      "expo-audio": "~57.0.5",
+      "expo-tracking-transparency": "~57.0.2"
+    },
+    "apk": "Composants repérés dans les fichiers .properties du seul APK Play de test 257. Cet extrait ne prouve ni initialisation ni émission.",
+    "apkSha256": "ebf293103a52afbbf4fd5da668ec8a2dd12e3c7523e059f2248873620ab2c6c5",
+    "composants": {
+      "billing": "9.1.0",
+      "play-services-ads": "25.4.0",
+      "play-services-ads-identifier": "18.0.1",
+      "user-messaging-platform": "4.0.0",
+      "firebase-measurement-connector": "19.0.0",
+      "play-services-measurement-base": "20.1.2",
+      "play-services-measurement-sdk-api": "20.1.2",
+      "play-services-cloud-messaging": "17.2.0",
+      "play-services-location": "19.0.0"
+    }
+  },
+  "securiteDonnees": [
+    {
+      "id": "D01",
+      "categorie": "Compte et identifiants",
+      "observations": "Nom, adresse électronique, téléphone, identifiant du compte et langue selon le parcours. La demande de code par SMS ou appel passe par Twilio Verify. MIMT traite le profil et la session, SecureStore conserve la session localement.",
+      "verification": "Gestion du compte et authentification. Distinguer les champs de chaque parcours et la nécessité du numéro pour la connexion par code. Documenter les prestataires, durées et autorisations. Exclure codes et identifiants des rapports.",
+      "statutDeclaration": "à confirmer sur le candidat final",
+      "sources": [
+        "apps/mobile/app/(onboarding)/sms.tsx",
+        "apps/mobile/src/api/tokens.ts",
+        "apps/api/src/routes/auth.ts"
+      ]
+    },
+    {
+      "id": "D02",
+      "categorie": "Choix de confidentialité",
+      "observations": "Confidentialité lit GET /v1/consents. Chaque modification envoie la décision via POST /v1/consents, version 2026-10, source mobile. ads_personalised et casl_marketing sont indépendants. L’API associe utilisateur, IP et date au reçu. Le client conserve la préférence publicitaire localement.",
+      "verification": "Preuve du choix. Vérifier les valeurs initiales, le refus, la persistance, le retrait et les échecs de synchronisation. Un accord marketing ou publicitaire ne vaut pas accord pour la mesure d’audience.",
+      "statutDeclaration": "à confirmer sur le candidat final",
+      "sources": [
+        "apps/mobile/app/settings/privacy.tsx",
+        "apps/api/src/routes/me.ts",
+        "packages/shared/src/api.ts"
+      ]
+    },
+    {
+      "id": "D03",
+      "categorie": "Consentement Google et personnalisation",
+      "observations": "Google UMP doit permettre la requête. La personnalisation MIMT est désactivée par défaut. Le réglage delayAppMeasurementInit est demandé par Expo. L’option Google est accessible dans Confidentialité. ATT relève d’iOS.",
+      "verification": "Publicité. Vérifier le manifeste final, l’initialisation et les demandes préchargées après retrait. Distinguer refus de personnalisation et absence de collecte. Ne pas assimiler canRequestAds à un consentement à toutes les finalités.",
+      "statutDeclaration": "à confirmer sur le candidat final",
+      "sources": [
+        "apps/mobile/app.config.ts",
+        "apps/mobile/src/services/ads.ts",
+        "apps/mobile/src/services/ads.test.ts"
+      ]
+    },
+    {
+      "id": "D04",
+      "categorie": "Bannières et diagnostics publicitaires",
+      "observations": "Messages et Appels récents portent les bannières. Le composant les conditionne à l’écran actif et aux états repos, terminé ou échec. Le SDK Google Mobile Ads peut traiter identifiants, IP, localisation approximative dérivée, interactions et diagnostics.",
+      "verification": "Publicité, mesure publicitaire et prévention de la fraude à qualifier. Vérifier chaque flux et destinataire, dont l’ID publicitaire, y compris en mode non personnalisé. Réconcilier Gratuit, Essentiel et Sans pub avec les textes de la fiche.",
+      "statutDeclaration": "à confirmer sur le candidat final",
+      "sources": [
+        "apps/mobile/app/(tabs)/messages.tsx",
+        "apps/mobile/app/(tabs)/calls.tsx",
+        "apps/mobile/src/lib/adPlacement.ts",
+        "packages/shared/src/addons.ts",
+        "packages/shared/src/plans.ts"
+      ]
+    },
+    {
+      "id": "D05",
+      "categorie": "Récompenses et identifiants utilisateur",
+      "observations": "Compte prépare l’annonce récompensée avec le même ID utilisateur dans userId et customData dès le chargement. LOADED, EARNED_REWARD, CLOSED et ERROR pilotent l’interface. Le serveur vérifie la transaction, jusqu’à cinq crédits de dix minutes par jour UTC. Une confirmation absente peut produire 409.",
+      "verification": "Attribution de la récompense. Évaluer la transmission avant choix, la nécessité d’un identifiant stable et une référence opaque à usage limité. Vérifier rétention et qualification du partage Google. Ces événements techniques ne prouvent aucune mesure produit.",
+      "statutDeclaration": "à confirmer sur le candidat final",
+      "sources": [
+        "apps/mobile/app/(tabs)/account.tsx",
+        "apps/mobile/src/components/Ads.tsx",
+        "apps/mobile/src/services/ads.ts",
+        "apps/api/src/routes/rewards.ts"
+      ]
+    },
+    {
+      "id": "D06",
+      "categorie": "Interactions et mesure d’audience",
+      "observations": "Aucun appel explicite à une plateforme de mesure produit identifié dans les sources du client. GA4 et la mesure de conversion Google Ads relèvent du site selon configuration et choix du visiteur. Les bibliothèques de mesure du test Android ne prouvent pas leur activation.",
+      "verification": "Distinguer statistiques d’usage des appels, suivi publicitaire et analyse produit. Définir choix et finalités propres au client. Contrôler l’état sans choix puis le refus, l’accord et le retrait, sur installation isolée, sans altérer de compte.",
+      "statutDeclaration": "à confirmer sur le candidat final",
+      "sources": [
+        "apps/mobile/package.json",
+        "apps/mobile/app.config.ts",
+        "apps/web/lib/tags.ts",
+        "apps/web/lib/consent.ts"
+      ]
+    },
+    {
+      "id": "D07",
+      "categorie": "Plantages et performances",
+      "observations": "Aucun SDK de plantage dédié repéré dans les dépendances directes mobiles. Le composant AdBoundary masque un composant publicitaire en erreur. L’API peut envoyer à Sentry un nom et un message d’exception limités ensemble à 500 caractères si configurée.",
+      "verification": "Diagnostics. Examiner séparément les SDK transitifs, les rapports de la plateforme et le service serveur. Vérifier expurgation, accès et durée. Ne pas déclarer une absence de collecte sur le seul inventaire JavaScript.",
+      "statutDeclaration": "à confirmer sur le candidat final",
+      "sources": [
+        "apps/mobile/package.json",
+        "apps/mobile/src/components/Ads.tsx",
+        "apps/api/src/app.ts",
+        "apps/api/src/monitoring/report.ts"
+      ]
+    },
+    {
+      "id": "D08",
+      "categorie": "Notifications et identifiants d’appareil",
+      "observations": "Expo Notifications demande l’autorisation sur appareil compatible et transmet le jeton natif, le fournisseur, le type et la plateforme à MIMT. FCM achemine les avis Android. L’invitation vocale utilise le parcours Twilio. FCM est désactivé dans le test 257.",
+      "verification": "Fonctionnalité et livraison. Distinguer jeton de notification et ID publicitaire. Vérifier les métadonnées sur écran verrouillé et les destinataires. La présence de bibliothèques Firebase ne prouve pas Analytics.",
+      "statutDeclaration": "à confirmer sur le candidat final",
+      "sources": [
+        "apps/mobile/src/services/push.ts",
+        "apps/mobile/plugins/withUnifiedFirebaseMessaging.js",
+        "apps/mobile/src/services/call.ts",
+        "apps/api/src/routes/push.ts"
+      ]
+    },
+    {
+      "id": "D09",
+      "categorie": "Numéro, adresse et localisation",
+      "observations": "L’aperçu transmet l’indicatif. L’attribution utilise le numéro choisi et les droits du compte. L’adresse civique et l’acceptation de l’avis 9-1-1 suivent un parcours distinct.",
+      "verification": "Service et obligations télécom. Distinguer une adresse fournie, un indicatif recherché, une zone déduite de l’IP et une position GPS. Confirmer les flux MIMT et prestataires, sans test d’urgence.",
+      "statutDeclaration": "à confirmer sur le candidat final",
+      "sources": [
+        "apps/mobile/src/api/client.ts",
+        "apps/api/src/routes/e911.ts",
+        "apps/api/src/routes/numbers.ts"
+      ]
+    },
+    {
+      "id": "D10",
+      "categorie": "Contacts et historique d’appels",
+      "observations": "Le client lit le répertoire sur l’appareil avec permission. Le destinataire choisi participe à l’action demandée. Les registres MIMT portent notamment sur les parties, les durées et les états des appels.",
+      "verification": "Communication, suivi de consommation et facturation. Distinguer le carnet et le journal Android des registres du service. Vérifier le traitement des destinataires et l’accès sans autorisation.",
+      "statutDeclaration": "à confirmer sur le candidat final",
+      "sources": [
+        "apps/mobile/app/(tabs)/contacts.tsx",
+        "apps/api/src/routes/calls.ts",
+        "apps/mobile/app.config.ts"
+      ]
+    },
+    {
+      "id": "D11",
+      "categorie": "SMS, MMS, photos et autres messages",
+      "observations": "MIMT traite les destinataires, textes, statuts et échanges internes. Une photo sélectionnée peut être déposée dans le stockage via une URL signée. La signature est locale par compte et expéditeur, puis fait partie du texte si insérée et envoyée.",
+      "verification": "Communication. Distinguer SMS opérateur, messages internes et contenu facultatif. Vérifier fournisseurs, conservation locale et distante, métadonnées des pièces jointes et délais de suppression.",
+      "statutDeclaration": "à confirmer sur le candidat final",
+      "sources": [
+        "apps/mobile/app/thread/[id].tsx",
+        "apps/mobile/src/services/upload.ts",
+        "apps/mobile/src/services/signature.ts",
+        "apps/api/src/routes/twilioSms.ts"
+      ]
+    },
+    {
+      "id": "D12",
+      "categorie": "Audio et transcriptions",
+      "observations": "Le client utilise le micro pour la voix. Appels en direct, messages vocaux, annonce d’accueil, transcriptions et enregistrements Affaires peuvent suivre des traitements distincts selon les options.",
+      "verification": "Voix et messagerie. Distinguer audio en transit et audio conservé. Documenter le rôle de Twilio, les avis requis, les droits d’accès, les copies et les durées par fonctionnalité.",
+      "statutDeclaration": "à confirmer sur le candidat final",
+      "sources": [
+        "apps/mobile/src/services/call.ts",
+        "apps/api/src/routes/voicemails.ts",
+        "apps/api/src/routes/twilioPbx.ts"
+      ]
+    },
+    {
+      "id": "D13",
+      "categorie": "Traitement par IA",
+      "observations": "Le choix ai_processing version 2026-10-ai-1 est indépendant. Selon le forfait et le budget, les échanges ou transcriptions peuvent être traités par Anthropic hors Canada pour les suggestions ou résumés.",
+      "verification": "Fonctionnalité facultative. Vérifier les refus et retraits, la nature des extraits, les durées et les garanties hors Canada. Traiter le réceptionniste d’entreprise séparément.",
+      "statutDeclaration": "à confirmer sur le candidat final",
+      "sources": [
+        "apps/mobile/src/api/ai.ts",
+        "apps/mobile/app/settings/ai.tsx",
+        "apps/api/src/routes/ai.ts",
+        "apps/web/components/pages/PrivacyPage.tsx"
+      ]
+    },
+    {
+      "id": "D14",
+      "categorie": "Achats intégrés",
+      "observations": "Le parcours Play passe par expo-iap. L’API vérifie la preuve d’achat et rattache les droits au compte. Le paiement Web constitue un autre parcours.",
+      "verification": "Achats et gestion du forfait. Confirmer les champs effectivement reçus, la conservation et la déclaration d’historique d’achat. Aucun achat effectué ni autorisé pour ce contrôle.",
+      "statutDeclaration": "à confirmer sur le candidat final",
+      "sources": [
+        "apps/mobile/src/services/iap.ts",
+        "apps/mobile/src/api/client.ts"
+      ]
+    },
+    {
+      "id": "D15",
+      "categorie": "Conservation, export et suppression",
+      "observations": "Le code prévoit un export et une demande de fermeture suivie d’une purge à 30 jours. Certains registres restent conservés, dont les appels, les abonnements, les avis 9-1-1 et les journaux de sécurité.",
+      "verification": "Valider la politique bilingue, la page publique de suppression et les délais par prestataire sur documents. Aucune fermeture, révocation, suppression ou modification de données à exécuter.",
+      "statutDeclaration": "à confirmer sur le candidat final",
+      "sources": [
+        "apps/api/src/routes/me.ts",
+        "apps/api/src/jobs/accountDeletion.ts",
+        "apps/web/components/pages/PrivacyPage.tsx"
+      ]
+    }
+  ],
+  "ecart": "Essentiel (lock) n’inclut pas automatiquement Sans pub. Le guide historique exclut les annonces de tous les forfaits payants, tandis que la fiche et la politique ne citent que Gratuit. La règle commerciale doit être confirmée avant de synchroniser la fiche, les textes de consentement, la politique de confidentialité et le client.",
+  "propositionSiCodeConfirme": {
+    "fr_CA": "Les forfaits Gratuit et Essentiel peuvent afficher des annonces sans l’option Sans pub. La personnalisation est désactivée par défaut. Vous pouvez modifier vos choix dans Confidentialité.",
+    "en_CA": "Free and Essential may show ads unless you have the Ad-Free add-on. Personalization is off by default. You can change your choices in Privacy."
+  },
+  "referencesPolitique": [
+    "https://mimt.ca/confidentialite/",
+    "https://mimt.ca/en/privacy/",
+    "https://mimt.ca/confidentialite/#suppression",
+    "https://mimt.ca/en/privacy/#delete-account"
+  ],
+  "signature": "Signé par OpenAI Codex · Revue hors ligne du brouillon Google Play MIMT · 13 décembre 2026 UTC."
+}

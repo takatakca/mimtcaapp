@@ -1,3 +1,5 @@
+2026-12-13 | OpenAI Codex | codex/mimt-consentement-20261213 → PR #196 | blocage de la publication, code vérifié localement | Corriger les mentions des forfaits publicitaires et les mesures après refus | Vérifier les sept conditions avant toute soumission.
+
 2026-12-13 | OpenAI Codex | codex/mimt-validation-mobile-20261213 → PR #194 | vérification de l’intégration | Avis de message vocal ordinaire, continuité du retour, inscription isolée | Vérifier les six paquets et le déploiement.
 
 2026-12-13 | OpenAI Codex | codex/mimt-mobile-stores-20261213 → PR #194 | PR #194 • en vérification | Vérifier la ligne native, mettre fin à l’attente et dégager le titre SMS | Vérifier le dernier paquet Android.

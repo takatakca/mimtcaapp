@@ -1,0 +1,1089 @@
+[
+  {
+    "id": "MI-01",
+    "domaine": "Administration MIMT",
+    "fonction": "Lecture des six rapports du personnel",
+    "route": "/v1/admin/{overview,users,usage,revenue,fraud,support-queue}",
+    "role": "Personnel MIMT autorisé, rôle distinct du gestionnaire d’une entreprise cliente.",
+    "statut": "test local réussi",
+    "preuve": "Les six routes de lecture renvoient 401 sans utilisateur et 403 pour un compte ordinaire. Les tests de rapport utilisent le rôle interne.",
+    "limite": "Données fictives injectées dans l’API locale. Aucun accès au tableau de bord déployé.",
+    "fichiers": [
+      "apps/api/src/routes/adminDashboard.ts",
+      "apps/dashboard/lib/api.ts"
+    ],
+    "tests": [
+      "apps/api/test/adminDashboard.test.ts#L26"
+    ],
+    "enProductionVerifie": false
+  },
+  {
+    "id": "MI-02",
+    "domaine": "Administration MIMT",
+    "fonction": "Accès aux pages internes",
+    "route": "/connexion",
+    "role": "Personnel MIMT autorisé, rôle distinct du gestionnaire d’une entreprise cliente.",
+    "statut": "code lu",
+    "preuve": "Le client serveur redirige vers la connexion si la session manque ou si l’API refuse la lecture. Contrôle de types réussi.",
+    "limite": "Aucune connexion ni session de personnel vérifiée en navigateur.",
+    "fichiers": [
+      "apps/api/src/routes/adminDashboard.ts",
+      "apps/dashboard/lib/api.ts",
+      "apps/dashboard/package.json"
+    ],
+    "tests": [],
+    "enProductionVerifie": false
+  },
+  {
+    "id": "MI-03",
+    "domaine": "Administration MIMT",
+    "fonction": "Inscriptions récentes",
+    "route": "/v1/admin/overview",
+    "role": "Personnel MIMT autorisé, rôle distinct du gestionnaire d’une entreprise cliente.",
+    "statut": "test local réussi",
+    "preuve": "Une inscription sur sept jours et deux sur trente dans le scénario, dont une datant de dix jours.",
+    "limite": "Aucun dénominateur de conversion, aucune attribution marketing.",
+    "fichiers": [
+      "apps/api/src/routes/adminDashboard.ts",
+      "apps/dashboard/app/page.tsx"
+    ],
+    "tests": [
+      "apps/api/test/adminDashboard.test.ts#L37"
+    ],
+    "enProductionVerifie": false
+  },
+  {
+    "id": "MI-04",
+    "domaine": "Administration MIMT",
+    "fonction": "Utilisateurs au statut actif",
+    "route": "/v1/admin/overview",
+    "role": "Personnel MIMT autorisé, rôle distinct du gestionnaire d’une entreprise cliente.",
+    "statut": "test local réussi",
+    "preuve": "Le test obtient deux utilisateurs. Le calcul compte le statut du compte.",
+    "limite": "Cette valeur ne mesure ni utilisateurs quotidiens ou mensuels réellement engagés ni rétention.",
+    "fichiers": [
+      "apps/api/src/routes/adminDashboard.ts",
+      "apps/dashboard/app/page.tsx"
+    ],
+    "tests": [
+      "apps/api/test/adminDashboard.test.ts#L37"
+    ],
+    "enProductionVerifie": false
+  },
+  {
+    "id": "MI-05",
+    "domaine": "Administration MIMT",
+    "fonction": "Volume d’appels",
+    "route": "/v1/admin/overview",
+    "role": "Personnel MIMT autorisé, rôle distinct du gestionnaire d’une entreprise cliente.",
+    "statut": "test local réussi",
+    "preuve": "Un appel sur trente jours.",
+    "limite": "Volume de fiches d’appel, sans garantie de conversation aboutie.",
+    "fichiers": [
+      "apps/api/src/routes/adminDashboard.ts",
+      "apps/dashboard/app/page.tsx"
+    ],
+    "tests": [
+      "apps/api/test/adminDashboard.test.ts#L37"
+    ],
+    "enProductionVerifie": false
+  },
+  {
+    "id": "MI-06",
+    "domaine": "Administration MIMT",
+    "fonction": "Volume de messages",
+    "route": "/v1/admin/overview",
+    "role": "Personnel MIMT autorisé, rôle distinct du gestionnaire d’une entreprise cliente.",
+    "statut": "test local réussi",
+    "preuve": "Un message sur trente jours.",
+    "limite": "Le nombre de messages ne mesure pas les segments facturés.",
+    "fichiers": [
+      "apps/api/src/routes/adminDashboard.ts",
+      "apps/dashboard/app/page.tsx"
+    ],
+    "tests": [
+      "apps/api/test/adminDashboard.test.ts#L37"
+    ],
+    "enProductionVerifie": false
+  },
+  {
+    "id": "MI-07",
+    "domaine": "Administration MIMT",
+    "fonction": "Volume de messages vocaux",
+    "route": "/v1/admin/overview",
+    "role": "Personnel MIMT autorisé, rôle distinct du gestionnaire d’une entreprise cliente.",
+    "statut": "test local réussi",
+    "preuve": "Le compteur sur trente jours vaut zéro pour le cas vide.",
+    "limite": "Pas de cas positif dans cette assertion.",
+    "fichiers": [
+      "apps/api/src/routes/adminDashboard.ts",
+      "apps/dashboard/app/page.tsx"
+    ],
+    "tests": [
+      "apps/api/test/adminDashboard.test.ts#L37"
+    ],
+    "enProductionVerifie": false
+  },
+  {
+    "id": "MI-08",
+    "domaine": "Administration MIMT",
+    "fonction": "Revenus mensuels récurrents estimés",
+    "route": "/v1/admin/overview",
+    "role": "Personnel MIMT autorisé, rôle distinct du gestionnaire d’une entreprise cliente.",
+    "statut": "test local réussi",
+    "preuve": "Le scénario initial donne 0 et le forfait Premium actif 29,99 $ CA. Le calcul utilise le prix mensuel catalogue multiplié par la quantité.",
+    "limite": "Estimation. La mention de prorata annuel de la page ne correspond à aucun ajustement du prix annuel dans ce calcul. Aucun encaissement vérifié.",
+    "fichiers": [
+      "apps/api/src/routes/adminDashboard.ts",
+      "apps/dashboard/app/page.tsx",
+      "apps/api/src/services/accounts.ts"
+    ],
+    "tests": [
+      "apps/api/test/adminDashboard.test.ts#L37",
+      "apps/api/test/adminDashboard.test.ts#L80",
+      "apps/api/test/adminDashboard.test.ts#L150"
+    ],
+    "enProductionVerifie": false
+  },
+  {
+    "id": "MI-09",
+    "domaine": "Administration MIMT",
+    "fonction": "Recherche des clients",
+    "route": "/v1/admin/users",
+    "role": "Personnel MIMT autorisé, rôle distinct du gestionnaire d’une entreprise cliente.",
+    "statut": "test local réussi",
+    "preuve": "Une recherche partielle sur le nom ramène la fiche attendue. Une liste distincte confirme forfait gratuit, canal absent et numéro associé.",
+    "limite": "Le test ne démontre pas le résultat de toute recherche par courriel ou téléphone.",
+    "fichiers": [
+      "apps/api/src/routes/adminDashboard.ts",
+      "apps/dashboard/app/utilisateurs/page.tsx"
+    ],
+    "tests": [
+      "apps/api/test/adminDashboard.test.ts#L96"
+    ],
+    "enProductionVerifie": false
+  },
+  {
+    "id": "MI-10",
+    "domaine": "Administration MIMT",
+    "fonction": "Bornes du répertoire",
+    "route": "/v1/admin/users",
+    "role": "Personnel MIMT autorisé, rôle distinct du gestionnaire d’une entreprise cliente.",
+    "statut": "test local réussi",
+    "preuve": "Une limite de 9 999 est rejetée avec le statut 400. Le code prévoit 1 à 100, défaut 25 et recherche de 100 caractères maximum.",
+    "limite": "La page demande 50 entrées. Un cas hors borne ne couvre pas toutes les limites.",
+    "fichiers": [
+      "apps/api/src/routes/adminDashboard.ts",
+      "apps/dashboard/app/utilisateurs/page.tsx"
+    ],
+    "tests": [
+      "apps/api/test/adminDashboard.test.ts#L227"
+    ],
+    "enProductionVerifie": false
+  },
+  {
+    "id": "MI-11",
+    "domaine": "Administration MIMT",
+    "fonction": "Consommation par compte",
+    "route": "/v1/admin/usage",
+    "role": "Personnel MIMT autorisé, rôle distinct du gestionnaire d’une entreprise cliente.",
+    "statut": "test local réussi",
+    "preuve": "Le mois courant contient un compte gratuit avec 12 minutes sortantes, plafond de messages nul.",
+    "limite": "Les plafonds proviennent du catalogue. Cette vue ne reconstitue pas les limites effectives de chaque essai, bonus ou ligne.",
+    "fichiers": [
+      "apps/api/src/routes/adminDashboard.ts",
+      "apps/dashboard/app/utilisation/page.tsx"
+    ],
+    "tests": [
+      "apps/api/test/adminDashboard.test.ts#L120"
+    ],
+    "enProductionVerifie": false
+  },
+  {
+    "id": "MI-12",
+    "domaine": "Administration MIMT",
+    "fonction": "Minutes entrantes, SMS et dépenses par compte",
+    "route": "/v1/admin/usage",
+    "role": "Personnel MIMT autorisé, rôle distinct du gestionnaire d’une entreprise cliente.",
+    "statut": "code lu",
+    "preuve": "La réponse décrit deux sens de minutes et de SMS, le coût en dollars canadiens et les droits. La page additionne SMS entrants et sortants.",
+    "limite": "Les assertions du test de rapport ne vérifient pas chacun de ces champs, ni la justesse de la facture.",
+    "fichiers": [
+      "apps/api/src/routes/adminDashboard.ts",
+      "apps/dashboard/app/utilisation/page.tsx"
+    ],
+    "tests": [],
+    "enProductionVerifie": false
+  },
+  {
+    "id": "MI-13",
+    "domaine": "Administration MIMT",
+    "fonction": "Principaux utilisateurs de la voix",
+    "route": "/v1/admin/usage",
+    "role": "Personnel MIMT autorisé, rôle distinct du gestionnaire d’une entreprise cliente.",
+    "statut": "test local réussi",
+    "preuve": "Le premier résultat du test totalise 12 minutes. Le code additionne les deux sens et retient au plus dix comptes.",
+    "limite": "Tri limité à la page demandée, 50 comptes dans l’interface et 200 au maximum par requête. Aucun classement global établi.",
+    "fichiers": [
+      "apps/api/src/routes/adminDashboard.ts",
+      "apps/dashboard/app/utilisation/page.tsx"
+    ],
+    "tests": [
+      "apps/api/test/adminDashboard.test.ts#L120"
+    ],
+    "enProductionVerifie": false
+  },
+  {
+    "id": "MI-14",
+    "domaine": "Administration MIMT",
+    "fonction": "Suivi des prérequis 9-1-1",
+    "route": "/v1/admin/usage",
+    "role": "Personnel MIMT autorisé, rôle distinct du gestionnaire d’une entreprise cliente.",
+    "statut": "test local réussi",
+    "preuve": "Le rapport identifie un compte sans adresse ni acceptation enregistrée.",
+    "limite": "Portée de la page courante. Aucune vérification opérationnelle du service d’urgence.",
+    "fichiers": [
+      "apps/api/src/routes/adminDashboard.ts",
+      "apps/dashboard/app/utilisation/page.tsx"
+    ],
+    "tests": [
+      "apps/api/test/adminDashboard.test.ts#L120"
+    ],
+    "enProductionVerifie": false
+  },
+  {
+    "id": "MI-15",
+    "domaine": "Administration MIMT",
+    "fonction": "Inventaire selon l’indicatif",
+    "route": "/v1/admin/usage",
+    "role": "Personnel MIMT autorisé, rôle distinct du gestionnaire d’une entreprise cliente.",
+    "statut": "test local réussi",
+    "preuve": "Un numéro détenu est compté sous l’indicatif 514. Le calcul parcourt les numéros détenus indépendamment de la page de comptes.",
+    "limite": "Aucune disponibilité à l’achat démontrée.",
+    "fichiers": [
+      "apps/api/src/routes/adminDashboard.ts",
+      "apps/dashboard/app/utilisation/page.tsx",
+      "apps/api/src/services/accounts.ts"
+    ],
+    "tests": [
+      "apps/api/test/adminDashboard.test.ts#L120"
+    ],
+    "enProductionVerifie": false
+  },
+  {
+    "id": "MI-16",
+    "domaine": "Administration MIMT",
+    "fonction": "Répartition des abonnements par forfait et canal",
+    "route": "/v1/admin/revenue",
+    "role": "Personnel MIMT autorisé, rôle distinct du gestionnaire d’une entreprise cliente.",
+    "statut": "test local réussi",
+    "preuve": "Le scénario distingue un forfait Premium sur Stripe et un Essentiel sur le canal Apple.",
+    "limite": "Décompte des enregistrements, sans rapprochement bancaire ni total des sièges.",
+    "fichiers": [
+      "apps/api/src/routes/adminDashboard.ts",
+      "apps/dashboard/app/revenus/page.tsx"
+    ],
+    "tests": [
+      "apps/api/test/adminDashboard.test.ts#L150"
+    ],
+    "enProductionVerifie": false
+  },
+  {
+    "id": "MI-17",
+    "domaine": "Administration MIMT",
+    "fonction": "Suivi des essais",
+    "route": "/v1/admin/revenue",
+    "role": "Personnel MIMT autorisé, rôle distinct du gestionnaire d’une entreprise cliente.",
+    "statut": "test local réussi",
+    "preuve": "Un abonnement au statut d’essai figure dans la liste attendue.",
+    "limite": "Pas de taux de transformation des essais en clients payants.",
+    "fichiers": [
+      "apps/api/src/routes/adminDashboard.ts",
+      "apps/dashboard/app/revenus/page.tsx"
+    ],
+    "tests": [
+      "apps/api/test/adminDashboard.test.ts#L150"
+    ],
+    "enProductionVerifie": false
+  },
+  {
+    "id": "MI-18",
+    "domaine": "Administration MIMT",
+    "fonction": "Suivi du recouvrement",
+    "route": "/v1/admin/revenue",
+    "role": "Personnel MIMT autorisé, rôle distinct du gestionnaire d’une entreprise cliente.",
+    "statut": "test local réussi",
+    "preuve": "Un abonnement en retard est identifié. L’implémentation inclut aussi les dossiers incomplets.",
+    "limite": "Le cas incomplet n’est pas testé dans ce scénario.",
+    "fichiers": [
+      "apps/api/src/routes/adminDashboard.ts",
+      "apps/dashboard/app/revenus/page.tsx"
+    ],
+    "tests": [
+      "apps/api/test/adminDashboard.test.ts#L150"
+    ],
+    "enProductionVerifie": false
+  },
+  {
+    "id": "MI-19",
+    "domaine": "Administration MIMT",
+    "fonction": "Portée du montant mensuel estimé",
+    "route": "/v1/admin/revenue",
+    "role": "Personnel MIMT autorisé, rôle distinct du gestionnaire d’une entreprise cliente.",
+    "statut": "test local réussi",
+    "preuve": "L’essai à 29,99 $ et l’abonnement en souffrance à 12,99 $ contribuent ensemble à 42,98 $ CA dans le jeu de données.",
+    "limite": "Ce montant peut excéder les recettes encaissées. Aucun paiement réalisé.",
+    "fichiers": [
+      "apps/api/src/routes/adminDashboard.ts",
+      "apps/dashboard/app/revenus/page.tsx",
+      "apps/api/src/services/accounts.ts"
+    ],
+    "tests": [
+      "apps/api/test/adminDashboard.test.ts#L150"
+    ],
+    "enProductionVerifie": false
+  },
+  {
+    "id": "MI-20",
+    "domaine": "Administration MIMT",
+    "fonction": "Commissions à payer",
+    "route": "/v1/admin/revenue",
+    "role": "Personnel MIMT autorisé, rôle distinct du gestionnaire d’une entreprise cliente.",
+    "statut": "test local réussi",
+    "preuve": "Liste vide vérifiée.",
+    "limite": "Aucun montant positif ni versement validé ici.",
+    "fichiers": [
+      "apps/api/src/routes/adminDashboard.ts",
+      "apps/dashboard/app/revenus/page.tsx"
+    ],
+    "tests": [
+      "apps/api/test/adminDashboard.test.ts#L150"
+    ],
+    "enProductionVerifie": false
+  },
+  {
+    "id": "MI-21",
+    "domaine": "Administration MIMT",
+    "fonction": "Engagement lié aux points",
+    "route": "/v1/admin/revenue",
+    "role": "Personnel MIMT autorisé, rôle distinct du gestionnaire d’une entreprise cliente.",
+    "statut": "test local réussi",
+    "preuve": "Valeur nulle vérifiée.",
+    "limite": "Le calcul en présence de points en circulation n’est pas éprouvé ici.",
+    "fichiers": [
+      "apps/api/src/routes/adminDashboard.ts",
+      "apps/dashboard/app/revenus/page.tsx"
+    ],
+    "tests": [
+      "apps/api/test/adminDashboard.test.ts#L150"
+    ],
+    "enProductionVerifie": false
+  },
+  {
+    "id": "MI-22",
+    "domaine": "Administration MIMT",
+    "fonction": "Synthèse des événements antifraude",
+    "route": "/v1/admin/fraud",
+    "role": "Personnel MIMT autorisé, rôle distinct du gestionnaire d’une entreprise cliente.",
+    "statut": "test local réussi",
+    "preuve": "Deux événements de test sont agrégés par catégorie et décision.",
+    "limite": "Les statistiques portent sur les événements récents. Le taux d’échec des vérifications téléphoniques est explicitement indisponible.",
+    "fichiers": [
+      "apps/api/src/routes/adminDashboard.ts",
+      "apps/dashboard/app/sante/page.tsx"
+    ],
+    "tests": [
+      "apps/api/test/adminDashboard.test.ts#L187"
+    ],
+    "enProductionVerifie": false
+  },
+  {
+    "id": "MI-23",
+    "domaine": "Administration MIMT",
+    "fonction": "Santé opérationnelle",
+    "route": "/sante",
+    "role": "Personnel MIMT autorisé, rôle distinct du gestionnaire d’une entreprise cliente.",
+    "statut": "code lu",
+    "preuve": "Le tableau associe un indicateur de disponibilité de l’API aux événements récents.",
+    "limite": "Aucune mesure de disponibilité dans le temps ni garantie de qualité téléphonique.",
+    "fichiers": [
+      "apps/api/src/routes/adminDashboard.ts",
+      "apps/dashboard/app/sante/page.tsx"
+    ],
+    "tests": [],
+    "enProductionVerifie": false
+  },
+  {
+    "id": "MI-24",
+    "domaine": "Administration MIMT",
+    "fonction": "Dossiers d’assistance",
+    "route": "/v1/admin/support-queue",
+    "role": "Personnel MIMT autorisé, rôle distinct du gestionnaire d’une entreprise cliente.",
+    "statut": "test local réussi",
+    "preuve": "Le test retrouve l’utilisateur non vérifié et le dossier incomplet pour le service d’urgence.",
+    "limite": "Les listes examinent les 100 utilisateurs récents et une première page de 100 comptes, puis bornent les résultats.",
+    "fichiers": [
+      "apps/api/src/routes/adminDashboard.ts",
+      "apps/dashboard/app/soutien/page.tsx"
+    ],
+    "tests": [
+      "apps/api/test/adminDashboard.test.ts#L201"
+    ],
+    "enProductionVerifie": false
+  },
+  {
+    "id": "MI-25",
+    "domaine": "Administration MIMT",
+    "fonction": "Journal d’audit de soutien",
+    "route": "/v1/admin/support-queue",
+    "role": "Personnel MIMT autorisé, rôle distinct du gestionnaire d’une entreprise cliente.",
+    "statut": "test local réussi",
+    "preuve": "Un événement récent est retrouvé. L’assertion vérifie que les événements filtrés ont le bon acteur.",
+    "limite": "Elle ne vérifie pas explicitement que le sous-ensemble filtré est non vide.",
+    "fichiers": [
+      "apps/api/src/routes/adminDashboard.ts",
+      "apps/dashboard/app/soutien/page.tsx"
+    ],
+    "tests": [
+      "apps/api/test/adminDashboard.test.ts#L201"
+    ],
+    "enProductionVerifie": false
+  },
+  {
+    "id": "MI-26",
+    "domaine": "Coûts internes",
+    "fonction": "Accès au rapport des coûts",
+    "route": "/v1/admin/costs",
+    "role": "Personnel MIMT autorisé.",
+    "statut": "test local réussi",
+    "preuve": "Refus 401 sans utilisateur, 403 pour un client ordinaire, réponse 200 sans mise en cache pour le personnel simulé.",
+    "limite": "Rapport API distinct des six écrans de l’administration.",
+    "fichiers": [
+      "apps/api/src/routes/adminCosts.ts",
+      "apps/api/src/services/freeTier.ts",
+      "apps/dashboard/lib/api.ts"
+    ],
+    "tests": [
+      "apps/api/test/freeTier.test.ts#L236",
+      "apps/api/test/freeTier.test.ts#L244"
+    ],
+    "enProductionVerifie": false
+  },
+  {
+    "id": "MI-27",
+    "domaine": "Coûts internes",
+    "fonction": "Coût du forfait gratuit",
+    "route": "/v1/admin/costs",
+    "role": "Personnel MIMT autorisé.",
+    "statut": "test local réussi",
+    "preuve": "Scénario mensuel de 12,73 $ CA pour 150 $ CA de budget et 7,92 $ CA de frais fixes estimés.",
+    "limite": "Montants fictifs du test. Aucun relevé d’opérateur lu.",
+    "fichiers": [
+      "apps/api/src/routes/adminCosts.ts",
+      "apps/api/src/services/freeTier.ts",
+      "apps/api/src/services/accounts.ts"
+    ],
+    "tests": [
+      "apps/api/test/freeTier.test.ts#L244"
+    ],
+    "enProductionVerifie": false
+  },
+  {
+    "id": "MI-28",
+    "domaine": "Coûts internes",
+    "fonction": "Volume de lignes gratuites",
+    "route": "/v1/admin/costs",
+    "role": "Personnel MIMT autorisé.",
+    "statut": "test local réussi",
+    "preuve": "Deux nouvelles lignes du jour sur sept et trois lignes actives sur quarante dans le scénario.",
+    "limite": "Ces seuils sont propres au test. Aucune attribution réelle de ligne.",
+    "fichiers": [
+      "apps/api/src/routes/adminCosts.ts",
+      "apps/api/src/services/freeTier.ts",
+      "apps/api/src/services/accounts.ts"
+    ],
+    "tests": [
+      "apps/api/test/freeTier.test.ts#L244"
+    ],
+    "enProductionVerifie": false
+  },
+  {
+    "id": "MI-29",
+    "domaine": "Coûts internes",
+    "fonction": "Surveillance du coût quotidien",
+    "route": "Tâche quotidienne hors interface",
+    "role": "Personnel MIMT autorisé.",
+    "statut": "code lu",
+    "preuve": "Une tâche compare les coûts à un seuil et à la moyenne des six jours précédents.",
+    "limite": "Aucune exécution de cette tâche opérateur ni confirmation d’une alerte en production.",
+    "fichiers": [
+      "apps/api/src/routes/adminCosts.ts",
+      "apps/api/src/services/freeTier.ts",
+      "apps/api/src/jobs/dailyCost.ts"
+    ],
+    "tests": [],
+    "enProductionVerifie": false
+  },
+  {
+    "id": "MI-30",
+    "domaine": "Entreprise cliente",
+    "fonction": "Accès aux consommations de l’équipe",
+    "route": "/v1/business/:id/usage",
+    "role": "Propriétaire ou administrateur de cette entreprise.",
+    "statut": "test local réussi",
+    "preuve": "Un compte extérieur reçoit 404 et un simple membre 403. La réponse du propriétaire fournit la consommation commune.",
+    "limite": "Le rôle administrateur est admis par la règle du code. Le scénario positif de cette API utilise le propriétaire.",
+    "fichiers": [
+      "apps/api/src/routes/business.ts",
+      "apps/api/src/pbx/access.ts",
+      "apps/webphone/src/pages/business/Overview.tsx"
+    ],
+    "tests": [
+      "apps/api/test/business.routes.test.ts#L56",
+      "apps/api/test/business.routes.test.ts#L279"
+    ],
+    "enProductionVerifie": false
+  },
+  {
+    "id": "MI-31",
+    "domaine": "Entreprise cliente",
+    "fonction": "Affichage réservé aux gestionnaires",
+    "route": "/affaires/:businessId",
+    "role": "Propriétaire ou administrateur de cette entreprise.",
+    "statut": "test local réussi",
+    "preuve": "Le membre garde son activité et ne demande pas le rapport collectif. Un gestionnaire voit deux appels simultanés autorisés dans le test. La carte disparaît lors du passage au rôle membre.",
+    "limite": "Vue React avec API simulée, sans interaction avec un compte réel.",
+    "fichiers": [
+      "apps/api/src/routes/business.ts",
+      "apps/api/src/pbx/access.ts",
+      "apps/webphone/src/pages/business/BusinessLayout.tsx",
+      "apps/webphone/src/pages/business/Overview.tsx"
+    ],
+    "tests": [
+      "apps/webphone/src/pages/business/Overview.test.tsx#L30",
+      "apps/webphone/src/pages/business/Overview.test.tsx#L38"
+    ],
+    "enProductionVerifie": false
+  },
+  {
+    "id": "MI-32",
+    "domaine": "Entreprise cliente",
+    "fonction": "Plafonds collectifs de voix",
+    "route": "/v1/business/:id/usage",
+    "role": "Propriétaire ou administrateur de cette entreprise.",
+    "statut": "test local réussi",
+    "preuve": "Quatre lignes Affaires donnent 1 200 minutes sortantes et huit appels simultanés. Une valeur locale de neuf lignes reste plafonnée à cinq souscrites dans le scénario.",
+    "limite": "La simultanéité est une capacité. Le test ne provoque pas huit appels simultanés.",
+    "fichiers": [
+      "apps/api/src/routes/business.ts",
+      "apps/api/src/pbx/access.ts",
+      "apps/webphone/src/pages/business/Overview.tsx"
+    ],
+    "tests": [
+      "apps/api/test/business.routes.test.ts#L279"
+    ],
+    "enProductionVerifie": false
+  },
+  {
+    "id": "MI-33",
+    "domaine": "Entreprise cliente",
+    "fonction": "Consommation des messages et minutes entrantes",
+    "route": "/v1/business/:id/usage",
+    "role": "Propriétaire ou administrateur de cette entreprise.",
+    "statut": "code lu",
+    "preuve": "La réponse additionne les SMS dans les deux sens. Les plafonds entrants et de messages sont multipliés par les lignes.",
+    "limite": "Les valeurs de ces deux champs ne sont pas directement vérifiées par le test de mutualisation.",
+    "fichiers": [
+      "apps/api/src/routes/business.ts",
+      "apps/api/src/pbx/access.ts",
+      "apps/webphone/src/pages/business/Overview.tsx"
+    ],
+    "tests": [],
+    "enProductionVerifie": false
+  },
+  {
+    "id": "MI-34",
+    "domaine": "Entreprise cliente",
+    "fonction": "Minutes par utilisateur du standard",
+    "route": "/v1/business/:id/usage",
+    "role": "Propriétaire ou administrateur de cette entreprise.",
+    "statut": "code lu",
+    "preuve": "Le champ byUser regroupe par utilisateur les appels téléphoniques terminés du mois UTC et arrondit chaque appel à la minute supérieure, séparément par sens.",
+    "limite": "La carte affiche les totaux mutualisés. Aucune assertion dédiée à byUser ni exécution de la requête PostgreSQL.",
+    "fichiers": [
+      "apps/api/src/routes/business.ts",
+      "apps/api/src/pbx/access.ts",
+      "apps/api/src/repo/pbxMemory.ts",
+      "apps/api/src/repo/pbxPostgres.ts",
+      "apps/webphone/src/pages/business/Overview.tsx"
+    ],
+    "tests": [],
+    "enProductionVerifie": false
+  },
+  {
+    "id": "MI-35",
+    "domaine": "Entreprise cliente",
+    "fonction": "Journal selon le rôle",
+    "route": "/v1/business/:id/calls",
+    "role": "Gestionnaires pour l’équipe, membre pour ses propres appels.",
+    "statut": "test local réussi",
+    "preuve": "Le propriétaire obtient deux appels, le membre uniquement le sien et le tiers 404. Un curseur est renvoyé avec la limite à un.",
+    "limite": "Accès d’administrateur prévu par le code, non éprouvé distinctement du propriétaire dans ce scénario.",
+    "fichiers": [
+      "apps/api/src/routes/business.ts",
+      "apps/api/src/pbx/access.ts",
+      "apps/webphone/src/pages/business/CallReview.tsx"
+    ],
+    "tests": [
+      "apps/api/test/business.routes.test.ts#L56",
+      "apps/api/test/business.routes.test.ts#L289"
+    ],
+    "enProductionVerifie": false
+  },
+  {
+    "id": "MI-36",
+    "domaine": "Entreprise cliente",
+    "fonction": "Filtrage par ligne et date",
+    "route": "/affaires/:businessId",
+    "role": "Dans le journal accessible au rôle courant.",
+    "statut": "test local réussi",
+    "preuve": "La sélection utilise la ligne de l’entreprise, les deux bornes calendaires du fuseau de Montréal et le cas du changement d’heure.",
+    "limite": "Calcul sur les pages chargées, sans historique exhaustif.",
+    "fichiers": [
+      "apps/api/src/routes/business.ts",
+      "apps/api/src/pbx/access.ts",
+      "apps/webphone/src/lib/businessCalls.ts",
+      "apps/webphone/src/pages/business/CallReview.tsx"
+    ],
+    "tests": [
+      "apps/webphone/src/lib/businessCalls.test.ts#L58",
+      "apps/webphone/src/pages/business/CallReview.test.tsx#L22"
+    ],
+    "enProductionVerifie": false
+  },
+  {
+    "id": "MI-37",
+    "domaine": "Entreprise cliente",
+    "fonction": "Période invalide",
+    "route": "/affaires/:businessId",
+    "role": "Dans le journal accessible au rôle courant.",
+    "statut": "test local réussi",
+    "preuve": "Une période inversée affiche une alerte et masque les indicateurs.",
+    "limite": "Validation dans la vue testée, sans plateforme réelle.",
+    "fichiers": [
+      "apps/api/src/routes/business.ts",
+      "apps/api/src/pbx/access.ts",
+      "apps/webphone/src/lib/businessCalls.ts",
+      "apps/webphone/src/pages/business/CallReview.tsx"
+    ],
+    "tests": [
+      "apps/webphone/src/pages/business/CallReview.test.tsx#L47",
+      "apps/webphone/src/lib/businessCalls.test.ts#L73"
+    ],
+    "enProductionVerifie": false
+  },
+  {
+    "id": "MI-38",
+    "domaine": "Entreprise cliente",
+    "fonction": "Pagination et portée des données",
+    "route": "/affaires/:businessId",
+    "role": "Dans le journal accessible au rôle courant.",
+    "statut": "test local réussi",
+    "preuve": "Les filtres restent actifs après le chargement suivant, les doublons de page sont écartés et les compteurs reflètent la sélection.",
+    "limite": "La première page de l’API vaut 50 appels par défaut. Actualisation manuelle, aucun tableau temps réel établi.",
+    "fichiers": [
+      "apps/api/src/routes/business.ts",
+      "apps/api/src/pbx/access.ts",
+      "apps/webphone/src/lib/businessCalls.ts",
+      "apps/webphone/src/pages/business/CallReview.tsx"
+    ],
+    "tests": [
+      "apps/webphone/src/pages/business/CallReview.test.tsx#L22",
+      "apps/webphone/src/lib/businessCalls.test.ts#L15"
+    ],
+    "enProductionVerifie": false
+  },
+  {
+    "id": "MI-39",
+    "domaine": "Entreprise cliente",
+    "fonction": "Appels entrants, aboutis et manqués",
+    "route": "/affaires/:businessId",
+    "role": "Dans le journal accessible au rôle courant.",
+    "statut": "test local réussi",
+    "preuve": "Sur 12 enregistrements, 8 entrants dont 1 connecté, 2 manqués et 5 non classables.",
+    "limite": "Une connexion opérateur ne confirme ni décrochage humain ni réponse d’un agent identifié.",
+    "fichiers": [
+      "apps/api/src/routes/business.ts",
+      "apps/api/src/pbx/access.ts",
+      "apps/webphone/src/lib/businessCalls.ts",
+      "apps/webphone/src/pages/business/CallReview.tsx"
+    ],
+    "tests": [
+      "apps/webphone/src/lib/businessCalls.test.ts#L40",
+      "apps/webphone/src/pages/business/CallReview.test.tsx#L22"
+    ],
+    "enProductionVerifie": false
+  },
+  {
+    "id": "MI-40",
+    "domaine": "Entreprise cliente",
+    "fonction": "Durée totale et moyenne",
+    "route": "/affaires/:businessId",
+    "role": "Dans le journal accessible au rôle courant.",
+    "statut": "test local réussi",
+    "preuve": "Les deux sens connectés totalisent 3 661 secondes et une moyenne arrondie à 1 831 secondes. Moyenne absente sans appel connecté.",
+    "limite": "La durée connectée ne mesure pas le temps en file ni le délai avant réponse.",
+    "fichiers": [
+      "apps/api/src/routes/business.ts",
+      "apps/api/src/pbx/access.ts",
+      "apps/webphone/src/lib/businessCalls.ts",
+      "apps/webphone/src/pages/business/CallReview.tsx"
+    ],
+    "tests": [
+      "apps/webphone/src/lib/businessCalls.test.ts#L40",
+      "apps/webphone/src/pages/business/CallReview.test.tsx#L22"
+    ],
+    "enProductionVerifie": false
+  },
+  {
+    "id": "MI-41",
+    "domaine": "Entreprise cliente",
+    "fonction": "Rappels en attente",
+    "route": "/affaires/:businessId",
+    "role": "Dans le journal accessible au rôle courant.",
+    "statut": "test local réussi",
+    "preuve": "Dernier manqué par paire ligne et correspondant. Une connexion positive strictement ultérieure clôt la tâche même après la période. Appels anonymes, identifiants internes et urgences exclus.",
+    "limite": "Aucun rappel automatique. Les événements non chargés ne peuvent pas influencer la liste.",
+    "fichiers": [
+      "apps/api/src/routes/business.ts",
+      "apps/api/src/pbx/access.ts",
+      "apps/webphone/src/lib/businessCalls.ts",
+      "apps/webphone/src/pages/business/CallReview.tsx"
+    ],
+    "tests": [
+      "apps/webphone/src/lib/businessCalls.test.ts#L15",
+      "apps/webphone/src/lib/businessCalls.test.ts#L24",
+      "apps/webphone/src/lib/businessCalls.test.ts#L32",
+      "apps/webphone/src/lib/businessCalls.test.ts#L73"
+    ],
+    "enProductionVerifie": false
+  },
+  {
+    "id": "MI-42",
+    "domaine": "Entreprise cliente",
+    "fonction": "Compte rendu IA d’un appel enregistré",
+    "route": "/v1/business/:id/recordings",
+    "role": "Pro avec consentement du propriétaire, budget et configuration IA requis.",
+    "statut": "test local réussi",
+    "preuve": "La simulation produit résumé français et actions pour un propriétaire Pro ayant consenti. Absence de consentement ou forfait Affaires simple interrompt le traitement.",
+    "limite": "Transcription et modèle simulés. Aucune qualité réelle mesurée, aucune preuve de coaching en direct.",
+    "fichiers": [
+      "apps/api/src/routes/business.ts",
+      "apps/api/src/pbx/access.ts",
+      "apps/api/src/ai/callSummary.ts",
+      "apps/webphone/src/pages/business/Recordings.tsx"
+    ],
+    "tests": [
+      "apps/api/test/ai.test.ts#L509",
+      "apps/api/test/ai.test.ts#L525"
+    ],
+    "enProductionVerifie": false
+  },
+  {
+    "id": "MI-43",
+    "domaine": "Entreprise cliente",
+    "fonction": "Supervision en direct des files",
+    "route": "/affaires/:businessId",
+    "role": "Propriétaire ou administrateur de cette entreprise.",
+    "statut": "non établi",
+    "preuve": "Le bilan local des appels repose sur les enregistrements déjà chargés.",
+    "limite": "Pas de preuve de délai de réponse, taux d’abandon, disponibilité d’agents en direct ni rapport exhaustif par file.",
+    "fichiers": [
+      "apps/api/src/routes/business.ts",
+      "apps/api/src/pbx/access.ts",
+      "apps/webphone/src/lib/businessCalls.ts",
+      "apps/webphone/src/pages/business/CallReview.tsx"
+    ],
+    "tests": [],
+    "enProductionVerifie": false
+  },
+  {
+    "id": "MI-44",
+    "domaine": "Compte et usage personnel",
+    "fonction": "Accès au relevé individuel",
+    "route": "/v1/me",
+    "role": "Compte connecté.",
+    "statut": "test local réussi",
+    "preuve": "Le test distingue deux comptes fictifs, un forfait gratuit sans messages et un Premium disposant de ses propres soldes. Réponse 401 sans utilisateur.",
+    "limite": "Pas de session réelle ni de relevé opérateur.",
+    "fichiers": [
+      "apps/api/src/routes/me.ts",
+      "apps/webphone/src/pages/Account.tsx",
+      "apps/mobile/app/(tabs)/account.tsx"
+    ],
+    "tests": [
+      "apps/api/test/me.test.ts#L12",
+      "apps/api/test/me.test.ts#L24"
+    ],
+    "enProductionVerifie": false
+  },
+  {
+    "id": "MI-45",
+    "domaine": "Compte et usage personnel",
+    "fonction": "Plafonds effectifs de messages",
+    "route": "/v1/me",
+    "role": "Compte connecté.",
+    "statut": "test local réussi",
+    "preuve": "5 unités reçues et 9 envoyées donnent 14, avec 2 MMS sortants distincts. Limites de 207 messages et 25 MMS dans le scénario, sans ajouter le bonus une seconde fois.",
+    "limite": "Exemples liés au profil de test, sans engagement de prix.",
+    "fichiers": [
+      "apps/api/src/routes/me.ts",
+      "packages/shared/src/usage.ts"
+    ],
+    "tests": [
+      "apps/api/test/me.test.ts#L24",
+      "apps/mobile/src/lib/usage.test.ts#L49"
+    ],
+    "enProductionVerifie": false
+  },
+  {
+    "id": "MI-46",
+    "domaine": "Compte et usage personnel",
+    "fonction": "Plafonds de voix",
+    "route": "/v1/me",
+    "role": "Compte connecté.",
+    "statut": "test local réussi",
+    "preuve": "Limites du compte simulé à 130 minutes sortantes et 300 entrantes. Les limites reçues priment sur celles du catalogue.",
+    "limite": "Le montant consommé ne fournit aucun devis pour une destination.",
+    "fichiers": [
+      "apps/api/src/routes/me.ts",
+      "packages/shared/src/usage.ts"
+    ],
+    "tests": [
+      "apps/api/test/me.test.ts#L24",
+      "apps/mobile/src/lib/usage.test.ts#L49"
+    ],
+    "enProductionVerifie": false
+  },
+  {
+    "id": "MI-47",
+    "domaine": "Compte et usage personnel",
+    "fonction": "Consommation en essai",
+    "route": "/v1/me",
+    "role": "Compte connecté.",
+    "statut": "test local réussi",
+    "preuve": "Le scénario d’essai applique 20 minutes dans chaque sens, 20 messages et aucun MMS.",
+    "limite": "Aucun démarrage d’essai réel.",
+    "fichiers": [
+      "apps/api/src/routes/me.ts",
+      "packages/shared/src/usage.ts"
+    ],
+    "tests": [
+      "apps/api/test/me.test.ts#L45"
+    ],
+    "enProductionVerifie": false
+  },
+  {
+    "id": "MI-48",
+    "domaine": "Compte et usage personnel",
+    "fonction": "Seuils et jauges",
+    "route": "/compte",
+    "role": "Compte connecté.",
+    "statut": "test local réussi",
+    "preuve": "Le calcul partagé borne le pourcentage et avertit à 80 %. La limite est atteinte à 100 %. Une jauge à 206 sur 207 reste en avertissement.",
+    "limite": "Calculs unitaires partagés. L’affichage sur téléphone physique n’a pas été vérifié.",
+    "fichiers": [
+      "apps/api/src/routes/me.ts",
+      "packages/shared/src/usage.ts",
+      "apps/mobile/app/(tabs)/account.tsx",
+      "apps/webphone/src/pages/Account.tsx"
+    ],
+    "tests": [
+      "apps/mobile/src/lib/usage.test.ts#L5",
+      "apps/mobile/src/lib/usage.test.ts#L12",
+      "apps/mobile/src/lib/usage.test.ts#L19",
+      "apps/mobile/src/lib/usage.test.ts#L27",
+      "apps/mobile/src/lib/usage.test.ts#L37",
+      "apps/mobile/src/lib/usage.test.ts#L49"
+    ],
+    "enProductionVerifie": false
+  },
+  {
+    "id": "MI-49",
+    "domaine": "Compte et usage personnel",
+    "fonction": "Bonus de minutes",
+    "route": "/compte",
+    "role": "Compte connecté.",
+    "statut": "test local réussi",
+    "preuve": "Dans les scénarios de repli, 30 minutes supplémentaires portent la capacité interne gratuite à 150. Le test web valide aussi 60 minutes sur 120 pour la voix externe.",
+    "limite": "Les cas de repli ne démontrent aucune attribution réelle de récompenses.",
+    "fichiers": [
+      "apps/api/src/routes/me.ts",
+      "packages/shared/src/usage.ts",
+      "apps/mobile/app/(tabs)/account.tsx",
+      "apps/webphone/src/pages/Account.tsx"
+    ],
+    "tests": [
+      "apps/webphone/src/pages/Missions.test.tsx#L99",
+      "apps/mobile/src/lib/usage.test.ts#L43"
+    ],
+    "enProductionVerifie": false
+  },
+  {
+    "id": "MI-50",
+    "domaine": "Compte et usage personnel",
+    "fonction": "Solde contextualisé pendant un appel",
+    "route": "/call",
+    "role": "Compte connecté.",
+    "statut": "test local réussi",
+    "preuve": "Le calcul retient la limite confirmée applicable, écarte les situations ambiguës et évite d’associer le solde personnel à un appel professionnel.",
+    "limite": "Fonction locale testée. Aucune conversation établie et aucune mesure de consommation en continu.",
+    "fichiers": [
+      "apps/api/src/routes/me.ts",
+      "apps/mobile/src/lib/callDetail.ts"
+    ],
+    "tests": [
+      "apps/mobile/src/lib/callDetail.test.ts#L13",
+      "apps/mobile/src/lib/callDetail.test.ts#L18",
+      "apps/mobile/src/lib/callDetail.test.ts#L22",
+      "apps/mobile/src/lib/callDetail.test.ts#L29",
+      "apps/mobile/src/lib/callDetail.test.ts#L34"
+    ],
+    "enProductionVerifie": false
+  },
+  {
+    "id": "MI-51",
+    "domaine": "Compte et usage personnel",
+    "fonction": "Historique par contact et par ligne",
+    "route": "/activity",
+    "role": "Compte connecté.",
+    "statut": "test local réussi",
+    "preuve": "Les données d’un correspondant sont isolées selon la ligne exacte. Les communications internes requièrent les deux numéros et la branche vocale ne vaut pas appel abouti.",
+    "limite": "Les résultats dépendent des éléments disponibles localement.",
+    "fichiers": [
+      "apps/api/src/routes/me.ts",
+      "apps/mobile/src/lib/activity.ts",
+      "apps/mobile/app/activity.tsx"
+    ],
+    "tests": [
+      "apps/mobile/src/lib/activity.test.ts#L32",
+      "apps/mobile/src/lib/activity.test.ts#L41",
+      "apps/mobile/src/lib/activity.test.ts#L55",
+      "apps/mobile/src/lib/activity.test.ts#L64",
+      "apps/mobile/src/lib/activity.test.ts#L73"
+    ],
+    "enProductionVerifie": false
+  },
+  {
+    "id": "MI-52",
+    "domaine": "Compte et usage personnel",
+    "fonction": "Échanges à suivre",
+    "route": "/activity",
+    "role": "Compte connecté.",
+    "statut": "test local réussi",
+    "preuve": "Une conversation ultérieure aboutie sur la même ligne modifie le suivi. Un aperçu sortant ou un message vocal déjà écouté n’est pas présenté comme une réponse attendue.",
+    "limite": "Aucune synchronisation de tâches entre plusieurs agents prouvée.",
+    "fichiers": [
+      "apps/api/src/routes/me.ts",
+      "apps/mobile/src/lib/activity.ts",
+      "apps/mobile/app/activity.tsx"
+    ],
+    "tests": [
+      "apps/mobile/src/lib/activity.test.ts#L83",
+      "apps/mobile/src/lib/activity.test.ts#L90"
+    ],
+    "enProductionVerifie": false
+  },
+  {
+    "id": "MI-53",
+    "domaine": "Mesure de l’utilisation du produit",
+    "fonction": "Consentement avant mesure",
+    "route": "mimt.ca",
+    "role": "Visiteur du site public, selon son choix de consentement.",
+    "statut": "test local réussi",
+    "preuve": "Le refus ne demande pas le chargement des balises. L’accord déclenche le chargeur simulé. Le refus est la valeur par défaut si le choix enregistré manque.",
+    "limite": "Les assertions portent sur le code généré et les rappels simulés. Aucun trafic externe ni collecte réelle observés.",
+    "fichiers": [
+      "apps/web/lib/tags.ts",
+      "apps/web/lib/consent.ts",
+      "apps/web/lib/root-layout.tsx"
+    ],
+    "tests": [
+      "apps/web/test/tags.test.ts#L7",
+      "apps/web/test/tags.test.ts#L21"
+    ],
+    "enProductionVerifie": false
+  },
+  {
+    "id": "MI-54",
+    "domaine": "Mesure de l’utilisation du produit",
+    "fonction": "Configuration GA4 et Google Ads",
+    "route": "mimt.ca",
+    "role": "Visiteur du site public, selon son choix de consentement.",
+    "statut": "test local réussi",
+    "preuve": "Les identifiants de format admissible sont reconnus. Sans identifiant GA4 ni Ads, aucun chargeur gtag.js n’est produit.",
+    "limite": "Aucune propriété de mesure réelle consultée. La présence des balises sur le site déployé reste à vérifier séparément.",
+    "fichiers": [
+      "apps/web/lib/tags.ts",
+      "apps/web/lib/root-layout.tsx"
+    ],
+    "tests": [
+      "apps/web/test/tags.test.ts#L16",
+      "apps/web/test/tags.test.ts#L33"
+    ],
+    "enProductionVerifie": false
+  },
+  {
+    "id": "MI-55",
+    "domaine": "Mesure de l’utilisation du produit",
+    "fonction": "Mesure d’une réservation de numéro",
+    "route": "mimt.ca",
+    "role": "Visiteur du site public, selon son choix de consentement.",
+    "statut": "code lu",
+    "preuve": "Le sélecteur déclenche generate_lead après une retenue réussie. L’événement publicitaire conversion dépend d’une configuration supplémentaire.",
+    "limite": "Ni réservation, ni événement de conversion reçu, ni achat vérifié. Ce signal décrit une intention commerciale.",
+    "fichiers": [
+      "apps/web/lib/tags.ts",
+      "apps/web/components/NumberPicker.tsx"
+    ],
+    "tests": [],
+    "enProductionVerifie": false
+  },
+  {
+    "id": "MI-56",
+    "domaine": "Mesure de l’utilisation du produit",
+    "fonction": "Adoption fonctionnelle et fidélisation",
+    "route": "Applications et tableau interne",
+    "role": "Aucun accès de consultation de ces indicateurs établi.",
+    "statut": "non établi",
+    "preuve": "Les rapports consultés indiquent inscriptions, volumes et état des comptes. Les contrôles côté site portent sur le consentement et les balises.",
+    "limite": "Pas de mesure démontrée de l’usage par fonctionnalité, des utilisateurs actifs quotidiens et mensuels, de la rétention par cohorte ou de l’abandon à chaque étape.",
+    "fichiers": [
+      "apps/web/lib/tags.ts",
+      "apps/mobile/package.json",
+      "apps/webphone/package.json",
+      "apps/api/src/routes/adminDashboard.ts",
+      "apps/dashboard/app/page.tsx"
+    ],
+    "tests": [],
+    "enProductionVerifie": false
+  },
+  {
+    "id": "MI-57",
+    "domaine": "Mesure de l’utilisation du produit",
+    "fonction": "Parcours de conversion de bout en bout",
+    "route": "Site, application et tableau interne",
+    "role": "Aucun rapport unifié démontré.",
+    "statut": "non établi",
+    "preuve": "Le code de mesure du site et les abonnements du rapport de revenus sont deux observations séparées.",
+    "limite": "Aucun rapprochement testé de la première visite, du choix du numéro, de l’installation, du premier appel et d’un abonnement effectivement payé.",
+    "fichiers": [
+      "apps/web/lib/tags.ts",
+      "apps/web/components/NumberPicker.tsx",
+      "apps/api/src/routes/adminDashboard.ts",
+      "apps/dashboard/app/revenus/page.tsx"
+    ],
+    "tests": [],
+    "enProductionVerifie": false
+  }
+]
