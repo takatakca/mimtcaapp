@@ -1,3 +1,4 @@
+2026-12-13 | OpenAI Codex | codex/mimt-ui-lab-20261213 | done • captures à vérifier | Contrôle visuel Android séparé sur exemples fictifs | Ne jamais intégrer ni distribuer le banc de test.
 2026-12-13 | OpenAI Codex | codex/mimt-mobile-stores-20261213 | done • publication bloquée par la signature | Douze fiches mobiles, parcours natifs par ligne, diagnostic et 200 tests | Vérifier les six émulateurs et la production dans le journal de la PR mobile.
 
 2026-12-13 | OpenAI Codex | codex/mimt-envoi-visible → PR #192 dans #191 | PR #192 • CI réussie | Éviter que les boutons flottants masquent Envoyer dans le portail | Vérifier la révision du portail public après la PR #191.

@@ -1,0 +1,61 @@
+name: MIMT Android native screens with fictional data
+on:
+  push:
+    branches: [codex/mimt-ui-lab-20261213]
+permissions:
+  contents: read
+jobs:
+  samples:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @mimt/shared build
+      - run: pnpm --filter @mimt/mobile typecheck && pnpm --filter @mimt/mobile test
+      - name: Build the standalone gallery without Internet permission
+        env:
+          STORE_TARGET: apkpure
+          MIMT_VISUALS: samples
+          NODE_ENV: production
+        run: |
+          node scripts/mobile-visuals/prepare.cjs
+          cd apps/mobile
+          npx expo prebuild --platform android --no-install
+          cd android
+          ./gradlew :app:assembleRelease --no-daemon -PreactNativeArchitectures=x86_64
+          cd "$GITHUB_WORKSPACE"
+          mkdir -p out
+          cp apps/mobile/android/app/build/outputs/apk/release/app-release.apk out/examples.apk
+          (cd out && sha256sum *.apk > SHA256SUMS)
+          tools="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)"
+          metadata="$("$tools/aapt" dump badging out/examples.apk)"
+          grep -F "package: name='ca.mimt.visuals'" <<< "$metadata"
+          if grep -Fq "android.permission.INTERNET" <<< "$metadata"; then exit 1; fi
+          echo "Lab APK is offline and has its own package"
+      - name: Capture seven screens on an empty Android 35 emulator
+        run: |
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          # Reuse only the SDK and emulator preparation. This lab installs a different package.
+          sed '/^adb install /,$d' scripts/smoke/android-launch.sh > "$RUNNER_TEMP/empty-avd.sh"
+          bash "$RUNNER_TEMP/empty-avd.sh" apkpure
+          adb install out/examples.apk
+          adb shell am start -W -n ca.mimt.visuals/.MainActivity
+          python3 scripts/mobile-visuals/capture.py
+          (cd visual-proof && sha256sum *.png > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mimt-android-samples
+          path: visual-proof/
+          retention-days: 30
