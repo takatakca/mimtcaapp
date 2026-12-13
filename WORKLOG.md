@@ -1,3 +1,5 @@
+2026-12-13 | Codex | codex/mimt-20261213 | active | Comparatif, parcours natifs et Web, magasins et preuve de version | Vérifier les fonctions, les tests et la publication.
+
 2026-12-12 | GPT-5.6 Sol (superviseur flotte, écran 8) | docs/mimt-finalisation-recheck-20261211-chat → PR #190 DRAFT | docs reconciled / owner gates remain | main 7c1ab825; Verify #78 3/3 SUCCESS; Uptime #207 3 UP/0 DOWN; #189@8e137094 CI #770 + Mobile #246 SUCCESS; 7 docs reset to current main baseline then refreshed, no merge/rebase/deploy | Matt/TAKATAK decides #189/#190; owner closes Twilio/real-call/SMTP/restore/device/store/compliance gates
 
 2026-12-11 | ChatGPT GPT-5.6 Sol (écran 8, repli nuage) | fix/smtp-only-email-20261211 → PR #187 | blocked: owner SMTP config + merge approval | Resend retiré du runtime; SMTP TLS/STARTTLS + tests; tête code 1d001f83 CI #711 et PostgreSQL #380 4/4 SUCCESS; prod main c749e843 reste LIVE PASS | propriétaire: poser EMAIL_PROVIDER=smtp + SMTP_* + EMAIL_FROM dans Coolify, approuver #187; ensuite fusion + preuve LIVE + envoi fonctionnel contrôlé
