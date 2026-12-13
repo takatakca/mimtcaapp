@@ -1,5 +1,6 @@
 // Typed client for the MIMT API (apps/api). Handles bearer tokens, single-flight refresh on expiry
 // or 401, and maps every failure to a translated message key (see errors.ts).
+import { searchExactPublicNumbers, type PublicNumberSearchResponse } from "@mimt/shared";
 import Constants from "expo-constants";
 import { setPersonalisedConsent } from "../services/ads";
 import { ApiClientError, errorKeyFor } from "./errors";
@@ -240,8 +241,11 @@ export const api = {
   e911Ack: (body: E911AckRequest) => request<E911AckResponse>("POST", "/v1/e911/acknowledge", { body }),
 
   // Numbers
-  previewNumbers: (areaCode: string, signal?: AbortSignal) => request<import("@mimt/shared").PublicNumberSearchResponse>(
-    "GET", "/v1/public/numbers/search", { query: { areaCode }, auth: false, signal }),
+  previewNumbers: (areaCode: string, signal?: AbortSignal) => searchExactPublicNumbers(
+    areaCode,
+    query => request<PublicNumberSearchResponse>("GET", "/v1/public/numbers/search", { query, auth: false, signal }),
+    signal,
+  ),
   availableNumbers: (areaCode: string, signal?: AbortSignal) => request<AvailableNumbersResponse>("GET", "/v1/numbers/available", { query: { areaCode }, signal }),
   claimNumber: (e164: string, signal: AbortSignal) => request<ClaimNumberResponse>("POST", "/v1/numbers/claim", { body: { e164 }, signal, noReplay: true }),
 

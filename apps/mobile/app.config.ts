@@ -131,6 +131,12 @@ export default ({ config }: ConfigContext): ExpoConfig => {
         // Native SDK dependencies can add these to the merged manifest even when unused in JS.
         ...(storePurchases === "companion" ? ["com.android.vending.BILLING"] : []),
         ...(play ? [] : ["com.google.android.gms.permission.AD_ID"]),
+        // Some companion builds retain Google push. Their bundled SDKs must not request AdServices.
+        ...(distributionChannel === "play" ? [] : [
+          "android.permission.ACCESS_ADSERVICES_AD_ID",
+          "android.permission.ACCESS_ADSERVICES_TOPICS",
+          "android.permission.ACCESS_ADSERVICES_ATTRIBUTION",
+        ]),
       ],
       adaptiveIcon: {
         foregroundImage: "./assets/adaptive-icon.png",

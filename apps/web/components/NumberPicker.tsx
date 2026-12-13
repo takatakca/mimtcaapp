@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { formatNanp, isCanadianAreaCode, NUMBER_HOLD_MINUTES, PLANS, type NumberHoldResponse, type PaidPlanCode } from "@mimt/shared";
+import { formatNanp, isCanadianAreaCode, NUMBER_HOLD_MINUTES, PLANS, searchExactPublicNumbers, type NumberHoldResponse, type PaidPlanCode } from "@mimt/shared";
 import { API_URL, APP_URL, type Lang } from "@/lib/site";
 import { trackNumberHeld } from "@/lib/tags";
 import { memorable } from "@/lib/place";
-import { areaCodeSuggestions, exactNumbers, requestedPlan } from "@/lib/number-picker";
+import { areaCodeSuggestions, exactNumbers, readPublicNumbers, requestedPlan } from "@/lib/number-picker";
 import { price } from "@/lib/plans-view";
 import { readAffiliateTouch } from "@/lib/affiliate-link";
 
@@ -126,13 +126,17 @@ export function NumberPicker({ lang, plan: base = "lock", id = "numero" }: { lan
     const timeout = window.setTimeout(() => controller.abort(), 15000);
     setState({ kind: "searching" });
     try {
-      const res = await fetch(`${API_URL}/v1/public/numbers/search?areaCode=${query}`, { signal: controller.signal, redirect: "error" });
-      const body = await res.json().catch(() => ({}));
+      const body = await searchExactPublicNumbers(
+        query,
+        (params) => readPublicNumbers(API_URL, params, controller.signal),
+        controller.signal,
+      );
       if (mine !== seq.current) return;
-      const numbers = res.ok ? exactNumbers(body, query) : null;
-      setState(numbers ? { kind: "results", code: query, numbers } : { kind: "error", message: errorText(body?.error, fr) });
-    } catch {
-      if (mine === seq.current) setState({ kind: "error", message: errorText(undefined, fr) });
+      const numbers = exactNumbers(body, query);
+      setState(numbers ? { kind: "results", code: query, numbers } : { kind: "error", message: errorText(undefined, fr) });
+    } catch (error) {
+      const code = error && typeof error === "object" && "code" in error && typeof error.code === "string" ? error.code : undefined;
+      if (mine === seq.current) setState({ kind: "error", message: errorText(code, fr) });
     } finally {
       window.clearTimeout(timeout);
       if (mine === seq.current) active.current = null;

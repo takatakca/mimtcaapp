@@ -1,0 +1,30 @@
+name: MIMT hosting status (read only)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  release-status:
+    if: github.ref == 'refs/heads/main' && github.repository == 'takatakca/mimtcaapp'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check the current release and run offline status tests
+        run: |
+          set -euo pipefail
+          test "$(git ls-remote --exit-code https://github.com/takatakca/mimtcaapp.git refs/heads/main | cut -f1)" = "$GITHUB_SHA"
+          node --test scripts/deploy/host-status.test.mjs
+      - name: Show MIMT deployment statuses only
+        env:
+          COOLIFY_URL: ${{ secrets.COOLIFY_URL }}
+          COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
+          COOLIFY_API_UUID: ${{ secrets.COOLIFY_API_UUID }}
+          COOLIFY_WEB_UUID: ${{ vars.COOLIFY_WEB_UUID }}
+          COOLIFY_APP_UUID: ${{ vars.COOLIFY_APP_UUID }}
+        run: node scripts/deploy/host-status.mjs

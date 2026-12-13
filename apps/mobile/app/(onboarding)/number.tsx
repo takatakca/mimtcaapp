@@ -1,6 +1,6 @@
 import { Redirect, Stack, useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { Alert, Keyboard, Pressable, StyleSheet, Text, View } from "react-native";
+import { Alert, Keyboard, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { api } from "../../src/api/client";
 import { useSession } from "../../src/auth/session";
 import { Body, Button, Card, ErrorText, Field, Heading, Loading, Row, Screen, Title } from "../../src/components/ui";
@@ -33,7 +33,9 @@ export default function ChooseNumber() {
       <Body muted style={{marginBottom:spacing.lg}}>{t("numberRegion.plan")}</Body>
       <Field label={t("numberRegion.query")} value={input} onChangeText={setInput} placeholder="514"
         inputMode="numeric" keyboardType="number-pad" editable={!claiming} autoCorrect={false}
-        autoComplete="off" autoCapitalize="none" returnKeyType="done" selectTextOnFocus
+        autoComplete="off" autoCapitalize="none" returnKeyType="done"
+        // Android selects on the first focused layout, which may already contain the first digit.
+        selectTextOnFocus={Platform.OS !== "android"}
         error={error && error !== "numberRegion.short" ? t(error) : null} />
       {error === "numberRegion.short" ? <Body muted>{t(error)}</Body> : null}
       {shortcuts.length ? <View style={styles.codes}>

@@ -26,3 +26,5 @@ export * from "./security.js";
 export * from "./partners.js";
 export * from "./partnerScopes.js";
 export * from "./calendar.js";
+
+export * from "./publicInventory.js";

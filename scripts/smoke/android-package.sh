@@ -9,8 +9,8 @@ badging="$("$tools/aapt" dump badging "$apk")"
 grep -Fq "package: name='ca.mimt.app' versionCode='${ANDROID_VERSION_CODE:?}'" <<< "$badging"
 grep -Fq "launchable-activity: name='ca.mimt.app.MainActivity'" <<< "$badging"
 grep -Fq "android.permission.RECORD_AUDIO" <<< "$badging"
-if [[ "$channel" != play ]] && grep -Eq "com.android.vending.BILLING|com.google.android.gms.permission.AD_ID" <<< "$badging"; then
-  echo "::error::Unexpected Play billing or ad ID permission in $channel"
+if [[ "$channel" != play ]] && grep -Eq "com.android.vending.BILLING|com.google.android.gms.permission.AD_ID|android.permission.ACCESS_ADSERVICES_" <<< "$badging"; then
+  echo "::error::Unexpected Play billing or advertising permission in $channel"
   exit 1
 fi
 unzip -tq "$apk" assets/index.android.bundle
