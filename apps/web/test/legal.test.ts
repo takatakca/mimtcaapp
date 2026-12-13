@@ -68,3 +68,15 @@ test("retention periods in the privacy policy match the API code", () => {
   assert.equal(RETENTION.quarantineDays, 90);
   assert.equal(RETENTION.accountPurgeDays, 30);
 });
+
+test("privacy notices and Play drafts disclose both ad-supported tiers and optional reward verification", () => {
+  const root = join(web, "..", "..");
+  const privacy = readFileSync(join(web, "components/pages/PrivacyPage.tsx"), "utf8");
+  const listing = JSON.parse(readFileSync(join(root, "docs/store/android-listings.json"), "utf8")).channels.play;
+  const draft = readFileSync(join(root, "docs/store/google-play.md"), "utf8");
+  for (const sample of [privacy, draft, listing["fr-CA"].notice]) assert.match(sample, /Gratuit et Essentiel/);
+  for (const sample of [privacy, draft, listing["en-CA"].notice]) assert.match(sample, /Free and Essential/);
+  assert.match(privacy, /identifiant interne à Google AdMob/);
+  assert.match(privacy, /internal identifier with Google AdMob/);
+  assert.match(privacy, /PRIVACY_LEGAL_UPDATED\[lang\]/);
+});

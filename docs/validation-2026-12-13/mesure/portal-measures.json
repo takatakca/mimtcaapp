@@ -1,0 +1,478 @@
+{
+  "revision": "a31535f77cd7503c5f789082e3c396bbeec8d5c8",
+  "target": "portal-measures",
+  "utc": "2026-12-13T03:56:12.361Z",
+  "thirdPartyNetworkPassThrough": false,
+  "tests": [
+    {
+      "lang": "fr",
+      "stage": "demo-sign-in",
+      "pageLang": "fr-CA",
+      "preference": null,
+      "hasBanner": false,
+      "consent": null,
+      "adNpa": null,
+      "scriptHosts": [],
+      "configs": [],
+      "overrides": [],
+      "events": [],
+      "privateMarkerInCommands": false,
+      "affiliateStored": false,
+      "cookieCount": 0,
+      "adMode": null,
+      "queuedUnits": 0,
+      "traffic": {
+        "assets": 5,
+        "externalBlocked": [
+          "fonts.googleapis.com/css2"
+        ],
+        "unexpectedBlocked": [],
+        "mocked": []
+      }
+    },
+    {
+      "lang": "fr",
+      "stage": "demo-consent-off",
+      "pageLang": "fr-CA",
+      "preference": null,
+      "hasBanner": false,
+      "consent": null,
+      "adNpa": null,
+      "scriptHosts": [],
+      "configs": [],
+      "overrides": [],
+      "events": [],
+      "privateMarkerInCommands": false,
+      "affiliateStored": false,
+      "cookieCount": 0,
+      "adMode": null,
+      "queuedUnits": 0,
+      "personalisedSwitch": false,
+      "traffic": {
+        "assets": 9,
+        "externalBlocked": [
+          "fonts.googleapis.com/css2"
+        ],
+        "unexpectedBlocked": [],
+        "mocked": []
+      }
+    },
+    {
+      "lang": "fr",
+      "stage": "demo-consent-on",
+      "pageLang": "fr-CA",
+      "preference": null,
+      "hasBanner": false,
+      "consent": null,
+      "adNpa": 0,
+      "scriptHosts": [],
+      "configs": [],
+      "overrides": [],
+      "events": [],
+      "privateMarkerInCommands": false,
+      "affiliateStored": false,
+      "cookieCount": 0,
+      "adMode": null,
+      "queuedUnits": 0,
+      "personalisedSwitch": true,
+      "traffic": {
+        "assets": 9,
+        "externalBlocked": [
+          "fonts.googleapis.com/css2"
+        ],
+        "unexpectedBlocked": [],
+        "mocked": []
+      }
+    },
+    {
+      "lang": "fr",
+      "stage": "demo-consent-withdrawn",
+      "pageLang": "fr-CA",
+      "preference": null,
+      "hasBanner": false,
+      "consent": null,
+      "adNpa": 1,
+      "scriptHosts": [],
+      "configs": [],
+      "overrides": [],
+      "events": [],
+      "privateMarkerInCommands": false,
+      "affiliateStored": false,
+      "cookieCount": 0,
+      "adMode": null,
+      "queuedUnits": 0,
+      "personalisedSwitch": false,
+      "traffic": {
+        "assets": 9,
+        "externalBlocked": [
+          "fonts.googleapis.com/css2"
+        ],
+        "unexpectedBlocked": [],
+        "mocked": []
+      }
+    },
+    {
+      "lang": "fr",
+      "stage": "demo-list",
+      "pageLang": "fr-CA",
+      "preference": null,
+      "hasBanner": false,
+      "consent": null,
+      "adNpa": 1,
+      "scriptHosts": [],
+      "configs": [],
+      "overrides": [],
+      "events": [],
+      "privateMarkerInCommands": false,
+      "affiliateStored": false,
+      "cookieCount": 0,
+      "adMode": "placeholder",
+      "queuedUnits": 0,
+      "traffic": {
+        "assets": 10,
+        "externalBlocked": [
+          "fonts.googleapis.com/css2"
+        ],
+        "unexpectedBlocked": [],
+        "mocked": []
+      }
+    },
+    {
+      "lang": "fr",
+      "stage": "demo-activity",
+      "pageLang": "fr-CA",
+      "preference": null,
+      "hasBanner": false,
+      "consent": null,
+      "adNpa": 1,
+      "scriptHosts": [],
+      "configs": [],
+      "overrides": [],
+      "events": [],
+      "privateMarkerInCommands": false,
+      "affiliateStored": false,
+      "cookieCount": 0,
+      "adMode": null,
+      "queuedUnits": 0,
+      "summary": {
+        "Entrants": "3",
+        "Entrants connectés": "2",
+        "Entrants sans réponse": "1",
+        "Durée totale": "6:59",
+        "Durée moyenne": "2:20"
+      },
+      "scope": "4 sur 4 appels chargés, heure de Montréal. ",
+      "traffic": {
+        "assets": 11,
+        "externalBlocked": [
+          "fonts.googleapis.com/css2"
+        ],
+        "unexpectedBlocked": [],
+        "mocked": []
+      }
+    },
+    {
+      "lang": "fr",
+      "stage": "demo-line",
+      "pageLang": "fr-CA",
+      "preference": null,
+      "hasBanner": false,
+      "consent": null,
+      "adNpa": 1,
+      "scriptHosts": [],
+      "configs": [],
+      "overrides": [],
+      "events": [],
+      "privateMarkerInCommands": false,
+      "affiliateStored": false,
+      "cookieCount": 0,
+      "adMode": null,
+      "queuedUnits": 0,
+      "summary": {
+        "Entrants": "3",
+        "Entrants connectés": "2",
+        "Entrants sans réponse": "1",
+        "Durée totale": "6:59",
+        "Durée moyenne": "2:20"
+      },
+      "scope": "4 sur 4 appels chargés, heure de Montréal. ",
+      "traffic": {
+        "assets": 11,
+        "externalBlocked": [
+          "fonts.googleapis.com/css2"
+        ],
+        "unexpectedBlocked": [],
+        "mocked": []
+      }
+    },
+    {
+      "lang": "fr",
+      "stage": "demo-empty-range",
+      "pageLang": "fr-CA",
+      "preference": null,
+      "hasBanner": false,
+      "consent": null,
+      "adNpa": 1,
+      "scriptHosts": [],
+      "configs": [],
+      "overrides": [],
+      "events": [],
+      "privateMarkerInCommands": false,
+      "affiliateStored": false,
+      "cookieCount": 0,
+      "adMode": null,
+      "queuedUnits": 0,
+      "summary": {
+        "Entrants": "0",
+        "Entrants connectés": "0",
+        "Entrants sans réponse": "0",
+        "Durée totale": "—",
+        "Durée moyenne": "—"
+      },
+      "scope": "0 sur 4 appels chargés, heure de Montréal. ",
+      "traffic": {
+        "assets": 11,
+        "externalBlocked": [
+          "fonts.googleapis.com/css2"
+        ],
+        "unexpectedBlocked": [],
+        "mocked": []
+      }
+    },
+    {
+      "lang": "en",
+      "stage": "demo-sign-in",
+      "pageLang": "en-CA",
+      "preference": null,
+      "hasBanner": false,
+      "consent": null,
+      "adNpa": null,
+      "scriptHosts": [],
+      "configs": [],
+      "overrides": [],
+      "events": [],
+      "privateMarkerInCommands": false,
+      "affiliateStored": false,
+      "cookieCount": 0,
+      "adMode": null,
+      "queuedUnits": 0,
+      "traffic": {
+        "assets": 5,
+        "externalBlocked": [
+          "fonts.googleapis.com/css2"
+        ],
+        "unexpectedBlocked": [],
+        "mocked": []
+      }
+    },
+    {
+      "lang": "en",
+      "stage": "demo-consent-off",
+      "pageLang": "en-CA",
+      "preference": null,
+      "hasBanner": false,
+      "consent": null,
+      "adNpa": null,
+      "scriptHosts": [],
+      "configs": [],
+      "overrides": [],
+      "events": [],
+      "privateMarkerInCommands": false,
+      "affiliateStored": false,
+      "cookieCount": 0,
+      "adMode": null,
+      "queuedUnits": 0,
+      "personalisedSwitch": false,
+      "traffic": {
+        "assets": 10,
+        "externalBlocked": [
+          "fonts.googleapis.com/css2"
+        ],
+        "unexpectedBlocked": [],
+        "mocked": []
+      }
+    },
+    {
+      "lang": "en",
+      "stage": "demo-consent-on",
+      "pageLang": "en-CA",
+      "preference": null,
+      "hasBanner": false,
+      "consent": null,
+      "adNpa": 0,
+      "scriptHosts": [],
+      "configs": [],
+      "overrides": [],
+      "events": [],
+      "privateMarkerInCommands": false,
+      "affiliateStored": false,
+      "cookieCount": 0,
+      "adMode": null,
+      "queuedUnits": 0,
+      "personalisedSwitch": true,
+      "traffic": {
+        "assets": 10,
+        "externalBlocked": [
+          "fonts.googleapis.com/css2"
+        ],
+        "unexpectedBlocked": [],
+        "mocked": []
+      }
+    },
+    {
+      "lang": "en",
+      "stage": "demo-consent-withdrawn",
+      "pageLang": "en-CA",
+      "preference": null,
+      "hasBanner": false,
+      "consent": null,
+      "adNpa": 1,
+      "scriptHosts": [],
+      "configs": [],
+      "overrides": [],
+      "events": [],
+      "privateMarkerInCommands": false,
+      "affiliateStored": false,
+      "cookieCount": 0,
+      "adMode": null,
+      "queuedUnits": 0,
+      "personalisedSwitch": false,
+      "traffic": {
+        "assets": 10,
+        "externalBlocked": [
+          "fonts.googleapis.com/css2"
+        ],
+        "unexpectedBlocked": [],
+        "mocked": []
+      }
+    },
+    {
+      "lang": "en",
+      "stage": "demo-list",
+      "pageLang": "en-CA",
+      "preference": null,
+      "hasBanner": false,
+      "consent": null,
+      "adNpa": 1,
+      "scriptHosts": [],
+      "configs": [],
+      "overrides": [],
+      "events": [],
+      "privateMarkerInCommands": false,
+      "affiliateStored": false,
+      "cookieCount": 0,
+      "adMode": "placeholder",
+      "queuedUnits": 0,
+      "traffic": {
+        "assets": 11,
+        "externalBlocked": [
+          "fonts.googleapis.com/css2"
+        ],
+        "unexpectedBlocked": [],
+        "mocked": []
+      }
+    },
+    {
+      "lang": "en",
+      "stage": "demo-activity",
+      "pageLang": "en-CA",
+      "preference": null,
+      "hasBanner": false,
+      "consent": null,
+      "adNpa": 1,
+      "scriptHosts": [],
+      "configs": [],
+      "overrides": [],
+      "events": [],
+      "privateMarkerInCommands": false,
+      "affiliateStored": false,
+      "cookieCount": 0,
+      "adMode": null,
+      "queuedUnits": 0,
+      "summary": {
+        "Inbound": "3",
+        "Inbound connected": "2",
+        "Inbound unanswered": "1",
+        "Total duration": "6:59",
+        "Average duration": "2:20"
+      },
+      "scope": "4 of 4 loaded calls, Montréal time. ",
+      "traffic": {
+        "assets": 12,
+        "externalBlocked": [
+          "fonts.googleapis.com/css2"
+        ],
+        "unexpectedBlocked": [],
+        "mocked": []
+      }
+    },
+    {
+      "lang": "en",
+      "stage": "demo-line",
+      "pageLang": "en-CA",
+      "preference": null,
+      "hasBanner": false,
+      "consent": null,
+      "adNpa": 1,
+      "scriptHosts": [],
+      "configs": [],
+      "overrides": [],
+      "events": [],
+      "privateMarkerInCommands": false,
+      "affiliateStored": false,
+      "cookieCount": 0,
+      "adMode": null,
+      "queuedUnits": 0,
+      "summary": {
+        "Inbound": "3",
+        "Inbound connected": "2",
+        "Inbound unanswered": "1",
+        "Total duration": "6:59",
+        "Average duration": "2:20"
+      },
+      "scope": "4 of 4 loaded calls, Montréal time. ",
+      "traffic": {
+        "assets": 12,
+        "externalBlocked": [
+          "fonts.googleapis.com/css2"
+        ],
+        "unexpectedBlocked": [],
+        "mocked": []
+      }
+    },
+    {
+      "lang": "en",
+      "stage": "demo-empty-range",
+      "pageLang": "en-CA",
+      "preference": null,
+      "hasBanner": false,
+      "consent": null,
+      "adNpa": 1,
+      "scriptHosts": [],
+      "configs": [],
+      "overrides": [],
+      "events": [],
+      "privateMarkerInCommands": false,
+      "affiliateStored": false,
+      "cookieCount": 0,
+      "adMode": null,
+      "queuedUnits": 0,
+      "summary": {
+        "Inbound": "0",
+        "Inbound connected": "0",
+        "Inbound unanswered": "0",
+        "Total duration": "—",
+        "Average duration": "—"
+      },
+      "scope": "0 of 4 loaded calls, Montréal time. ",
+      "traffic": {
+        "assets": 12,
+        "externalBlocked": [
+          "fonts.googleapis.com/css2"
+        ],
+        "unexpectedBlocked": [],
+        "mocked": []
+      }
+    }
+  ]
+}
