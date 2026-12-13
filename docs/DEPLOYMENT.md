@@ -1,3 +1,7 @@
+## Contrôle de restauration avant mise en service — 12 décembre 2026, Écran 6
+
+Le job `drill` sur PR restaure exclusivement des données synthétiques. Le contrôle public de `685b527c2862` a réussi sur les trois domaines le 12 décembre à 20 h 46 HNE. Aucune publication requise pour tester la restauration. [Procédure](MIMT-BACKUPS.md) · [Suivi et résultats actualisés](https://github.com/takatakca/mimtcaapp/issues/128).
+
 ## État de déploiement vérifié — 2026-12-12 ~08:5x EST — PR #190 DRAFT
 
 - `main` = `7c1ab8253e791868e569edc2036def81c05992f7`; CI main run 48897822304 SUCCESS.

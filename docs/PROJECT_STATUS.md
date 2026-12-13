@@ -1,3 +1,7 @@
+## État de la restauration — 12 décembre 2026, Écran 6
+
+Les PR #189 et #190 sont intégrées. Les trois domaines servent `685b527c2862` au contrôle du 12 décembre à 20 h 46 HNE. La [confirmation de la vitrine](https://github.com/takatakca/mimtcaapp/actions/runs/49033326515/job/150883408270) a réussi. La restauration hors hôte reste à démontrer séparément de l’exercice sur données générées. [Procédure](MIMT-BACKUPS.md) · [Suivi et résultats actualisés](https://github.com/takatakca/mimtcaapp/issues/128).
+
 ## Statut projet — 2026-12-12 ~08:5x EST — snapshot PR #190 DRAFT
 
 - `main` = `7c1ab8253e791868e569edc2036def81c05992f7`; CI main run 48897822304 SUCCESS.

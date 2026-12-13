@@ -1,3 +1,7 @@
+## Relève de l’exercice PostgreSQL — 12 décembre 2026, Écran 6
+
+La vérification synthétique de la branche `codex/mimt-restore-fixture-20261212` associe `scripts/db/test-restore-fixture.sh`, le mode `--fixture` de `scripts/db/restore-drill.sh` et le workflow de restauration. Syntaxe Bash, YAML et `bash scripts/db/test-backup-mimt.sh` vérifiés localement. Lire le résultat du job `drill` de la PR avant intégration. L’exercice réel dépend d’une destination hors hôte privée via `MIMT_BACKUP_S3_BUCKET` ou `MIMT_BACKUP_URL`. Aucun déploiement par cette branche. [Procédure](MIMT-BACKUPS.md) · [Suivi et résultats actualisés](https://github.com/takatakca/mimtcaapp/issues/128).
+
 ## Reprise superviseur flotte — 2026-12-12 ~08:5x EST — état faisant foi de PR #190
 
 Cette section remplace les snapshots historiques ajoutés auparavant par cette branche lorsqu'ils les contredisent. La base documentaire ci-dessous est reprise intégralement du `main` courant avant ce bloc.

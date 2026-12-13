@@ -1,3 +1,7 @@
+## Prochaine preuve de sauvegarde — 12 décembre 2026, Écran 6
+
+Vérifier les deux rejets attendus et le retour du témoin sur PostgreSQL 17 dans le job `drill`. Garder le suivi #128 ouvert jusqu’à la restauration indépendante d’une archive récente hors hôte et au contrôle des alertes. [Procédure](MIMT-BACKUPS.md) · [Suivi et résultats actualisés](https://github.com/takatakca/mimtcaapp/issues/128).
+
 ## File de tâches — 2026-12-12 ~08:5x EST — PR #190 DRAFT
 
 - `main` = `7c1ab8253e791868e569edc2036def81c05992f7`; CI main run 48897822304 SUCCESS.

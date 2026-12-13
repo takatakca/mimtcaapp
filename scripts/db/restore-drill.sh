@@ -13,7 +13,10 @@ set -Eeuo pipefail
 umask 077
 
 die() { printf 'restore drill FAILED: %s\n' "$*" >&2; exit 1; }
-[[ $# -eq 1 ]] || die "usage: restore-drill.sh <dump-file>"
+# Only the generated fixture has an exact known data set and migration list.
+fixture=false
+if [[ "${1:-}" == "--fixture" ]]; then fixture=true; shift; fi
+[[ $# -eq 1 ]] || die "usage: restore-drill.sh [--fixture] <dump-file>"
 dump="$1"
 [[ -s "$dump" ]] || die "dump file is missing or empty: $dump"
 [[ -n "${DRILL_DATABASE_URL:-}" ]] || die "DRILL_DATABASE_URL is required (throwaway server, superuser)"
@@ -66,6 +69,12 @@ fi
 expected="$(sed -n '/MIGRATION_ORDER = \[/,/\]/p' "$root/apps/api/src/jobs/migrateStandalone.ts" | grep -oE '"[0-9]{4}_[a-z0-9_]+\.sql"' | tr -d '"' | sort)"
 [[ -n "$expected" ]] || die "could not read MIGRATION_ORDER from apps/api/src/jobs/migrateStandalone.ts"
 applied="$(psql -At "$drill_url" -c "select name from mimt_schema_migrations order by name" 2>/dev/null | sort)" || die "mimt_schema_migrations is missing"
+if [[ "$fixture" == true ]]; then
+  [[ "$applied" == "$expected" ]] || die "fixture migration list differs from MIGRATION_ORDER"
+  witness="$(psql -X -At -v ON_ERROR_STOP=1 "$drill_url" -c "select count(*) from public.users where locale = 'fr-CA' and display_name = 'Drill'")"
+  [[ "$witness" == 1 ]] || die "fixture witness missing or duplicated"
+  echo "fixture: exact migration list and one witness restored"
+fi
 missing="$(comm -23 <(printf '%s\n' "$expected") <(printf '%s\n' "$applied"))"
 if [[ -n "$missing" ]]; then
   # A backup taken before the newest deploy legitimately lacks the newest migrations; anything older is a failure.
