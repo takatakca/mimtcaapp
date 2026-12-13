@@ -17,12 +17,12 @@ jobs:
         with:
           name: mimt-android-test-apk
           path: out
-          run-id: 49066065423
+          run-id: 49068186863
           github-token: ${{ github.token }}
       - name: Verify the exact artifact and use only the public number search
         run: |
           set -euo pipefail
-          test "$(sha256sum out/*.apk |cut -d ' ' -f1)" = 'fd0d97f3a9d0de9474560f25ce75d74fa971e08c5435d10d782e714b4976e2e5'
+          test "$(sha256sum out/*.apk |cut -d ' ' -f1)" = '767d670ca256e170d7e177d7caec19e394304fd938c03edcac5f80114a17f3d9'
           sha256sum out/*.apk
           sed 's#python3 scripts/smoke/android-welcome.py#python3 scripts/smoke/public-area-test.py#' scripts/smoke/android-launch.sh > "$RUNNER_TEMP/area.sh"
           bash "$RUNNER_TEMP/area.sh" play
