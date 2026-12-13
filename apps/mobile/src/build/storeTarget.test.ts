@@ -91,7 +91,7 @@ describe("Android storefronts and native push routing", () => {
     }
   });
 
-  it("removes AdServices only from the five non-Play storefronts, independent of their push provider", () => {
+  it("removes AdServices only from the six non-Play storefronts, independent of their push provider", () => {
     const permissions = [
       "android.permission.ACCESS_ADSERVICES_AD_ID",
       "android.permission.ACCESS_ADSERVICES_TOPICS",
@@ -113,6 +113,20 @@ describe("Android storefronts and native push routing", () => {
     expect(adsAllowed({})).toBe(true);
     expect(adsAllowed({ adsEnabled: true })).toBe(true);
     expect(adsAllowed({ adsEnabled: false })).toBe(false);
+  });
+
+  it("keeps Uptodown metadata within its publisher limits", () => {
+    const listings = JSON.parse(readFileSync(join(root, "../../docs/store/android-listings.json"), "utf8")) as {
+      channels: { uptodown: Record<string, { short: string; notice: string }> };
+      locales: Record<string, { intro: string; features: string[]; conditions: string; emergency: string }>;
+    };
+    for (const locale of ["fr-CA", "en-CA"]) {
+      const channel = listings.channels.uptodown[locale];
+      const base = listings.locales[locale];
+      const description = [base.intro, channel.notice, base.features.join(" "), base.conditions, base.emergency].join(" ");
+      expect(channel.short.length).toBeLessThanOrEqual(70);
+      expect(description.trim().split(/\\s+/).length).toBeGreaterThanOrEqual(50);
+    }
   });
 
   it("eas.json has an APK profile per store, with the matching STORE_TARGET, and keeps the Play app bundle", () => {
