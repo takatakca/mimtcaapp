@@ -1,5 +1,7 @@
 # Publicités · décisions par écran
 
+> **Conditions actuelles de diffusion.** [Mesure et consentement](https://github.com/takatakca/mimtcaapp/tree/39995e26fd8eadf01cb45dfc78151eb55fcee4cb/docs/validation-2026-12-13). Les résultats antérieurs sous débogage et les douze simulations ci-dessous sont distincts des [contrôles en production](livraison.md).
+
 [Sommaire](README.md) · 13 décembre 2026 UTC
 
 | ID | Emplacement | Format et déclencheur | Fréquence et suppression | Preuve ou limite |

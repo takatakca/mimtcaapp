@@ -1,3 +1,7 @@
+## 2026-12-13 • MIMT • Vérification de la diffusion
+
+Paquet 262 au commit 39995e2. Écart de versions confirmé. La PR 198 corrige la saisie Android. Vérifier le test d’installation et le contrat de recherche sur le prochain APK. [Sept conditions et preuves](preuves-2026-12-13/livraison.md) · [Relevé des services](preuves-2026-12-13/production.md). Aucune soumission Play. Signé par OpenAI Codex.
+
 ## 2026-12-13 • Vérification de la PR 194 au commit aab8426
 
 [Dossier signé](preuves-2026-12-13/README.md) et [preuves HTTP et CI](preuves-2026-12-13/production.md). État public non confirmé. Les tests locaux sont séparés des contrôles de disponibilité. Prochaine action, vérifier la reprise des trois services et le lancement de chaque paquet puis compléter les contrôles de signature et de distribution. Aucune opération de publication depuis cette branche documentaire.

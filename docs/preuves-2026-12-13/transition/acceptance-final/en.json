@@ -1,0 +1,111 @@
+{
+  "at": "2026-12-13T04:37:00.110Z",
+  "lang": "en",
+  "website": "https://mimt.ca",
+  "path": "/en/privacy/",
+  "states": [
+    {
+      "label": "initial",
+      "permissions": [
+        "denied",
+        "denied",
+        "denied",
+        "denied"
+      ],
+      "banner": true,
+      "analyticsEnabled": null,
+      "analyticsTagConfigured": false,
+      "adsTagConfigured": false,
+      "adSenseRequested": false,
+      "numberEvents": 0
+    },
+    {
+      "label": "refusal",
+      "permissions": [
+        "denied",
+        "denied",
+        "denied",
+        "denied"
+      ],
+      "banner": false,
+      "analyticsEnabled": null,
+      "analyticsTagConfigured": false,
+      "adsTagConfigured": false,
+      "adSenseRequested": false,
+      "numberEvents": 0
+    },
+    {
+      "label": "refusal persisted",
+      "permissions": [
+        "denied",
+        "denied",
+        "denied",
+        "denied"
+      ],
+      "banner": false,
+      "analyticsEnabled": null,
+      "analyticsTagConfigured": false,
+      "adsTagConfigured": false,
+      "adSenseRequested": false,
+      "numberEvents": 0
+    },
+    {
+      "label": "local grant, external requests blocked",
+      "permissions": [
+        "granted",
+        "granted",
+        "granted",
+        "granted"
+      ],
+      "banner": false,
+      "analyticsEnabled": null,
+      "analyticsTagConfigured": false,
+      "adsTagConfigured": false,
+      "adSenseRequested": true,
+      "numberEvents": 0
+    },
+    {
+      "label": "withdrawal",
+      "permissions": [
+        "denied",
+        "denied",
+        "denied",
+        "denied"
+      ],
+      "banner": false,
+      "analyticsEnabled": null,
+      "analyticsTagConfigured": false,
+      "adsTagConfigured": false,
+      "adSenseRequested": true,
+      "numberEvents": 0
+    },
+    {
+      "label": "withdrawal persisted",
+      "permissions": [
+        "denied",
+        "denied",
+        "denied",
+        "denied"
+      ],
+      "banner": false,
+      "analyticsEnabled": null,
+      "analyticsTagConfigured": false,
+      "adsTagConfigured": false,
+      "adSenseRequested": false,
+      "numberEvents": 0
+    }
+  ],
+  "externalNetwork": false,
+  "status": 200,
+  "disclosures": {
+    "plans": false,
+    "partner": false,
+    "reward": false
+  },
+  "consentConfirmed": true,
+  "pickerGateConfirmed": false,
+  "result": "PARTIAL",
+  "jsErrors": 0,
+  "blockedExternal": 1,
+  "blockedWrites": 0
+}

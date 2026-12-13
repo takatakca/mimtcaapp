@@ -1,3 +1,5 @@
+2026-12-13 | OpenAI Codex | codex/mimt-preuves-20261213 | contrôles de production | Paquet 262 au commit 39995e2. Écart de versions confirmé. La PR 198 corrige la saisie Android. Vérifier le test d’installation et le contrat de recherche sur le prochain APK. | Maintenir les sept conditions de diffusion.
+
 2026-12-13 | OpenAI Codex | codex/mimt-preuves-20261213 | done • déploiement non confirmé | 48 captures Android, activation portail simulée, incident du 13 décembre | Refaire le contrôle Android après les correctifs de l’écran d’inscription et de disponibilité.
 
 2026-12-13 | OpenAI Codex | codex/mimt-preuves-20261213 | done • preuve intermédiaire | 234 visuels, 936 critères et 773 parcours sur la PR 194 | Contrôler les résultats Android et les surfaces publiques.

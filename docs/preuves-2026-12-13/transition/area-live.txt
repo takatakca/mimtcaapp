@@ -1,0 +1,6 @@
+{"at":"2026-12-13T04:37:46.140Z","url":"https://app.mimt.ca/numero","width":390,"queries":[],"status":[],"blockedWrites":0,"http":200,"result":"FAIL","reason":"expect(locator).toHaveAttribute(expected) failed"}
+{"at":"2026-12-13T04:37:52.224Z","url":"https://app.mimt.ca/connexion/texto","width":390,"queries":[],"status":[],"blockedWrites":0,"http":200,"rejectInvalidPhone":true,"file":"signup.png","result":"PASS"}
+{"at":"2026-12-13T04:37:53.648Z","url":"https://mimt.ca/#numero","width":360,"queries":[],"status":[],"blockedWrites":0,"http":200,"result":"FAIL","reason":"expect(locator).toHaveAttribute(expected) failed"}
+{"at":"2026-12-13T04:38:01.610Z","url":"https://mimt.ca/en/#numero","width":1280,"queries":[],"status":[],"blockedWrites":0,"http":200,"result":"FAIL","reason":"expect(locator).toHaveAttribute(expected) failed"}
+{"at":"2026-12-13T04:38:08.866Z","url":"https://mimt.ca/affaires/#numero-affaires","width":1280,"queries":[],"status":[],"blockedWrites":0,"http":200,"result":"FAIL","reason":"expect(locator).toHaveAttribute(expected) failed"}
+{"at":"2026-12-13T04:38:16.030Z","url":"https://mimt.ca/en/business/#numero-affaires","width":360,"queries":[],"status":[],"blockedWrites":0,"http":200,"result":"FAIL","reason":"expect(locator).toHaveAttribute(expected) failed"}

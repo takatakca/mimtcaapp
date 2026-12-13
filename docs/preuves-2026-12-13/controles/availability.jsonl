@@ -2,3 +2,15 @@
 {"at": "2026-12-13T03:09:41+00:00", "url": "https://app.mimt.ca/connexion", "status": "503", "tls": "0", "seconds": "5.100117", "bytes": 91, "curl": 0, "kind": "timeout"}
 {"at": "2026-12-13T03:09:47+00:00", "url": "https://api.mimt.ca/healthz", "status": "503", "tls": "0", "seconds": "5.204159", "bytes": 91, "curl": 0, "kind": "timeout"}
 {"at": "2026-12-13T03:09:53+00:00", "url": "https://play.google.com/store/apps/details?id=ca.mimt.app&hl=en_CA&gl=CA", "status": "404", "tls": "0", "seconds": "0.385388", "bytes": 1673, "curl": 0}
+{"at": "2026-12-13T03:31:12+00:00", "url": "https://mimt.ca/", "status": "200", "tls": "0", "seconds": "0.803282", "bytes": 160850, "curl": 0}
+{"at": "2026-12-13T03:31:14+00:00", "url": "https://app.mimt.ca/connexion", "status": "200", "tls": "0", "seconds": "0.221232", "bytes": 1183, "curl": 0}
+{"at": "2026-12-13T03:31:15+00:00", "url": "https://api.mimt.ca/healthz", "status": "200", "tls": "0", "seconds": "0.166733", "bytes": 11, "curl": 0}
+{"at": "2026-12-13T03:31:16+00:00", "url": "https://play.google.com/store/apps/details?id=ca.mimt.app&hl=en_CA&gl=CA", "status": "404", "tls": "0", "seconds": "0.276641", "bytes": 1673, "curl": 0}
+{"at": "2026-12-13T04:21:12+00:00", "url": "https://mimt.ca/", "status": "200", "tls": "0", "seconds": "0.405374", "bytes": 160850, "curl": 0}
+{"at": "2026-12-13T04:21:14+00:00", "url": "https://app.mimt.ca/connexion", "status": "200", "tls": "0", "seconds": "0.142942", "bytes": 1183, "curl": 0}
+{"at": "2026-12-13T04:21:15+00:00", "url": "https://api.mimt.ca/healthz", "status": "200", "tls": "0", "seconds": "0.153518", "bytes": 11, "curl": 0}
+{"at": "2026-12-13T04:21:16+00:00", "url": "https://play.google.com/store/apps/details?id=ca.mimt.app&hl=en_CA&gl=CA", "status": "404", "tls": "0", "seconds": "0.292584", "bytes": 1673, "curl": 0}
+{"at": "2026-12-13T04:30:27+00:00", "url": "https://mimt.ca/", "status": "200", "tls": "0", "seconds": "0.405831", "bytes": 160850, "curl": 0}
+{"at": "2026-12-13T04:30:29+00:00", "url": "https://app.mimt.ca/connexion", "status": "200", "tls": "0", "seconds": "0.157007", "bytes": 1183, "curl": 0}
+{"at": "2026-12-13T04:30:30+00:00", "url": "https://api.mimt.ca/healthz", "status": "503", "tls": "0", "seconds": "0.182644", "bytes": 3492, "curl": 0, "kind": "service unavailable"}
+{"at": "2026-12-13T04:30:31+00:00", "url": "https://play.google.com/store/apps/details?id=ca.mimt.app&hl=en_CA&gl=CA", "status": "404", "tls": "0", "seconds": "0.274343", "bytes": 1673, "curl": 0}

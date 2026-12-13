@@ -4,6 +4,8 @@
 
 Chaque entrée situe une action ou un état. L’état global concerne le parcours complet. Une capture d’écran ou un test automatisé peut confirmer un sous-ensemble. Consulter les [preuves par action](controle.md). Les limites font partie de la décision de mise en service.
 
+Mise à jour du 13 décembre · [Preuves complémentaires](https://github.com/takatakca/mimtcaapp/tree/19d4e5380098875a47d10754329c3e0b61eab670/docs/validation-2026-12-13). Les autres relevés conservent leurs liens de référence.
+
 ## MOB001 · Navigation et chargement de la session
 
 Android et iOS · `/` · **Implémenté, non prouvé en production**
@@ -32,19 +34,19 @@ Android et iOS · `/` · **Implémenté, non prouvé en production**
 - **Limites** — Un enregistrement réussi ne garantit pas que le téléphone sonne.
 - **Sources** — [_layout.tsx](https://github.com/takatakca/mimtcaapp/blob/aab842679edbe46dbbeb60dd3b4916d48de929cc/apps/mobile/app/_layout.tsx) · [call.ts](https://github.com/takatakca/mimtcaapp/blob/aab842679edbe46dbbeb60dd3b4916d48de929cc/apps/mobile/src/services/call.ts) · [pushConfig.ts](https://github.com/takatakca/mimtcaapp/blob/aab842679edbe46dbbeb60dd3b4916d48de929cc/apps/mobile/src/lib/pushConfig.ts)
 
-## MOB003 · Permission d’alertes et ouverture d’un fil
+## MOB003 · Permission d’alertes, ouverture d’un fil et du répondeur
 
 Android et iOS · `/` · **Implémenté, non prouvé en production**
 
-- **Parcours** — Au démarrage connecté, demande la permission si nécessaire, crée le canal Android de haute importance et inscrit le jeton du terminal. Toucher une notification compatible ouvre le fil associé.
+- **Parcours** — Au démarrage connecté, demande la permission si nécessaire, crée le canal Android de haute importance et inscrit le jeton du terminal. Toucher une notification compatible ouvre le fil associé. Un avis générique de nouveau vocal ouvre le répondeur de la session courante.
 - **Conditions et autorisations** — Appareil physique. APNs ou FCM selon plateforme, chemins ADM ou HMS dépendants du module natif disponible.
 - **Chargement** — Traitement silencieux.
 - **Vide** — Sans jeton ou sans module compatible, l’inscription ne se fait pas.
 - **Erreur** — Refus ou exception sans message dédié dans la pile.
 - **Hors ligne** — Le jeton ne peut pas être enregistré auprès de l’API.
-- **Succès** — Un correspondant valide est encodé dans la route du fil.
-- **Limites** — Vérifier séparément chaque distribution et le démarrage à froid.
-- **Sources** — [_layout.tsx](https://github.com/takatakca/mimtcaapp/blob/aab842679edbe46dbbeb60dd3b4916d48de929cc/apps/mobile/app/_layout.tsx) · [push.ts](https://github.com/takatakca/mimtcaapp/blob/aab842679edbe46dbbeb60dd3b4916d48de929cc/apps/mobile/src/services/push.ts) · [nativePushProvider.ts](https://github.com/takatakca/mimtcaapp/blob/aab842679edbe46dbbeb60dd3b4916d48de929cc/apps/mobile/src/lib/nativePushProvider.ts) · [pushTapTarget.ts](https://github.com/takatakca/mimtcaapp/blob/aab842679edbe46dbbeb60dd3b4916d48de929cc/apps/mobile/src/lib/pushTapTarget.ts) · [app.config.ts](https://github.com/takatakca/mimtcaapp/blob/aab842679edbe46dbbeb60dd3b4916d48de929cc/apps/mobile/app.config.ts)
+- **Succès** — Un correspondant valide est encodé dans la route du fil. Le parcours /messagerie ouvre /voicemail. Pendant un appel, la navigation reste sur l’appel.
+- **Limites** — Vérifier séparément chaque distribution et le démarrage à froid. Aucun nom ni extrait audio dans le nouvel avis de vocal. L’avis est tenté une seule fois.
+- **Sources** — [_layout.tsx](https://github.com/takatakca/mimtcaapp/blob/19d4e5380098875a47d10754329c3e0b61eab670/apps/mobile/app/_layout.tsx) · [push.ts](https://github.com/takatakca/mimtcaapp/blob/19d4e5380098875a47d10754329c3e0b61eab670/apps/mobile/src/services/push.ts) · [nativePushProvider.ts](https://github.com/takatakca/mimtcaapp/blob/19d4e5380098875a47d10754329c3e0b61eab670/apps/mobile/src/lib/nativePushProvider.ts) · [pushTapTarget.ts](https://github.com/takatakca/mimtcaapp/blob/19d4e5380098875a47d10754329c3e0b61eab670/apps/mobile/src/lib/pushTapTarget.ts) · [app.config.ts](https://github.com/takatakca/mimtcaapp/blob/19d4e5380098875a47d10754329c3e0b61eab670/apps/mobile/app.config.ts) · [voicemailPush.ts](https://github.com/takatakca/mimtcaapp/blob/19d4e5380098875a47d10754329c3e0b61eab670/apps/api/src/services/voicemailPush.ts)
 
 ## MOB004 · Choix de l’étape initiale
 
@@ -232,43 +234,43 @@ Android et iOS · `/number` · **Implémenté, non prouvé en production**
 
 Android et iOS · `/number` · **Implémenté, non prouvé en production**
 
-- **Parcours** — Interroge la recherche publique pour un visiteur ou un compte non admissible. Les membres admissibles obtiennent l’inventaire authentifié. Numéros affichés au format local, dédoublonnés et contrôlés sur le préfixe exact.
-- **Conditions et autorisations** — La consultation publique ne retient aucun numéro. Le visiteur peut rejoindre la connexion depuis les résultats.
-- **Chargement** — Attente de 350 ms après saisie puis indicateur. Un changement de compte ou de code retire les anciens résultats.
-- **Vide** — Aucun numéro libre et bouton pour réessayer.
-- **Erreur** — Résultat incompatible, défaillance ou réponse sans correspondance valide affichés comme indisponibles.
-- **Hors ligne** — Requête impossible, nouvelle tentative manuelle.
-- **Succès** — Liste consultable pour l’indicatif demandé.
-- **Limites** — Aucune garantie de disponibilité avant confirmation.
-- **Sources** — [number.tsx](https://github.com/takatakca/mimtcaapp/blob/aab842679edbe46dbbeb60dd3b4916d48de929cc/apps/mobile/app/%28onboarding%29/number.tsx) · [numberRegion.ts](https://github.com/takatakca/mimtcaapp/blob/aab842679edbe46dbbeb60dd3b4916d48de929cc/apps/mobile/src/lib/numberRegion.ts) · [onboarding.ts](https://github.com/takatakca/mimtcaapp/blob/aab842679edbe46dbbeb60dd3b4916d48de929cc/apps/mobile/src/lib/onboarding.ts) · [client.ts](https://github.com/takatakca/mimtcaapp/blob/aab842679edbe46dbbeb60dd3b4916d48de929cc/apps/mobile/src/api/client.ts)
+- **Parcours** — Lire les numéros disponibles pour l’indicatif canadien exact. Les visiteurs et comptes inadmissibles peuvent consulter l’inventaire public. Les comptes admissibles interrogent l’inventaire authentifié.
+- **Conditions et autorisations** — Un indicatif valide de trois chiffres. Aucune sélection de ville.
+- **Chargement** — Après 350 ms de stabilité, indicateur de progression avec libellé visible et accessible. Délai maximal de huit secondes pour chaque recherche.
+- **Vide** — Aucun choix disponible et bouton pour relancer la recherche.
+- **Erreur** — Erreur de service, indicatif incohérent ou délai dépassé, avec possibilité de relancer la recherche.
+- **Hors ligne** — La recherche exige le réseau. Les réponses tardives sont ignorées.
+- **Succès** — Liste de numéros uniques correspondant exactement à l’indicatif saisi.
+- **Limites** — La disponibilité peut changer avant l’attribution.
+- **Sources** — [number.tsx](https://github.com/takatakca/mimtcaapp/blob/19d4e5380098875a47d10754329c3e0b61eab670/apps/mobile/app/%28onboarding%29/number.tsx) · [numberRegion.ts](https://github.com/takatakca/mimtcaapp/blob/19d4e5380098875a47d10754329c3e0b61eab670/apps/mobile/src/lib/numberRegion.ts) · [onboarding.ts](https://github.com/takatakca/mimtcaapp/blob/19d4e5380098875a47d10754329c3e0b61eab670/apps/mobile/src/lib/onboarding.ts) · [client.ts](https://github.com/takatakca/mimtcaapp/blob/19d4e5380098875a47d10754329c3e0b61eab670/apps/mobile/src/api/client.ts) · [numberClaim.ts](https://github.com/takatakca/mimtcaapp/blob/19d4e5380098875a47d10754329c3e0b61eab670/apps/mobile/src/lib/numberClaim.ts) · [ui.tsx](https://github.com/takatakca/mimtcaapp/blob/19d4e5380098875a47d10754329c3e0b61eab670/apps/mobile/src/components/ui.tsx)
 
 ## MOB018 · Confirmation d’attribution du numéro
 
 Android et iOS · `/number` · **Implémenté, non prouvé en production**
 
-- **Parcours** — Le membre choisit une ligne admissible, puis annule ou confirme dans une alerte. Transmission au service d’attribution uniquement après confirmation.
-- **Conditions et autorisations** — Compte connecté, adresse et avis valides, forfait numéroté sans ligne, contrôles serveur dont vérification et limites. L’attribution peut occasionner un coût opérateur.
-- **Chargement** — Verrou contre le double appui et champs désactivés.
-- **Vide** — Aucune attribution sans ligne proposée.
-- **Erreur** — Erreur traduite et rechargement de l’inventaire. En mode achat intégré, lien vers Compte si forfait requis.
-- **Hors ligne** — Aucune attribution hors ligne.
-- **Succès** — Actualise le profil et ouvre la fin avec le numéro.
-- **Limites** — Une confirmation réelle n’a pas été déclenchée.
-- **Sources** — [number.tsx](https://github.com/takatakca/mimtcaapp/blob/aab842679edbe46dbbeb60dd3b4916d48de929cc/apps/mobile/app/%28onboarding%29/number.tsx) · [onboarding.ts](https://github.com/takatakca/mimtcaapp/blob/aab842679edbe46dbbeb60dd3b4916d48de929cc/apps/mobile/src/lib/onboarding.ts) · [numbers.ts](https://github.com/takatakca/mimtcaapp/blob/aab842679edbe46dbbeb60dd3b4916d48de929cc/apps/api/src/routes/numbers.ts) · [storeMode.ts](https://github.com/takatakca/mimtcaapp/blob/aab842679edbe46dbbeb60dd3b4916d48de929cc/apps/mobile/src/lib/storeMode.ts)
+- **Parcours** — Choisir un numéro puis confirmer explicitement après lecture de l’avertissement sur les frais possibles. L’application revérifie le profil et l’inventaire avant d’envoyer une demande unique. Le clavier reste disponible.
+- **Conditions et autorisations** — Compte admissible à une première ligne, forfait avec numéro, adresse 9-1-1 enregistrée, avis accepté. Contrôles du serveur conservés.
+- **Chargement** — Indicateur de progression. Contrôles préalables limités à huit secondes, demande limitée à trente secondes.
+- **Vide** — Un visiteur ou un compte Gratuit ne peut pas commander depuis cet écran.
+- **Erreur** — Un refus explicite permet une nouvelle sélection. Une issue incertaine mène à la vérification sans rejouer la demande.
+- **Hors ligne** — Aucun envoi si les contrôles préalables échouent. Après envoi, une perte de connexion laisse la demande en attente de vérification.
+- **Succès** — L’écran de résultat affiche le statut associé au seul compte concerné.
+- **Limites** — Le suivi est conservé en mémoire pendant la navigation. Pas de garantie interappareils ou après fermeture complète.
+- **Sources** — [number.tsx](https://github.com/takatakca/mimtcaapp/blob/19d4e5380098875a47d10754329c3e0b61eab670/apps/mobile/app/%28onboarding%29/number.tsx) · [onboarding.ts](https://github.com/takatakca/mimtcaapp/blob/19d4e5380098875a47d10754329c3e0b61eab670/apps/mobile/src/lib/onboarding.ts) · [numbers.ts](https://github.com/takatakca/mimtcaapp/blob/19d4e5380098875a47d10754329c3e0b61eab670/apps/api/src/routes/numbers.ts) · [storeMode.ts](https://github.com/takatakca/mimtcaapp/blob/19d4e5380098875a47d10754329c3e0b61eab670/apps/mobile/src/lib/storeMode.ts) · [numberClaim.ts](https://github.com/takatakca/mimtcaapp/blob/19d4e5380098875a47d10754329c3e0b61eab670/apps/mobile/src/lib/numberClaim.ts) · [client.ts](https://github.com/takatakca/mimtcaapp/blob/19d4e5380098875a47d10754329c3e0b61eab670/apps/mobile/src/api/client.ts) · [claim.test.ts](https://github.com/takatakca/mimtcaapp/blob/19d4e5380098875a47d10754329c3e0b61eab670/apps/mobile/src/api/claim.test.ts) · [numberClaim.test.ts](https://github.com/takatakca/mimtcaapp/blob/19d4e5380098875a47d10754329c3e0b61eab670/apps/mobile/src/lib/numberClaim.test.ts)
 
 ## MOB019 · Fin d’inscription
 
 Android et iOS · `/done` · **Implémenté, non prouvé en production**
 
-- **Parcours** — Présente la marque, le numéro formaté reçu en paramètre et un bouton pour ouvrir les messages.
-- **Conditions et autorisations** — Normalement atteint après attribution réussie.
-- **Chargement** — Sans objet.
-- **Vide** — Numéro vide si la route est ouverte sans paramètre.
-- **Erreur** — Pas de contrôle d’attribution sur cette page.
-- **Hors ligne** — Commande disponible localement.
-- **Succès** — Remplace la route par les messages.
-- **Limites** — Le texte seul ne vérifie pas les appels ou les textos.
-- **Sources** — [done.tsx](https://github.com/takatakca/mimtcaapp/blob/aab842679edbe46dbbeb60dd3b4916d48de929cc/apps/mobile/app/%28onboarding%29/done.tsx) · [dial.ts](https://github.com/takatakca/mimtcaapp/blob/aab842679edbe46dbbeb60dd3b4916d48de929cc/apps/mobile/src/lib/dial.ts)
+- **Parcours** — L’écran ignore les paramètres du lien. Il compare le numéro demandé au profil actualisé du même utilisateur et du même compte.
+- **Conditions et autorisations** — Une demande en mémoire est requise. Sans demande, retour au parcours normal. Le compte Gratuit conserve son parcours par identifiant.
+- **Chargement** — La lecture du profil est limitée à huit secondes.
+- **Vide** — Sans ligne active correspondante, aucune confirmation de réussite.
+- **Erreur** — L’état incertain permet de consulter à nouveau le profil sans nouvelle commande. Accès au compte et au clavier.
+- **Hors ligne** — La vérification reste en attente du réseau.
+- **Succès** — Une ligne active correspondante doit avoir un identifiant valide, égal à celui du reçu lorsqu’il est disponible. Accès aux messages.
+- **Limites** — Une ligne active au profil ne prouve ni la sonnerie ni la livraison de messages par l’opérateur.
+- **Sources** — [done.tsx](https://github.com/takatakca/mimtcaapp/blob/19d4e5380098875a47d10754329c3e0b61eab670/apps/mobile/app/%28onboarding%29/done.tsx) · [dial.ts](https://github.com/takatakca/mimtcaapp/blob/19d4e5380098875a47d10754329c3e0b61eab670/apps/mobile/src/lib/dial.ts) · [numberClaim.ts](https://github.com/takatakca/mimtcaapp/blob/19d4e5380098875a47d10754329c3e0b61eab670/apps/mobile/src/lib/numberClaim.ts) · [session.tsx](https://github.com/takatakca/mimtcaapp/blob/19d4e5380098875a47d10754329c3e0b61eab670/apps/mobile/src/auth/session.tsx) · [numberClaim.test.ts](https://github.com/takatakca/mimtcaapp/blob/19d4e5380098875a47d10754329c3e0b61eab670/apps/mobile/src/lib/numberClaim.test.ts)
 
 ## MOB020 · Diagnostic réseau et inscription vocale
 

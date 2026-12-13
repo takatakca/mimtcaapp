@@ -4,6 +4,8 @@
 
 Chaque entrée situe une action ou un état. L’état global concerne le parcours complet. Une capture d’écran ou un test automatisé peut confirmer un sous-ensemble. Consulter les [preuves par action](controle.md). Les limites font partie de la décision de mise en service.
 
+Mise à jour du 13 décembre · [Preuves complémentaires](https://github.com/takatakca/mimtcaapp/tree/19d4e5380098875a47d10754329c3e0b61eab670/docs/validation-2026-12-13). Les autres relevés conservent leurs liens de référence.
+
 ## WEB001 · Restauration et accès privé
 
 Portail web · `/` · **Implémenté, non prouvé en production**
@@ -204,15 +206,15 @@ Portail web · `/connexion/texto` · **Implémenté, non prouvé en production**
 
 Portail web · `/numero` · **Implémenté, non prouvé en production**
 
-- **Parcours** — Lire la réservation du fragment, retirer le fragment traité et conserver la référence dans l’onglet. Préremplir éventuellement le nom et le secteur de l’entreprise.
+- **Parcours** — Lire la réservation du fragment, retirer le fragment traité et conserver la référence dans l’onglet. Préremplir éventuellement le nom et le secteur de l’entreprise. Si le paiement est commencé, vérifier l’activation sans rouvrir le paiement.
 - **Conditions et autorisations** — Visiteur ou client, référence déjà transmise par le site.
-- **Chargement** — Profil et contrôle de réservation.
+- **Chargement** — Lecture de l’état limitée à douze secondes.
 - **Vide** — Sans réservation, recherche et lien vers le sélecteur sur le site.
-- **Erreur** — Échec de vérification affiché comme absence de réservation.
+- **Erreur** — Réservation expirée, contradictoire ou illisible. Lien de consultation et aide sans nouvelle tentative d’achat.
 - **Hors ligne** — Impossible de confirmer le blocage.
 - **Succès** — Numéro formaté, décompte à la seconde et progression Compte, Adresse 9-1-1, Forfait et paiement.
 - **Limites** — Réservation annoncée pour dix minutes chez MIMT. Le stockage bloqué peut compromettre la reprise.
-- **Sources** — [NumberCheckout.tsx](https://github.com/takatakca/mimtcaapp/blob/aab842679edbe46dbbeb60dd3b4916d48de929cc/apps/webphone/src/pages/NumberCheckout.tsx) · [numberHold.ts](https://github.com/takatakca/mimtcaapp/blob/aab842679edbe46dbbeb60dd3b4916d48de929cc/apps/webphone/src/lib/numberHold.ts)
+- **Sources** — [NumberCheckout.tsx](https://github.com/takatakca/mimtcaapp/blob/19d4e5380098875a47d10754329c3e0b61eab670/apps/webphone/src/pages/NumberCheckout.tsx) · [numberHold.ts](https://github.com/takatakca/mimtcaapp/blob/19d4e5380098875a47d10754329c3e0b61eab670/apps/webphone/src/lib/numberHold.ts)
 
 ## WEB016 · Expiration ou conversion
 
@@ -246,15 +248,15 @@ Portail web · `/numero` · **Implémenté, non prouvé en production**
 
 Portail web · `/numero` · **Implémenté, non prouvé en production**
 
-- **Parcours** — Alterner mois ou année. Voir volumes minutes et textos, montant du jour, économies annuelles et taxes en sus. Le bouton demanderait une session Stripe avec la réservation.
+- **Parcours** — Alterner mois ou année. Voir volumes minutes et textos, montant du jour, économies annuelles et taxes en sus. Le bouton demanderait une session Stripe avec la réservation. Relire le numéro, la validité, la session et le compte avant de continuer.
 - **Conditions et autorisations** — Famille personnelle, Essentiel 12,99 ou Premium 29,99 CAD par mois. Famille Affaires, 34,99 ou Pro 44,99 CAD. Année au prix de 11 mois.
-- **Chargement** — Bouton en attente d’ouverture.
+- **Chargement** — Commande unique après vérification, attente de trente secondes au plus pour obtenir la destination de paiement.
 - **Vide** — Sans réservation active, paiement indisponible.
-- **Erreur** — Erreur de l’API traduite dans la page.
+- **Erreur** — Une réponse incertaine renvoie au suivi. Le client ne rejoue pas la commande après une erreur de session.
 - **Hors ligne** — Requête impossible sans réseau. Aucun envoi différé prévu.
 - **Succès** — Redirection Stripe prévue puis activation côté serveur après paiement.
 - **Limites** — Action payante exclue. Aucun encaissement ni activation vérifiés.
-- **Sources** — [NumberCheckout.tsx](https://github.com/takatakca/mimtcaapp/blob/aab842679edbe46dbbeb60dd3b4916d48de929cc/apps/webphone/src/pages/NumberCheckout.tsx) · [numberHold.ts](https://github.com/takatakca/mimtcaapp/blob/aab842679edbe46dbbeb60dd3b4916d48de929cc/apps/webphone/src/lib/numberHold.ts) · [IntervalToggle.tsx](https://github.com/takatakca/mimtcaapp/blob/aab842679edbe46dbbeb60dd3b4916d48de929cc/apps/webphone/src/components/IntervalToggle.tsx) · [plans.ts](https://github.com/takatakca/mimtcaapp/blob/aab842679edbe46dbbeb60dd3b4916d48de929cc/packages/shared/src/plans.ts)
+- **Sources** — [NumberCheckout.tsx](https://github.com/takatakca/mimtcaapp/blob/19d4e5380098875a47d10754329c3e0b61eab670/apps/webphone/src/pages/NumberCheckout.tsx) · [numberHold.ts](https://github.com/takatakca/mimtcaapp/blob/19d4e5380098875a47d10754329c3e0b61eab670/apps/webphone/src/lib/numberHold.ts) · [IntervalToggle.tsx](https://github.com/takatakca/mimtcaapp/blob/19d4e5380098875a47d10754329c3e0b61eab670/apps/webphone/src/components/IntervalToggle.tsx) · [plans.ts](https://github.com/takatakca/mimtcaapp/blob/19d4e5380098875a47d10754329c3e0b61eab670/packages/shared/src/plans.ts) · [core.ts](https://github.com/takatakca/mimtcaapp/blob/19d4e5380098875a47d10754329c3e0b61eab670/apps/webphone/src/api/core.ts)
 
 ## WEB019 · Disponibilité par indicatif
 
@@ -316,15 +318,15 @@ Portail web · `/compte` · **Implémenté, non prouvé en production**
 
 Portail web · `/billing/success` · **Implémenté, non prouvé en production**
 
-- **Parcours** — Vérifier la réservation du même onglet. Si elle est convertie, recharger le profil et rechercher exactement ce numéro en état actif ou verrouillé. Proposer le compte et les messages, et le standard si admissible.
+- **Parcours** — Vérifier la réservation du même onglet. Si elle est convertie, recharger le profil et rechercher exactement ce numéro en état actif ou verrouillé. Proposer le compte et les messages, et le standard si admissible. En attente, consulter le statut du téléphone du même compte. Revenir de la gestion des clés d’accès si nécessaire.
 - **Conditions et autorisations** — Session MIMT requise.
-- **Chargement** — Lectures successives espacées de trois secondes au plus pendant une minute.
-- **Vide** — Sans référence de réservation, message invitant à consulter le forfait actuel.
-- **Erreur** — Réservation terminée, activation non confirmée après une minute et erreur de vérification distinguées. Relance manuelle de la lecture proposée.
+- **Chargement** — Lecture de profil et de statut du téléphone limitée à douze secondes sur le panneau en attente.
+- **Vide** — Sans signal de téléphone vérifié, proposer de conserver la session et d’obtenir de l’aide.
+- **Erreur** — Échec de lecture ou changement de compte. Vérifier à nouveau sans code ni paiement.
 - **Hors ligne** — Vérification impossible. Aucun achat ni demande de reprise automatique.
 - **Succès** — Numéro affiché uniquement après confirmation et suppression de la seule référence locale concordante.
-- **Limites** — La page ne constitue pas un reçu de paiement. Le parcours de reprise après vérification reste à intégrer. Validation sur données simulées uniquement.
-- **Sources** — [BillingResult.tsx](https://github.com/takatakca/mimtcaapp/blob/aab842679edbe46dbbeb60dd3b4916d48de929cc/apps/webphone/src/pages/BillingResult.tsx) · [numberHold.ts](https://github.com/takatakca/mimtcaapp/blob/aab842679edbe46dbbeb60dd3b4916d48de929cc/apps/webphone/src/lib/numberHold.ts) · [BillingResult.test.tsx](https://github.com/takatakca/mimtcaapp/blob/aab842679edbe46dbbeb60dd3b4916d48de929cc/apps/webphone/src/pages/BillingResult.test.tsx)
+- **Limites** — Le statut de réservation ne prouve pas le paiement. Ni rattachement du téléphone ni achat de reprise automatiques.
+- **Sources** — [BillingResult.tsx](https://github.com/takatakca/mimtcaapp/blob/19d4e5380098875a47d10754329c3e0b61eab670/apps/webphone/src/pages/BillingResult.tsx) · [numberHold.ts](https://github.com/takatakca/mimtcaapp/blob/19d4e5380098875a47d10754329c3e0b61eab670/apps/webphone/src/lib/numberHold.ts) · [BillingResult.test.tsx](https://github.com/takatakca/mimtcaapp/blob/19d4e5380098875a47d10754329c3e0b61eab670/apps/webphone/src/pages/BillingResult.test.tsx) · [PendingActivation.tsx](https://github.com/takatakca/mimtcaapp/blob/19d4e5380098875a47d10754329c3e0b61eab670/apps/webphone/src/pages/PendingActivation.tsx) · [Security.tsx](https://github.com/takatakca/mimtcaapp/blob/19d4e5380098875a47d10754329c3e0b61eab670/apps/webphone/src/pages/Security.tsx)
 
 ## WEB024 · Retour de paiement annulé
 
@@ -344,21 +346,21 @@ Portail web · `/billing/cancel` · **Implémenté, non prouvé en production**
 
 Portail web · `/accueil` · **Implémenté, non prouvé en production**
 
-- **Parcours** — Lire le prénom et les numéros. Accéder au clavier, aux messages et à l’aide. Chaque carte dépend de ses propres données.
+- **Parcours** — Lire le prénom et les numéros. Accéder au clavier, aux messages et à l’aide. Chaque carte dépend de ses propres données. Sans ligne active sur Gratuit, afficher la limite du forfait, le lien vers l’identifiant et la recherche au-dessus des avis de points.
 - **Conditions et autorisations** — Session MIMT requise.
 - **Chargement** — Attend la restauration de session et le profil.
-- **Vide** — Indication de numéro manquant.
+- **Vide** — Aucune ligne. Identifier le forfait et offrir le choix du numéro avant le clavier ou le nouveau texto.
 - **Erreur** — Une carte en erreur ne masque pas les autres.
 - **Hors ligne** — Seules les valeurs déjà affichées restent consultables.
 - **Succès** — Chaque numéro porte un état.
 - **Limites** — Tout état autre qu’actif apparaît en attente, y compris une ligne verrouillée.
-- **Sources** — [Home.tsx](https://github.com/takatakca/mimtcaapp/blob/aab842679edbe46dbbeb60dd3b4916d48de929cc/apps/webphone/src/pages/Home.tsx) · [home.ts](https://github.com/takatakca/mimtcaapp/blob/aab842679edbe46dbbeb60dd3b4916d48de929cc/apps/webphone/src/lib/home.ts)
+- **Sources** — [Home.tsx](https://github.com/takatakca/mimtcaapp/blob/19d4e5380098875a47d10754329c3e0b61eab670/apps/webphone/src/pages/Home.tsx) · [home.ts](https://github.com/takatakca/mimtcaapp/blob/19d4e5380098875a47d10754329c3e0b61eab670/apps/webphone/src/lib/home.ts)
 
 ## WEB026 · Alertes du compte
 
 Portail web · `/accueil` · **Implémenté, non prouvé en production**
 
-- **Parcours** — Afficher par ordre l’adresse 9-1-1 manquante ou l’avis à accepter, un compte non actif, l’absence de numéro, puis les points dus. Renvoyer vers la section correspondante.
+- **Parcours** — Signaler l’adresse ou l’avis 9-1-1, le compte non actif et les points dus. ACTIVE_INDEPENDENT, ACTIVE_MANAGED et active ne déclenchent aucune fausse alerte. Sans ligne, la recherche se fait dans l’en-tête.
 - **Conditions et autorisations** — Profil et solde disponibles.
 - **Chargement** — Solde chargé séparément.
 - **Vide** — Carte absente sans alerte.
@@ -366,13 +368,13 @@ Portail web · `/accueil` · **Implémenté, non prouvé en production**
 - **Hors ligne** — Fonction locale si la page et ses données sont déjà ouvertes.
 - **Succès** — Raccourcis vers adresse, forfait, recherche par indicatif ou points.
 - **Limites** — Lecture seule, aucune correction automatique.
-- **Sources** — [Home.tsx](https://github.com/takatakca/mimtcaapp/blob/aab842679edbe46dbbeb60dd3b4916d48de929cc/apps/webphone/src/pages/Home.tsx) · [home.ts](https://github.com/takatakca/mimtcaapp/blob/aab842679edbe46dbbeb60dd3b4916d48de929cc/apps/webphone/src/lib/home.ts)
+- **Sources** — [Home.tsx](https://github.com/takatakca/mimtcaapp/blob/19d4e5380098875a47d10754329c3e0b61eab670/apps/webphone/src/pages/Home.tsx) · [home.ts](https://github.com/takatakca/mimtcaapp/blob/19d4e5380098875a47d10754329c3e0b61eab670/apps/webphone/src/lib/home.ts)
 
 ## WEB027 · Disponibilité immédiate
 
 Portail web · `/accueil` · **Implémenté, non prouvé en production**
 
-- **Parcours** — Choisir Disponible ou Ne pas déranger. Si horaire actif configuré, afficher la première plage et proposer de modifier les paramètres.
+- **Parcours** — Choisir Disponible ou Ne pas déranger. Si horaire actif configuré, afficher la première plage et proposer de modifier les paramètres. En l’absence de ligne active ou verrouillée, expliquer que la disponibilité n’active pas de numéro.
 - **Conditions et autorisations** — Session. Interrupteur direct uniquement sans plage active configurée.
 - **Chargement** — Commande temporairement désactivée pendant la requête.
 - **Vide** — Réglages par défaut si absents.
@@ -380,7 +382,7 @@ Portail web · `/accueil` · **Implémenté, non prouvé en production**
 - **Hors ligne** — Requête impossible sans réseau. Aucun envoi différé prévu.
 - **Succès** — Profil rechargé, confirmation annoncée au lecteur d’écran.
 - **Limites** — Aucune durée ponctuelle. Le changement direct envoie un horaire nul.
-- **Sources** — [Home.tsx](https://github.com/takatakca/mimtcaapp/blob/aab842679edbe46dbbeb60dd3b4916d48de929cc/apps/webphone/src/pages/Home.tsx) · [home.ts](https://github.com/takatakca/mimtcaapp/blob/aab842679edbe46dbbeb60dd3b4916d48de929cc/apps/webphone/src/lib/home.ts)
+- **Sources** — [Home.tsx](https://github.com/takatakca/mimtcaapp/blob/19d4e5380098875a47d10754329c3e0b61eab670/apps/webphone/src/pages/Home.tsx) · [home.ts](https://github.com/takatakca/mimtcaapp/blob/19d4e5380098875a47d10754329c3e0b61eab670/apps/webphone/src/lib/home.ts)
 
 ## WEB028 · Destination actuelle des appels
 

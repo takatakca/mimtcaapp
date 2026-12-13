@@ -1,0 +1,31 @@
+200 https://mimt.ca/ TLS-verify-result=0
+200 https://mimt.ca/en/ TLS-verify-result=0
+200 https://mimt.ca/forfaits/ TLS-verify-result=0
+200 https://mimt.ca/en/plans/ TLS-verify-result=0
+200 https://mimt.ca/comparer/ TLS-verify-result=0
+200 https://mimt.ca/en/compare/ TLS-verify-result=0
+200 https://mimt.ca/confidentialite/ TLS-verify-result=0
+200 https://mimt.ca/en/privacy/ TLS-verify-result=0
+200 https://app.mimt.ca/ TLS-verify-result=0
+200 https://app.mimt.ca/connexion TLS-verify-result=0
+200 https://app.mimt.ca/messages TLS-verify-result=0
+200 https://api.mimt.ca/healthz TLS-verify-result=0
+200 https://api.mimt.ca/readyz TLS-verify-result=0
+{
+  "ok": true,
+  "build": {
+    "commit": "d9d078014527",
+    "latestMigration": "0040_push_token_legacy_defaults.sql",
+    "startedAt": "2026-12-13T02:24:27.854Z"
+  },
+  "db": "up",
+  "schema": "current"
+}
+mimt.ca
+{
+  "commit": "685b527c2862afc380aedd8150d92b33f2a5b00a"
+}
+app.mimt.ca
+{
+  "commit": "d9d078014527aa9c1ac0c159c63fc2882ea6e62c"
+}

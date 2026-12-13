@@ -1,0 +1,2 @@
+{"lang":"fr","status":200,"consent":true,"gate":false,"disclosure":{"plans":false,"partner":false,"reward":false},"ga":false,"ads":false,"jsErrors":0,"blockedWrites":0,"result":"PARTIAL"}
+{"lang":"en","status":200,"consent":true,"gate":false,"disclosure":{"plans":false,"partner":false,"reward":false},"ga":false,"ads":false,"jsErrors":0,"blockedWrites":0,"result":"PARTIAL"}

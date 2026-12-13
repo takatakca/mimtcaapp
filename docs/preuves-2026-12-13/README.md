@@ -1,6 +1,6 @@
 # MIMT · Dossier de vérification mobile
 
-**Diffusion publique non établie.** La [fiche Play Canada](https://play.google.com/store/apps/details?id=ca.mimt.app&hl=en_CA&gl=CA) a répondu HTTP 404 à 03 h 09 UTC le 13 décembre 2026. Aucun AAB de publication signé ni ligne réelle attribuée pendant ces essais. Il n’existe pas de preuve permettant de promettre au client la réception d’appels et de textos.
+**[Lire la décision de livraison et les sept conditions](livraison.md)** · [Test de l’inventaire réel depuis les interfaces compilées](transition/README.md). La publication Google Play reste bloquée.
 
 ## Vérifier une affirmation
 
@@ -16,11 +16,13 @@
 Les entrées distinguent les pages des opérations qu’elles déclenchent. Les lignes décrivent les rôles, prérequis, réglages, chargement, contenu absent, erreurs, fonctionnement hors connexion, succès et limites. Ce sont des observations du code et des tests associés. Elles ne constituent pas un essai réel de chaque écran.
 
 - [Mobile](mobile.md) · 116 entrées
-- [Portail](portail.md) · 191 entrées
+- [Portail](portail.md) · 191 entrées et [cinq compléments](attribution.md)
 - [Affaires](affaires.md) · 133 entrées
 - [Vitrine](vitrine.md) · 333 entrées
 
 ## Comparaison des applications canadiennes
+
+[Révision des critères](criteria-changes.md) · 101 précisions et ajustement de la ligne FW119. Les résultats sur téléphone ne confirment pas watchOS.
 
 Le total de **936 critères** comprend les fonctions, limites, prix, observations des interfaces, avis et déclarations des boutiques. Une ligne partielle est un manque. Le statut « dans le code » indique la présence de l’équivalent décrit et requiert encore une preuve d’exploitation. Aucun taux de supériorité ne peut en être déduit.
 
@@ -28,11 +30,11 @@ Le total de **936 critères** comprend les fonctions, limites, prix, observation
 |---|---|---|---|---|---|---|
 | [TextNow](textnow.md) | [38](textnow-images.md) | 188 | 54 | 54 | 44 | 36 |
 | [Fongo Mobile](fongo-mobile.md) | [46](fongo-mobile-images.md) | 121 | 29 | 51 | 30 | 11 |
-| [Fongo Works](fongo-works.md) | [46](fongo-works-images.md) | 121 | 36 | 37 | 31 | 17 |
+| [Fongo Works](fongo-works.md) | [46](fongo-works-images.md) | 121 | 36 | 38 | 30 | 17 |
 | [Phone2](phone2.md) | [41](phone2-images.md) | 160 | 25 | 71 | 42 | 22 |
 | [RingCentral RingEX Canada](ringcentral.md) | [33](ringcentral-images.md) | 202 | 51 | 57 | 73 | 21 |
 | [textPlus](textplus.md) | [30](textplus-images.md) | 144 | 45 | 39 | 35 | 25 |
-| Total | 234 | 936 | 240 | 309 | 255 | 132 |
+| Total | 234 | 936 | 240 | 310 | 254 | 132 |
 
 Les 234 images distinctes (99 Google Play, 135 App Store) ont été identifiées par empreinte SHA-256. Les deux colonnes de liens ci-dessus ouvrent les critères puis le détail de chaque visuel, y compris ses limites de lecture. Le premier index de 93 images est compris dans ce total. Aucun autre fichier image fourni directement dans les messages accessibles. L’inventaire porte sur les éléments effectivement accessibles, sans prétendre recenser les médias non fournis ou invisibles depuis le Canada. Les sources demeurent chez les éditeurs. Un avis n’est pas une mesure de fiabilité. Un prix sans période explicite reste sans période.
 

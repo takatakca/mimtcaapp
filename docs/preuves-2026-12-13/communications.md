@@ -1,5 +1,7 @@
 # MIMT · Du premier accès à la réception d’un appel
 
+> **Complément après les PR 196 et 197.** [Premier compte sans profil préparé, vérification après paiement et nouvel avis vocal](https://github.com/takatakca/mimtcaapp/tree/39995e26fd8eadf01cb45dfc78151eb55fcee4cb/docs/parcours-2026-12-13). Les restrictions de diffusion et les constats publics sont dans [la décision de livraison](livraison.md). Le suivi ne commande pas de ligne.
+
 **Rapport du 13 décembre 2026 UTC · Application native et portail client · Révision [f94e83a](https://github.com/takatakca/mimtcaapp/tree/f94e83a4c02937fd5b040a648827e5603191db9f)**
 
 **Ce que les essais établissent.** Un client isolé a retrouvé son tableau de bord après rechargement, reçu des données simulées et consulté deux fois la disponibilité de numéros. Les 251 tests locaux de l’API ont réussi. Aucune de ces deux preuves ne confirme l’ouverture d’un compte réel, l’attribution d’une ligne, la réception d’un code, le passage d’un appel, la livraison d’un message ou la réception d’une notification sur appareil.

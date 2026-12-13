@@ -1,0 +1,39 @@
+# MIMT · Décision de livraison
+
+**Maintenir le brouillon Google Play existant. Aucune soumission. Zéro des sept parcours entièrement confirmé sur le paquet de publication.** La [fiche au Canada](https://play.google.com/store/apps/details?id=ca.mimt.app&hl=en_CA&gl=CA) reste sans téléchargement public vérifié. Aucun paiement, courriel, achat de ligne, appel d’urgence, déconnexion ni réinitialisation. Les autres travaux en cours sont restés intacts.
+
+Contrôle intermédiaire de la [version 262](https://github.com/takatakca/mimtcaapp/actions/runs/49066065423) et de la [PR 198](https://github.com/takatakca/mimtcaapp/pull/198). Le [contrôle indépendant](https://github.com/takatakca/mimtcaapp/actions/runs/49067445361) a trouvé les versions précédentes. Le site, le portail et l’API doivent encore confirmer la mise à jour.
+
+## Les sept conditions du 12 décembre, 22 h 49 HNE
+
+| Condition | Décision Play | Implémentation et essais contrôlés | Preuve publique disponible | Condition restante | Preuves |
+| --- | --- | --- | --- | --- | --- |
+| Inscription | Bloqué | Sept captures. Sans profil préparé, code erroné 401, création puis reprise du même compte après rechargement et connexion vocale simulée. | Prévalidation du portail confirmée pour le numéro trop court. Formulaire Android ouvert. Pas de vrai code envoyé. | Ligne de test autorisée, sans coûts de vérification ni avis par courriel. La déconnexion est interdite. | [Ouvrir](https://github.com/takatakca/mimtcaapp/tree/39995e26fd8eadf01cb45dfc78151eb55fcee4cb/docs/parcours-2026-12-13) |
+| Indicatif et numéro | Bloqué | Trois chiffres, 55 indicatifs, sans villes. Une seule attribution en simulation. Contrôle du conflit et relecture du même numéro. | Serveur de production, clients locaux. Douze résultats exacts en 438. Aucun 438 substitué à 514. La version 262 montre un échec de recherche. | Client vérifié, adresse et avis 9-1-1 acceptés, droit de ligne et stock sans achat. Vérifier le même numéro sur téléphone et portail. | [Ouvrir](https://github.com/takatakca/mimtcaapp/tree/39995e26fd8eadf01cb45dfc78151eb55fcee4cb/docs/attribution-2026-12-13) |
+| Appels | Bloqué | Trois appels en simulation dont un manqué, historique par ligne, alerte de vocal générique indépendante de la transcription. | Pas de son ni de sonnerie de production attestés. L’APK de test ne configure pas la réception FCM. | Deux appareils de test et une ligne autorisée sans frais. Établir appel entrant et sortant, son bidirectionnel et notification écran verrouillé. | [Ouvrir](https://github.com/takatakca/mimtcaapp/tree/39995e26fd8eadf01cb45dfc78151eb55fcee4cb/docs/parcours-2026-12-13/simulation) |
+| Textos | Bloqué | Trois échanges fictifs, refus d’une identité non détenue, statuts et historique. | Aucun reçu de livraison d’opérateur et aucun texto de production envoyé. | Ligne autorisée et correspondant de test sans frais, avec accord. Vérifier deux sens, reçus, historique après reprise et notifications. | [Ouvrir](https://github.com/takatakca/mimtcaapp/tree/39995e26fd8eadf01cb45dfc78151eb55fcee4cb/docs/parcours-2026-12-13/simulation) |
+| Publicité | Bloqué | Listes Messages et Récents, vidéo volontaire depuis Compte. Douze cas simulés dans le portail. Aucun écran essentiel ne dépend du succès du SDK. | Aucun encart dans la validation du numéro de connexion. Aucun test d’impression commerciale. | Vérifier configuration éditeur, consentement, exclusions par forfait, appel entrant pendant vidéo et crédit confirmé. Aucun clic réel à provoquer. | [Ouvrir](https://github.com/takatakca/mimtcaapp/tree/codex/mimt-preuves-20261213/docs/preuves-2026-12-13/publicite.md) |
+| Sécurité | Bloqué | 61 contrôles fonctionnels sur données fictives. Accès au compte, droits, confidentialité, préférences et avis. Quinze rubriques de déclaration. | Treize réponses HTTPS, contrôle TLS réussi et redirection vers le formulaire de connexion pour deux sessions anonymes. | Clé d’importation existante et manifeste de diffusion. Refaire les contrôles sur la version signée et le compte de test. Aucune certification générale. | [Ouvrir](https://github.com/takatakca/mimtcaapp/tree/39995e26fd8eadf01cb45dfc78151eb55fcee4cb/docs/validation-2026-12-13/securite) |
+| Mesure | Bloqué | 104 observations, 34 captures. Après refus ou retrait, les deux commandes de conversion simulées passent à zéro. 53 tests de rapports et 57 fonctions recensées. | Douze états du consentement sur le site antérieur. Les nouvelles mentions et le contrôle de conversion ne sont pas encore visibles. | Prouver sur appareil la réception autorisée et dédupliquée des événements, leur absence après refus et les rapports de la propriété de test. | [Ouvrir](https://github.com/takatakca/mimtcaapp/tree/39995e26fd8eadf01cb45dfc78151eb55fcee4cb/docs/validation-2026-12-13/mesure) |
+
+## Détails vérifiables
+
+- [51 contrôles, motifs et actions](controle.md) et [chronologie complète](production.md). Les résultats précédents sont conservés pour distinguer les régressions et leur correction.
+- [Comparaison, prix et applications sources](README.md) et [révision des critères](criteria-changes.md). 936 critères portent sur six produits et 234 visuels. 240 correspondances dans le code sans preuve complète en production, 310 partielles, 254 manquantes et 132 bloquées. Ils incluent également les prix, les avis et les restrictions. Ces chiffres ne démontrent aucune supériorité générale.
+- [Application](mobile.md), [portail](portail.md), [compléments d’attribution](attribution.md), [Affaires](affaires.md) et [site](vitrine.md). Les 778 entrées comprennent les parcours et les interactions. Les descriptions reposent sur le code et les preuves mentionnées. Elles ne représentent pas 778 écrans testés sur appareil.
+- [Annonces et récompenses](publicite.md), [permissions Android](droits.md), [déclarations des boutiques](https://github.com/takatakca/mimtcaapp/tree/39995e26fd8eadf01cb45dfc78151eb55fcee4cb/docs/validation-2026-12-13/google-play.md) et [fiches bilingues](https://github.com/takatakca/mimtcaapp/tree/39995e26fd8eadf01cb45dfc78151eb55fcee4cb/docs/store/android-listings.json). Les vidéos se lancent uniquement à la demande. Sans option de retrait, Gratuit et Essentiel sont admissibles. Aucune publicité commerciale vérifiée.
+- [Transitions entre versions, écrans et journaux](transition/README.md) et [contrats de recherche](https://github.com/takatakca/mimtcaapp/pull/198). Les codes de facturation, d’attribution et de commande ne font l’objet d’aucune reprise automatique dans la modification du lecteur public.
+
+## Limites avant diffusion
+
+Le [contrôle de signature](https://github.com/takatakca/mimtcaapp/actions/runs/49057697629/job/150901678752) s’est arrêté avant la création du bundle. Vérifier dans le coffre de signature approuvé la configuration existante de ANDROID_UPLOAD_KEYSTORE_BASE64, ANDROID_UPLOAD_KEYSTORE_PASSWORD, ANDROID_UPLOAD_KEY_ALIAS et ANDROID_UPLOAD_KEY_PASSWORD. Aucune clé de remplacement créée. Le versionCode de débogage ne fixe pas celui du prochain AAB. Le paquet Android de test est distinct du paquet de diffusion. Ne jamais demander de désinstaller l’application existante pour le tester.
+
+L’ouverture de Google Play Console a été refusée par le contrôle automatique qui a classé la destination google.play comme non vérifiée. Aucun contournement ni brouillon de remplacement. Conserver le brouillon du propriétaire jusqu’à validation des sept étapes et des réponses de conformité.
+
+Amazon cible les appareils Fire sans console de publication disponible. Les accès éditeurs Huawei et Samsung et le contrôle matériel manquent. Le dépôt APKPure n’était pas accessible. Aptoide demande un abonnement actif pour la revue manuelle, annoncé à 69 $ US ou 69 € par an. Arrêt avant toute souscription.
+
+Voir les preuves reçues à 04 h 46 UTC dans le [dossier de transition](transition/README.md).
+
+---
+
+Signé par **OpenAI Codex** · 2026-12-13 04:49 UTC

@@ -1,0 +1,26 @@
+200 119968144
+../public-262/MIMT-test.apk: OK
+200 1044813
+../public-262/MIMT-test-preuves.zip: OK
+200 168
+../public-262/MIMT-test-SHA256SUMS: OK
+MIMT-test.apk: OK
+MIMT-test-preuves.zip: OK
+area-514-fr.png: OK
+area-fr.png: OK
+device-fr.png: OK
+premium-fr.png: OK
+signin-fr.png: OK
+signup-fr.png: OK
+welcome-en.png: OK
+welcome-fr.png: OK
+Identical bytes to the verified GitHub Actions artifact.
+{"package":"ca.mimt.app","channel":"play","version":"0.1.0","purchases":"iap","ads":true,"fcmConfigured":false,"sha256":"fd0d97f3a9d0de9474560f25ce75d74fa971e08c5435d10d782e714b4976e2e5"}
+Verified APK signature (v2: true, v3: false)
+CN=Android Debug, OU=Android, O=Unknown, L=Unknown, ST=Unknown, C=US
+fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c
+package: name='ca.mimt.app' versionCode='262' versionName='0.1.0' platformBuildVersionName='16' platformBuildVersionCode='36' compileSdkVersion='36' compileSdkVersionCodename='16'
+minSdkVersion:'24'
+targetSdkVersion:'36'
+launchable-activity: name='ca.mimt.app.MainActivity'  label='' icon=''
+native-code: 'arm64-v8a' 'armeabi-v7a' 'x86_64'

@@ -1,5 +1,7 @@
 # MIMT sur Google Play
 
+> **Décision sur la dernière révision.** Conserver le brouillon existant et ne rien soumettre. Voir [les sept conditions](livraison.md) et [les déclarations revues](https://github.com/takatakca/mimtcaapp/tree/39995e26fd8eadf01cb45dfc78151eb55fcee4cb/docs/validation-2026-12-13/google-play.md). Les sections suivantes conservent le premier relevé de débogage.
+
 ## Décision du 13 décembre 2026 UTC
 
 **Publication non démontrée.** Le seul binaire examiné ici est un APK de test de la variante Play. La [tentative de signature](https://github.com/takatakca/mimtcaapp/actions/runs/49057697629/job/150901678752) signalée au dossier s’est arrêtée faute de quatre paramètres de signature d’importation approuvés. Aucun Android App Bundle (AAB) signé n’en est sorti. L’ouverture de la [fiche publique attendue](https://play.google.com/store/apps/details?id=ca.mimt.app&gl=CA), l’installation depuis Play et l’approbation en production restent à prouver.
