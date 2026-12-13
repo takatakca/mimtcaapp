@@ -1,3 +1,5 @@
+2026-12-13 | OpenAI Codex | codex/mimt-mobile-stores-20261213 → PR #194 | PR #194 • en vérification | Vérifier la ligne native, mettre fin à l’attente et dégager le titre SMS | Vérifier le dernier paquet Android.
+
 2026-12-13 | OpenAI Codex | codex/mimt-controles-clients-20261213 | done • production bloquée | Attribution explicite dans le portail pour le premier numéro d’un forfait existant | Vérifier l’état du service et le même numéro sur le profil après activation autorisée.
 
 2026-12-13 | OpenAI Codex | codex/mimt-mobile-stores-20261213 → PR #194 | PR #194 • validation en cours | États d’attribution et suppression, accès Affaires, postes par entreprise, choix cohérent des forfaits | Vérifier les huit écrans par variante et la reprise des services.

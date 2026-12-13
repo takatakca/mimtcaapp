@@ -232,10 +232,12 @@ export function Row({
   );
 }
 
-export function Loading({ label }: { label: string }) {
+export function Loading({ label, showLabel }: { label: string; showLabel?: boolean }) {
   return (
-    <View accessibilityLabel={label} style={styles.loading}>
+    <View accessible accessibilityRole="progressbar" accessibilityState={{ busy: true }}
+      accessibilityLiveRegion="polite" accessibilityLabel={label} style={styles.loading}>
       <ActivityIndicator size="large" color={colors.electric} />
+      {showLabel ? <Body muted>{label}</Body> : null}
     </View>
   );
 }

@@ -101,6 +101,29 @@ def capture(name):
     print(f"Captured {PACKAGE}: {name}")
 
 
+def availability_state(nodes):
+    """Do not retain phone numbers or equate an outage with an empty inventory."""
+    labels = {node.get(k, "") for node in nodes if node.get("package") == PACKAGE
+              for k in ("text", "content-desc")}
+    codes = [match[1] for label in labels
+             if (match := re.fullmatch(r"(?:\()?([2-9]\d{2})\)?[ \u00a0-][2-9]\d{2}[- ]\d{4}", label))]
+    if any(code != "514" for code in codes):
+        raise RuntimeError("Out-of-area guest number")
+    failed = any(label.startswith(("Impossible de vérifier les disponibilités.",
+                                    "Unable to check availability.")) for label in labels)
+    empty = any(label.startswith(("Aucun numéro disponible pour cet indicatif.",
+                                   "No numbers available for this area code.")) for label in labels)
+    if sum((bool(codes), failed, empty)) > 1:
+        raise RuntimeError("Inconsistent guest inventory")
+    if failed and labels.intersection({"Réessayer", "Try again"}):
+        return "unavailable", 0
+    if empty:
+        return "empty", 0
+    if codes:
+        return "inventory", len(codes)
+    return "loading", 0
+
+
 def main():
     OUTPUT.mkdir(exist_ok=True)
     initial, _ = locate(START.values())
@@ -119,18 +142,19 @@ def main():
     # Read-only guest search. Only tap the area code. Never select or reserve a phone number.
     tap("5 1 4")
     locate([RESULTS[second]])
-    for _ in range(5):
-        time.sleep(2)
+    # Require a terminal state. An inaccessible spinner is not an empty inventory.
+    # A service error demonstrates only the failure UX and retry affordance.
+    for _ in range(12):
+        time.sleep(1)
         locate([RESULTS[second]])
         tree = ET.fromstring(adb("exec-out", "cat", "/sdcard/mimt-ui.xml"))
-        labels = {n.get(k, "") for n in tree.iter("node") if n.get("package") == PACKAGE
-                  for k in ("text", "content-desc")}
-        if not labels.intersection({"Chargement…", "Loading…"}):
+        state, count = availability_state(tree.iter("node"))
+        if state != "loading":
             break
-    rows = [s for s in labels if re.fullmatch(r"[2-9][0-9]{2} [2-9][0-9]{2}-[0-9]{4}", s)]
-    if any(not row.startswith("514 ") for row in rows):
-        raise RuntimeError("Out-of-area guest number")
-    print("Guest search 514, visible matches:", len(rows))
+    if state == "loading":
+        capture("unexpected-screen")
+        raise RuntimeError("No terminal area-code search state")
+    print("Guest search 514, visible matches:", count, "state:", state)
     capture("area-514-" + second)
     tap(BACK[second])
     tap(PHONE[second])
@@ -145,6 +169,10 @@ def main():
     # Opens the empty registration form only. Never fill the phone field or tap Send.
     press(signup)
     locate([PHONE_INPUT[second]])
+    _, back = locate([BACK[second]])
+    _, title = locate(["Connexion par texto", "Sign in by text"])
+    if int(re.findall(r"\d+", back.get("bounds", ""))[3]) > int(re.findall(r"\d+", title.get("bounds", ""))[1]):
+        raise RuntimeError("Back control overlaps the registration title")
     capture("signup-" + second)
     adb("shell", "pidof", PACKAGE)
     print(f"PASS {PACKAGE}: FR, EN, Premium, area code, phone status, sign-in, registration form")

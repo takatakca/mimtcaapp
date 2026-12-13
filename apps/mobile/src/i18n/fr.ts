@@ -127,11 +127,18 @@ export const fr = {
   "number.available": "Numéros disponibles",
   "number.none": "Aucun numéro disponible pour cet indicatif. Essayez-en un autre.",
   "number.choose": "Prendre ce numéro",
-  "number.confirm": "Prendre le {number} ?",
+  "number.confirm": "Demander le {number} pour ce compte? L’opérateur peut activer la ligne immédiatement. Des frais peuvent s’appliquer selon votre forfait. Confirmez seulement si vous acceptez ces frais.",
+  "number.authorize": "Autoriser la demande",
+  "number.processing": "Vérification de la demande de numéro",
+  "number.searching": "Recherche de numéros pour l’indicatif {code}",
+  "number.changed": "Votre compte ou votre forfait a changé. Vérifiez-le avant de demander un numéro.",
+  "done.unknown": "Activation non confirmée",
+  "done.pending": "Nous ne pouvons pas encore confirmer l’activation du {number}. Vérifiez votre compte avant de demander un autre numéro. Une nouvelle vérification consulte uniquement votre profil.",
+  "done.check": "Vérifier à nouveau l’activation",
 
   // Fin de l'accueil
-  "done.title": "C'est prêt!",
-  "done.body": "Votre numéro MIMT est le {number}. Vous pouvez appeler et texter dès maintenant.",
+  "done.title": "Votre numéro est actif",
+  "done.body": "Votre compte indique que le {number} est actif.",
   "done.go": "Aller à mes messages",
 
   // Onglets

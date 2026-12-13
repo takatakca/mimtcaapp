@@ -1,4 +1,4 @@
-import { useRouter } from "expo-router";
+import { Stack, useRouter } from "expo-router";
 import { useState } from "react";
 import { api } from "../../src/api/client";
 import { ApiClientError, toErrorKey } from "../../src/api/errors";
@@ -55,6 +55,9 @@ export default function SmsSignIn() {
 
   return (
     <Screen>
+      <Stack.Screen options={{ headerShown: false }} />
+      <Button label={t("common.back")} icon="arrow-back" variant="ghost" disabled={busy}
+        onPress={() => router.canGoBack() ? router.back() : router.replace("/sign-in")} />
       <Title>{t("otp.title")}</Title>
       {!sentTo ? (
         <>
