@@ -1,6 +1,7 @@
 import type { Urgency, VoicemailDto } from "@mimt/shared";
 import { useState } from "react";
 import { api } from "../api/client";
+import { toErrorKey } from "../api/errors";
 import { AdSlot } from "../ads/Ads";
 import { AiErrorNote } from "../components/AiErrorNote";
 import { Icon } from "../components/Icon";
@@ -24,6 +25,8 @@ export function Voicemail() {
   const { prepare } = usePhone();
   const vms = useAsync(() => api.voicemails(), []);
   const [summarizing, setSummarizing] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState<string | null>(null);
+  const [deleteErrors, setDeleteErrors] = useState<Record<string, TKey>>({});
   const [aiErrors, setAiErrors] = useState<Record<string, TKey>>({});
 
   /** POST /v1/voicemails/:id/summary: sends the transcript to the AI provider (needs consent). */
@@ -41,9 +44,17 @@ export function Voicemail() {
   };
 
   const remove = async (vm: VoicemailDto) => {
-    if (!window.confirm(t("voicemail.deleteConfirm"))) return;
-    await api.deleteVoicemail(vm.id).catch(() => undefined);
-    vms.setData((d) => d && { voicemails: d.voicemails.filter((v) => v.id !== vm.id) });
+    if (deleting || !window.confirm(t("voicemail.deleteConfirm"))) return;
+    setDeleting(vm.id);
+    setDeleteErrors(({ [vm.id]: _gone, ...rest }) => rest);
+    try {
+      await api.deleteVoicemail(vm.id);
+      vms.setData((d) => d && { voicemails: d.voicemails.filter((v) => v.id !== vm.id) });
+    } catch (e) {
+      setDeleteErrors((errors) => ({ ...errors, [vm.id]: toErrorKey(e) }));
+    } finally {
+      setDeleting(null);
+    }
   };
 
   return (
@@ -74,11 +85,12 @@ export function Voicemail() {
                       <Icon name="phone" />
                     </button>
                   ) : null}
-                  <button type="button" className="icon-btn" onClick={() => void remove(vm)} aria-label={t("common.delete")}>
+                  <button type="button" className="icon-btn" disabled={deleting !== null} aria-busy={deleting === vm.id} onClick={() => void remove(vm)} aria-label={t("common.delete")}>
                     <Icon name="trash" />
                   </button>
                 </div>
               </div>
+              <ErrorNote error={deleteErrors[vm.id]} />
               {vm.ai ? (
                 <div className="vm__ai">
                   <p className="vm__ai-label">

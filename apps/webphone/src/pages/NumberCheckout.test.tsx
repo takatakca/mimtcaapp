@@ -37,6 +37,14 @@ describe("hold handoff", () => {
     expect(pendingBusiness()).toEqual({ name: "X", type: "other" });
   });
 
+  it.each(["lock", "premium", "business", "business_pro"])("keeps the %s card choice through sign-in", async (plan) => {
+    const { takeHoldFromHash, pendingHold } = await import("../lib/numberHold");
+    window.history.pushState(null, "", `/numero#hold=${HOLD}&t=tok_abcdefghijklmnop&plan=${plan}`);
+    expect(takeHoldFromHash()?.plan).toBe(plan);
+    expect(pendingHold()?.plan).toBe(plan);
+    expect(window.location.hash).toBe("");
+  });
+
   it("ignores a malformed fragment", async () => {
     const { takeHoldFromHash } = await import("../lib/numberHold");
     window.history.pushState(null, "", "/numero#hold=nope&t=x");

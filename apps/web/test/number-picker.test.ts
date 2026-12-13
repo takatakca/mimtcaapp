@@ -1,7 +1,17 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { CANADIAN_AREA_CODES, isCanadianAreaCode } from "@mimt/shared";
-import { areaCodeSuggestions, exactNumbers } from "../lib/number-picker.ts";
+import { areaCodeSuggestions, exactNumbers, requestedPlan } from "../lib/number-picker.ts";
+
+test("number selection accepts one public plan from the correct family only", () => {
+  assert.equal(requestedPlan("?plan=premium", "lock"), "premium");
+  assert.equal(requestedPlan("?plan=business_pro", "business"), "business_pro");
+  assert.equal(requestedPlan("?plan=premium", "business"), null);
+  assert.equal(requestedPlan("?plan=business_pro", "lock"), null);
+  for (const query of ["", "?plan=free", "?plan=unknown", "?plan=premium&plan=lock"]) {
+    assert.equal(requestedPlan(query, "lock"), null);
+  }
+});
 
 test("shortcuts are Canadian area codes and complete the entered prefix", () => {
   assert.ok(areaCodeSuggestions("").includes("416"));

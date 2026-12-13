@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { formatCad, formatNanp, isCanadianAreaCode, NUMBER_HOLD_MINUTES, PLANS, type NumberHoldResponse } from "@mimt/shared";
+import { formatNanp, isCanadianAreaCode, NUMBER_HOLD_MINUTES, PLANS, type NumberHoldResponse, type PaidPlanCode } from "@mimt/shared";
 import { API_URL, APP_URL, type Lang } from "@/lib/site";
 import { trackNumberHeld } from "@/lib/tags";
 import { memorable } from "@/lib/place";
-import { areaCodeSuggestions, exactNumbers } from "@/lib/number-picker";
+import { areaCodeSuggestions, exactNumbers, requestedPlan } from "@/lib/number-picker";
+import { price } from "@/lib/plans-view";
 import { readAffiliateTouch } from "@/lib/affiliate-link";
 
 /** Affiliate code and click time kept by SiteEffects (lib/affiliate-link.ts), for POST /v1/public/numbers/holds. */
@@ -46,12 +47,12 @@ export const BUSINESS_TYPES: { value: BusinessType; fr: string; en: string }[] =
  */
 export function appHandoffUrl(
   hold: Pick<NumberHoldResponse, "id" | "token">,
-  plan: "lock" | "premium" | "business",
+  plan: PaidPlanCode,
   business?: { name: string; type: BusinessType },
 ): string {
   const base = `${APP_URL}/numero#hold=${encodeURIComponent(hold.id)}&t=${encodeURIComponent(hold.token ?? "")}&plan=${plan}`;
   const name = business?.name.trim().slice(0, 120);
-  return plan === "business" && name ? `${base}&biz=${encodeURIComponent(name)}&type=${business!.type}` : base;
+  return PLANS[plan].perLine && name ? `${base}&biz=${encodeURIComponent(name)}&type=${business!.type}` : base;
 }
 
 function errorText(code: string | undefined, fr: boolean): string {
@@ -76,8 +77,15 @@ function errorText(code: string | undefined, fr: boolean): string {
  * for NUMBER_HOLD_MINUTES (real holdring). Then sign up and pay in the app. Nothing here is invented: the count
  * is what the search returned, the timer is the server's expiry.
  */
-export function NumberPicker({ lang, plan = "lock", id = "numero" }: { lang: Lang; plan?: "lock" | "premium" | "business"; id?: string }) {
+export function NumberPicker({ lang, plan: base = "lock", id = "numero" }: { lang: Lang; plan?: "lock" | "business"; id?: string }) {
   const fr = lang === "fr";
+  // Static export. Read the explicit card choice after hydration, without storing it across visits.
+  const [selected, setSelected] = useState<PaidPlanCode | null>(null);
+  useEffect(() => setSelected(requestedPlan(window.location.search, base)), [base]);
+  const plan = selected ?? base;
+  const product = PLANS[plan];
+  const { amount, unit } = price(product, lang);
+  const planLabel = `${product.name[lang]} · ${amount}${unit}`;
   const [q, setQ] = useState("");
   const [state, setState] = useState<State>({ kind: "idle" });
   const [hold, setHold] = useState<NumberHoldResponse | null>(null);
@@ -245,16 +253,13 @@ export function NumberPicker({ lang, plan = "lock", id = "numero" }: { lang: Lan
             </p>
             <ul className="picker__includes">
               <li>
-                <strong>
-                  {formatCad(PLANS[plan === "business" ? "business" : plan].monthlyPriceCents, lang)}
-                  {plan === "business" ? (fr ? " / ligne / mois" : " / line / month") : fr ? " / mois" : " / month"}
-                </strong>{" "}
+                <strong>{planLabel}</strong>{" "}
                 {fr ? "avant taxes, sans contrat" : "before tax, no contract"}
               </li>
               <li>{fr ? "Consultez l’état de l’activation dans votre compte" : "Check your account for activation status"}</li>
               <li>{fr ? "Annulable en tout temps depuis votre compte" : "Cancel any time from your account"}</li>
             </ul>
-            {plan === "business" ? (
+            {product.perLine ? (
               <div className="picker__biz">
                 <label htmlFor={`${id}-biz`}>{fr ? "Nom de votre entreprise (facultatif)" : "Your business name (optional)"}</label>
                 <input
@@ -293,6 +298,11 @@ export function NumberPicker({ lang, plan = "lock", id = "numero" }: { lang: Lan
 
   return (
     <div className="picker" id={id} aria-busy={busy !== null}>
+      {selected ? (
+        <p className="picker__eyebrow" role="status">
+          {planLabel} {fr ? "avant taxes" : "before tax"}
+        </p>
+      ) : null}
       <form
         className="picker__form"
         role="search"

@@ -195,6 +195,7 @@ export const fr = {
   "biz.nav.ringGroups": "Groupes d'appel",
   "biz.notFound": "Cette entreprise est introuvable ou vous n'en êtes pas membre.",
   "biz.proOnly": "Affaires Pro",
+  "biz.receptionistAccess": "Seuls les propriétaires et les administrateurs peuvent consulter les réglages de la réceptionniste IA.",
   "biz.readOnly": "Lecture seule : seuls les propriétaires et les administrateurs peuvent modifier ces réglages.",
   "biz.recentCalls": "Appels récents de l'entreprise",
   "biz.recording.all": "Tous les appels externes",

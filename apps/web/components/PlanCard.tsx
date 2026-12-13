@@ -49,7 +49,7 @@ export function PlanCard({ plan, lang, highlight, compact }: { plan: Plan; lang:
       )}
       <a
         className={`btn ${highlight ? "btn--primary" : "btn--outline"} plan__cta`}
-        href={isBiz ? href(lang, "business", "numero") : plan.code === "free" ? APP_URL : href(lang, "home", "numero")}
+        href={plan.code === "free" ? APP_URL : `${href(lang, isBiz ? "business" : "home")}?plan=${plan.code}#numero`}
       >
         {isBiz
           ? fr

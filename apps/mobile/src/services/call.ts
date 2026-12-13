@@ -15,7 +15,7 @@ import { isEmergencyNumber, isHandle } from "@mimt/shared";
 import { useSyncExternalStore } from "react";
 import { Platform } from "react-native";
 import { api } from "../api/client";
-import { outboundParams } from "../lib/business";
+import { businessExtensionParams, outboundParams } from "../lib/business";
 import { formatPhone, toDialableVoice } from "../lib/dial";
 import { canRegisterPush } from "../lib/pushConfig";
 
@@ -35,7 +35,7 @@ export interface CallSnapshot {
   registered: boolean;
   status: CallStatus;
   direction: "inbound" | "outbound" | null;
-  /** E.164, @name or "911". */
+  /** E.164, @name, a business extension or "911". */
   peer: string | null;
   /** Display only. Business routing may override the requested outgoing identity. */
   requestedLine: string | null;
@@ -196,14 +196,15 @@ class CallService {
    * `callerId` (optional) asks the API to call from that number, e.g. a MIMT Affaires line; it is
    * ignored for 9-1-1 (see outboundParams).
    */
-  async connect(input: string, opts: { callerId?: string | null; domesticTarget?: string | null } = {}): Promise<boolean> {
-    const to = toDialableVoice(input);
-    if (!to) return false;
+  async connect(input: string, opts: { callerId?: string | null; domesticTarget?: string | null; extensionBusinessId?: string } = {}): Promise<boolean> {
+    const extension = opts.extensionBusinessId === undefined ? null : businessExtensionParams(input, opts.extensionBusinessId);
+    const to = extension?.MimtExtension ?? toDialableVoice(input);
+    if (!to || (opts.extensionBusinessId !== undefined && !extension && to !== "911")) return false;
     const emergency = isEmergencyNumber(to);
     this.set({
       ...IDLE, status: "connecting", direction: "outbound", peer: to, emergency,
       domesticTarget: !emergency && opts.domesticTarget === to ? to : null,
-      requestedLine: emergency || isHandle(to) ? null : opts.callerId ?? null,
+      requestedLine: emergency || extension || isHandle(to) ? null : opts.callerId ?? null,
     });
     if (!this.voice) await this.init().catch(() => undefined);
     if (!this.voice) {
@@ -213,8 +214,8 @@ class CallService {
     try {
       const { token } = await api.voiceToken(voicePlatform());
       const call = await this.voice.connect(token, {
-        params: outboundParams(to, opts.callerId),
-        contactHandle: to,
+        params: extension ?? outboundParams(to, opts.callerId),
+        contactHandle: extension ? `ext:${to}` : to,
         notificationDisplayName: emergency ? "9-1-1" : formatPhone(to),
       });
       this.bindCall(call, "outbound", to);

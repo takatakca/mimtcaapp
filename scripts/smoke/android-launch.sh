@@ -60,7 +60,9 @@ adb shell settings put global window_animation_scale 0
 adb shell settings put global transition_animation_scale 0
 adb shell settings put global animator_duration_scale 0
 # Let the AOSP launcher and its permission controller finish first-boot setup.
-sleep 18
+# Pixel Launcher on Google APIs images can still be unresponsive after 18s.
+# Keep all screen assertions, give the emulator time to finish first boot.
+if [[ "$tag" == google_apis ]]; then sleep 60; else sleep 25; fi
 adb install out/*.apk
 adb shell dumpsys package ca.mimt.app | grep -E 'versionCode=|versionName='
 adb shell am start -W -n ca.mimt.app/.MainActivity

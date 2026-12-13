@@ -1,4 +1,15 @@
-import { CANADIAN_AREA_CODES, isCanadianAreaCode, NANP_E164, type PublicNumberSearchResponse } from "@mimt/shared";
+import { CANADIAN_AREA_CODES, isCanadianAreaCode, NANP_E164, type PaidPlanCode, type PublicNumberSearchResponse } from "@mimt/shared";
+
+/** The public link can preselect a plan only within this page's family. */
+export function requestedPlan(search: string, base: "lock" | "business"): PaidPlanCode | null {
+  const values = new URLSearchParams(search).getAll("plan");
+  if (values.length !== 1) return null;
+  const [code] = values;
+  if (code === base) return base;
+  if (base === "lock" && code === "premium") return code;
+  if (base === "business" && code === "business_pro") return code;
+  return null;
+}
 
 const areaCodes = Object.keys(CANADIAN_AREA_CODES).sort();
 const shortcuts = ["514", "438", "450", "418", "819", "416"];

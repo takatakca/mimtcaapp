@@ -192,6 +192,7 @@ export const en: Record<TKey, string> = {
   "biz.nav.ringGroups": "Ring groups",
   "biz.notFound": "This business was not found or you are not a member.",
   "biz.proOnly": "Business Pro",
+  "biz.receptionistAccess": "Only owners and admins can view AI receptionist settings.",
   "biz.readOnly": "Read only: only owners and admins can change these settings.",
   "biz.recentCalls": "Recent business calls",
   "biz.recording.all": "All external calls",

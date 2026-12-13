@@ -46,11 +46,20 @@ it.each([
   ["business", "fr", "https://mimt.ca/affaires/#numero-affaires"],
   ["business", "en", "https://mimt.ca/en/business/#numero-affaires"],
   ["lock", "fr", "https://mimt.ca/#numero"],
-  ["premium", "en", "https://mimt.ca/en/#numero"],
+  ["premium", "en", "https://mimt.ca/en/?plan=premium#numero"],
+  ["business_pro", "fr", "https://mimt.ca/affaires/?plan=business_pro#numero-affaires"],
 ] as const)("routes expired %s holds to the %s picker", async (plan, lang, href) => {
   checkout(plan, "expired", lang);
   expect(await screen.findByRole("link")).toHaveAttribute("href", href);
   expect(screen.getByRole("combobox")).toBeVisible();
+});
+
+it.each(["lock", "premium", "business", "business_pro"])("preselects %s and preserves both plans in its family", async (plan) => {
+  const { container } = checkout(plan, "held", "fr");
+  await screen.findByRole("heading", { name: "514 555-0102" });
+  const choices = [...container.querySelectorAll<HTMLInputElement>('input[name="plan"]')];
+  expect(choices.map((node) => node.value)).toEqual(plan.startsWith("business") ? ["business", "business_pro"] : ["lock", "premium"]);
+  expect(choices.filter((node) => node.checked).map((node) => node.value)).toEqual([plan]);
 });
 
 it("keeps both business plans available after selecting Business Pro without opening checkout", async () => {

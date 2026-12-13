@@ -40,7 +40,7 @@ export function NumberCheckout() {
   const [hold] = useState<PendingHold | null>(() => takeHoldFromHash() ?? pendingHold());
   const info = useAsync(() => (hold ? api.numberHold(hold.id, hold.token) : Promise.resolve(null)), [hold?.id]);
   const left = useCountdown(info.data?.expiresAt);
-  const [plan, setPlan] = useState<PaidPlanCode>(hold?.plan === "business" ? "business" : (hold?.plan ?? "lock"));
+  const [plan, setPlan] = useState<PaidPlanCode>(hold?.plan ?? "lock");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<TKey | null>(null);
   const [interval, setBillingInterval] = useState<BillingInterval>("month");
@@ -54,10 +54,11 @@ export function NumberCheckout() {
 
   const mm = Math.floor(left / 60);
   const ss = String(left % 60).padStart(2, "0");
-  const business = hold?.plan === "business";
+  const business = hold?.plan === "business" || hold?.plan === "business_pro";
+  const retryPlan = hold?.plan === "premium" || hold?.plan === "business_pro" ? `?plan=${hold.plan}` : "";
   const picker = SITE + (business
-    ? (fr ? "/affaires/#numero-affaires" : "/en/business/#numero-affaires")
-    : (fr ? "/#numero" : "/en/#numero"));
+    ? (fr ? "/affaires/" : "/en/business/") + retryPlan + "#numero-affaires"
+    : (fr ? "/" : "/en/") + retryPlan + "#numero");
   const lookup = <NumberLookup key={me?.account.id ?? "guest"} access={status === "signedIn" ? "account" : "public"} />;
   const choices: PaidPlanCode[] = business ? ["business", "business_pro"] : ["lock", "premium"];
 

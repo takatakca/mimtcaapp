@@ -1,3 +1,5 @@
+2026-12-13 | OpenAI Codex | codex/mimt-mobile-stores-20261213 → PR #194 | PR #194 • validation en cours | États d’attribution et suppression, accès Affaires, postes par entreprise, choix cohérent des forfaits | Vérifier les huit écrans par variante et la reprise des services.
+
 2026-12-13 | OpenAI Codex | codex/mimt-mobile-stores-20261213 → PR #194 | PR #194 • en vérification | Indicatif canadien à trois chiffres seulement sur toutes les interfaces | Refaire les preuves depuis ce changement.
 
 2026-12-13 | OpenAI Codex | codex/mimt-mobile-stores-20261213 | done • publication bloquée par la signature | Douze fiches mobiles, parcours natifs par ligne, diagnostic et 200 tests | Vérifier les six émulateurs et la production dans le journal de la PR mobile.

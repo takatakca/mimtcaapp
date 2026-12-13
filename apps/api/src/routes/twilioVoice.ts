@@ -1,5 +1,5 @@
 import type { FastifyInstance } from "fastify";
-import { isEmergencyNumber, normalizeHandle } from "@mimt/shared";
+import { BUSINESS_EXTENSION_DESTINATION, isEmergencyNumber, normalizeHandle } from "@mimt/shared";
 import type { AppDeps } from "../deps.js";
 import { checkInboundCaps, checkOnNetCaps, checkVoiceCaps, effectiveCaps, exceedsDailySpend } from "../fraud/caps.js";
 import { checkVoiceDestination } from "../fraud/destinations.js";
@@ -211,6 +211,18 @@ export async function twilioVoiceWebhooks(app: FastifyInstance, deps: AppDeps) {
       vr.pause({ length: CONNECTION_TEST_S });
       vr.hangup();
       return sendTwiml(reply, vr);
+    }
+
+    // Never fall through to another business or an outside number on a scoped extension request.
+    if (dialed === BUSINESS_EXTENSION_DESTINATION) {
+      if (typeof p.MimtBusinessId !== "string" || !p.MimtBusinessId || typeof p.MimtExtension !== "string") {
+        return sendTwiml(reply, refuse("invalid_number"));
+      }
+      const result = await pbxOutbound(deps, app.log, {
+        user, consumerAccount: account, dialed: p.MimtExtension, extensionBusinessId: p.MimtBusinessId,
+        callSid: p.CallSid, callerId: undefined,
+      });
+      return sendTwiml(reply, result ?? refuse("invalid_number"));
     }
 
     // MIMT Affaires: extensions, business DIDs and calls on behalf of a business. Runs after the 9-1-1 path.
