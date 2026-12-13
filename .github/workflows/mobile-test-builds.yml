@@ -91,7 +91,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target: [amazon, huawei, samsung, apkpure, aptoide]
+        target: [amazon, huawei, samsung, apkpure, aptoide, uptodown]
     env:
       STORE_TARGET: ${{ matrix.target }}
       ANDROID_VERSION_CODE: ${{ github.run_number }}
@@ -163,7 +163,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target: [amazon, huawei, samsung, apkpure, aptoide]
+        target: [amazon, huawei, samsung, apkpure, aptoide, uptodown]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
