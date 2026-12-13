@@ -29,10 +29,12 @@ afterEach(() => {
   delete process.env.STORE_TARGET;
 });
 
-describe("store target (Google Play, Amazon Appstore, Huawei AppGallery)", () => {
+describe("Android storefronts and native push routing", () => {
   it("defaults to Google Play and rejects unknown values", () => {
     expect(build({}).extra?.storeTarget).toBe("play");
     expect(build({ STORE_TARGET: "galaxy" }).extra?.storeTarget).toBe("play");
+    expect(build({ STORE_TARGET: "galaxy" }).extra?.storePurchases).toBe("companion");
+    expect(build({ STORE_TARGET: "galaxy" }).extra?.adsEnabled).toBe(false);
     expect(build({ STORE_TARGET: "amazon" }).extra?.storeTarget).toBe("amazon");
     expect(build({ STORE_TARGET: "huawei" }).extra?.storeTarget).toBe("huawei");
   });
@@ -40,7 +42,10 @@ describe("store target (Google Play, Amazon Appstore, Huawei AppGallery)", () =>
   it("keeps the Google Play build exactly as before (in-app purchase, push, ads)", () => {
     const { extra, android } = build({ GOOGLE_SERVICES_JSON: "/tmp/google-services.json" });
     expect(extra?.storeTarget).toBe("play");
+    expect(extra?.distributionChannel).toBe("play");
     expect(extra?.storePurchases).toBe("iap");
+    expect(android?.blockedPermissions).not.toContain("com.android.vending.BILLING");
+    expect(android?.blockedPermissions).not.toContain("com.google.android.gms.permission.AD_ID");
     expect(extra?.androidPush).toBe(true);
     expect(extra?.adsEnabled).toBe(true);
     expect(android?.googleServicesFile).toBe("/tmp/google-services.json");
@@ -55,6 +60,9 @@ describe("store target (Google Play, Amazon Appstore, Huawei AppGallery)", () =>
       GOOGLE_SERVICES_JSON: "/tmp/google-services.json",
     });
     expect(extra?.storeTarget).toBe(target);
+    expect(extra?.distributionChannel).toBe(target);
+    expect(android?.blockedPermissions).toContain("com.android.vending.BILLING");
+    expect(android?.blockedPermissions).toContain("com.google.android.gms.permission.AD_ID");
     expect(extra?.storePurchases).toBe("companion");
     expect(extra?.androidPush).toBe(false);
     expect(extra?.adsEnabled).toBe(false);
@@ -63,6 +71,24 @@ describe("store target (Google Play, Amazon Appstore, Huawei AppGallery)", () =>
     // Never weakens the calling permissions.
     expect(android?.permissions).toContain("android.permission.RECORD_AUDIO");
     expect(android?.blockedPermissions ?? []).not.toContain("android.permission.RECORD_AUDIO");
+  });
+
+  it.each(["samsung", "apkpure", "aptoide"])("%s retains optional FCM without purchases or ads", (target) => {
+    for (const file of ["", "/tmp/google-services.json"]) {
+      const { extra, android } = build({ STORE_TARGET: target, STORE_PURCHASES: "iap", GOOGLE_SERVICES_JSON: file });
+      expect(extra).toMatchObject({
+        distributionChannel: target,
+        storeTarget: "play",
+        storePurchases: "companion",
+        androidPush: Boolean(file),
+        adsEnabled: false,
+      });
+      expect(android?.package).toBe("ca.mimt.app");
+      expect(android?.googleServicesFile).toBe(file);
+      expect(android?.blockedPermissions).toContain("com.android.vending.BILLING");
+      expect(android?.blockedPermissions).toContain("com.google.android.gms.permission.AD_ID");
+      expect(android?.permissions).toContain("android.permission.RECORD_AUDIO");
+    }
   });
 
   it("ads stay allowed unless the build turns them off", () => {
@@ -78,7 +104,7 @@ describe("store target (Google Play, Amazon Appstore, Huawei AppGallery)", () =>
     };
     expect(eas.build.production?.android?.buildType).toBe("app-bundle");
     expect(eas.build.production?.env?.STORE_TARGET).toBeUndefined();
-    for (const target of ["amazon", "huawei"]) {
+    for (const target of ["amazon", "huawei", "samsung", "apkpure", "aptoide"]) {
       expect(eas.build[target]?.android?.buildType).toBe("apk");
       expect(eas.build[target]?.env?.STORE_TARGET).toBe(target);
     }

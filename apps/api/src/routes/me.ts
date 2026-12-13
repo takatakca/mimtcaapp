@@ -19,7 +19,8 @@ import type { FastifyRequest } from "fastify";
 import { addDays, monthPeriod } from "../lib/time.js";
 import { parse } from "../lib/validate.js";
 import { badRequest, forbidden } from "../lib/errors.js";
-import type { TelecomAccount } from "../repo/types.js";
+import { messagesUsed, type TelecomAccount } from "../repo/types.js";
+import { effectiveCaps } from "../fraud/caps.js";
 import { billingSourceOf, getFeatures, HELD_STATES, setAccountStatus } from "../services/accounts.js";
 import { checkForwardTarget } from "../services/callControls.js";
 import { disconnectCalendar } from "../services/calendar.js";
@@ -72,7 +73,7 @@ export async function meRoutes(app: FastifyInstance, deps: AppDeps) {
   app.get("/v1/me", auth, async (req): Promise<MeResponse> => {
     const { user, account } = await loadContext(deps, req);
     const now = deps.now();
-    const [{ plan, addOns }, numbers, address, ack, usage, subs] = await Promise.all([
+    const [{ plan, addOns, trialing }, numbers, address, ack, usage, subs] = await Promise.all([
       getFeatures(repo, account.id),
       repo.listNumbersByAccount(account.id),
       repo.getE911Address(account.id),
@@ -80,6 +81,7 @@ export async function meRoutes(app: FastifyInstance, deps: AppDeps) {
       repo.getUsage(account.id, monthPeriod(now)),
       repo.listSubscriptions(account.id),
     ]);
+    const caps = effectiveCaps(plan, account.riskTier, account.createdAt, now, trialing);
     return {
       user: { id: user.id, globalUserId: user.globalUserId, locale: user.locale, displayName: user.displayName },
       account: { id: account.id, kind: account.kind, plan, status: account.status, addOns,
@@ -96,7 +98,15 @@ export async function meRoutes(app: FastifyInstance, deps: AppDeps) {
       usage: {
         outboundMinutes: usage.minutesOut,
         inboundMinutes: usage.minutesIn,
-        messages: usage.smsOut + usage.smsIn,
+        messages: messagesUsed(usage),
+        mmsOut: usage.mmsOut,
+        limits: {
+          outboundMinutes: caps.outboundMinutes + usage.bonusMinutesOut,
+          inboundMinutes: caps.inboundMinutes,
+          onNetMinutes: caps.onNetMinutes === null ? null : caps.onNetMinutes + usage.bonusMinutesOnNet,
+          messages: caps.messages + (usage.bonusMessages ?? 0),
+          mmsOut: caps.mms,
+        },
         periodStart: `${monthPeriod(now)}-01T00:00:00.000Z`,
         onNetMinutes: usage.minutesOnNet,
         bonusOutboundMinutes: usage.bonusMinutesOut,

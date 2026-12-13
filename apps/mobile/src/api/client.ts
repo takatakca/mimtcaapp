@@ -24,6 +24,7 @@ import type {
   E911AckRequest,
   E911AckResponse,
   E911Address,
+  HandleResponse,
   E911AddressResponse,
   E911NoticeResponse,
   Locale,
@@ -241,6 +242,8 @@ export const api = {
   calls: (cursor?: string) => request<CallsResponse>("GET", "/v1/calls", { query: { cursor } }),
 
   // Messaging
+  handle: () => request<HandleResponse>("GET", "/v1/me/handle"),
+  chooseHandle: (handle: string) => request<HandleResponse>("PUT", "/v1/me/handle", { body: { handle } }),
   conversations: () => request<ConversationsResponse>("GET", "/v1/conversations"),
   /** Newest first; pass nextCursor to load older messages. */
   messages: (peer: string, cursor?: string) =>

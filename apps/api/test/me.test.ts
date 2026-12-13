@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { monthPeriod } from "../src/lib/time.js";
 import { makeUser, NOTICE, setup, twilioPost, type Ctx } from "./helpers.js";
 
 let ctx: Ctx;
@@ -18,6 +19,37 @@ describe("/v1/me", () => {
       e911: { addressRegistered: true, noticeAccepted: true, noticeVersion: NOTICE },
       usage: { outboundMinutes: 0, inboundMinutes: 0, messages: 0 },
     });
+  });
+
+  it("returns the signed-in account’s effective pools with both directions and bonuses counted once", async () => {
+    const { auth, account } = await makeUser(ctx, { ageDays: 1 });
+    const other = await makeUser(ctx);
+    await ctx.repo.upsertSubscription({
+      telecomAccountId: account.id, kind: "plan", code: "premium", quantity: 1,
+      stripeSubscriptionId: "sub_preview", status: "active", source: "stripe", currentPeriodEnd: null,
+    });
+    await ctx.repo.addUsage(account.id, [monthPeriod(ctx.deps.now())], {
+      smsIn: 5, smsOut: 9, mmsOut: 2, bonusMessages: 7, bonusMinutesOut: 30,
+    });
+    const res = await ctx.app.inject({ url: "/v1/me", headers: auth });
+    expect(res.json().usage).toMatchObject({
+      messages: 14, mmsOut: 2,
+      limits: { messages: 207, mmsOut: 25, outboundMinutes: 130, inboundMinutes: 300, onNetMinutes: null },
+    });
+    expect(res.json().account).not.toHaveProperty("riskTier");
+    const free = await ctx.app.inject({ url: "/v1/me", headers: other.auth });
+    expect(free.json().usage).toMatchObject({ messages: 0, mmsOut: 0, limits: { onNetMinutes: 120, messages: 0, mmsOut: 0 } });
+    expect((await ctx.app.inject({ url: "/v1/me" })).statusCode).toBe(401);
+  });
+
+  it("shows trial allowances instead of the paid plan defaults", async () => {
+    const { auth, account } = await makeUser(ctx);
+    await ctx.repo.upsertSubscription({
+      telecomAccountId: account.id, kind: "plan", code: "premium", quantity: 1,
+      stripeSubscriptionId: "sub_trial", status: "trialing", source: "stripe", currentPeriodEnd: null,
+    });
+    const res = await ctx.app.inject({ url: "/v1/me", headers: auth });
+    expect(res.json().usage.limits).toEqual({ messages: 20, mmsOut: 0, outboundMinutes: 20, inboundMinutes: 20, onNetMinutes: null });
   });
 
   it("updates locale and display name, records consents", async () => {

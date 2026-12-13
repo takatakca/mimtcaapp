@@ -191,11 +191,16 @@ export async function twilioVoiceWebhooks(app: FastifyInstance, deps: AppDeps) {
     const dialed = p.To ?? "";
     const identity = p.From?.startsWith("client:") ? p.From.slice("client:".length) : null;
 
-    if (isEmergencyNumber(dialed)) return sendTwiml(reply, await emergency(identity, p.CallSid, p.CallerId));
+    // An explicit @name is never a PSTN destination. Stripping letters from @alex911
+    // or @alex5145550123 must not turn an app call into a call to an outside number.
+    const byHandle = dialed.trim().startsWith("@");
+    if (!byHandle && isEmergencyNumber(dialed)) return sendTwiml(reply, await emergency(identity, p.CallSid, p.CallerId));
 
     const user = identity ? await repo.getUser(identity) : null;
     const account = user && user.status === "active" ? await repo.getAccountByOwner(user.id) : null;
     if (!user || !account) return sendTwiml(reply, refuse("unknown_user"));
+
+    if (byHandle) return sendTwiml(reply, await callByHandle(user, account, dialed, p.CallSid));
 
     // Connection test: Twilio's preflight places a call with no `To`. Keep the line open a few seconds so the
     // browser can measure jitter, loss and round-trip time, then hang up. Nothing is dialed; 9-1-1 is handled above.
@@ -211,9 +216,6 @@ export async function twilioVoiceWebhooks(app: FastifyInstance, deps: AppDeps) {
     // MIMT Affaires: extensions, business DIDs and calls on behalf of a business. Runs after the 9-1-1 path.
     const business = await pbxOutbound(deps, app.log, { user, consumerAccount: account, dialed, callSid: p.CallSid, callerId: p.CallerId });
     if (business) return sendTwiml(reply, business);
-
-    // "@nom": MIMT-to-MIMT call by handle, app to app, no phone number needed on either side.
-    if (dialed.trim().startsWith("@")) return sendTwiml(reply, await callByHandle(user, account, dialed, p.CallSid));
 
     const to = normalizeDialed(dialed);
     if (!to) return sendTwiml(reply, refuse("invalid_number"));

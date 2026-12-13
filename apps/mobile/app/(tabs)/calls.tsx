@@ -12,11 +12,12 @@ import { useSpamText } from "../../src/components/Ai";
 import { DialPad } from "../../src/components/DialPad";
 import { RoundButton } from "../../src/components/RoundButton";
 import { EmergencyBanner } from "../../src/components/EmergencyBanner";
-import { Body, ErrorText, Notice, Row, Screen, Title } from "../../src/components/ui";
+import { Body, Button, ErrorText, Notice, Row, Screen, Title } from "../../src/components/ui";
 import { canBlock, isBlockedPeer } from "../../src/lib/callControls";
 import { confirmBlockToggle } from "../../src/services/blocks";
 import { useI18n, type TKey } from "../../src/i18n";
 import { canPlaceCall, formatAsYouType, formatPhone, normalizeDialInput, rateQuoteTarget } from "../../src/lib/dial";
+import { threadLink } from "../../src/lib/messaging";
 import { rateNotice } from "../../src/lib/rates";
 import { formatDuration, formatWhen } from "../../src/lib/format";
 import { useAsync } from "../../src/lib/useAsync";
@@ -25,11 +26,15 @@ import { colors, radius, spacing, TAP } from "../../src/theme";
 
 export default function Calls() {
   const { t } = useI18n();
+  const router = useRouter();
   const [tab, setTab] = useState<"keypad" | "recents">("keypad");
   return (
     <Screen scroll={false} edges={["top"]}>
       <View style={{ paddingHorizontal: spacing.md, paddingTop: spacing.md }}>
-        <Title>{t("calls.title")}</Title>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center" }}>
+          <Title>{t("calls.title")}</Title>
+          <Button variant="secondary" icon="at" label={t("handle.contact")} onPress={() => router.push("/settings/handle")} />
+        </View>
         <View style={styles.segment} accessibilityRole="tablist">
           {(["keypad", "recents"] as const).map((k) => (
             <Pressable
@@ -198,7 +203,7 @@ function Recents() {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={t("contacts.text", { name: formatPhone(item.peer) })}
-              onPress={() => router.push(`/thread/${encodeURIComponent(item.peer)}`)}
+              onPress={() => router.push(threadLink(item.peer, item.ourNumber))}
               style={styles.iconButton}
             >
               <Ionicons name="chatbubble" size={22} color={colors.electric} />

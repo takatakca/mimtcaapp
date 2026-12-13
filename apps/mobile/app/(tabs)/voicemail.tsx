@@ -1,6 +1,6 @@
 import { planHas } from "@mimt/shared";
 import { useAudioPlayer, useAudioPlayerStatus } from "expo-audio";
-import { useFocusEffect, useRouter } from "expo-router";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import { Alert, FlatList, RefreshControl, Share, View } from "react-native";
 import { api, API_URL, onSignedOut } from "../../src/api/client";
@@ -9,7 +9,8 @@ import { useSession } from "../../src/auth/session";
 import { VoicemailAiSummary } from "../../src/components/Ai";
 import { Body, Button, Card, ErrorText, Label, Row, Screen, Title } from "../../src/components/ui";
 import { useI18n } from "../../src/i18n";
-import { formatPhone } from "../../src/lib/dial";
+import { textPeer, threadLink } from "../../src/lib/messaging";
+import { formatPhone, toDialableVoice } from "../../src/lib/dial";
 import { formatDuration, formatWhen } from "../../src/lib/format";
 import { shareFreshVoicemail } from "../../src/lib/voicemailShare";
 import { useAsync } from "../../src/lib/useAsync";
@@ -21,10 +22,24 @@ export default function VoicemailTab() {
   const router = useRouter();
   const list = useAsync(() => api.voicemails().then((r) => r.voicemails));
   const [openId, setOpenId] = useState<string | null>(null);
-  useFocusEffect(useCallback(() => void list.reload(), [list.reload]));
+  const { selected } = useLocalSearchParams<{ selected?: string }>();
+  const [pinned, setPinned] = useState<string | null>(null);
+  const listRef = useRef<FlatList<VoicemailDto>>(null);
+  useFocusEffect(useCallback(() => {
+    void list.reload();
+    if (typeof selected === "string" && selected) {
+      setPinned(selected);
+      setOpenId(selected);
+      listRef.current?.scrollToOffset({ offset: 0, animated: false });
+      router.setParams({ selected: "" });
+    }
+  }, [list.reload, selected, router]));
+  const rows = list.data ?? [];
+  const first = rows.find((v) => v.id === pinned);
 
   /** Signed audio URLs are short-lived: refresh the list before opening one that is about to expire. */
   async function toggle(vm: VoicemailDto) {
+    setPinned(null);
     if (openId === vm.id) return setOpenId(null);
     const expires = vm.audioUrlExpiresAt ? Date.parse(vm.audioUrlExpiresAt) : Infinity;
     if (expires - Date.now() < 60_000) await list.reload();
@@ -38,8 +53,14 @@ export default function VoicemailTab() {
         text: t("common.delete"),
         style: "destructive",
         onPress: async () => {
-          await api.deleteVoicemail(vm.id).catch(() => undefined);
-          list.setData((list.data ?? []).filter((v) => v.id !== vm.id));
+          try {
+            await api.deleteVoicemail(vm.id);
+            setPinned(null);
+            setOpenId(null);
+            list.setData((current) => (current ?? []).filter((v) => v.id !== vm.id));
+          } catch {
+            Alert.alert(t("voicemail.title"), t("voicemail.deleteFailed"));
+          }
         },
       },
     ]);
@@ -53,7 +74,9 @@ export default function VoicemailTab() {
         {list.errorKey ? <ErrorText>{t(list.errorKey)}</ErrorText> : null}
       </View>
       <FlatList
-        data={list.data ?? []}
+        ref={listRef}
+        data={first ? [first, ...rows.filter((v) => v.id !== pinned)] : rows}
+        ListHeaderComponent={pinned && !first && !list.loading && !list.errorKey ? <Body muted>{t("voicemail.unavailable")}</Body> : null}
         keyExtractor={(v) => v.id}
         contentContainerStyle={{ padding: spacing.md }}
         refreshControl={<RefreshControl refreshing={list.loading} onRefresh={list.reload} tintColor={colors.electric} />}
@@ -77,6 +100,9 @@ export default function VoicemailTab() {
 function VoicemailDetail({ vm, onDelete }: { vm: VoicemailDto; onDelete: () => void }) {
   const { t } = useI18n();
   const { me, status: sessionStatus } = useSession();
+  const router = useRouter();
+  const recipient = vm.from && textPeer(vm.from);
+  const callTarget = vm.from && toDialableVoice(vm.from);
   const player = useAudioPlayer(vm.audioUrl);
   const status = useAudioPlayerStatus(player);
   const canTranscribe = !!me && planHas(me.account.plan, "vm_transcription");
@@ -154,7 +180,12 @@ function VoicemailDetail({ vm, onDelete }: { vm: VoicemailDto; onDelete: () => v
       <Body muted={!vm.transcript}>{vm.transcript ?? (canTranscribe ? t("common.empty") : t("voicemail.noTranscript"))}</Body>
       <VoicemailAiSummary vm={vm} />
       <View style={{ flexDirection: "row", gap: spacing.sm, marginTop: spacing.sm, flexWrap: "wrap" }}>
-        <Button icon="call" variant="success" label={t("voicemail.callBack")} onPress={() => vm.from && callService.connect(vm.from)} style={{ flexGrow: 1 }} />
+        {callTarget && callTarget !== "911" ? (
+          <Button icon="call" variant="success" label={t("voicemail.callBack")} onPress={() => callService.connect(callTarget)} style={{ flexGrow: 1 }} />
+        ) : null}
+        {recipient ? (
+          <Button icon="chatbubble-outline" variant="secondary" label={t("messages.new")} onPress={() => router.push(threadLink(recipient))} style={{ flexGrow: 1 }} />
+        ) : null}
         <Button
           icon="share-outline"
           variant="secondary"

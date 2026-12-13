@@ -1,8 +1,8 @@
 import { Ionicons } from "@expo/vector-icons";
-import { planHas } from "@mimt/shared";
+import { isHandle, planHas } from "@mimt/shared";
 import * as ImagePicker from "expo-image-picker";
-import { Stack, useLocalSearchParams, useRouter } from "expo-router";
-import { useEffect, useRef, useState } from "react";
+import { Redirect, Stack, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, FlatList, Image, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { api } from "../../src/api/client";
@@ -10,10 +10,12 @@ import { toErrorKey } from "../../src/api/errors";
 import type { MessageDto } from "../../src/api/types";
 import { useSession } from "../../src/auth/session";
 import { SmartReplies, SpamBadge } from "../../src/components/Ai";
-import { Button, ErrorText, Field, Notice } from "../../src/components/ui";
+import { Body, Button, ErrorText, Field, Notice } from "../../src/components/ui";
 import { useI18n, type TKey } from "../../src/i18n";
 import { canBlock, isBlockedPeer } from "../../src/lib/callControls";
-import { formatPhone, toDialable } from "../../src/lib/dial";
+import { formatPhone, toDialableVoice } from "../../src/lib/dial";
+import { outgoingText, routePeer, sendingLine, sendingLines, textPeer, threadLink } from "../../src/lib/messaging";
+import { MessageEstimate } from "../../src/components/MessageEstimate";
 import { formatWhen } from "../../src/lib/format";
 import { confirmBlockToggle } from "../../src/services/blocks";
 import { contentTypeFor, inlineImages, uploadProblem } from "../../src/lib/media";
@@ -21,14 +23,13 @@ import { uploadMedia } from "../../src/services/upload";
 import { callService } from "../../src/services/call";
 import { colors, radius, spacing, TAP } from "../../src/theme";
 
-/** Photos attached to an outgoing message: uploaded media ids plus local previews. */
-interface Attachment {
-  ids: string[];
-  previews: string[];
+/** Remains on the device until the sender explicitly taps Send. */
+interface Photo {
+  uri: string;
+  contentType: string;
 }
 
-/** A message as shown in the thread: the API DTO, plus local-only fields for optimistic sends. */
-type ThreadMessage = MessageDto & { attachment?: Attachment };
+type ThreadMessage = MessageDto & { photo?: Photo };
 
 /** Id of the newest message when it is inbound (smart replies answer it), else null. */
 const lastInboundId = (list: MessageDto[]) => {
@@ -41,24 +42,55 @@ const chronological = (list: MessageDto[]) => [...list].reverse();
 
 /** Conversation thread. Route "/thread/new" starts a new conversation with a "To" field. */
 export default function Thread() {
+  const { id, line } = useLocalSearchParams<{ id: string; line?: string }>();
+  const { status, me } = useSession();
+  if (status === "signedOut") return <Redirect href="/welcome" />;
+  if (typeof id !== "string" || (id !== "new" && !routePeer(id)) || (line !== undefined && typeof line !== "string")) {
+    return <Redirect href="/messages" />;
+  }
+  // A push can open a different thread in the same screen. Never carry drafts or media across.
+  return <Conversation key={JSON.stringify([me?.user.id, me?.account.id, id, line])} id={id} line={line} />;
+}
+
+function Conversation({ id, line }: { id: string; line?: string }) {
   const { t, locale } = useI18n();
   const router = useRouter();
-  const { me } = useSession();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { me, refreshMe } = useSession();
   const isNew = id === "new";
   const [to, setTo] = useState("");
-  const peer = isNew ? toDialable(to) : decodeURIComponent(id ?? "");
+  const peer = isNew ? textPeer(to) : routePeer(id);
+  const onNet = isNew ? to.trim().startsWith("@") : !!peer && isHandle(peer);
   const [messages, setMessages] = useState<ThreadMessage[]>([]);
   const [olderCursor, setOlderCursor] = useState<string | null>(null);
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [draft, setDraft] = useState("");
   const [errorKey, setErrorKey] = useState<TKey | null>(null);
   const [mmsHint, setMmsHint] = useState(false);
-  const [uploading, setUploading] = useState(false);
+  const [photo, setPhoto] = useState<Photo | null>(null);
+  const [sending, setSending] = useState(false);
+  const locked = useRef(false);
   const listRef = useRef<FlatList<ThreadMessage>>(null);
   const stickToEnd = useRef(true);
   const canMms = !!me && planHas(me.account.plan, "mms");
-  const from = me?.numbers[0]?.e164;
+  const [selected, setSelected] = useState(line);
+  const [handle, setHandle] = useState<string | null>();
+  const [handleError, setHandleError] = useState<TKey | null>(null);
+  const lines = sendingLines(me?.numbers ?? []);
+  const from = onNet ? handle : sendingLine(lines, selected);
+  const self = !!peer && onNet && peer === handle;
+  const canSend = !!peer && !!textPeer(peer) && !!from && !self && !sending && (!!draft.trim() || !!photo);
+  const canCall = !!peer && !!toDialableVoice(peer) && !self && !!from && (onNet || !isNew);
+  const visible = messages.filter((m) => m.peer === peer && (onNet || m.ourNumber === (selected ?? from)));
+
+  useFocusEffect(useCallback(() => {
+    if (!onNet) return;
+    let focused = true;
+    setHandleError(null);
+    api.handle()
+      .then((r) => { if (focused) setHandle(r.handle); })
+      .catch((e) => { if (focused) setHandleError(toErrorKey(e)); });
+    return () => { focused = false; };
+  }, [onNet]));
   const [blocked, setBlocked] = useState(false);
   const [info, setInfo] = useState<TKey | null>(null);
 
@@ -85,7 +117,10 @@ export default function Thread() {
       .messages(peer)
       .then((r) => {
         stickToEnd.current = true;
-        setMessages(chronological(r.messages));
+        setMessages((current) => [
+          ...chronological(r.messages),
+          ...current.filter((m) => !r.messages.some((loaded) => loaded.id === m.id)),
+        ]);
         setOlderCursor(r.nextCursor);
       })
       .catch((e) => setErrorKey(toErrorKey(e)));
@@ -106,55 +141,57 @@ export default function Thread() {
     }
   }
 
-  async function send(body: string, attachment?: Attachment, retryId?: string) {
-    if (!peer || peer === "911") return setErrorKey("messages.invalidTo");
-    if (!from || (!body.trim() && !attachment?.ids.length)) return;
-    const tempId = retryId ?? `local-${Date.now()}`;
-    const optimistic: ThreadMessage = {
-      id: tempId,
-      direction: "outbound",
-      ourNumber: from,
-      peer,
-      body,
-      status: "queued",
-      segments: 1,
-      numMedia: attachment?.ids.length ?? 0,
-      createdAt: new Date().toISOString(),
-      ...(attachment ? { attachment } : {}),
-    };
-    stickToEnd.current = true;
-    setMessages((m) => [...m.filter((x) => x.id !== tempId), optimistic]);
-    setDraft("");
+  async function send(body: string, image?: Photo | null, retry?: ThreadMessage) {
+    if (locked.current || !peer || !from || self || !textPeer(peer)) return;
+    // A retry belongs to the original peer and line, including on /thread/new.
+    if (retry && (retry.peer !== peer || retry.ourNumber !== from || (retry.numMedia > 0 && !image))) return;
+    if (image && (!canMms || onNet)) return;
+    if (!body.trim() && !image) return;
+    locked.current = true;
+    setSending(true);
     setErrorKey(null);
+    const tempId = retry?.id ?? `local-${Date.now()}`;
     try {
-      const sent = await api.sendMessage({ from, to: peer, body, ...(attachment ? { mediaIds: attachment.ids } : {}) });
-      // Keep the local preview until the signed URL from the API is used.
-      setMessages((m) => m.map((x) => (x.id === tempId ? { ...sent, ...(attachment ? { attachment } : {}) } : x)));
-      if (isNew) router.replace(`/thread/${encodeURIComponent(peer)}`);
+      const mediaId = image ? await uploadMedia("mms", image.uri, image.contentType) : undefined;
+      const request = outgoingText(peer, from, body, mediaId);
+      if (!request) return setErrorKey("messages.invalidTo");
+      const optimistic: ThreadMessage = {
+        id: tempId, direction: "outbound", ourNumber: from, peer, body: request.body,
+        status: "queued", segments: 1, numMedia: image ? 1 : 0, createdAt: new Date().toISOString(),
+        ...(image ? { photo: image } : {}),
+      };
+      stickToEnd.current = true;
+      setMessages((m) => [...m.filter((x) => x.id !== tempId), optimistic]);
+      if (!retry) {
+        setDraft("");
+        setPhoto(null);
+      }
+      const sent = await api.sendMessage(request);
+      setMessages((m) => m.map((x) => (x.id === tempId ? { ...sent, ...(image ? { photo: image } : {}) } : x)));
+      if (!onNet) void refreshMe();
+      if (isNew) router.replace(threadLink(peer, from));
     } catch (e) {
       setErrorKey(toErrorKey(e));
       setMessages((m) => m.map((x) => (x.id === tempId ? { ...x, status: "failed" } : x)));
+    } finally {
+      locked.current = false;
+      setSending(false);
     }
   }
 
   async function attach() {
-    if (!canMms) return setMmsHint(true);
-    // quality < 1 makes the picker re-encode to JPEG (HEIC photos included), well under the 5 MB MMS limit.
-    const picked = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.7, allowsMultipleSelection: false });
-    const asset = picked.canceled ? undefined : picked.assets[0];
-    if (!asset) return;
-    const contentType = contentTypeFor(asset.uri, asset.mimeType ?? "image/jpeg");
-    const problem = uploadProblem("mms", contentType, asset.fileSize);
-    if (problem) return setErrorKey(problem);
-    setErrorKey(null);
-    setUploading(true);
+    if (!canMms) return setMmsHint((current) => !current);
     try {
-      const mediaId = await uploadMedia("mms", asset.uri, contentType!);
-      await send(draft.trim(), { ids: [mediaId], previews: [asset.uri] });
+      const picked = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.7, allowsMultipleSelection: false });
+      const asset = picked.canceled ? undefined : picked.assets[0];
+      if (!asset) return;
+      const contentType = contentTypeFor(asset.uri, asset.mimeType ?? "image/jpeg");
+      const problem = uploadProblem("mms", contentType, asset.fileSize);
+      if (problem || !contentType) return setErrorKey(problem ?? "error.mediaInvalid");
+      setErrorKey(null);
+      setPhoto({ uri: asset.uri, contentType });
     } catch (e) {
       setErrorKey(toErrorKey(e));
-    } finally {
-      setUploading(false);
     }
   }
 
@@ -165,17 +202,17 @@ export default function Thread() {
           title: isNew ? t("messages.new") : formatPhone(peer ?? ""),
           headerBackTitle: t("common.back"),
           headerRight: () =>
-            !isNew && peer ? (
+            peer && (canCall || (!isNew && canBlock(peer))) ? (
               <View style={{ flexDirection: "row" }}>
-                <Pressable
+                {canCall ? <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={t("messages.call")}
-                  onPress={() => callService.connect(peer)}
+                  accessibilityLabel={t("calls.callNumber", { number: formatPhone(peer) })}
+                  onPress={() => callService.connect(peer, { callerId: onNet ? undefined : from })}
                   style={styles.headerButton}
                 >
                   <Ionicons name="call" size={24} color={colors.electric} />
-                </Pressable>
-                {canBlock(peer) ? (
+                </Pressable> : null}
+                {!isNew && canBlock(peer) ? (
                   <Pressable
                     accessibilityRole="button"
                     accessibilityLabel={t(blocked ? "blocks.unblock" : "blocks.block")}
@@ -191,20 +228,51 @@ export default function Thread() {
       />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined} keyboardVerticalOffset={90}>
         {isNew ? (
-          <View style={{ padding: spacing.md }}>
+          <View style={styles.identity}>
             <Field
               label={t("messages.to")}
               placeholder={t("messages.toPlaceholder")}
               value={to}
-              onChangeText={setTo}
-              keyboardType="phone-pad"
+              onChangeText={(value) => {
+                setTo(value);
+                setErrorKey(null);
+                if (value.trim().startsWith("@")) { setPhoto(null); setMmsHint(false); }
+              }}
+              editable={!sending}
+              autoCapitalize="none"
+              autoCorrect={false}
+              keyboardType="default"
               autoFocus
             />
           </View>
         ) : null}
+        <View style={styles.identity}>
+          {onNet ? (
+            handleError ? <ErrorText>{t(handleError)}</ErrorText> :
+            handle === undefined ? <Body muted>{t("common.loading")}</Body> :
+            !handle ? <Button icon="at" label={t("handle.choose")} onPress={() => router.push("/settings/handle")} /> :
+            self ? <ErrorText>{t("handle.self")}</ErrorText> :
+            <Body muted>{t("handle.from", { handle })}</Body>
+          ) : lines.length === 0 ? (
+            <Body muted>{t("messages.noLine")}</Body>
+          ) : line && !from ? (
+            <ErrorText>{t("messages.lineUnavailable")}</ErrorText>
+          ) : !line && lines.length > 1 ? (
+            <View style={styles.lines} accessibilityRole="radiogroup">
+              <Body muted>{t("messages.chooseLine")}</Body>
+              {lines.map((number) => (
+                <Pressable key={number} accessibilityRole="radio" accessibilityState={{ checked: number === from }}
+                  disabled={sending} onPress={() => setSelected(number)} style={styles.line}>
+                  <Ionicons name={number === from ? "radio-button-on" : "radio-button-off"} size={20} color={colors.cyan} />
+                  <Text style={styles.lineText}>{formatPhone(number)}</Text>
+                </Pressable>
+              ))}
+            </View>
+          ) : from ? <Body muted>{t("messages.from", { number: formatPhone(from) })}</Body> : null}
+        </View>
         <FlatList
           ref={listRef}
-          data={messages}
+          data={visible}
           keyExtractor={(m) => m.id}
           contentContainerStyle={{ padding: spacing.md, gap: spacing.sm }}
           onContentSizeChange={() => stickToEnd.current && listRef.current?.scrollToEnd({ animated: false })}
@@ -217,19 +285,21 @@ export default function Thread() {
             const mine = item.direction === "outbound";
             // Twilio reports "failed" or "undelivered"; "queued" from the API means accepted, only local drafts are still sending.
             const failed = item.status === "failed" || item.status === "undelivered";
-            const sending = item.id.startsWith("local-") && item.status === "queued";
+            const pending = item.id.startsWith("local-") && item.status === "queued";
+            const canRetry = failed && mine && item.ourNumber === from && (!item.numMedia || !!item.photo);
+            const failedText = t(canRetry ? "messages.failed" : "messages.notSent");
             return (
               <Pressable
-                accessibilityRole={failed ? "button" : "text"}
-                accessibilityLabel={`${item.body}. ${formatWhen(item.createdAt, locale, t)}${failed ? `. ${t("messages.failed")}` : ""}`}
-                disabled={!failed}
-                onPress={() => send(item.body, item.attachment, item.id)}
+                accessibilityRole={canRetry ? "button" : "text"}
+                accessibilityLabel={`${item.body}. ${formatWhen(item.createdAt, locale, t)}${failed ? `. ${failedText}` : ""}`}
+                disabled={!canRetry || sending}
+                onPress={() => send(item.body, item.photo, item)}
                 style={[styles.bubble, mine ? styles.mine : styles.theirs, failed && { borderColor: colors.danger, borderWidth: 1 }]}
               >
                 {!mine ? <SpamBadge label={item.spamLabel} /> : null}
                 {(() => {
                   const remote = inlineImages(item.media).map((m) => m.url!);
-                  const uris = remote.length ? remote : (item.attachment?.previews ?? []);
+                  const uris = remote.length ? remote : (item.photo ? [item.photo.uri] : []);
                   const missing = item.numMedia > 0 && uris.length === 0;
                   return (
                     <>
@@ -242,10 +312,10 @@ export default function Thread() {
                 })()}
                 {item.body ? <Text style={[styles.bubbleText, mine && { color: colors.white }]}>{item.body}</Text> : null}
                 <Text style={styles.meta}>
-                  {sending
+                  {pending
                     ? t("messages.sending")
                     : failed
-                      ? t("messages.failed")
+                      ? failedText
                       : formatWhen(item.createdAt, locale, t)}
                 </Text>
               </Pressable>
@@ -254,32 +324,36 @@ export default function Thread() {
         />
         {blocked ? <Notice tone="warning">{t("blocks.isBlocked")}</Notice> : null}
         {info ? <Notice tone={info.startsWith("error.") ? "warning" : "success"}>{t(info)}</Notice> : null}
-        {!isNew && peer ? <SmartReplies peer={peer} lastInboundId={lastInboundId(messages)} onPick={setDraft} /> : null}
+        {!isNew && peer && !onNet && lines.length === 1 && from && !sending ? <SmartReplies peer={peer} lastInboundId={lastInboundId(visible)} onPick={setDraft} /> : null}
         {mmsHint ? <Notice>{t("messages.attachPremium")}</Notice> : null}
         {errorKey ? (
           <View style={{ paddingHorizontal: spacing.md }}>
             <ErrorText>{t(errorKey)}</ErrorText>
           </View>
         ) : null}
+        {photo ? (
+          <View style={styles.preview}>
+            <Image source={{ uri: photo.uri }} style={styles.thumbnail} accessibilityLabel={t("messages.photo")} />
+            <Button variant="ghost" icon="close" label={t("messages.removePhoto")} disabled={sending} onPress={() => setPhoto(null)} />
+          </View>
+        ) : null}
+        <MessageEstimate body={draft} peer={peer} from={from} mms={!!photo} />
         <View style={styles.composer}>
-          <Pressable
+          {!onNet ? <Pressable
             accessibilityRole="button"
             accessibilityLabel={canMms ? t("messages.attach") : t("messages.attachPremium")}
-            accessibilityState={{ busy: uploading, disabled: uploading }}
-            disabled={uploading}
+            accessibilityState={{ disabled: sending }}
+            disabled={sending}
             onPress={attach}
             style={styles.iconButton}
           >
-            {uploading ? (
-              <ActivityIndicator color={colors.electric} accessibilityLabel={t("messages.uploading")} />
-            ) : (
-              <Ionicons name="image" size={26} color={canMms ? colors.electric : colors.silver} />
-            )}
-          </Pressable>
+            <Ionicons name="image" size={26} color={canMms ? colors.electric : colors.silver} />
+          </Pressable> : null}
           <TextInput
             accessibilityLabel={t("messages.placeholder")}
             placeholder={t("messages.placeholder")}
             placeholderTextColor="#6F7F99"
+            editable={!sending}
             value={draft}
             onChangeText={setDraft}
             multiline
@@ -289,12 +363,12 @@ export default function Thread() {
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={t("messages.send")}
-            accessibilityState={{ disabled: !draft.trim() || !peer }}
-            disabled={!draft.trim() || !peer}
-            onPress={() => send(draft.trim())}
-            style={[styles.send, (!draft.trim() || !peer) && { opacity: 0.4 }]}
+            accessibilityState={{ busy: sending, disabled: !canSend }}
+            disabled={!canSend}
+            onPress={() => send(draft, photo)}
+            style={[styles.send, !canSend && { opacity: 0.4 }]}
           >
-            <Ionicons name="send" size={22} color={colors.white} />
+            {sending ? <ActivityIndicator color={colors.white} /> : <Ionicons name="send" size={22} color={colors.white} />}
           </Pressable>
         </View>
       </KeyboardAvoidingView>
@@ -304,6 +378,12 @@ export default function Thread() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.navy },
+  identity: { paddingHorizontal: spacing.md, paddingVertical: spacing.xs },
+  lines: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: spacing.sm },
+  line: { flexDirection: "row", alignItems: "center", gap: spacing.xs, minHeight: TAP },
+  lineText: { color: colors.white, fontSize: 15 },
+  preview: { flexDirection: "row", flexWrap: "wrap", gap: spacing.md, alignItems: "center", paddingHorizontal: spacing.md },
+  thumbnail: { width: 64, height: 64, borderRadius: radius.sm },
   headerButton: { width: TAP, height: TAP, alignItems: "center", justifyContent: "center" },
   bubble: { maxWidth: "80%", borderRadius: radius.md, paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
   mine: { alignSelf: "flex-end", backgroundColor: colors.brandBlue, borderBottomRightRadius: 4 },

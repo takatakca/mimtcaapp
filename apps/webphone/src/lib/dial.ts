@@ -15,6 +15,7 @@ export function normalizeDialInput(raw: string): string {
  * - Anything else returns null (invalid for PSTN from the web).
  */
 export function toDialable(input: string): string | null {
+  if (input.trim().startsWith("@")) return null;
   if (isEmergencyNumber(input)) return "911";
   const n = normalizeDialInput(input);
   if (/[*#]/.test(n)) return null;
@@ -34,6 +35,7 @@ export function isNanpE164(value: string): boolean {
 /** Display a NANP number the Quebec way: "514 555-0123". Leaves other input unchanged. */
 export function formatPhone(value: string | null | undefined): string {
   if (!value) return "";
+  if (value.trim().startsWith("@")) return value;
   if (isEmergencyNumber(value)) return "9-1-1";
   const digits = value.replace(/\D/g, "");
   const national = digits.length === 11 && digits.startsWith("1") ? digits.slice(1) : digits;
@@ -66,9 +68,9 @@ export type CallBlockReason = "invalid" | "e911_setup" | null;
  * plan caps are enforced by the server.
  */
 export function callBlockReason(dialed: string, gate: CallGate | null | undefined): CallBlockReason {
-  if (isEmergencyNumber(dialed)) return null;
   // "@nom": app-to-app call by MIMT handle; no phone network, so no 9-1-1 address needed for it.
   if (dialed.trim().startsWith("@")) return normalizeHandle(dialed) ? null : "invalid";
+  if (isEmergencyNumber(dialed)) return null;
   if (!toDialable(dialed)) return "invalid";
   if (!gate || !gate.addressRegistered || !gate.noticeAccepted) return "e911_setup";
   return null;

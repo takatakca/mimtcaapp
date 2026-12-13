@@ -1,3 +1,4 @@
+import { PlanFinder } from "@/components/PlanFinder";
 import type { ReactNode } from "react";
 import { PageHero, Shell } from "@/components/Shell";
 import { PlanCard } from "@/components/PlanCard";
@@ -152,6 +153,7 @@ export function PlansPage({ lang }: { lang: Lang }) {
               ? "Comparez les limites mensuelles. Les fonctions en préparation sont indiquées séparément."
               : "Compare monthly allowances. Planned features are listed separately."}
           </div>
+          <PlanFinder lang={lang} />
           <h2 id="mobile-plans">MIMT Mobile</h2>
           <div className="grid grid--3">
             {CONSUMER_PLANS.map((c) => (

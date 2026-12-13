@@ -1,51 +1,105 @@
 {
-  "checked": "2026-10-22",
+  "checked": "2026-12-13",
   "title": {
-    "fr": "Ce que publient TextNow et Fongo",
-    "en": "What TextNow and Fongo publish"
+    "fr": "Six services au Canada",
+    "en": "Six services in Canada"
   },
   "rivals": [
     {
-      "name": "TextNow",
+      "name": "textPlus",
+      "domain": "textplus.com",
       "facts": [
         {
-          "fr": "Numéro gratuit : TextNow le retire d'un compte s'il ne sert pas pendant un certain temps, pour le donner à quelqu'un d'autre.",
-          "en": "Free number: TextNow removes it from an account when it goes unused for a while, to give it to someone else.",
-          "source": "https://www.textnow.com/blog/flexible-add-ons-from-textnow-explained"
+          "fr": "Le numéro, les appels entrants et les textos de groupe sont gratuits. Les appels sortants vers le réseau téléphonique utilisent généralement des crédits.",
+          "en": "A number, incoming calls and group texts are free. Outbound calls to phones generally use credits.",
+          "source": "https://textplus.com/en/features"
         },
         {
-          "fr": "Pour garder le numéro sans activité, il faut l'option payante « Lock In Number » ou l'abonnement Ad Free+.",
-          "en": "To keep the number without activity you need the paid Lock In Number upgrade or the Ad Free+ subscription.",
-          "source": "https://help.textnow.com/hc/en-us/articles/360043106673-Help-My-Phone-Number-was-recycled-how-can-I-get-it-back"
-        },
-        {
-          "fr": "Les codes de vérification d'autres services ne sont pris en charge qu'avec Lock In Number.",
-          "en": "Verification codes from other services are supported with Lock In Number.",
-          "source": "https://help.textnow.com/hc/en-us/articles/1500003971461-How-can-I-lock-in-my-number"
+          "fr": "Premium ajoute les appels illimités au Canada et aux États-Unis, la conservation du numéro et la réponse depuis les notifications.",
+          "en": "Premium adds unlimited calls to Canada and the US, number retention and replies from notifications.",
+          "source": "https://textplus.com/en/premium"
         }
-      ],
-      "domain": "textnow.com"
+      ]
     },
     {
-      "name": "Fongo",
+      "name": "TextNow",
+      "domain": "textnow.com",
       "facts": [
         {
-          "fr": "Fongo Mobile : appels et textos gratuits, options payantes en plus.",
-          "en": "Fongo Mobile: free calls and texts, with paid add-ons.",
-          "source": "https://www.fongo.com/"
+          "fr": "Au Canada, les appels et textos gratuits utilisent le Wi-Fi. Le service sans fil américain ne s’étend pas au Canada.",
+          "en": "In Canada, free calls and texts use Wi-Fi. The US wireless service does not extend to Canada.",
+          "source": "https://www.textnow.com/blog/textnow-in-canada-why-wireless-service-isnt-available"
         },
         {
-          "fr": "Fongo Home Phone : 4,95 $ par mois, transfert de numéro possible.",
-          "en": "Fongo Home Phone: $4.95 per month, number transfer available.",
-          "source": "https://www.fongo.com/"
-        },
-        {
-          "fr": "Fongo Works (affaires) : version de base gratuite; la version Pro, dès 10 $ par mois, retire les publicités audio et visuelles.",
-          "en": "Fongo Works (business): free basic version; Pro, from $10 per month, removes audio and visual ads.",
-          "source": "https://www.fongo.com/"
+          "fr": "Le verrouillage du numéro coûte 2,49 $ CA par semaine. Ad-Free+ coûte 8,99 $ CA par semaine et inclut le renvoi et la transcription.",
+          "en": "Number lock costs CA$2.49 a week. Ad-Free+ costs CA$8.99 a week and includes forwarding and transcription.",
+          "source": "https://www.textnow.com/blog/flexible-add-ons-from-textnow-explained"
         }
-      ],
-      "domain": "fongo.com"
+      ]
+    },
+    {
+      "name": "Fongo Mobile",
+      "domain": "fongo.com",
+      "facts": [
+        {
+          "fr": "Un numéro canadien est offert gratuitement. L’option de textos vers les autres réseaux canadiens coûte 2,79 $ CA par mois.",
+          "en": "A Canadian number is free. Texting other Canadian networks costs CA$2.79 a month.",
+          "source": "https://www.fongo.com/services/fongo-mobile/unlimited-texting-add-ons/"
+        },
+        {
+          "fr": "Avec l’option textos, Plus à 9,99 $ CA par mois permet de recevoir la photo directement dans le message au lieu d’ouvrir un lien.",
+          "en": "With the texting add-on, Plus at CA$9.99 a month delivers photos directly in messages instead of through a link.",
+          "source": "https://www.fongo.com/services/fongo-mobile/fongo-plus/"
+        }
+      ]
+    },
+    {
+      "name": "Phone2",
+      "domain": "phone2.io",
+      "facts": [
+        {
+          "fr": "Basic commence à 10 $ US par mois pour deux utilisateurs. Pro commence à 18 $ US par mois pour un utilisateur, avant les frais de messagerie sortante.",
+          "en": "Basic starts at US$10 a month for two users. Pro starts at US$18 a month for one user before outbound messaging fees.",
+          "source": "https://www.phone2.io/pricing"
+        },
+        {
+          "fr": "Une boîte partagée réunit les appels, les messages et les notes internes par contact.",
+          "en": "A shared inbox groups calls, messages and internal notes by contact.",
+          "source": "https://www.phone2.io/unified-inbox"
+        }
+      ]
+    },
+    {
+      "name": "Fongo Works",
+      "domain": "fongo.com",
+      "facts": [
+        {
+          "fr": "Le forfait gratuit prend en charge jusqu’à six postes. Pro coûte 10 $ CA par mois par compte et permet jusqu’à quinze postes.",
+          "en": "The free plan supports up to six extensions. Pro costs CA$10 per account per month for up to fifteen extensions.",
+          "source": "https://www.fongo.com/services/fongo-works/features/"
+        },
+        {
+          "fr": "Pro transmet les textos reçus par courriel sur les numéros admissibles. L’envoi de textos depuis Works n’est pas offert.",
+          "en": "Pro forwards incoming texts on eligible numbers to email. Outgoing texting from Works is unavailable.",
+          "source": "https://www.fongo.com/services/fongo-works/features/texting/"
+        }
+      ]
+    },
+    {
+      "name": "RingCentral RingEX Canada",
+      "domain": "ringcentral.com",
+      "facts": [
+        {
+          "fr": "Core, Advanced et Ultra coûtent respectivement 40, 45 et 55 $ CA par utilisateur par mois au tarif mensuel. Avec facturation annuelle, les prix mensuels passent à 30, 35 et 45 $ CA.",
+          "en": "Core, Advanced and Ultra cost CA$40, $45 and $55 per user per month on monthly billing. With annual billing those monthly rates are CA$30, $35 and $45.",
+          "source": "https://www.ringcentral.com/ca/en/office/plansandpricing.html"
+        },
+        {
+          "fr": "La téléphonie, les discussions d’équipe et les réunions vidéo se trouvent dans la même application.",
+          "en": "Calling, team chat and video meetings are in one app.",
+          "source": "https://www.ringcentral.com/ca/en/sem/ringex.html"
+        }
+      ]
     }
   ]
 }

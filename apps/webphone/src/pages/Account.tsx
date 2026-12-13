@@ -12,17 +12,18 @@ import { useI18n } from "../i18n/I18nProvider";
 import type { TKey } from "../i18n/core";
 import { PROVINCES, normalizePostalCode } from "../lib/address";
 import { formatPhone } from "../lib/dial";
-import { usageRows } from "../lib/usage";
+import { usageRows, type UsageRow } from "../lib/usage";
 
 import { useAsync } from "../lib/useAsync";
 import { celebrateGrant, celebrateMission, celebrationsOf } from "../lib/missions";
 import { IntervalToggle, PlanPrice, intervalPrice, type BillingInterval } from "../components/IntervalToggle";
 import { disableWebPush, enableWebPush, webPushState, type PushState } from "../lib/webPush";
 
-const USAGE_LABEL: Record<"outboundMinutes" | "inboundMinutes" | "messages" | "onNetMinutes", TKey> = {
+const USAGE_LABEL: Record<UsageRow["key"], TKey> = {
   outboundMinutes: "account.usageOutMin",
   inboundMinutes: "account.usageInMin",
   messages: "account.usageSms",
+  mmsOut: "account.usageMms",
   onNetMinutes: "account.usageOnNetMin",
 };
 

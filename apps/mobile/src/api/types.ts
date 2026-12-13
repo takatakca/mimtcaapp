@@ -11,6 +11,7 @@ export type {
   BlocksResponse,
   CallSettings,
   ForwardingMode,
+  HandleResponse,
   CallRecord,
   CallsResponse,
   CheckoutRequest,

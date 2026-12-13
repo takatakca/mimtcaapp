@@ -8,6 +8,7 @@ import { AdBanner } from "../../src/components/Ads";
 import { useSpamText } from "../../src/components/Ai";
 import { Body, Button, ErrorText, Row, Screen, Title } from "../../src/components/ui";
 import { useI18n } from "../../src/i18n";
+import { threadLink } from "../../src/lib/messaging";
 import { formatPhone } from "../../src/lib/dial";
 import { formatWhen } from "../../src/lib/format";
 import { useAsync } from "../../src/lib/useAsync";
@@ -26,9 +27,9 @@ export default function Messages() {
     <Row
       icon="person-circle"
       title={formatPhone(item.peer)}
-      subtitle={[spamText(item.spamLabel), item.lastMessage.preview].filter(Boolean).join(" · ")}
-      label={`${formatPhone(item.peer)}, ${[spamText(item.spamLabel), item.lastMessage.preview].filter(Boolean).join(", ")}, ${formatWhen(item.lastMessageAt, locale, t)}`}
-      onPress={() => router.push(`/thread/${encodeURIComponent(item.peer)}`)}
+      subtitle={[spamText(item.spamLabel), formatPhone(item.ourNumber), item.lastMessage.preview].filter(Boolean).join(" · ")}
+      label={`${formatPhone(item.peer)}, ${[spamText(item.spamLabel), formatPhone(item.ourNumber), item.lastMessage.preview].filter(Boolean).join(", ")}, ${formatWhen(item.lastMessageAt, locale, t)}`}
+      onPress={() => router.push(threadLink(item.peer, item.ourNumber))}
       right={
         <View style={{ alignItems: "flex-end" }}>
           <Text style={styles.when}>{formatWhen(item.lastMessageAt, locale, t)}</Text>
@@ -40,8 +41,12 @@ export default function Messages() {
   return (
     <Screen scroll={false} edges={["top"]}>
       <View style={styles.header}>
-        <Title>{t("messages.title")}</Title>
+        <View style={styles.top}>
+          <Title>{t("messages.title")}</Title>
+          <Button variant="secondary" icon="at" label={t("handle.title")} onPress={() => router.push("/settings/handle")} />
+        </View>
         <Button icon="create" label={t("messages.new")} onPress={() => router.push("/thread/new")} />
+        <Row icon="search-outline" title={t("activity.title")} subtitle={t("activity.subtitle")} onPress={() => router.push("/activity")} />
       </View>
       {list.errorKey ? <ErrorText>{t(list.errorKey)}</ErrorText> : null}
       <FlatList
@@ -58,6 +63,7 @@ export default function Messages() {
 }
 
 const styles = StyleSheet.create({
+  top: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap" },
   header: { paddingHorizontal: spacing.md, paddingTop: spacing.md },
   when: { color: colors.silver, fontSize: 13 },
 });

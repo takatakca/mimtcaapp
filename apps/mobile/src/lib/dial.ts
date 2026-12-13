@@ -1,5 +1,5 @@
 // Dial pad and phone-number helpers (pure, unit-tested).
-import { NANP_E164, isEmergencyNumber } from "@mimt/shared";
+import { NANP_E164, isEmergencyNumber, normalizeHandle } from "@mimt/shared";
 
 /** Keep only what a dial pad can type: digits, *, # and a single leading +. */
 export function normalizeDialInput(raw: string): string {
@@ -15,6 +15,7 @@ export function normalizeDialInput(raw: string): string {
  * - Anything else returns null (invalid for PSTN from the app).
  */
 export function toDialable(input: string): string | null {
+  if (input.trim().startsWith("@")) return null;
   if (isEmergencyNumber(input)) return "911";
   const n = normalizeDialInput(input);
   if (/[*#]/.test(n)) return null;
@@ -32,6 +33,12 @@ export function toDialable(input: string): string | null {
  * the rate first (GET /v1/rates).
  */
 export function toDialableVoice(input: string): string | null {
+  if (input.trim().startsWith("@")) {
+    // Older voice webhooks strip letters before the emergency check. An alias such
+    // as @alex911 must never cause an emergency call. Numeric emergency input is unchanged.
+    const handle = normalizeHandle(input);
+    return handle && !isEmergencyNumber(handle) ? handle : null;
+  }
   const domestic = toDialable(input);
   if (domestic) return domestic;
   const n = normalizeDialInput(input);
@@ -48,11 +55,12 @@ export function toDialableVoice(input: string): string | null {
  */
 export function rateQuoteTarget(input: string): string | null {
   const to = toDialableVoice(input);
-  return to && to !== "911" ? to : null;
+  return to && to !== "911" && !to.startsWith("@") ? to : null;
 }
 
 /** Display a NANP number the Quebec way: "514 555-0123". Leaves other input unchanged. */
 export function formatPhone(value: string): string {
+  if (value.startsWith("@")) return value;
   if (isEmergencyNumber(value)) return "9-1-1";
   const digits = value.replace(/\D/g, "");
   const national = digits.length === 11 && digits.startsWith("1") ? digits.slice(1) : digits;
@@ -82,6 +90,7 @@ export interface CallGate {
  * registered 9-1-1 address and an accepted notice; plan caps are enforced by the server.
  */
 export function canPlaceCall(dialed: string, gate: CallGate | null | undefined): boolean {
+  if (dialed.trim().startsWith("@")) return !!toDialableVoice(dialed);
   if (isEmergencyNumber(dialed)) return true;
   if (!toDialableVoice(dialed)) return false;
   return !!gate && gate.addressRegistered && gate.noticeAccepted;

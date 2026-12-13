@@ -108,6 +108,16 @@ export interface MeResponse {
     bonusOnNetMinutes?: number;
     /** Extra texts of this month on top of the plan (MIMT Points rewards). */
     bonusMessages?: number;
+    /** Outgoing MMS, already counted in messages. Missing on older servers. */
+    mmsOut?: number;
+    /** Effective monthly caps for this account, already including bonuses. null shares outbound minutes. */
+    limits?: {
+      outboundMinutes: number;
+      inboundMinutes: number;
+      onNetMinutes: number | null;
+      messages: number;
+      mmsOut: number;
+    };
   };
   /** Forwarding, do not disturb and blocked-call handling (callControls.ts). */
   callSettings?: CallSettings;

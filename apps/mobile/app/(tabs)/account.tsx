@@ -14,17 +14,19 @@ import { useI18n, type TKey } from "../../src/i18n";
 import { formatPhone } from "../../src/lib/dial";
 import { dndSummaryKey, forwardingSummaryKey } from "../../src/lib/callControls";
 import { planIncludesNumber } from "../../src/lib/onboarding";
-import { usageRows } from "../../src/lib/usage";
+import { usageRows, type UsageRow } from "../../src/lib/usage";
 import { callService } from "../../src/services/call";
 import { useStorePurchases } from "../../src/services/iap";
 import { colors, radius, spacing, TAP } from "../../src/theme";
 
 const CCTS_URL = { fr: "https://www.ccts-cprst.ca/fr/", en: "https://www.ccts-cprst.ca/" };
 const SUPPORT_URL = { fr: "https://mimt.ca/aide/", en: "https://mimt.ca/en/help/" };
-const USAGE_LABEL: Record<string, TKey> = {
+const USAGE_LABEL: Record<UsageRow["key"], TKey> = {
   outboundMinutes: "account.usageOutMin",
   inboundMinutes: "account.usageInMin",
   messages: "account.usageSms",
+  mmsOut: "account.usageMms",
+  onNetMinutes: "account.usageOnNetMin",
 };
 // Store builds never open Stripe, never show a web price and never point to a website to buy (App Review 3.1.1 /
 // 3.1.3, Google Play Payments). Plans and "Sans pub" are sold by <StorePlans> through Apple / Google in-app

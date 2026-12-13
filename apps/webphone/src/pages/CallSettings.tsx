@@ -21,6 +21,7 @@ import { Link } from "react-router";
 import { api, uploadFile } from "../api/client";
 import { toErrorKey } from "../api/errors";
 import { useSession } from "../auth/SessionProvider";
+import { GreetingPreview, GreetingRecorder } from "../components/GreetingRecorder";
 import { Icon } from "../components/Icon";
 import { useStepUp } from "../components/StepUp";
 import { Badge, Empty, ErrorNote, Field, Loading, PageHeader } from "../components/ui";
@@ -420,8 +421,13 @@ function VoicemailSection() {
           {settings.greeting?.url ? <audio controls preload="none" src={settings.greeting.url} aria-label={t("settings.vm.greetingListen")} /> : null}
           <form className="stack" onSubmit={upload}>
             <Field id="greeting-file" label={t("settings.vm.upload")} hint={t("settings.vm.uploadHint", { seconds: GREETING_MAX_S })}>
-              <input id="greeting-file" className="input" type="file" accept="audio/mpeg,audio/wav,.mp3,.wav" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+              <input id="greeting-file" className="input" disabled={busy} type="file" accept="audio/mpeg,audio/wav,.mp3,.wav" onChange={(e) => { setFile(e.target.files?.[0] ?? null); setStatus(null); e.target.value = ""; }} />
             </Field>
+            {file ? (
+              <GreetingPreview file={file} disabled={busy} onDiscard={() => { setFile(null); setStatus(null); }} />
+            ) : (
+              <GreetingRecorder disabled={busy} onSelect={(draft) => { setStatus(null); setFile(draft); }} />
+            )}
             <div className="row row--wrap">
               <button type="submit" className="btn btn--primary btn--sm" disabled={busy || !file}>
                 {t("settings.vm.uploadButton")}

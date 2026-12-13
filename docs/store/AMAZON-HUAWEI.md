@@ -1,5 +1,7 @@
 # MIMT sur Amazon Appstore (tablettes Fire) et Huawei AppGallery
 
+> Mise à jour du 13 décembre 2026. Utiliser les [fiches et contrôles de publication actuels](ANDROID-2026-12-13.md). Les procédures ci-dessous documentent les préparatifs antérieurs.
+
 État et preuves : `ETAT-MAGASINS-2026-12-08.md`. Ces deux magasins n'ont **pas les services Google**. Rien n'est soumis; ce fichier prépare le build, la fiche et la liste à cocher pour le jour où le propriétaire ouvre les comptes.
 
 English summary at the end.
@@ -14,7 +16,7 @@ Variable de build `STORE_TARGET` (lue par `apps/mobile/app.config.ts`) : `play` 
 | Fichier | `.aab` signé (workflow `Mobile Android (Google Play)`) | `.apk` (profil EAS `amazon` ou `huawei`) |
 | Achats | Google Play Billing (`iap`) | **aucun** : mode « compagnon » (`STORE_PURCHASES` ignoré) ; un forfait acheté sur mimt.ca s'affiche comme actif |
 | Firebase / FCM | oui si `GOOGLE_SERVICES_JSON` | **non** (fichier ignoré, `androidPush` faux : l'app n'enregistre pas de push) |
-| Appel entrant app fermée | oui | **non** : l'app sonne **ouverte** seulement |
+| Réception d’appels | À vérifier avec Firebase sur appareil | Non certifiée, même application ouverte |
 | Publicités (AdMob) | forfait Gratuit | **aucune** (le SDK n'est pas chargé) |
 | 9-1-1 | jamais bloqué | jamais bloqué (même code) |
 
@@ -30,18 +32,19 @@ cd apps/mobile
 npx eas-cli build --platform android --profile amazon     # ou --profile huawei
 ```
 
-Sans compte Expo, sur un ordinateur avec Android SDK et JDK 17 (même chaîne que `mobile-android.yml`) :
+Sans compte Expo, dans une copie de travail neuve et isolée sur un ordinateur avec Android SDK et JDK 17 (même chaîne que `mobile-android.yml`) :
 
 ```sh
 pnpm install --frozen-lockfile && pnpm --filter @mimt/shared build
 cd apps/mobile
-STORE_TARGET=amazon APS_ENVIRONMENT=production NODE_ENV=production npx expo prebuild --platform android --clean --no-install
+export STORE_TARGET=amazon APS_ENVIRONMENT=production NODE_ENV=production
+npx expo prebuild --platform android --no-install
 cd android && ./gradlew :app:assembleRelease      # signature : mêmes variables ORG_GRADLE_PROJECT_MIMT_UPLOAD_* que le workflow
 ```
 
 Contrôle sans rien construire : `STORE_TARGET=amazon npx expo config --type public --json` doit montrer `"storeTarget":"amazon"`, `"storePurchases":"companion"`, `"androidPush":false`, `"adsEnabled":false` (c'est ce que vérifie `src/build/storeTarget.test.ts`).
 
-Signature : Amazon et Huawei acceptent une clé de signature propre à MIMT. Utiliser la clé de téléversement créée par `scripts/android/create-upload-keystore.sh` est possible, mais mieux vaut une clé **distincte** par magasin (une clé perdue ou refusée ne bloque pas les autres). Détail des règles de re-signature d'Amazon et de Huawei : non vérifié.
+Vérifier la compatibilité du certificat avec la version installée avant chaque mise à jour. Une clé de téléversement Play et la clé de signature finale peuvent différer. Ne pas changer de clé ni désinstaller l’application pour contourner un conflit.
 
 ### Notifications natives (HMS Push Kit, Amazon ADM) : état au 2026-12-10
 
@@ -58,13 +61,13 @@ Ce que le code fait déjà (testé sans appareil ni identifiants) :
 1. **Huawei** : créer l'app dans AppGallery Connect, activer Push Kit, télécharger `agconnect-services.json` (secret de build, pas dans git), ajouter le SDK HMS Core Push (`com.huawei.hms:push`) et le plugin Gradle `agcp` par un plugin de configuration Expo réservé à `STORE_TARGET=huawei`, écrire le module `MimtHmsPush` (`getToken()` via `HmsInstanceId`/`HmsMessaging`) et un `HmsMessageService` (`onNewToken` ré-enregistre, `onMessageReceived` affiche la notification de données).
 2. **Amazon** : créer l'application de sécurité et la clé `api_key.txt` (dossier `assets/` du build, secret), ajouter le SDK Amazon Device Messaging (jar `amazon-device-messaging`, `<amazon:enable-feature>` dans le manifeste) par un plugin réservé à `STORE_TARGET=amazon`, écrire `MimtAdmPush` (`getToken()` via `ADM.getRegistrationId()`/`startRegister()`) et un `ADMMessageHandlerBase` qui construit la notification à partir de `data` (ADM ne livre que des données).
 3. Poser les variables serveur ci-dessus (Coolify, jamais dans git), puis **essai sur appareil réel** : texto reçu app fermée, alerte d'appel app fermée, jeton retiré à la désinstallation.
-4. Seulement après ces essais : modifier la fiche (les textes du § 3 disent encore, honnêtement, que l'app sonne ouverte seulement).
+4. N’annoncer la réception d’appels qu’après un essai concluant de bout en bout sur chaque cible.
 
 ## 2. À cocher avant de soumettre
 
 ### Amazon Appstore (tablettes Fire)
 - [ ] **P** Compte Amazon Developer de GROUPE TAKATAK (identité, fiscalité, paiements).
-- [ ] **P** Décision : une app qui sonne seulement ouverte, sans achats, vaut-elle la peine sur Fire ? (Les téléphones Android sont fermés aux nouvelles apps depuis le 20 février 2025.)
+- [ ] **P** Décision : une app sans réception d’appels certifiée ni achats intégrés convient-elle sur Fire ? (Les téléphones Android sont fermés aux nouvelles apps depuis le 20 février 2025.)
 - [ ] **C** APK `amazon` construit; `targetSdk` 36 ≥ minimum de chaque Fire OS (6 : 25, 7 : 28, 8 : 30, 14 : 34, 16 : 36); `minSdk` 24.
 - [ ] **P** Essai sur une vraie tablette Fire : connexion, appel sortant, micro, haut-parleur, message vocal, texto, mise en page portrait, aucun plantage sans Google (jamais fait).
 - [ ] **P** Captures de la tablette (tailles exactes à lire dans la console : non vérifié ici), icône (partir de `apps/mobile/assets/icon.png`).

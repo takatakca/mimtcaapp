@@ -67,3 +67,9 @@ describe("calls by MIMT handle", () => {
     expect(callBlockReason("514 555 0123", null)).toBe("e911_setup");
   });
 });
+
+it.each(["@alex911", "@lea5145550123"])("never formats %s as a phone number", (name) => {
+  expect(formatPhone(name)).toBe(name);
+  expect(toDialable(name)).toBeNull();
+  expect(callBlockReason(name, null)).toBeNull();
+});

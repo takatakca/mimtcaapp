@@ -125,6 +125,7 @@ export function ComparePage({ lang }: { lang: Lang }) {
       />
       <section className="section" aria-labelledby="cmp-title">
         <div className="container">
+          <p><a href="#cmp-named">{fr ? "Consulter les six offres" : "See all six offers"}</a>{" · "}<a href={href(lang, "plans", "budget")}>{fr ? "Estimer mon budget MIMT" : "Estimate my MIMT budget"}</a></p>
           <h2 id="cmp-title">{fr ? "Point par point" : "Point by point"}</h2>
           <div className="table-wrap" role="region" aria-labelledby="cmp-title" tabIndex={0}>
             <table className="compare compare--2">

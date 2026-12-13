@@ -1,3 +1,7 @@
+## 2026-12-13 • Codex • Livraison Android, portail et comparaison
+
+Base vérifiée le 13 décembre UTC, `685b527c` sur les trois surfaces après intégration de #189 et #190. Voir [les six offres et le code](MIMT-COMPARATIF-2026-12-13.md) et [les six magasins](store/ANDROID-2026-12-13.md). Prochain contrôle sur le SHA de fusion, puis appareils, signalisation, signature et magasins. Prix, base et activation télécom inchangés. Le suivi #128 reste ouvert.
+
 ## Reprise superviseur flotte — 2026-12-12 ~08:5x EST — état faisant foi de PR #190
 
 Cette section remplace les snapshots historiques ajoutés auparavant par cette branche lorsqu'ils les contredisent. La base documentaire ci-dessous est reprise intégralement du `main` courant avant ce bloc.
