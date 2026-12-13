@@ -121,8 +121,8 @@ describe("Android storefronts and native push routing", () => {
       locales: Record<string, { intro: string; features: string[]; conditions: string; emergency: string }>;
     };
     for (const locale of ["fr-CA", "en-CA"]) {
-      const channel = listings.channels.uptodown[locale];
-      const base = listings.locales[locale];
+      const channel = listings.channels.uptodown[locale]!;
+      const base = listings.locales[locale]!;
       const description = [base.intro, channel.notice, base.features.join(" "), base.conditions, base.emergency].join(" ");
       expect(channel.short.length).toBeLessThanOrEqual(70);
       expect(description.trim().split(/\\s+/).length).toBeGreaterThanOrEqual(50);
