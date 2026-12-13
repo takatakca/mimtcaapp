@@ -60,6 +60,7 @@ export function Softphone() {
           onClick={() => setPanelOpen(!panelOpen)}
         >
           <Icon name={panelOpen ? "close" : "phone"} size={24} />
+          <span className="launcher-caption" aria-hidden="true">{t("phone.title")}</span>
           <span className={`softphone-launcher__dot${state.registered ? " is-on" : ""}`} aria-hidden="true" />
         </button>
       ) : null}

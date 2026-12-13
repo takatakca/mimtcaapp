@@ -85,6 +85,17 @@ test("sign in by SMS code, read messages and voicemail, add an extension, browse
   await expect(page.getByRole("heading", { name: peer })).toBeVisible();
   await expect(main.getByText(E2E_SMS_BODY).last()).toBeVisible();
 
+  // Check the actual hit target without sending. A visible button can still be covered by a launcher.
+  const composer = main.getByRole("textbox", { name: "Écrire un texto" });
+  await composer.fill("Brouillon local");
+  for (const [width, height] of [[390, 844], [320, 640], [1024, 768], [1280, 800]] as const) {
+    await page.setViewportSize({ width, height });
+    await main.getByRole("button", { name: "Envoyer", exact: true }).click({ trial: true });
+    await expect(composer).toHaveValue("Brouillon local");
+  }
+  await composer.fill("");
+  await page.setViewportSize({ width: 1280, height: 900 });
+
   // --- Voicemail ------------------------------------------------------------------------------------
   await page.goto("/messagerie");
   await expect(page.getByRole("heading", { name: "Messagerie vocale" })).toBeVisible();
