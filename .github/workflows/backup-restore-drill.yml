@@ -14,6 +14,9 @@ on:
     paths:
       - scripts/db/restore-drill.sh
       - scripts/db/drill-fixture.sh
+      - scripts/db/test-restore-fixture.sh
+      - apps/api/src/jobs/migrateStandalone.ts
+      - deploy/coolify/mimt-postgres-bootstrap.sql
       - .github/workflows/backup-restore-drill.yml
       - supabase/migrations/**
 
@@ -42,9 +45,7 @@ jobs:
         run: |
           set -euo pipefail
           tools() { docker run --rm --network host -e DRILL_DATABASE_URL -v "$PWD:/repo" -w /repo postgres:17 bash "$@"; }
-          tools scripts/db/drill-fixture.sh /repo/fixture.dump
-          tools scripts/db/restore-drill.sh /repo/fixture.dump
-          rm -f fixture.dump
+          tools scripts/db/test-restore-fixture.sh
       - name: Restore the latest real backup
         if: github.event_name != 'pull_request'
         env:

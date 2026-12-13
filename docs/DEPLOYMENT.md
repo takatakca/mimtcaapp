@@ -40,6 +40,14 @@ Base vérifiée le 13 décembre UTC, `685b527c` sur les trois surfaces après in
 
 ## État de déploiement vérifié — 2026-12-12 ~08:5x EST — PR #190 DRAFT
 
+> Note historique de la PR #190. Les PR #189 et #190 ont depuis été fusionnées. Les résultats ci-dessous datés de 20 h 46 HNE ou après remplacent les consignes de mise en attente de ces deux PR.
+
+## Contrôle de restauration avant mise en service — 12 décembre 2026, Écran 6
+
+Le job `drill` sur PR restaure exclusivement des données synthétiques. Le contrôle public de `685b527c2862` a réussi sur les trois domaines le 12 décembre à 20 h 46 HNE. Aucune publication requise pour tester la restauration. [Procédure](MIMT-BACKUPS.md) · [Suivi et résultats actualisés](https://github.com/takatakca/mimtcaapp/issues/128).
+
+### Historique avant les fusions du 12 décembre
+
 - `main` = `7c1ab8253e791868e569edc2036def81c05992f7`; CI main run 48897822304 SUCCESS.
 - Verify MIMT live release SHAs #78 / run 48911104476 = SUCCESS : mimt.ca + app.mimt.ca sur le SHA complet, api.mimt.ca sur le préfixe `7c1ab8253e79`, /healthz ok; preuve 3/3 datée, aucun appel.
 - Uptime #207 / run 48953687615 = SUCCESS : mimt.ca, app.mimt.ca, api.mimt.ca UP; services down = 0. Aucun nouveau Deploy observé lors de la revalidation 2026-12-12 ~08:41 EST.
