@@ -30,6 +30,16 @@ try {
       }
       if (url.pathname === "/v1/public/numbers/search") {
         queries.push(url.search);
+        const headers = { "Access-Control-Allow-Origin": "*" };
+        if (url.searchParams.get("areaCode") === "450") {
+          return route.fulfill({ status: 400, json: { error: "invalid_request", message: "q is required" }, headers });
+        }
+        if (url.searchParams.get("areaCode") === "418") {
+          return route.fulfill({ status: 429, json: { error: "rate_limited" }, headers });
+        }
+        if (url.search === "?q=450") {
+          return route.fulfill({ json: { areaCodes: ["450"], numbers: [{ e164: "+14505550199" }] }, headers });
+        }
         const code = url.searchParams.get("areaCode");
         const payload = {
           areaCodes: [code],
@@ -37,7 +47,7 @@ try {
           numbers: code === "416" ? [] : [{ e164: "+15145550199", locality: "Montréal", region: "QC" }],
         };
         if (code === "438") payload.fallback = { from: "438", to: "514" };
-        return route.fulfill({ json: payload, headers: { "Access-Control-Allow-Origin": "*" } });
+        return route.fulfill({ json: payload, headers });
       }
       if (url.origin !== origin) return route.abort();
       const file = resolve(out, "." + decodeURIComponent(url.pathname), url.pathname.endsWith("/") ? "index.html" : "");
@@ -69,7 +79,14 @@ try {
     await input.press("Enter");
     await expect(picker.locator(".picker__status")).toContainText(fr ? "Aucun numéro disponible pour le 416" : "No numbers available in 416");
     await expect(picker.locator(".picker__item")).toHaveCount(0);
-    assert.deepEqual(queries, ["?areaCode=514", "?areaCode=438", "?areaCode=416"]);
+    await input.fill("450");
+    await input.press("Enter");
+    await expect(picker.locator(".picker__digits")).toHaveText(fr ? "450 555-0199" : "(450) 555-0199");
+    await input.fill("418");
+    await input.press("Enter");
+    await expect(picker.locator(".picker__status--error")).toContainText(fr ? "Trop de recherches" : "Too many searches");
+    await expect(picker.locator(".picker__item")).toHaveCount(0);
+    assert.deepEqual(queries, ["?areaCode=514", "?areaCode=438", "?areaCode=416", "?areaCode=450", "?q=450", "?areaCode=418"]);
     assert.deepEqual(writes, []);
     assert.deepEqual(errors, []);
     console.log(`PASS ${path}#${id} (${width}px)`);

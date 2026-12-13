@@ -1,3 +1,5 @@
+2026-12-13 | OpenAI Codex | codex/mimt-inventaire-exact-20261213 | correctifs en validation | Conserver le premier chiffre Android et protéger les aperçus publics pendant la transition de version | Refaire les essais Android et vérifier les trois versions. Aucun envoi Play.
+
 2026-12-13 | OpenAI Codex | codex/mimt-consentement-20261213 → PR #196 | blocage de la publication, code vérifié localement | Corriger les mentions des forfaits publicitaires et les mesures après refus | Vérifier les sept conditions avant toute soumission.
 
 2026-12-13 | OpenAI Codex | codex/mimt-validation-mobile-20261213 → PR #194 | vérification de l’intégration | Avis de message vocal ordinaire, continuité du retour, inscription isolée | Vérifier les six paquets et le déploiement.

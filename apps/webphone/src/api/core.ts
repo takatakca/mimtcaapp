@@ -57,7 +57,7 @@ import type {
   VoiceTokenResponse,
 } from "@mimt/shared";
 import type { HttpClient } from "./http";
-import { isCanadianAreaCode, NANP_E164 } from "@mimt/shared";
+import { isCanadianAreaCode, NANP_E164, searchExactPublicNumbers } from "@mimt/shared";
 import { checkoutAffiliate } from "../lib/affiliate";
 
 const seg = (s: string) => encodeURIComponent(s);
@@ -147,10 +147,12 @@ export function coreEndpoints(request: HttpClient["request"]) {
     /** Read-only, exact area code only. Missing codes can trigger legacy server defaults. */
     numberAvailability: async (areaCode: string, access: "account" | "public") => {
       if (!isCanadianAreaCode(areaCode)) throw new RangeError("Invalid area code");
-      const query = { areaCode };
-      return access === "public"
-        ? request<PublicNumberSearchResponse>("GET", "/v1/public/numbers/search", { query, auth: false })
-        : request<AvailableNumbersResponse>("GET", "/v1/numbers/available", { query });
+      if (access === "public") {
+        return searchExactPublicNumbers(areaCode, (query) =>
+          request<PublicNumberSearchResponse>("GET", "/v1/public/numbers/search", { query, auth: false }),
+        );
+      }
+      return request<AvailableNumbersResponse>("GET", "/v1/numbers/available", { query: { areaCode } });
     },
     /** A real carrier order. Call only after a separate, explicit confirmation. */
     claimNumber: async (e164: string, signal: AbortSignal) => {

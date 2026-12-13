@@ -26,6 +26,12 @@ class InventoryProofTest(unittest.TestCase):
         self.assertEqual(self.state("514 555-0100", "514 555-0101"), ("inventory", 2))
         self.assertEqual(self.parser([{"package":"android","text":"514 555-0100"}]), ("loading", 0))
 
+    def test_only_requested_prefix_after_manual_entry(self):
+        row = {"package": "ca.mimt.app", "text": "438 555-0101"}
+        self.assertEqual(self.parser([row], "438"), ("inventory", 1))
+        with self.assertRaises(RuntimeError):
+            self.parser([row], "514")
+
     def test_wrong_area_or_contradictory_response_fails(self):
         with self.assertRaises(RuntimeError):
             self.state("438 555-0100", "514 555-0101")

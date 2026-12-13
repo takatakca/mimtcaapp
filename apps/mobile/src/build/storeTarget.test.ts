@@ -91,6 +91,23 @@ describe("Android storefronts and native push routing", () => {
     }
   });
 
+  it("removes AdServices only from the five non-Play storefronts, independent of their push provider", () => {
+    const permissions = [
+      "android.permission.ACCESS_ADSERVICES_AD_ID",
+      "android.permission.ACCESS_ADSERVICES_TOPICS",
+      "android.permission.ACCESS_ADSERVICES_ATTRIBUTION",
+    ];
+    for (const target of ["amazon", "huawei", "samsung", "apkpure", "aptoide"]) {
+      const { android, extra } = build({ STORE_TARGET: target });
+      expect(extra?.adsEnabled).toBe(false);
+      expect(android?.blockedPermissions).toEqual(expect.arrayContaining(permissions));
+    }
+    for (const target of ["", "play", "galaxy"]) {
+      const { android } = build({ STORE_TARGET: target, STORE_PURCHASES: "companion" });
+      for (const permission of permissions) expect(android?.blockedPermissions).not.toContain(permission);
+    }
+  });
+
   it("ads stay allowed unless the build turns them off", () => {
     expect(adsAllowed(undefined)).toBe(true);
     expect(adsAllowed({})).toBe(true);

@@ -101,13 +101,13 @@ def capture(name):
     print(f"Captured {PACKAGE}: {name}")
 
 
-def availability_state(nodes):
+def availability_state(nodes, expected="514"):
     """Do not retain phone numbers or equate an outage with an empty inventory."""
     labels = {node.get(k, "") for node in nodes if node.get("package") == PACKAGE
               for k in ("text", "content-desc")}
     codes = [match[1] for label in labels
              if (match := re.fullmatch(r"(?:\()?([2-9]\d{2})\)?[ \u00a0-][2-9]\d{2}[- ]\d{4}", label))]
-    if any(code != "514" for code in codes):
+    if any(code != expected for code in codes):
         raise RuntimeError("Out-of-area guest number")
     failed = any(label.startswith(("Impossible de vérifier les disponibilités.",
                                     "Unable to check availability.")) for label in labels)
@@ -122,6 +122,71 @@ def availability_state(nodes):
     if codes:
         return "inventory", len(codes)
     return "loading", 0
+
+
+def change_area(lang):
+    label = "Changer d’indicatif" if lang == "fr" else "Change area code"
+    _, button = locate([label, label.replace("’", "'")], scroll=True)
+    press(button)
+    locate(["5 1 4"])
+
+
+def inventory_evidence(lang, code):
+    heading = RESULTS[lang].replace("514", code)
+    locate([heading])
+    # A service outage must never be mistaken for empty inventory.
+    for _ in range(12):
+        time.sleep(1)
+        locate([heading])
+        tree = ET.fromstring(adb("exec-out", "cat", "/sdcard/mimt-ui.xml"))
+        state, count = availability_state(tree.iter("node"), code)
+        if state != "loading":
+            break
+    if state == "loading":
+        capture("unexpected-screen")
+        raise RuntimeError("No terminal area-code search state")
+    print("Guest search", code + ", visible matches:", count, "state:", state)
+    capture("area-" + code + "-" + lang)
+
+
+def type_area(value):
+    # Reproduce the Android first-layout select-all regression, asserting each digit.
+    if value not in {"51", "999", "438"}:
+        raise ValueError("Only area code samples")
+    def field():
+        adb("shell", "uiautomator", "dump", "/sdcard/mimt-ui.xml")
+        root = ET.fromstring(adb("exec-out", "cat", "/sdcard/mimt-ui.xml"))
+        inputs = [n for n in root.iter("node") if n.get("package") == PACKAGE
+                  and n.get("class") == "android.widget.EditText"]
+        if len(inputs) != 1:
+            raise RuntimeError("Expected one native area code input")
+        return inputs[0]
+    entry = field()
+    if entry.get("text", "") not in ("", "514"):
+        raise RuntimeError("Expected empty area code input")
+    press(entry)
+    time.sleep(1)
+    if field().get("focused") != "true":
+        raise RuntimeError("Area input did not get focus")
+    for i, digit in enumerate(value):
+        adb("shell", "input", "keyevent", "KEYCODE_" + digit)
+        time.sleep(.55)
+        if field().get("text") != value[:i+1]:
+            capture("unexpected-screen")
+            raise RuntimeError("Android did not retain every digit")
+
+
+def check_keypad(lang):
+    short = "Complétez les trois chiffres." if lang == "fr" else "Enter all three digits."
+    unknown = ("Cet indicatif canadien n’est pas offert. Choisissez un autre indicatif." if lang == "fr"
+               else "This area code is not offered. Choose another Canadian area code.")
+    for value, label in (("51", short), ("999", unknown)):
+        type_area(value)
+        locate([label, label.replace("’", "'")])
+        capture("invalid-" + value + "-" + lang)
+        change_area(lang)
+    type_area("438")
+    inventory_evidence(lang, "438")
 
 
 def main():
@@ -141,21 +206,9 @@ def main():
     capture("area-" + second)
     # Read-only guest search. Only tap the area code. Never select or reserve a phone number.
     tap("5 1 4")
-    locate([RESULTS[second]])
-    # Require a terminal state. An inaccessible spinner is not an empty inventory.
-    # A service error demonstrates only the failure UX and retry affordance.
-    for _ in range(12):
-        time.sleep(1)
-        locate([RESULTS[second]])
-        tree = ET.fromstring(adb("exec-out", "cat", "/sdcard/mimt-ui.xml"))
-        state, count = availability_state(tree.iter("node"))
-        if state != "loading":
-            break
-    if state == "loading":
-        capture("unexpected-screen")
-        raise RuntimeError("No terminal area-code search state")
-    print("Guest search 514, visible matches:", count, "state:", state)
-    capture("area-514-" + second)
+    inventory_evidence(second, "514")
+    change_area(second)
+    check_keypad(second)
     tap(BACK[second])
     tap(PHONE[second])
     locate([BACK[second]])

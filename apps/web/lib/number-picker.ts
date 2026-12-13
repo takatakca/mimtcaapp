@@ -21,6 +21,27 @@ export function areaCodeSuggestions(value: string): string[] {
     : shortcuts.filter(isCanadianAreaCode);
 }
 
+/** Leave retries and validation to the shared exact-area search. Never infer a code from an error message. */
+export async function readPublicNumbers(
+  origin: string,
+  query: { areaCode: string } | { q: string },
+  signal: AbortSignal,
+  request: typeof fetch = fetch,
+): Promise<PublicNumberSearchResponse> {
+  const params = new URLSearchParams(query);
+  const response = await request(`${origin}/v1/public/numbers/search?${params}`, { signal, redirect: "error" });
+  const body = await response.json().catch(() => null);
+  if (!response.ok) {
+    // The public API uses { error: "invalid_request" }. Older gateways may expose code directly.
+    const code = body?.error?.code ?? body?.error ?? body?.code;
+    throw Object.assign(new Error("Number search failed"), {
+      status: response.status,
+      code: typeof code === "string" ? code : undefined,
+    });
+  }
+  return body;
+}
+
 /** An older API may offer a neighbouring code. Never display or hold it under the selected code.
  * Return only the exact numbers needed by the UI, ignoring labels and carrier metadata. */
 export function exactNumbers(value: unknown, code: string): string[] | null {
