@@ -1,0 +1,42 @@
+name: MIMT emulator verification for build 251
+on:
+  push:
+    branches: ['codex/mimt-android-verification-20261213']
+permissions:
+  actions: read
+  contents: read
+jobs:
+  launch:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        channel: [android, amazon]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49050116894
+          name: mimt-${{ matrix.channel }}-test-apk
+          path: out
+      - name: Check against build 251 and launch
+        run: |
+          channel="${{ matrix.channel }}"
+          if [[ "$channel" == android ]]; then
+            channel=play
+            digest=61d343f26fd1d5793a83756c758248be05ddc158667222f05871896b4131d217
+          else
+            digest=4b59d07d790f5b94dc77fd548af24c1ae6ac8b205cb6e66c79573f83a5e8b2b6
+          fi
+          test "$digest" = "$(sha256sum out/*.apk | cut -f1 -d' ')"
+          bash scripts/smoke/android-launch.sh "$channel"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: 'android-proof-${{ matrix.channel }}'
+          path: native-proof
+          retention-days: 7

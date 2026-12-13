@@ -29,6 +29,7 @@ def locate(labels):
         except (ET.ParseError, subprocess.SubprocessError):
             pass
         time.sleep(1)
+    capture("unexpected-screen")
     raise RuntimeError(f"No MIMT control with one of the expected labels: {labels}")
 
 
