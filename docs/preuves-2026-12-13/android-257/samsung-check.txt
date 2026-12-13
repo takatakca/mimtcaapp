@@ -1,0 +1,13 @@
+2026-12-13T03:20:17Z
+package: name='ca.mimt.app' versionCode='257' versionName='0.1.0' platformBuildVersionName='16' platformBuildVersionCode='36' compileSdkVersion='36' compileSdkVersionCodename='16'
+minSdkVersion:'24'
+targetSdkVersion:'36'
+uses-permission: name='android.permission.RECORD_AUDIO'
+launchable-activity: name='ca.mimt.app.MainActivity'  label='' icon=''
+native-code: 'arm64-v8a' 'armeabi-v7a' 'x86_64'
+{"package":"ca.mimt.app","channel":"samsung","version":"0.1.0","purchases":"companion","ads":false,"fcmConfigured":false,"sha256":"ac73fd995a0af8e19bd5eb0152409cec1d0033fa7ea80818447f2b8d5e312f67"}
+Verified APK signature (v2: true, v3: false)
+CN=Android Debug, OU=Android, O=Unknown, L=Unknown, ST=Unknown, C=US
+fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c
+8dc544ba2fe577b7d1f678eff51f5e7cce557f1f27ea39ad5f48f4bf8ab5e2f0  assets/index.android.bundle
+SHA256 archive b8231c6ffe8306a421374fc4b80cac1e04c55112fdff09acc72059c89c600cf9

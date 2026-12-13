@@ -1,6 +1,6 @@
 # Disponibilité et preuve technique
 
-[Sommaire](README.md) · Relevé du 2026-12-13 03:15 UTC
+[Sommaire](README.md) · Relevé du 2026-12-13 03:30 UTC
 
 Les contrôles HTTP ci-dessous utilisent des lectures sans compte. Une erreur 503, une absence de réponse et une réponse 200 sur une ancienne version sont trois résultats distincts. Un résultat de santé réussi à un instant donné n’atteste pas la voix, les textos, une attribution, la publicité ou le paiement. Les contrôles publics ne demandent ni SMS, ni appel, ni réservation. Aucune intervention sur l’hébergement n’a été effectuée.
 
@@ -51,6 +51,15 @@ Une valeur TLS de zéro signifie que curl ne rapporte pas de défaut de certific
 | 03:11:43 | 503 | 503 | 503 |
 | 03:12:47 | 503 | 503 | 503 |
 | 03:13:51 | 503 | 503 | 503 |
+| 03:15:40 | 503 | 503 | 503 |
+| 03:17:25 | 503 | 503 | 503 |
+| 03:19:05 | 503 | 503 | 503 |
+| 03:20:45 | 503 | 503 | 503 |
+| 03:22:24 | 503 | 503 | 503 |
+| 03:24:11 | 503 | 503 | 503 |
+| 03:25:50 | 503 | 503 | 503 |
+| 03:27:30 | 503 | 503 | 503 |
+| 03:29:09 | 503 | 503 | 503 |
 
 ## Révision et exécution
 
@@ -66,6 +75,51 @@ Une valeur TLS de zéro signifie que curl ne rapporte pas de défaut de certific
 
 La série de captures du client de laboratoire utilise un compte fictif déjà préparé, un numéro de démonstration et un fournisseur simulé. La présence d’une ligne dans cette fixture ne change pas les conditions du forfait Gratuit. Le code grisé dans le champ est une indication. La livraison d’un vrai code n’a pas été testée. Le contrôle des publicités vérifie des emplacements de démonstration. Aucun affichage commercial n’a été provoqué.
 
+
+## Contrôle suivant du service principal
+
+À 03 h 28 UTC, le [contrôle GitHub de la révision d9d0780](https://github.com/takatakca/mimtcaapp/actions/runs/49061670725/job/150914489408) a de nouveau échoué sur les origines publiques. Le [contrôle de publication de la vitrine](https://github.com/takatakca/mimtcaapp/actions/runs/49056047051/job/150896670403) s’est terminé sans confirmer le déploiement du site. La preuve de fonctionnement en production demeure ouverte.
+
+
+## Paquets Android de test 257
+
+[Exécution de compilation et de lancement](https://github.com/takatakca/mimtcaapp/actions/runs/49059774444) · [Révision](https://github.com/takatakca/mimtcaapp/commit/aab842679edbe46dbbeb60dd3b4916d48de929cc). Ces paquets de débogage ne sont pas des AAB signés pour Play. Les essais sont limités aux écrans avant inscription et ne saisissent aucun code.
+
+| Variante | Lancement | Écrans | Résultats 514 affichés | SHA-256 de l’APK |
+|---|---|---|---|---|
+| Google Play | [Réussi](https://github.com/takatakca/mimtcaapp/actions/runs/49059774444/job/150912725432) | 8 | 0 | `ebf293103a52afbbf4fd5da668ec8a2dd12e3c7523e059f2248873620ab2c6c5` |
+| APKPure | [Réussi](https://github.com/takatakca/mimtcaapp/actions/runs/49059774444/job/150913559193) | 8 | 0 | `8ed8cfc845d774574f1ce00faceac8b6e584d75b7de105cd3ade9018e86554f5` |
+| Samsung Galaxy Store | [Réussi](https://github.com/takatakca/mimtcaapp/actions/runs/49059774444/job/150913559205) | 8 | 0 | `ac73fd995a0af8e19bd5eb0152409cec1d0033fa7ea80818447f2b8d5e312f67` |
+| Huawei AppGallery | [Réussi](https://github.com/takatakca/mimtcaapp/actions/runs/49059774444/job/150913559236) | 8 | 0 | `2b2851093c4c2d10001ba0d997d64b7037c229bdcfa4d958cc2aaa13d5703fd9` |
+| Amazon Appstore | [Réussi](https://github.com/takatakca/mimtcaapp/actions/runs/49059774444/job/150913559267) | 8 | 0 | `2650c9616271a94106f61f18dc86d6f73c664363ec0f02b0446ae5c4edaabf7c` |
+| Aptoide | [Réussi](https://github.com/takatakca/mimtcaapp/actions/runs/49059774444/job/150913559308) | 8 | 0 | `0b7c90ea1d8ce5e93488d2d52684e4b81528f25a91406250bced2375fa6fb097` |
+
+Application ca.mimt.app · version 0.1.0 · code 257 · API minimale 24 · cible 36 · signature APK v2 de débogage. Le paquet JavaScript commun a pour SHA-256 `8dc544ba2fe577b7d1f678eff51f5e7cce557f1f27ea39ad5f48f4bf8ab5e2f0`. Six installations et lancements sur émulateurs Android 35. Quarante-huit captures contrôlées par empreinte. Les émulateurs ne remplacent pas le matériel des constructeurs. La compilation du simulateur iOS ne vaut pas essai de réception iPhone.
+
+Les six recherches 514 ont été capturées encore en chargement. Zéro numéro visible ne veut pas dire zéro numéro disponible. La capture de diagnostic Play signale un service inaccessible et une réception non configurée. Le formulaire par texto est visible mais la flèche retour recouvre le titre. Le test de 257 prouve la navigation et révèle ces limites. Ne pas présenter ces captures comme des annonces de boutique ni comme une validation du service.
+
+[Huit captures du canal Play et contrôles des six paquets](https://github.com/takatakca/mimtcaapp/tree/codex/mimt-preuves-20261213/docs/preuves-2026-12-13/android-257).
+
+
+## Complément · Attribution dans le portail après aab8426
+
+[PR 195](https://github.com/takatakca/mimtcaapp/pull/195) et [description des huit captures](https://github.com/takatakca/mimtcaapp/tree/e86f3e67ca2414d484fef3b51ef6f71ca4c1d0b5/docs/attribution-2026-12-13) pour la révision e86f3e6. Cette révision complète la ligne « Disponibilité par indicatif » du dossier de la PR 194 et ajoute cinq parcours. Les fonctions sont implémentées dans le code du portail. L’utilisation par un client réel demeure bloquée.
+
+Le référencement d’un numéro depuis le compte exige désormais une autorisation explicite du client. Le portail compare le numéro choisi à une seconde lecture de l’inventaire, vérifie l’admissibilité et indique les coûts possibles. Un numéro déjà pris a produit zéro tentative de commande dans le scénario local. Dans la simulation d’une réponse incertaine, une seule commande fictive a été comptabilisée. La lecture du profil a retrouvé la même ligne sans rejouer cette commande.
+
+La suite complète du portail a passé 253 tests sur 54 fichiers. TypeScript et compilation Vite validés. Ces mesures complètent les 231 tests de la révision précédente. Aucune commande réelle, aucun paiement, aucune interaction avec un fournisseur de téléphonie pendant cette simulation. Un appel GET séparé vers la [recherche publique 514](https://api.mimt.ca/v1/public/numbers/search?areaCode=514) a renvoyé HTTP 503 à 03 h 17 UTC.
+
+- [Indicatif invalide](https://github.com/takatakca/mimtcaapp/blob/e86f3e67ca2414d484fef3b51ef6f71ca4c1d0b5/docs/attribution-2026-12-13/01-refus.png)
+- [Liste vide](https://github.com/takatakca/mimtcaapp/blob/e86f3e67ca2414d484fef3b51ef6f71ca4c1d0b5/docs/attribution-2026-12-13/02-vide.png)
+- [Numéro en 514](https://github.com/takatakca/mimtcaapp/blob/e86f3e67ca2414d484fef3b51ef6f71ca4c1d0b5/docs/attribution-2026-12-13/03-choix.png)
+- [Consentement obligatoire](https://github.com/takatakca/mimtcaapp/blob/e86f3e67ca2414d484fef3b51ef6f71ca4c1d0b5/docs/attribution-2026-12-13/04-consentement.png)
+- [Déjà pris](https://github.com/takatakca/mimtcaapp/blob/e86f3e67ca2414d484fef3b51ef6f71ca4c1d0b5/docs/attribution-2026-12-13/05-pris.png)
+- [Réponse incertaine](https://github.com/takatakca/mimtcaapp/blob/e86f3e67ca2414d484fef3b51ef6f71ca4c1d0b5/docs/attribution-2026-12-13/06-inconnu.png)
+- [Numéro activé en simulation](https://github.com/takatakca/mimtcaapp/blob/e86f3e67ca2414d484fef3b51ef6f71ca4c1d0b5/docs/attribution-2026-12-13/07-actif.png)
+- [Vérification sans nouvelle commande](https://github.com/takatakca/mimtcaapp/blob/e86f3e67ca2414d484fef3b51ef6f71ca4c1d0b5/docs/attribution-2026-12-13/08-apres-verification.png)
+
+[États et limites détaillés](attribution.md)
+
 ---
 
-Signé par **OpenAI Codex** · 2026-12-13 03:15 UTC
+Signé par **OpenAI Codex** · 2026-12-13 03:30 UTC

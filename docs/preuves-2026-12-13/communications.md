@@ -12,12 +12,6 @@ La [mise à jour du portail](https://github.com/takatakca/mimtcaapp/blob/aab8426
 
 Le raccourci d’entreprise de trois ou quatre chiffres a été ajouté après les 251 essais de référence. Il exige que l’appelant appartienne à l’entreprise sélectionnée. Consulter les [tests des postes](https://github.com/takatakca/mimtcaapp/blob/aab842679edbe46dbbeb60dd3b4916d48de929cc/apps/api/test/pbx.router.test.ts). La version précédente du service ne comprend pas ce marqueur et doit refuser la demande.
 
-## Correctif postérieur aux relevés ci-dessous
-
-La [mise à jour du portail](https://github.com/takatakca/mimtcaapp/blob/aab842679edbe46dbbeb60dd3b4916d48de929cc/apps/webphone/src/pages/BillingResult.tsx) du 13 décembre remplace le contrôle décrit à la section 3. La présence de la première ligne active ne suffit plus. La conversion de la réservation du même onglet et l’égalité entre le numéro réservé et la ligne active ou verrouillée du profil sont requises. L’utilisateur peut demander une vérification de l’état. Aucun achat n’est lancé par cette vérification. [Tests du retour](https://github.com/takatakca/mimtcaapp/blob/aab842679edbe46dbbeb60dd3b4916d48de929cc/apps/webphone/src/pages/BillingResult.test.tsx). La reprise après paiement en attente de validation téléphonique reste ouverte. La suppression de vocal conserve désormais l’entrée si le serveur refuse l’action.
-
-Le raccourci d’entreprise de trois ou quatre chiffres a été ajouté après les 251 essais de référence. Il exige que l’appelant appartienne à l’entreprise sélectionnée. Consulter les [tests des postes](https://github.com/takatakca/mimtcaapp/blob/aab842679edbe46dbbeb60dd3b4916d48de929cc/apps/api/test/pbx.router.test.ts). La version précédente du service ne comprend pas ce marqueur et doit refuser la demande.
-
 ## 1. Éléments vérifiés localement
 
 ### Client du portail

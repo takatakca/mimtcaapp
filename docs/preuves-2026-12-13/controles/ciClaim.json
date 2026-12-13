@@ -1,0 +1,21 @@
+[
+  {
+    "source": "https://github.com/takatakca/mimtcaapp/actions/runs/49060979219/job/150912246001",
+    "job": "e2e",
+    "conclusion": "success",
+    "evidence": [
+      "2026-12-13T03:22:01.9152693Z   32 passed (1.1m)"
+    ]
+  },
+  {
+    "source": "https://github.com/takatakca/mimtcaapp/actions/runs/49060979219/job/150912246277",
+    "job": "check",
+    "conclusion": "success",
+    "evidence": [
+      "2026-12-13T03:20:50.9053592Z packages/shared test:       Tests  265 passed (265)",
+      "2026-12-13T03:21:05.8177955Z apps/mobile test:       Tests  231 passed (231)",
+      "2026-12-13T03:21:47.9451219Z apps/webphone test:       Tests  253 passed (253)",
+      "2026-12-13T03:22:27.6866749Z apps/api test:       Tests  1187 passed | 141 skipped (1328)"
+    ]
+  }
+]
