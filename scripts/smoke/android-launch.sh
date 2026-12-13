@@ -13,11 +13,29 @@ esac
 image="system-images;android-35;$tag;x86_64"
 echo "Android 35, $tag, $1"
 sdkmanager --install "emulator" "$image"
-avdmanager create avd --name mimt_launch --package "$image" --device pixel_6 <<< no
+# Use one explicit location for the SDK tools and emulator on hosted runners.
+export ANDROID_USER_HOME="$RUNNER_TEMP/mimt-android"
+export ANDROID_EMULATOR_HOME="$ANDROID_USER_HOME"
+export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+mkdir -p "$ANDROID_AVD_HOME"
+avdmanager create avd --name mimt_launch --package "$image" --device pixel_6 \
+  --path "$ANDROID_AVD_HOME/mimt_launch.avd" <<< no
+if [[ ! -s "$ANDROID_AVD_HOME/mimt_launch.ini" ]] || ! emulator -list-avds | grep -Fx mimt_launch; then
+  echo "::error::The Android emulator cannot find the newly created mimt_launch AVD."
+  exit 1
+fi
 emulator @mimt_launch -no-window -no-snapshot -gpu swiftshader_indirect -no-audio -no-boot-anim > "$RUNNER_TEMP/emulator.log" 2>&1 &
+emulator_pid=$!
 # Report startup failures from this empty emulator without logging app/session data.
 trap 'tail -n 24 "$RUNNER_TEMP/emulator.log"' ERR
-timeout 260 adb wait-for-device
+timeout 260 adb wait-for-device &
+adb_pid=$!
+wait -n "$adb_pid" "$emulator_pid"
+if ! kill -0 "$emulator_pid" 2>/dev/null; then
+  tail -n 24 "$RUNNER_TEMP/emulator.log"
+  echo "::error::The emulator stopped before the device became available."
+  exit 1
+fi
 timeout 200 bash -c 'until adb shell getprop sys.boot_completed | grep -q 1; do sleep 2; done'
 adb shell input keyevent 82
 adb shell wm dismiss-keyguard
