@@ -11,6 +11,7 @@ import { StorePlans } from "../../src/components/StorePlans";
 import { UsageBar } from "../../src/components/UsageBar";
 import { Body, Card, ErrorText, Heading, Label, Notice, Row, Screen, Title } from "../../src/components/ui";
 import { useI18n, type TKey } from "../../src/i18n";
+import { retentionLabel } from "../../src/lib/phoneReadiness";
 import { formatPhone } from "../../src/lib/dial";
 import { dndSummaryKey, forwardingSummaryKey } from "../../src/lib/callControls";
 import { planIncludesNumber } from "../../src/lib/onboarding";
@@ -100,6 +101,7 @@ export default function Account() {
   return (
     <Screen edges={["top"]}>
       <Title>{t("account.title")}</Title>
+      <Row icon="pulse-outline" title={t("check.title")} onPress={() => router.push("/device-check")} />
 
       {me && plan ? (
         <Card>
@@ -107,12 +109,13 @@ export default function Account() {
           <Text style={styles.planName}>{plan.name[lang]}</Text>
           {/* Never a price here: the store builds show store prices only (in <StorePlans>). */}
           <Body muted>{me.account.plan === "free" ? t("purchase.freeActive") : t("purchase.active", { plan: plan.name[lang] })}</Body>
-          {me.numbers[0] ? (
-            <View style={{ marginTop: spacing.sm }}>
+          {me.numbers.length ? me.numbers.map((line) => (
+            <View key={line.id} style={{ marginTop: spacing.md }}>
               <Label>{t("account.number").toUpperCase()}</Label>
-              <Text style={styles.number}>{formatPhone(me.numbers[0].e164)}</Text>
+              <Text style={styles.number} selectable>{formatPhone(line.e164)}</Text>
+              <Body muted>{t(retentionLabel(line.state, me.account.plan))}</Body>
             </View>
-          ) : planIncludesNumber(me.account.plan) ? (
+          )) : planIncludesNumber(me.account.plan) ? (
             <Row icon="call" title={t("account.chooseNumber")} onPress={() => router.push("/number")} />
           ) : null}
         </Card>

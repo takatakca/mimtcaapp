@@ -37,6 +37,10 @@ export interface CallSnapshot {
   direction: "inbound" | "outbound" | null;
   /** E.164, @name or "911". */
   peer: string | null;
+  /** Display only. Business routing may override the requested outgoing identity. */
+  requestedLine: string | null;
+  /** UI only. Confirmed by the server rate lookup for this exact number. */
+  domesticTarget: string | null;
   emergency: boolean;
   muted: boolean;
   onHold: boolean;
@@ -50,6 +54,8 @@ const IDLE: Omit<CallSnapshot, "available" | "registered"> = {
   status: "idle",
   direction: null,
   peer: null,
+  requestedLine: null,
+  domesticTarget: null,
   emergency: false,
   muted: false,
   onHold: false,
@@ -190,11 +196,15 @@ class CallService {
    * `callerId` (optional) asks the API to call from that number, e.g. a MIMT Affaires line; it is
    * ignored for 9-1-1 (see outboundParams).
    */
-  async connect(input: string, opts: { callerId?: string | null } = {}): Promise<boolean> {
+  async connect(input: string, opts: { callerId?: string | null; domesticTarget?: string | null } = {}): Promise<boolean> {
     const to = toDialableVoice(input);
     if (!to) return false;
     const emergency = isEmergencyNumber(to);
-    this.set({ ...IDLE, status: "connecting", direction: "outbound", peer: to, emergency });
+    this.set({
+      ...IDLE, status: "connecting", direction: "outbound", peer: to, emergency,
+      domesticTarget: !emergency && opts.domesticTarget === to ? to : null,
+      requestedLine: emergency || isHandle(to) ? null : opts.callerId ?? null,
+    });
     if (!this.voice) await this.init().catch(() => undefined);
     if (!this.voice) {
       this.reset("failed", "unavailable");

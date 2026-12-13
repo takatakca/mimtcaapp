@@ -216,8 +216,15 @@ function Conversation({ id, line }: { id: string; line?: string }) {
           title: isNew ? t("messages.new") : formatPhone(peer ?? ""),
           headerBackTitle: t("common.back"),
           headerRight: () =>
-            peer && (canCall || (!isNew && canBlock(peer))) ? (
+            peer && (canCall || (!isNew && (canBlock(peer) || (!onNet && from)))) ? (
               <View style={{ flexDirection: "row" }}>
+                {!isNew && !onNet && from ? (
+                  <Pressable accessibilityRole="button" accessibilityLabel={t("activity.more")}
+                    onPress={() => router.push({ pathname: "/activity", params: { peer, line: from } })}
+                    style={styles.headerButton}>
+                    <Ionicons name="time-outline" size={24} color={colors.electric} />
+                  </Pressable>
+                ) : null}
                 {canCall ? <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={t("calls.callNumber", { number: formatPhone(peer) })}

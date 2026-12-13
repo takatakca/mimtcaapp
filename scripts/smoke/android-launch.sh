@@ -12,7 +12,13 @@ case "${1:?channel}" in
 esac
 image="system-images;android-35;$tag;x86_64"
 echo "Android 35, $tag, $1"
-sdkmanager --install "emulator" "$image"
+# A truncated SDK download on a hosted runner can yield "unknown archive".
+# Retry the package install only. A failed boot or app check always fails the job.
+for attempt in 1 2 3; do
+  if sdkmanager --install "emulator" "$image"; then break; fi
+  if [[ $attempt == 3 ]]; then exit 1; fi
+  sleep "$(( attempt * 12 ))"
+done
 # Recent command-line tools may choose XDG paths while the emulator reads ~/.android/avd.
 # Pin both locations and the virtual disk path to the hosted runner's private job directory.
 export ANDROID_USER_HOME="$RUNNER_TEMP/mimt-android"

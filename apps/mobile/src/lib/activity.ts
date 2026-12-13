@@ -1,4 +1,4 @@
-import type { CallRecord, ConversationDto, VoicemailDto } from "../api/types";
+import type { CallRecord, ConversationDto, MessageDto, VoicemailDto } from "../api/types";
 
 interface RecentItem {
   key: string;
@@ -10,10 +10,43 @@ interface RecentItem {
 }
 
 export type Activity = RecentItem & (
-  | { kind: "message" }
+  | { kind: "message"; direction?: MessageDto["direction"]; failed?: boolean; attachment?: boolean }
+  | { kind: "connected"; direction: CallRecord["direction"]; durationS: number; spamLabel?: CallRecord["spamLabel"] }
   | { kind: "missed"; spamLabel?: CallRecord["spamLabel"] }
   | { kind: "voicemail"; voicemailId: string }
 );
+
+export interface HistoryScope { peer: string; line: string }
+
+/** Only an explicit, held phone line is eligible. Never widen a malformed link to all activity. */
+export function historyScope(peer: unknown, line: unknown, lines: string[]): HistoryScope | null {
+  return typeof peer === "string" && /^\+[1-9]\d{6,14}$/.test(peer)
+    && typeof line === "string" && lines.includes(line) ? { peer, line } : null;
+}
+
+/** Voicemail has no line identifier, so even an identical caller cannot place it in this history. */
+export function contactActivity(scope: HistoryScope, messages: MessageDto[], calls: CallRecord[]): Activity[] {
+  const matches = (row: MessageDto | CallRecord) => row.peer === scope.peer && row.ourNumber === scope.line;
+  // Calling another MIMT-owned phone number routes in-app and still carries both numbers.
+  const matchingCalls = calls.filter((c) => c.kind !== "emergency" && matches(c));
+  const items = recentActivity([], matchingCalls, []);
+  for (const c of matchingCalls) {
+    if (c.missed || c.status !== "completed" || !c.durationS || c.durationS < 0) continue;
+    items.push({
+      ...scope, key: "call-" + c.id, at: c.startedAt, kind: "connected", direction: c.direction,
+      durationS: c.durationS, spamLabel: c.spamLabel, preview: "", followUp: false,
+    });
+  }
+  for (const m of messages) {
+    if (!matches(m)) continue;
+    items.push({
+      ...scope, key: "message-" + m.id, at: m.createdAt, kind: "message", direction: m.direction,
+      failed: m.status === "failed" || m.status === "undelivered", attachment: m.numMedia > 0,
+      preview: m.body, followUp: false,
+    });
+  }
+  return items.sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+}
 
 /** Available previews only. No contact upload, signed URL, audio or persistent search index. */
 export function recentActivity(conversations: ConversationDto[], calls: CallRecord[], voicemails: VoicemailDto[]): Activity[] {
