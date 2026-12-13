@@ -13,6 +13,7 @@ import type {
   BlockNumberRequest,
   BlocksResponse,
   CallsResponse,
+  ClaimNumberResponse,
   CheckoutRequest,
   CheckoutResponse,
   ConsentRequest,
@@ -56,7 +57,7 @@ import type {
   VoiceTokenResponse,
 } from "@mimt/shared";
 import type { HttpClient } from "./http";
-import { isCanadianAreaCode } from "@mimt/shared";
+import { isCanadianAreaCode, NANP_E164 } from "@mimt/shared";
 import { checkoutAffiliate } from "../lib/affiliate";
 
 const seg = (s: string) => encodeURIComponent(s);
@@ -147,6 +148,11 @@ export function coreEndpoints(request: HttpClient["request"]) {
       return access === "public"
         ? request<PublicNumberSearchResponse>("GET", "/v1/public/numbers/search", { query, auth: false })
         : request<AvailableNumbersResponse>("GET", "/v1/numbers/available", { query });
+    },
+    /** A real carrier order. Call only after a separate, explicit confirmation. */
+    claimNumber: async (e164: string, signal: AbortSignal) => {
+      if (!NANP_E164.test(e164) || !isCanadianAreaCode(e164.slice(2, 5))) throw new RangeError("Invalid Canadian number");
+      return request<ClaimNumberResponse>("POST", "/v1/numbers/claim", { body: { e164 }, noRetry: true, signal });
     },
     /** Live picker hold (public: the token is the proof). */
     numberHold: (id: string, token: string) =>

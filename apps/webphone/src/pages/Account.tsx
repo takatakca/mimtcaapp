@@ -30,7 +30,7 @@ const USAGE_LABEL: Record<UsageRow["key"], TKey> = {
 
 export function Account() {
   const { t, lang, setLang } = useI18n();
-  const { me, signOut } = useSession();
+  const { me, signOut, refreshMe } = useSession();
   // Links from the Missions page land on a section (/compte#nom, #notifications, #forfait).
   useEffect(() => {
     const id = window.location.hash.slice(1);
@@ -82,7 +82,7 @@ export function Account() {
       </div>
 
       <div className="card" id="numero">
-        <NumberLookup access="account" key={me.account.id} />
+        <NumberLookup access="account" key={me.account.id} assignment={{ me, refreshMe }} />
         {me.account.plan === "free" && !me.numbers.length ? (
           <a className="btn btn--ghost" href={lang === "fr" ? "https://mimt.ca/#numero" : "https://mimt.ca/en/#numero"}>
             {t("home.alert.noNumberAction")}

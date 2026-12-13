@@ -15,6 +15,7 @@
 }
 .number-lookup li {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 4px;
@@ -30,4 +31,23 @@
 .number-lookup .icon-btn {
   width: 44px;
   height: 44px;
+}
+
+.number-lookup li .btn {
+  flex-basis: 100%;
+  margin: 0 8px 8px 0;
+}
+.number-lookup .btn {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  min-height: 44px;
+}
+.number-review {
+  margin-top: 12px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+.number-review h3 {
+  scroll-margin-top: 6rem;
 }
