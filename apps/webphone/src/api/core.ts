@@ -6,6 +6,8 @@ import type {
   AffiliateDashboardResponse,
   AiStatusResponse,
   AuthTokensResponse,
+  AvailableNumbersResponse,
+  PublicNumberSearchResponse,
   BillingPortalResponse,
   BlockedNumberDto,
   BlockNumberRequest,
@@ -54,6 +56,7 @@ import type {
   VoiceTokenResponse,
 } from "@mimt/shared";
 import type { HttpClient } from "./http";
+import { isCanadianAreaCode } from "@mimt/shared";
 import { checkoutAffiliate } from "../lib/affiliate";
 
 const seg = (s: string) => encodeURIComponent(s);
@@ -136,6 +139,14 @@ export function coreEndpoints(request: HttpClient["request"]) {
     checkout: (body: CheckoutRequest) => {
       const affiliate = body.affiliate ?? checkoutAffiliate();
       return request<CheckoutResponse>("POST", "/v1/billing/checkout", { body: affiliate ? { ...body, affiliate } : body });
+    },
+    /** Read-only, exact area code only. Missing codes can trigger legacy server defaults. */
+    numberAvailability: async (areaCode: string, access: "account" | "public") => {
+      if (!isCanadianAreaCode(areaCode)) throw new RangeError("Invalid area code");
+      const query = { areaCode };
+      return access === "public"
+        ? request<PublicNumberSearchResponse>("GET", "/v1/public/numbers/search", { query, auth: false })
+        : request<AvailableNumbersResponse>("GET", "/v1/numbers/available", { query });
     },
     /** Live picker hold (public: the token is the proof). */
     numberHold: (id: string, token: string) =>

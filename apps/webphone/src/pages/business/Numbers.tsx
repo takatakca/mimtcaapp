@@ -3,6 +3,7 @@ import type { DidRoute, RouteTarget } from "@mimt/shared";
 import { useState } from "react";
 import { api } from "../../api/client";
 import { toErrorKey } from "../../api/errors";
+import { NumberLookup } from "../../components/NumberLookup";
 import { Empty, ErrorNote, Loading } from "../../components/ui";
 import { useI18n } from "../../i18n/I18nProvider";
 import type { TKey } from "../../i18n/core";
@@ -13,7 +14,7 @@ import { TargetPicker, targetContext, useBusiness, useDescribeTarget, useDirecto
 
 export function Numbers() {
   const { t } = useI18n();
-  const { id, biz } = useBusiness();
+  const { id, biz, canAdmin } = useBusiness();
   const dir = useDirectory(id);
   const routes = useAsync(() => api.dids(id), [id]);
   const describe = useDescribeTarget(dir.data);
@@ -45,6 +46,7 @@ export function Numbers() {
           </li>
         ))}
       </ul>
+      {canAdmin ? <NumberLookup access="account" key={id} /> : null}
     </section>
   );
 }

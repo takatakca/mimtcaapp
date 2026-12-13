@@ -10,12 +10,14 @@ import { toErrorKey } from "../../src/api/errors";
 import type { MessageDto } from "../../src/api/types";
 import { useSession } from "../../src/auth/session";
 import { SmartReplies, SpamBadge } from "../../src/components/Ai";
+import { SignatureButton } from "../../src/components/SignatureButton";
 import { Body, Button, ErrorText, Field, Notice } from "../../src/components/ui";
 import { useI18n, type TKey } from "../../src/i18n";
 import { canBlock, isBlockedPeer } from "../../src/lib/callControls";
 import { formatPhone, toDialableVoice } from "../../src/lib/dial";
 import { outgoingText, retryableText, routePeer, sendingLine, sendingLines, textPeer, threadLink, threadPage } from "../../src/lib/messaging";
 import { MessageEstimate } from "../../src/components/MessageEstimate";
+import { draftFor, editDraft, MESSAGE_LIMIT } from "../../src/lib/signature";
 import { formatWhen } from "../../src/lib/format";
 import { confirmBlockToggle } from "../../src/services/blocks";
 import { contentTypeFor, inlineImages, uploadProblem } from "../../src/lib/media";
@@ -62,7 +64,7 @@ function Conversation({ id, line }: { id: string; line?: string }) {
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [verifiedLine, setVerifiedLine] = useState<string | null>(null);
   const historyRequest = useRef(0);
-  const [draft, setDraft] = useState("");
+  const [drafts, setDrafts] = useState(() => new Map<string, string>());
   const [errorKey, setErrorKey] = useState<TKey | null>(null);
   const [mmsHint, setMmsHint] = useState(false);
   const [photo, setPhoto] = useState<Photo | null>(null);
@@ -76,6 +78,8 @@ function Conversation({ id, line }: { id: string; line?: string }) {
   const [handleError, setHandleError] = useState<TKey | null>(null);
   const lines = sendingLines(me?.numbers ?? []);
   const from = onNet ? handle : sendingLine(lines, selected);
+  const draft = draftFor(drafts, from);
+  const setDraft = (body: string) => setDrafts((prev) => editDraft(prev, from, body));
   const self = !!peer && onNet && peer === handle;
   const currentLine = from ?? (!onNet && selected && NANP_E164.test(selected) ? selected : null);
   const supported = !!peer && !!textPeer(peer) && !!from && (onNet || NANP_E164.test(from)) && !self;
@@ -377,6 +381,17 @@ function Conversation({ id, line }: { id: string; line?: string }) {
           >
             <Ionicons name="image" size={26} color={canMms ? colors.electric : colors.silver} />
           </Pressable> : null}
+          {supported && me && from ? (
+            <SignatureButton
+              key={from}
+              scope={{ userId: me.user.id, accountId: me.account.id, sender: from }}
+              draft={draft}
+              disabled={sending}
+              onInsert={(text) => {
+                if (!locked.current) setDrafts((prev) => editDraft(prev, from, text, true));
+              }}
+            />
+          ) : null}
           <TextInput
             accessibilityLabel={t("messages.placeholder")}
             placeholder={t("messages.placeholder")}
@@ -385,7 +400,7 @@ function Conversation({ id, line }: { id: string; line?: string }) {
             value={draft}
             onChangeText={setDraft}
             multiline
-            maxLength={1600}
+            maxLength={MESSAGE_LIMIT}
             style={styles.input}
           />
           <Pressable

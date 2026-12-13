@@ -318,7 +318,7 @@ const virtualNumber: Guide = {
               h2: "Choisir l'indicatif régional",
               p: [
                 `Un numéro local rassure vos contacts et leur évite des frais interurbains. Au Québec, par exemple, les numéros de Montréal commencent par ${mtl}, ceux de Québec par ${qc} et ceux de Gatineau et de l'Outaouais par ${gat}. Choisissez l'indicatif de la région où se trouvent la plupart des gens qui vous appellent.`,
-                "Les numéros sont une ressource limitée. Dans les régions très demandées, certains indicatifs peuvent être moins disponibles à un moment donné. Un bon service vous montre les numéros réellement libres et vous dit clairement quand il vous propose un indicatif voisin.",
+                "Les numéros sont une ressource limitée. Dans les régions très demandées, certains indicatifs peuvent être moins disponibles à un moment donné. Chez MIMT, la recherche affiche uniquement les numéros disponibles avec l’indicatif saisi.",
               ],
             },
             {
@@ -397,7 +397,7 @@ const virtualNumber: Guide = {
               h2: "Choosing the area code",
               p: [
                 `A local number reassures your contacts and spares them long-distance charges. In Québec, for example, Montréal numbers start with ${mtl}, Québec City numbers with ${qc}, and Gatineau and Outaouais numbers with ${gat}. Pick the area code of the region where most of your callers are.`,
-                "Phone numbers are a limited resource. In busy regions, some area codes may be harder to get at a given time. A good service shows you the numbers that are actually free and tells you clearly when it offers a neighbouring area code.",
+                "Phone numbers are a limited resource. In busy regions, some area codes may be harder to get at a given time. MIMT shows only numbers available in the area code you entered.",
               ],
             },
             {

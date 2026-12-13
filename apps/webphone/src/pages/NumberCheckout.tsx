@@ -6,6 +6,7 @@ import { formatCad, formatNanp, PLANS, type PaidPlanCode } from "@mimt/shared";
 import { api } from "../api/client";
 import { toErrorKey } from "../api/errors";
 import { useSession } from "../auth/SessionProvider";
+import { NumberLookup } from "../components/NumberLookup";
 import { ErrorNote, Loading, Wordmark } from "../components/ui";
 import { useI18n } from "../i18n/I18nProvider";
 import type { TKey } from "../i18n/core";
@@ -53,10 +54,15 @@ export function NumberCheckout() {
 
   const mm = Math.floor(left / 60);
   const ss = String(left % 60).padStart(2, "0");
-  const choices: PaidPlanCode[] = plan === "business" ? ["business", "business_pro"] : ["lock", "premium"];
+  const business = hold?.plan === "business";
+  const picker = SITE + (business
+    ? (fr ? "/affaires/#numero-affaires" : "/en/business/#numero-affaires")
+    : (fr ? "/#numero" : "/en/#numero"));
+  const lookup = <NumberLookup key={me?.account.id ?? "guest"} access={status === "signedIn" ? "account" : "public"} />;
+  const choices: PaidPlanCode[] = business ? ["business", "business_pro"] : ["lock", "premium"];
 
   async function pay() {
-    if (!hold) return;
+    if (!hold || !live || busy || !choices.includes(plan)) return;
     setBusy(true);
     setError(null);
     try {
@@ -73,8 +79,9 @@ export function NumberCheckout() {
     body = (
       <>
         <h1 className="auth__title">{fr ? "Aucun numéro réservé" : "No number on hold"}</h1>
-        <p className="auth__lead">{fr ? "Choisissez votre numéro sur mimt.ca : il sera réservé 10 minutes pour vous." : "Pick your number on mimt.ca: it is held for you for 10 minutes."}</p>
-        <a className="btn btn--primary btn--block btn--lg" href={`${SITE}/${fr ? "" : "en/"}#numero`}>
+        {lookup}
+        <p className="auth__lead">{fr ? "Pour réserver un numéro pendant 10 minutes, choisissez-le sur mimt.ca." : "To hold a number for 10 minutes, choose it on mimt.ca."}</p>
+        <a className="btn btn--primary btn--block btn--lg" href={picker}>
           {fr ? "Choisir un numéro" : "Pick a number"}
         </a>
       </>
@@ -92,12 +99,13 @@ export function NumberCheckout() {
               ? "Le numéro est retourné dans la liste. Vous pouvez le chercher à nouveau ou en choisir un autre."
               : "The number went back to the list. Search for it again or pick another one."}
         </p>
+        {info.data.status !== "converted" ? lookup : null}
         {info.data.status === "converted" && status === "signedIn" && needsBusinessSetup(me, businesses) ? (
           <Link className="btn btn--primary btn--block btn--lg" to="/affaires/nouvelle">
             {fr ? "Configurer mon standard" : "Set up my phone system"}
           </Link>
         ) : (
-          <a className="btn btn--primary btn--block btn--lg" href={`${SITE}/${fr ? "" : "en/"}#numero`}>
+          <a className="btn btn--primary btn--block btn--lg" href={picker}>
             {fr ? "Choisir un numéro" : "Pick a number"}
           </a>
         )}

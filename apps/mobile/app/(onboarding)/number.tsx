@@ -1,126 +1,141 @@
-import { useRouter } from "expo-router";
-import { useState } from "react";
+import { Stack, useRouter } from "expo-router";
+import { useEffect, useRef, useState } from "react";
 import { Alert, Keyboard, Pressable, StyleSheet, Text, View } from "react-native";
 import { api } from "../../src/api/client";
 import { toErrorKey } from "../../src/api/errors";
 import { useSession } from "../../src/auth/session";
-import { Body, Button, Card, ErrorText, Field, Heading, Label, Loading, Notice, Row, Screen, Title } from "../../src/components/ui";
+import { Body, Button, Card, ErrorText, Field, Heading, Loading, Row, Screen, Title } from "../../src/components/ui";
 import { useI18n, type TKey } from "../../src/i18n";
 import { formatPhone } from "../../src/lib/dial";
-import { numberRegionCodes, numberRegions } from "../../src/lib/numberRegion";
-import { useAsync } from "../../src/lib/useAsync";
+import { areaInput, exactInventory } from "../../src/lib/numberRegion";
+import { nextOnboardingStep } from "../../src/lib/onboarding";
 import { STORE_MODE } from "../../src/services/iap";
 import { colors, radius, spacing, TAP } from "../../src/theme";
 
 export default function ChooseNumber() {
-  const { t, lang } = useI18n();
-  const [areaCode, setAreaCode] = useState(numberRegionCodes[0] ?? "514");
-  const [query, setQuery] = useState("");
-  const { codes, places } = numberRegions(query, lang);
-  const visible = codes.includes(areaCode);
+  const router = useRouter();
+  const { t } = useI18n();
+  const { status, me } = useSession();
+  const [input, setInput] = useState("");
+  const [claiming, setClaiming] = useState(false);
+  const { selected, shortcuts, error } = areaInput(input);
+  // Direct links and guest search are preview-only. Account eligibility is rechecked by the API at claim time.
+  const eligible = !!me && status === "signedIn" && nextOnboardingStep(me) === "number";
   return (
     <Screen>
+      <Stack.Screen options={{ headerShown: false }} />
+      <Button label={t("common.back")} icon="arrow-back" variant="ghost" disabled={claiming}
+        onPress={() => router.canGoBack() ? router.back() : router.replace(status === "signedIn" ? "/account" : "/welcome")} />
       <Title>{t("number.title")}</Title>
-      <Notice>{t("numberRegion.plan")}</Notice>
-      <Field label={t("numberRegion.query")} value={query} onChangeText={setQuery}
-        placeholder={t("numberRegion.example")} autoCorrect={false} maxLength={60}
-        returnKeyType="search" clearButtonMode="while-editing" />
-      {places.length ? <Body>{places.join(" · ")}</Body> : null}
-      {codes.length ? <Label>{t("number.areaCode")}</Label> : <Body muted>{t("numberRegion.none")}</Body>}
-      <View style={styles.codes} accessibilityRole="radiogroup" accessibilityLabel={t("number.areaCode")}>
-        {codes.map((code) => (
-          <Pressable
-            key={code}
-            accessibilityRole="radio"
-            accessibilityLabel={code.split("").join(" ")}
-            accessibilityState={{ checked: code === areaCode }}
-            onPress={() => {
-              Keyboard.dismiss();
-              setAreaCode(code);
-            }}
-            style={[styles.code, code === areaCode && styles.codeOn]}
-          >
-            <Text style={[styles.codeText, code === areaCode && { color: colors.navy }]}>{code}</Text>
+      <Body muted style={{marginBottom:spacing.lg}}>{t("numberRegion.plan")}</Body>
+      <Field label={t("numberRegion.query")} value={input} onChangeText={setInput} placeholder="514"
+        inputMode="numeric" keyboardType="number-pad" editable={!claiming} autoCorrect={false}
+        autoComplete="off" autoCapitalize="none" returnKeyType="done" selectTextOnFocus
+        error={error && error !== "numberRegion.short" ? t(error) : null} />
+      {error === "numberRegion.short" ? <Body muted>{t(error)}</Body> : null}
+      {shortcuts.length ? <View style={styles.codes}>
+        {shortcuts.map(code => (
+          <Pressable key={code} accessibilityRole="button" accessibilityLabel={code.split("").join(" ")}
+            onPress={() => { Keyboard.dismiss(); setInput(code); }} style={styles.code}>
+            <Text style={styles.text}>{code}</Text>
           </Pressable>
         ))}
-      </View>
-      {codes.length > 0 && !visible ? <Body muted>{t("numberRegion.choose")}</Body> : null}
-      {query ? <Button variant="ghost" icon="close-circle" label={t("numberRegion.clear")} onPress={() => setQuery("")} /> : null}
-      {places.length && visible ? <Body muted>{t("numberRegion.locality")}</Body> : null}
-      <Inventory key={areaCode} areaCode={areaCode} visible={visible} />
+      </View> : null}
+      {input ? <Button variant="ghost" icon="close-circle" label={t("numberRegion.clear")}
+        disabled={claiming} onPress={() => { Keyboard.dismiss(); setInput(""); }} /> : null}
+      {selected ? <Inventory key={JSON.stringify([selected,eligible,me?.account.id])} code={selected}
+        eligible={eligible} pending={claiming} setPending={setClaiming} /> : null}
     </Screen>
   );
 }
 
-// Keyed by explicit selection so late responses cannot populate a different region.
-// Keep it mounted while typing. Changing or clearing a filter makes no API request.
-function Inventory({ areaCode, visible }: { areaCode: string; visible: boolean }) {
+// Keying by code and account removes old results immediately, including while editing an incomplete code.
+function Inventory({ code, eligible, pending, setPending }: {
+  code: string; eligible: boolean; pending: boolean; setPending: (busy: boolean) => void;
+}) {
   const { t } = useI18n();
   const router = useRouter();
-  const { refreshMe } = useSession();
+  const { refreshMe, status } = useSession();
+  const [rows, setRows] = useState<string[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [claimError, setClaimError] = useState<TKey | null>(null);
-  const available = useAsync(() => api.availableNumbers(areaCode), [areaCode]);
+  const lock = useRef(false);
+  const active = useRef(false);
 
+  useEffect(() => {
+    let current = true;
+    active.current = true;
+    const timer = setTimeout(() => {
+      Keyboard.dismiss();
+      const request = eligible ? api.availableNumbers(code) : api.previewNumbers(code);
+      void request.then(response => {
+        if (current) setRows(exactInventory(code, response));
+      }).catch(() => { if (current) setFailed(true); });
+    }, 350);
+    return () => { current = false; active.current = false; clearTimeout(timer); };
+  }, [code, eligible, attempt]);
+
+  function retry() {
+    setRows(null);
+    setFailed(false);
+    setAttempt(n => n+1);
+  }
   async function claim(e164: string) {
+    if (!eligible || !active.current || lock.current || !rows?.includes(e164)) return;
+    lock.current = true;
+    setPending(true);
     setClaimError(null);
     try {
       await api.claimNumber(e164);
       await refreshMe();
       router.replace({ pathname: "/done", params: { number: e164 } });
     } catch (e) {
-      setClaimError(toErrorKey(e));
-      available.reload();
+      if (active.current) {
+        setClaimError(toErrorKey(e));
+        retry();
+      }
+    } finally {
+      lock.current = false;
+      setPending(false);
     }
   }
-
   function confirm(e164: string) {
+    if (pending || !eligible) return;
     Alert.alert(t("number.title"), t("number.confirm", { number: formatPhone(e164) }), [
       { text: t("common.cancel"), style: "cancel" },
-      { text: t("number.choose"), onPress: () => claim(e164) },
+      { text: t("number.choose"), onPress: () => void claim(e164) },
     ]);
   }
 
-  if (!visible) return null;
-  const numbers = available.loading || available.errorKey ? [] : available.data?.numbers ?? [];
   return (
     <>
-      <Heading>{t("number.available")} · {areaCode}</Heading>
+      <Heading>{t("number.available")} · {code}</Heading>
       {claimError ? <ErrorText>{t(claimError)}</ErrorText> : null}
-      {/* Companion builds sell nothing and point nowhere (App Review 3.1.3(f)): the button exists only with in-app purchase. */}
       {claimError === "error.numberNeedsPlan" && STORE_MODE === "iap" ? (
         <Button icon="arrow-up-circle" label={t("number.seePlans")} onPress={() => router.replace("/account")} />
       ) : null}
-      {available.loading ? <Loading label={t("common.loading")} /> : null}
-      {available.errorKey ? <ErrorText>{t(available.errorKey)}</ErrorText> : null}
-      {!available.loading && !available.errorKey && numbers.length === 0 ? <Body muted>{t("number.none")}</Body> : null}
-      {numbers.length > 0 ? <Card>
-        {numbers.map((n) => (
-          <Row
-            key={n.e164}
-            icon="call"
-            title={formatPhone(n.e164)}
-            subtitle={n.locality ?? undefined}
-            label={[`${t("number.choose")} ${formatPhone(n.e164)}`, n.locality].filter(Boolean).join(", ")}
-            onPress={() => confirm(n.e164)}
-          />
-        ))}
-      </Card> : null}
+      {failed ? <ErrorText>{t("numberRegion.unavailable")}</ErrorText> :
+        !rows ? <Loading label={t("common.loading")} /> :
+        !rows.length ? <Body muted>{t("number.none")}</Body> :
+        <>
+          {!eligible ? <Body muted>{t("numberRegion.preview")}</Body> : null}
+          <Card>
+            {rows.map(n => <Row key={n} title={formatPhone(n)} icon="call-outline"
+              label={eligible ? t("number.choose")+" "+formatPhone(n) : formatPhone(n)}
+              onPress={eligible && !pending ? () => confirm(n) : undefined} />)}
+          </Card>
+          {status === "signedOut" ? <Button label={t("welcome.start")} icon="arrow-forward"
+            onPress={() => router.push("/sign-in")} /> : null}
+        </>}
+      {failed || rows?.length === 0 ? <Button variant="secondary" label={t("common.retry")} onPress={retry} /> : null}
     </>
   );
 }
 
 const styles = StyleSheet.create({
-  codes: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
-  code: {
-    minHeight: TAP,
-    minWidth: 72,
-    borderRadius: radius.pill,
-    borderWidth: 1,
-    borderColor: colors.border,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: spacing.md,
-  },
-  codeOn: { backgroundColor: colors.electric, borderColor: colors.electric },
-  codeText: { color: colors.white, fontSize: 18, fontWeight: "700" },
+  codes: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, marginTop: spacing.sm },
+  code: { minHeight: TAP, flexBasis: "28%", flexGrow: 1, borderRadius: radius.md, borderWidth: 1,
+    borderColor: colors.border, backgroundColor: colors.midnight, alignItems: "center", justifyContent: "center", padding: spacing.sm },
+  text: { color: colors.cyan, fontSize: 18, fontWeight: "700", letterSpacing: 2 },
 });

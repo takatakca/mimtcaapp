@@ -10,6 +10,10 @@ OUTPUT = pathlib.Path("native-proof")
 START = {"en": "Get started", "fr": "Commencer"}
 
 
+SIGNUP = {"fr": "Recevoir un code par texto", "en": "Get a code by text message"}
+PHONE_INPUT = {"fr": "Votre numéro de cellulaire", "en": "Your mobile number"}
+FIND = {"fr": "Trouver un numéro", "en": "Find a number"}
+RESULTS = {"fr": "Numéros disponibles · 514", "en": "Available numbers · 514"}
 FREE = {"fr": "Gratuit", "en": "Free"}
 PHONE = {"fr": "Vérifier mon téléphone", "en": "Check my phone"}
 BACK = {"fr": "Retour", "en": "Back"}
@@ -76,9 +80,9 @@ def locate(labels, scroll=False):
 
 
 def tap(label):
-    if label not in (*START.values(), *FREE.values(), *PHONE.values(), *BACK.values(), "Premium", "English", "Français"):
+    if label not in (*START.values(), *FIND.values(), "5 1 4", *FREE.values(), *PHONE.values(), *BACK.values(), "Premium", "English", "Français"):
         raise ValueError("Only pre-sign-in navigation is allowed")
-    _, element = locate([label], scroll=label in (*START.values(), *PHONE.values(), *BACK.values()))
+    _, element = locate([label], scroll=label in (*FIND.values(), *START.values(), *PHONE.values(), *BACK.values()))
     press(element)
 
 
@@ -109,6 +113,26 @@ def main():
     locate([NUMBER[second]])
     capture("premium-" + second)
     tap(FREE[second])
+    tap(FIND[second])
+    locate(["5 1 4"])
+    capture("area-" + second)
+    # Read-only guest search. Only tap the area code. Never select or reserve a phone number.
+    tap("5 1 4")
+    locate([RESULTS[second]])
+    for _ in range(5):
+        time.sleep(2)
+        locate([RESULTS[second]])
+        tree = ET.fromstring(adb("exec-out", "cat", "/sdcard/mimt-ui.xml"))
+        labels = {n.get(k, "") for n in tree.iter("node") if n.get("package") == PACKAGE
+                  for k in ("text", "content-desc")}
+        if not labels.intersection({"Chargement…", "Loading…"}):
+            break
+    rows = [s for s in labels if re.fullmatch(r"[2-9][0-9]{2} [2-9][0-9]{2}-[0-9]{4}", s)]
+    if any(not row.startswith("514 ") for row in rows):
+        raise RuntimeError("Out-of-area guest number")
+    print("Guest search 514, visible matches:", len(rows))
+    capture("area-514-" + second)
+    tap(BACK[second])
     tap(PHONE[second])
     locate([BACK[second]])
     time.sleep(6)  # Health request has a 5.5 s timeout. Do not require an online backend.
@@ -116,10 +140,14 @@ def main():
     locate([REFRESH[second]], scroll=True)
     tap(BACK[second])
     tap(START[second])
-    locate(["Get a code by text message" if second == "en" else "Recevoir un code par texto"])
+    _, signup = locate([SIGNUP[second]])
     capture("signin-" + second)
+    # Opens the empty registration form only. Never fill the phone field or tap Send.
+    press(signup)
+    locate([PHONE_INPUT[second]])
+    capture("signup-" + second)
     adb("shell", "pidof", PACKAGE)
-    print(f"PASS {PACKAGE}: FR, EN, Premium, phone status, sign-in")
+    print(f"PASS {PACKAGE}: FR, EN, Premium, area code, phone status, sign-in, registration form")
 
 
 if __name__ == "__main__":

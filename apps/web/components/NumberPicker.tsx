@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { formatCad, formatNanp, NANP_E164, NUMBER_HOLD_MINUTES, PLANS, type NumberHoldResponse, type PublicNumber, type PublicNumberSearchResponse } from "@mimt/shared";
+import { formatCad, formatNanp, isCanadianAreaCode, NUMBER_HOLD_MINUTES, PLANS, type NumberHoldResponse } from "@mimt/shared";
 import { API_URL, APP_URL, type Lang } from "@/lib/site";
 import { trackNumberHeld } from "@/lib/tags";
-import { memorable, placeName } from "@/lib/place";
+import { memorable } from "@/lib/place";
+import { areaCodeSuggestions, exactNumbers } from "@/lib/number-picker";
 import { readAffiliateTouch } from "@/lib/affiliate-link";
 
 /** Affiliate code and click time kept by SiteEffects (lib/affiliate-link.ts), for POST /v1/public/numbers/holds. */
@@ -12,8 +13,6 @@ function affiliateHoldFields(): { affiliateCode?: string; affiliateTouchedAt?: s
   const touch = readAffiliateTouch(() => window.localStorage);
   return touch ? { affiliateCode: touch.code, affiliateTouchedAt: touch.touchedAt } : {};
 }
-
-const CHIPS = ["514", "438", "450", "418", "819", "Toronto"];
 
 // Only the creation endpoint returns the token the app needs to resume this exact hold.
 function validHold(body: unknown, requested: string): body is NumberHoldResponse {
@@ -28,7 +27,8 @@ function validHold(body: unknown, requested: string): body is NumberHoldResponse
 type State =
   | { kind: "idle" }
   | { kind: "searching" }
-  | { kind: "results"; data: PublicNumberSearchResponse }
+  | { kind: "results"; code: string; numbers: string[] }
+  | { kind: "invalid" }
   | { kind: "error"; message: string };
 
 export type BusinessType = "restaurant" | "retail" | "professional" | "health" | "other";
@@ -56,8 +56,9 @@ export function appHandoffUrl(
 
 function errorText(code: string | undefined, fr: boolean): string {
   switch (code) {
+    case "invalid_request":
     case "unknown_place":
-      return fr ? "Entrez un indicatif canadien (ex. 514) ou une ville." : "Enter a Canadian area code (e.g. 514) or a city.";
+      return fr ? "Vérifiez les trois chiffres de l’indicatif canadien." : "Check the three digits of your Canadian area code.";
     case "rate_limited":
       return fr ? "Trop de recherches d'un coup. Réessayez dans une minute." : "Too many searches at once. Try again in a minute.";
     case "not_configured":
@@ -71,7 +72,7 @@ function errorText(code: string | undefined, fr: boolean): string {
 }
 
 /**
- * Live number picker: type an area code or a city, see real numbers from the carrier, pick one and it is held
+ * Live number picker: type a Canadian area code, see real numbers from the carrier, pick one and it is held
  * for NUMBER_HOLD_MINUTES (real holdring). Then sign up and pay in the app. Nothing here is invented: the count
  * is what the search returned, the timer is the server's expiry.
  */
@@ -87,10 +88,12 @@ export function NumberPicker({ lang, plan = "lock", id = "numero" }: { lang: Lan
   const seq = useRef(0);
   const queued = useRef<number | undefined>(undefined);
   const active = useRef<AbortController | null>(null);
+  const autoSearch = useRef<{ code: string; at: number } | null>(null);
   const reserving = useRef<AbortController | null>(null);
 
   function cancelSearch() {
     ++seq.current;
+    autoSearch.current = null;
     window.clearTimeout(queued.current);
     active.current?.abort();
     active.current = null;
@@ -101,27 +104,25 @@ export function NumberPicker({ lang, plan = "lock", id = "numero" }: { lang: Lan
     reserving.current?.abort();
   }, []);
 
-  async function search(query: string) {
+  async function search(query: string, automatic = false) {
     if (reserving.current) return;
+    // Enter may follow the debounce even after a quick reply. Don't spend a second search on it.
+    const last = autoSearch.current;
+    if (last?.code === query && (active.current || Date.now() - last.at < 1000)) return;
     cancelSearch();
-    const term = query.trim();
-    if (term.length < 2) return setState({ kind: "idle" });
+    if (!isCanadianAreaCode(query)) return setState({ kind: "invalid" });
+    if (automatic) autoSearch.current = { code: query, at: Date.now() };
     const mine = seq.current;
     const controller = new AbortController();
     active.current = controller;
     const timeout = window.setTimeout(() => controller.abort(), 15000);
     setState({ kind: "searching" });
     try {
-      const res = await fetch(`${API_URL}/v1/public/numbers/search?q=${encodeURIComponent(term)}`, { signal: controller.signal, redirect: "error" });
+      const res = await fetch(`${API_URL}/v1/public/numbers/search?areaCode=${query}`, { signal: controller.signal, redirect: "error" });
       const body = await res.json().catch(() => ({}));
       if (mine !== seq.current) return;
-      if (res.ok && (!Array.isArray(body?.numbers) || typeof body.label?.[lang] !== "string"
-        || body.numbers.some((n: PublicNumber) => typeof n?.e164 !== "string" || !NANP_E164.test(n.e164)
-          || (n.locality != null && typeof n.locality !== "string") || (n.region != null && typeof n.region !== "string"))
-        || (body.fallback && (typeof body.fallback.message?.[lang] !== "string" || typeof body.fallback.to !== "string")))) {
-        throw new Error("Invalid number search response");
-      }
-      setState(res.ok ? { kind: "results", data: body as PublicNumberSearchResponse } : { kind: "error", message: errorText(body.error, fr) });
+      const numbers = res.ok ? exactNumbers(body, query) : null;
+      setState(numbers ? { kind: "results", code: query, numbers } : { kind: "error", message: errorText(body?.error, fr) });
     } catch {
       if (mine === seq.current) setState({ kind: "error", message: errorText(undefined, fr) });
     } finally {
@@ -133,11 +134,16 @@ export function NumberPicker({ lang, plan = "lock", id = "numero" }: { lang: Lan
   // Only typing schedules a search. A chip or Enter runs once and cancels a pending timer.
   function onQueryChange(value: string) {
     cancelSearch();
+    // Reject a whole pasted number or a mixed string instead of searching its first three digits.
+    if (!/^[0-9]{0,3}$/.test(value)) {
+      setQ("");
+      return setState({ kind: "invalid" });
+    }
     setQ(value);
     setState({ kind: "idle" });
-    const term = value.trim();
-    if (!/^\(?\d{3}\)?$/.test(term) && term.replace(/\d/g, "").length < 3) return;
-    queued.current = window.setTimeout(() => void search(term), 350);
+    if (value.length < 3) return;
+    if (!isCanadianAreaCode(value)) return setState({ kind: "invalid" });
+    queued.current = window.setTimeout(() => void search(value, true), 350);
   }
 
   // Real holdring to the server's expiry.
@@ -149,13 +155,13 @@ export function NumberPicker({ lang, plan = "lock", id = "numero" }: { lang: Lan
     return () => window.clearInterval(t);
   }, [hold]);
 
-  async function pick(n: PublicNumber) {
-    if (reserving.current) return;
+  async function pick(e164: string) {
+    if (reserving.current || state.kind !== "results" || state.code !== q || !state.numbers.includes(e164)) return;
     cancelSearch();
     const controller = new AbortController();
     reserving.current = controller;
     const timeout = window.setTimeout(() => controller.abort(), 15000);
-    setBusy(n.e164);
+    setBusy(e164);
     try {
       const res = await fetch(`${API_URL}/v1/public/numbers/holds`, {
         method: "POST",
@@ -163,14 +169,14 @@ export function NumberPicker({ lang, plan = "lock", id = "numero" }: { lang: Lan
         redirect: "error",
         headers: { "content-type": "application/json" },
         // Affiliate link the visitor arrived with: kept with the hold, the API decides at checkout.
-        body: JSON.stringify({ e164: n.e164, ...affiliateHoldFields() }),
+        body: JSON.stringify({ e164, ...affiliateHoldFields() }),
       });
       const body = await res.json().catch(() => null);
       if (!res.ok) {
         setState({ kind: "error", message: errorText(body?.error, fr) });
         return;
       }
-      if (res.status !== 201 || !validHold(body, n.e164)) throw new Error("Unconfirmed number hold");
+      if (res.status !== 201 || !validHold(body, e164)) throw new Error("Unconfirmed number hold");
       setLeft(Math.ceil((Date.parse(body.expiresAt) - Date.now()) / 1000));
       setHold(body);
       trackNumberHeld();
@@ -273,7 +279,7 @@ export function NumberPicker({ lang, plan = "lock", id = "numero" }: { lang: Lan
               </div>
             ) : null}
             <a className="btn btn--primary btn--lg btn--block picker__go" href={appHandoffUrl(hold, plan, { name: bizName, type: bizType })}>
-              {fr ? "Continuer : créer mon compte" : "Continue: create my account"}
+              {fr ? "Créer mon compte" : "Create my account"}
               <span aria-hidden="true"> →</span>
             </a>
             <button type="button" className="link-button picker__release" onClick={release}>
@@ -290,24 +296,29 @@ export function NumberPicker({ lang, plan = "lock", id = "numero" }: { lang: Lan
       <form
         className="picker__form"
         role="search"
+        noValidate
         onSubmit={(e) => {
           e.preventDefault();
           void search(q);
         }}
       >
         <label className="picker__label" htmlFor={`${id}-q`}>
-          {fr ? "Choisissez votre numéro" : "Choose your number"}
+          {fr ? "Indicatif régional canadien" : "Canadian area code"}
         </label>
         <div className="picker__row">
           <input
             id={`${id}-q`}
             className="picker__input"
-            inputMode="search"
+            inputMode="numeric"
+            enterKeyHint="search"
+            pattern="[0-9]{3}"
+            required
+            aria-invalid={state.kind === "invalid"}
+            aria-describedby={state.kind === "invalid" ? `${id}-error` : undefined}
             disabled={busy !== null}
             autoComplete="off"
-            placeholder={fr ? "Indicatif ou ville : 514, Québec, Gatineau…" : "Area code or city: 514, Toronto, Ottawa…"}
+            placeholder={fr ? "3 chiffres, par exemple 514" : "3 digits, for example 514"}
             value={q}
-            maxLength={60}
             onChange={(e) => onQueryChange(e.target.value)}
           />
           <button className="btn btn--primary" type="submit" disabled={busy !== null}>
@@ -315,12 +326,13 @@ export function NumberPicker({ lang, plan = "lock", id = "numero" }: { lang: Lan
           </button>
         </div>
       </form>
-      <ul className="picker__chips" aria-label={fr ? "Suggestions" : "Suggestions"}>
-        {CHIPS.map((c) => (
+      <ul className="picker__chips" aria-label={fr ? "Indicatifs suggérés" : "Suggested area codes"}>
+        {areaCodeSuggestions(q).map((c) => (
           <li key={c}>
             <button
               type="button"
               className="chip"
+              aria-pressed={q === c}
               disabled={busy !== null}
               onClick={() => {
                 setQ(c);
@@ -334,27 +346,30 @@ export function NumberPicker({ lang, plan = "lock", id = "numero" }: { lang: Lan
       </ul>
 
       <div className="picker__results" aria-live="polite">
-        {state.kind === "searching" ? <p className="picker__status">{fr ? "Recherche…" : "Searching…"}</p> : null}
+        {state.kind === "invalid" ? (
+          <p id={`${id}-error`} className="picker__status picker__status--error">
+            {fr ? "Entrez un indicatif canadien de trois chiffres, par exemple 514." : "Enter a three-digit Canadian area code, for example 514."}
+          </p>
+        ) : null}
+        {state.kind === "searching" ? <p className="picker__status">{fr ? `Recherche pour le ${q}…` : `Searching area code ${q}…`}</p> : null}
         {state.kind === "error" ? <p className="picker__status picker__status--error">{state.message}</p> : null}
         {state.kind === "results" ? (
-          state.data.numbers.length ? (
+          state.numbers.length ? (
             <>
-              {state.data.fallback ? <p className="picker__status picker__status--note">{state.data.fallback.message[lang]}</p> : null}
               <p className="picker__status">
                 {fr
-                  ? `${state.data.numbers.length} numéros libres maintenant · ${state.data.fallback ? state.data.fallback.to : state.data.label.fr}`
-                  : `${state.data.numbers.length} numbers available · ${state.data.fallback ? state.data.fallback.to : state.data.label.en}`}
+                  ? `Indicatif ${state.code} · ${state.numbers.length === 1 ? "1 numéro disponible" : state.numbers.length + " numéros disponibles"}`
+                  : `Area code ${state.code} · ${state.numbers.length === 1 ? "1 number available" : state.numbers.length + " numbers available"}`}
               </p>
               <ul className="picker__list">
-                {state.data.numbers.map((n, i) => (
-                  <li key={n.e164} style={{ "--i": String(i) } as React.CSSProperties}>
-                    <button type="button" className="picker__item" disabled={busy !== null} onClick={() => void pick(n)}>
-                      <span className="picker__digits">{formatNanp(n.e164, lang)}</span>
-                      <span className="picker__place">
-                        {placeName(n.e164, n.locality, n.region, fr)}
-                        {memorable(n.e164, fr) ? <span className="picker__lucky">✦ {memorable(n.e164, fr)}</span> : null}
+                {state.numbers.map((number, i) => (
+                  <li key={number} style={{ "--i": String(i) } as React.CSSProperties}>
+                    <button type="button" className="picker__item" disabled={busy !== null} onClick={() => void pick(number)}>
+                      <span className="picker__digits">{formatNanp(number, lang)}</span>
+                      <span className="picker__badge">
+                        {memorable(number, fr) ? <span className="picker__lucky">✦ {memorable(number, fr)}</span> : null}
                       </span>
-                      <span className="picker__take">{busy === n.e164 ? "…" : fr ? "Réserver" : "Hold"}</span>
+                      <span className="picker__take">{busy === number ? "…" : fr ? "Réserver" : "Hold"}</span>
                     </button>
                   </li>
                 ))}
@@ -367,7 +382,8 @@ export function NumberPicker({ lang, plan = "lock", id = "numero" }: { lang: Lan
             </>
           ) : (
             <p className="picker__status">
-              {fr ? "Aucun numéro libre pour l'instant à cet endroit. Essayez un indicatif voisin." : "No free number there right now. Try a nearby area code."}
+              {fr ? `Aucun numéro disponible pour le ${state.code} en ce moment. Vous pouvez essayer un autre indicatif.`
+                : `No numbers available in ${state.code} right now. You can try another area code.`}
             </p>
           )
         ) : null}

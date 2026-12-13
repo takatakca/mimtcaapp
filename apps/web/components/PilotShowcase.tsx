@@ -41,7 +41,7 @@ const SCENARIOS: readonly Scenario[] = [
     command: { fr: "Trouve-moi un 438 facile à retenir", en: "Find me an easy 438 number" },
     steps: [
       { fr: "Compréhension : indicatif 438, numéro facile", en: "Understood: area code 438, easy number" },
-      { fr: "Recherche : 12 numéros libres, 2 faciles", en: "Search: 12 free numbers, 2 easy ones" },
+      { fr: "Recherche : 12 numéros libres, 2 faciles", en: "Search: 12 available numbers, 2 easy ones" },
       { fr: "Action proposée : réserver 438 555-0100", en: "Proposed action: hold 438 555-0100" },
       { fr: "Confirmé par vous ✓ Réservé 10 minutes", en: "Confirmed by you ✓ Held for 10 minutes" },
     ],
@@ -178,17 +178,15 @@ export function PilotShowcase({ lang }: { lang: Lang }) {
                 <p className="pilot__title">{fr ? "Choisir un numéro" : "Pick a number"}</p>
                 <div className="pilot__row">
                   <span>438 555-0147</span>
-                  <small>Montréal</small>
                 </div>
                 <div className={`pilot__row pilot__pick${finished ? " is-pulse is-held" : ""}`}>
                   <span>
                     438 555-0100 <em className="picker__lucky">✦ {fr ? "Finit par 00" : "Ends in 00"}</em>
                   </span>
-                  <b>{finished ? (fr ? "Réservé 10:00" : "Held 10:00") : fr ? "Libre" : "Free"}</b>
+                  <b>{finished ? (fr ? "Réservé 10:00" : "Held 10:00") : fr ? "Disponible" : "Available"}</b>
                 </div>
                 <div className="pilot__row">
                   <span>438 555-0233</span>
-                  <small>Montréal</small>
                 </div>
               </div>
             )}

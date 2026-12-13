@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CANADIAN_AREA_CODES, formatNanp, NUMBER_PLACES, resolveNumberQuery, SUGGESTED_AREA_CODES } from "./numberSearch.js";
+import { CANADIAN_AREA_CODES, isCanadianAreaCode, formatNanp, NUMBER_PLACES, resolveNumberQuery, SUGGESTED_AREA_CODES } from "./numberSearch.js";
 import { QUEBEC_AREA_CODES } from "./numbers.js";
 
 describe("number picker query", () => {
@@ -32,4 +32,13 @@ describe("number picker query", () => {
     expect(formatNanp("+15145550199")).toBe("514 555-0199");
     expect(formatNanp("+15145550199", "en")).toBe("(514) 555-0199");
   });
+});
+
+describe("area-code-only selection", () => {
+  it("accepts every advertised geographic code and only strings of three ASCII digits", () => {
+    for (const area of Object.keys(CANADIAN_AREA_CODES)) expect(isCanadianAreaCode(area)).toBe(true);
+  });
+  it.each(["", "5", "51", " 514", "514\n", "514-", "5140", "5145550123", "(514)", "+1514", "５１４", "Montréal", "constructor", "911", "000", "212", 514, null, undefined])(
+    "rejects %j without coercion", (value) => expect(isCanadianAreaCode(value)).toBe(false),
+  );
 });

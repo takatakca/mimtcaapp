@@ -1,40 +1,35 @@
-import { QUEBEC_AREA_CODES } from "@mimt/shared";
+import { CANADIAN_AREA_CODES } from "@mimt/shared";
 import { describe, expect, it } from "vitest";
-import { numberRegions } from "./numberRegion";
+import { areaInput, exactInventory } from "./numberRegion";
 
-describe("Québec onboarding suggestions", () => {
-  it("keeps the full local list in onboarding order when the filter is cleared", () => {
-    const result = numberRegions("   ", "fr");
-    expect(result.codes[0]).toBe("514");
-    expect([...result.codes].sort()).toEqual([...QUEBEC_AREA_CODES].sort());
-    expect(result.places).toEqual([]);
+describe("Choose by area code", () => {
+  it("offers at most six numeric shortcuts without loading default inventory", () => {
+    expect(areaInput("")).toMatchObject({ selected: null, error: null });
+    expect(areaInput("").shortcuts).toHaveLength(6);
+    expect(areaInput("43").shortcuts).toContain("438");
+    expect(areaInput("43").shortcuts.every(c => c.startsWith("43"))).toBe(true);
+    expect(areaInput("51").error).toBe("numberRegion.short");
   });
-
-  it("matches accented and hyphenated names in both languages", () => {
-    expect(numberRegions("  montREAL ", "en")).toEqual({ codes: ["514", "438", "263"], places: ["Montréal"] });
-    expect(numberRegions("Trois RivIÈres", "fr").codes).toEqual(["819", "873", "468"]);
-    expect(numberRegions("Quebec City", "fr").places).toEqual(["Québec"]);
-    expect(numberRegions("Rive-Sud", "en")).toEqual({ codes: ["450", "579", "354"], places: ["South Shore"] });
-    expect(numberRegions("South sh", "fr").places).toEqual(["Rive-Sud"]);
+  it.each(["Montréal", "Toronto", "5", "51", "(514)", "5145550100", "514 ", "5141", "911", "212", "000", "１２３", "+1514", "51a"])(
+    "avoids lookup for %s", raw => {
+      expect(areaInput(raw).selected).toBeNull();
+      expect(areaInput(raw).error).toBeTruthy();
+    });
+  it("offers exact search for each Canadian code in the service directory", () => {
+    for (const code of Object.keys(CANADIAN_AREA_CODES)) {
+      expect(areaInput(code)).toEqual({ selected: code, shortcuts: [], error: null });
+      expect(exactInventory(code, { areaCode: code, numbers: [] })).toEqual([]);
+    }
   });
-
-  it("keeps multiple matching cities and deduplicates their area codes", () => {
-    const result = numberRegions("L", "fr");
-    expect(result.places).toContain("Laval");
-    expect(result.places).toContain("Lévis");
-    expect(new Set(result.codes).size).toBe(result.codes.length);
-    expect(result.codes).toContain("450");
-    expect(result.codes).toContain("418");
+  it("keeps unique numbers with an exact area match and never shows localities", () => {
+    const number = { e164: "+15145550101", locality: "A" };
+    const numbers = [number, number, null, { e164: "+14385550101" }, { e164: "+15141111111" }, { e164: 1 }];
+    expect(exactInventory("514", { areaCodes: ["514"], numbers })).toEqual([number.e164]);
+    expect(exactInventory("514", { areaCode: "514", numbers })).toEqual([number.e164]);
   });
-
-  it("narrows by area-code prefix and accepts a pasted area code", () => {
-    expect(numberRegions("43", "fr").codes).toEqual(["438"]);
-    expect(numberRegions("(514)", "en").codes).toEqual(["514"]);
-  });
-
-  it.each(["416", "Toronto", "Vancouver", "---", "constructor", "5145550100", "911"])(
-    "offers no inventory for %s", (query) => {
-      expect(numberRegions(query, "fr")).toEqual({ codes: [], places: [] });
-    },
-  );
+  it.each([null, {}, { areaCode: "438", numbers: [] }, { areaCodes: ["514","438"], numbers: [] },
+    { areaCodes: ["514"], numbers: [], fallback: { to: "438" } }, { areaCode: "514", numbers: [{e164:"+14385550102"}] }])(
+    "fails closed for invalid or stale inventory %j", reply => {
+      expect(() => exactInventory("514", reply)).toThrow();
+    });
 });

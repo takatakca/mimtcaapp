@@ -1,27 +1,33 @@
-import { NUMBER_PLACES, QUEBEC_AREA_CODES } from "@mimt/shared";
-import type { Lang } from "../i18n/core";
-import { sortAreaCodes } from "./onboarding";
+import { CANADIAN_AREA_CODES, isCanadianAreaCode, NANP_E164 } from "@mimt/shared";
 
-export const numberRegionCodes = sortAreaCodes(QUEBEC_AREA_CODES);
+const popular = ["514", "438", "450", "418", "819", "416"];
+const codes = [...new Set([...popular, ...Object.keys(CANADIAN_AREA_CODES).sort()])].filter(isCanadianAreaCode);
 
-function normalizePlace(value: string) {
-  return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[\s_-]+/g, "");
+/** Only a complete, supported code may trigger a fetch. Never truncate pasted phone numbers. */
+export function areaInput(raw: string) {
+  const valid = isCanadianAreaCode(raw);
+  const matches = codes.filter((code) => code.startsWith(raw));
+  const error = !raw || valid ? null :
+    !/^\d{1,3}$/.test(raw) ? "numberRegion.format" as const :
+    !matches.length ? "numberRegion.unknown" as const : "numberRegion.short" as const;
+  return { selected: valid ? raw : null, shortcuts: valid ? [] : matches.slice(0, 6), error };
 }
 
-/** Local suggestions only. Never send a search term to the carrier or widen the Québec inventory. */
-export function numberRegions(query: string, lang: Lang) {
-  const value = query.trim();
-  const digits = value.match(/^\(?(\d{1,3})\)?$/)?.[1];
-  const key = normalizePlace(value);
-  const byPlace = value.length > 0 && !digits;
-  const places = Object.values(NUMBER_PLACES).filter(({ label, areaCodes }) =>
-    areaCodes.some((code) => numberRegionCodes.includes(code)) &&
-    (!byPlace || (key && [label.fr, label.en].some((name) => normalizePlace(name).startsWith(key)))),
-  );
-  const codes = numberRegionCodes.filter((code) => digits ? code.startsWith(digits)
-    : !byPlace || places.some((place) => place.areaCodes.includes(code)));
-  return {
-    codes,
-    places: byPlace ? places.map((place) => place.label[lang]) : [],
-  };
+/** Reject legacy defaults, overlays, malformed responses and out-of-area results. */
+export function exactInventory(code: string, reply: unknown): string[] {
+  if (!isCanadianAreaCode(code) || !reply || typeof reply !== "object" ||
+    !("numbers" in reply) || !Array.isArray(reply.numbers) || ("fallback" in reply && reply.fallback)) {
+    throw Error("Unexpected area code response");
+  }
+  if ("areaCode" in reply ? reply.areaCode !== code :
+    !("areaCodes" in reply) || !Array.isArray(reply.areaCodes) || reply.areaCodes.length !== 1 || reply.areaCodes[0] !== code) {
+    throw Error("Unexpected area code");
+  }
+  const out = new Set<string>();
+  for (const row of reply.numbers) {
+    const number = row?.e164;
+    if (typeof number === "string" && NANP_E164.test(number) && number.startsWith("+1" + code)) out.add(number);
+  }
+  if (reply.numbers.length && !out.size) throw Error("Unexpected number");
+  return [...out];
 }

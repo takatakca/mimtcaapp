@@ -234,6 +234,8 @@ export const api = {
   e911Ack: (body: E911AckRequest) => request<E911AckResponse>("POST", "/v1/e911/acknowledge", { body }),
 
   // Numbers
+  previewNumbers: (areaCode: string) => request<import("@mimt/shared").PublicNumberSearchResponse>(
+    "GET", "/v1/public/numbers/search", { query: { areaCode }, auth: false }),
   availableNumbers: (areaCode: string) => request<AvailableNumbersResponse>("GET", "/v1/numbers/available", { query: { areaCode } }),
   claimNumber: (e164: string) => request<ClaimNumberResponse>("POST", "/v1/numbers/claim", { body: { e164 } }),
 

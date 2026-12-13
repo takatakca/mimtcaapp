@@ -72,11 +72,16 @@ import {
   type MissionId,
   type MissionsResponse,
 } from "@mimt/shared";
+import { isCanadianAreaCode } from "@mimt/shared";
 import { meetingMockRoutes, resetMeetingsMock } from "./mock.meetings";
 import { earnMockPoints, pointsMockRoutes, resetPointsMock } from "./mock.points";
 import { partnerMockRoutes, resetPartnerMock } from "./mock.partner";
 import { calendarMockRoutes, resetCalendarMock } from "./mock.calendar";
 import { partnerLinksMockRoutes, resetPartnerLinksMock } from "./mock.partnerLinks";
+
+function demoInventory(code: string) {
+  return ["5550185", "5550186"].map((suffix) => ({ e164: "+1" + code + suffix, locality: null, region: null }));
+}
 
 const OUR = "+15145550100";
 const USER_ID = "user-demo";
@@ -1047,6 +1052,18 @@ const routes: Route[] = [
     state.voicemails = state.voicemails.filter((v) => v.id !== params[0]);
     return json(204, undefined);
   }],
+
+  // Read-only availability. Only fictional numbers in demo mode.
+  ["GET", /^\/v1\/numbers\/available$/, ({ query }) => {
+    const areaCode = query.get("areaCode") ?? "";
+    return isCanadianAreaCode(areaCode) ? ok({ areaCode, numbers: demoInventory(areaCode) }) : fail(400, "invalid_request");
+  }],
+  ["GET", /^\/v1\/public\/numbers\/search$/, ({ query }) => {
+    const code = query.get("areaCode") ?? "";
+    return isCanadianAreaCode(code)
+      ? ok({ label: { fr: code, en: code }, areaCodes: [code], numbers: demoInventory(code) })
+      : fail(400, "invalid_request");
+  }, false],
 
   // Billing: stays inside the app in demo mode.
   ["GET", /^\/v1\/public\/numbers\/holds\/([^/]+)$/, ({ params }) =>

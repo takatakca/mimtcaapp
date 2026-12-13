@@ -169,7 +169,9 @@ for (const lang of ["fr", "en"] as const) {
     });
     await serveExport(context, []);
     await context.route("**/v1/public/numbers/search?*", async (route) => {
-      const q = new URL(route.request().url()).searchParams.get("q")!;
+      const query = new URL(route.request().url()).searchParams;
+      expect([...query.keys()]).toEqual(["areaCode"]);
+      const q = query.get("areaCode")!;
       searches.push(q);
       if (q === "438") return route.fulfill({ status: 200, contentType: "text/html", body: "Unavailable" });
       return route.fulfill({ json: {
@@ -183,6 +185,20 @@ for (const lang of ["fr", "en"] as const) {
     await page.getByRole("button", { name: fr ? "Refuser" : "Refuse", exact: true }).click();
     const picker = page.locator("#numero");
     const input = picker.locator("input");
+    await expect(input).toHaveAttribute("inputmode", "numeric");
+    await expect(input).toHaveAccessibleName(fr ? "Indicatif régional canadien" : "Canadian area code");
+    const chips = await picker.locator(".picker__chips button").allTextContents();
+    expect(chips.length).toBeGreaterThan(0);
+    expect(chips.every(c => /^[2-9][0-9]{2}$/.test(c))).toBe(true);
+    for (const bad of ["51", "Toronto", "5145", "911", "51x"]) {
+      await input.fill(bad);
+      await input.press("Enter");
+      await expect(picker.locator(".picker__status--error")).toBeVisible();
+      await expect(picker.locator(".picker__item")).toHaveCount(0);
+    }
+    await page.waitForTimeout(450);
+    expect(searches).toEqual([]);
+    await input.fill("");
     await picker.getByRole("button", { name: "514", exact: true }).click();
     await expect(picker.locator(".picker__item")).toHaveCount(1);
     await page.waitForTimeout(450); // past the 350 ms typing debounce
@@ -194,6 +210,11 @@ for (const lang of ["fr", "en"] as const) {
     await expect(picker.locator(".picker__status--error")).toBeVisible();
     await page.waitForTimeout(450);
     expect(searches).toEqual(["514", "438"]);
+    // A delayed/mislabeled backend result for 450 carries only a 514. It must not be offered.
+    await input.fill("450");
+    await expect.poll(() => searches).toEqual(["514", "438", "450"]);
+    await expect(picker.locator(".picker__status--error")).toBeVisible();
+    await expect(picker.locator(".picker__item")).toHaveCount(0);
     expect(writes).toEqual([]);
     expect(errors).toEqual([]);
   });

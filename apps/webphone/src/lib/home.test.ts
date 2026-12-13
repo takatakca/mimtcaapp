@@ -111,6 +111,7 @@ describe("accountAlerts", () => {
   it("puts a missing 9-1-1 address first, then the rest", () => {
     const alerts = accountAlerts({ ...ok, e911: { ...ok.e911, addressRegistered: false }, account: { ...ok.account, status: "past_due" }, numbers: [] }, 50);
     expect(alerts.map((a) => a.key)).toEqual(["e911", "status", "number", "owed"]);
+    expect(alerts[2]).toMatchObject({ key: "number", to: "/compte#numero" });
     expect(alerts[0]).toMatchObject({ tone: "error", to: "/compte#e911" });
   });
 });

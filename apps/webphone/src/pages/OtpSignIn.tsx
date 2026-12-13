@@ -22,7 +22,8 @@ export function OtpSignIn() {
 
   const send = async (e?: FormEvent, channel: "sms" | "call" = "sms") => {
     e?.preventDefault();
-    const e164 = toDialable(phone);
+    if (busy) return;
+    const e164 = /^[+0-9(). -]+$/.test(phone) ? toDialable(phone) : null;
     if (!e164 || e164 === "911") {
       setError("otp.invalidPhone");
       return;
@@ -31,6 +32,7 @@ export function OtpSignIn() {
     setError(null);
     try {
       await api.otpStart(e164, channel);
+      setCode("");
       setVia(channel);
       setSentTo(e164);
     } catch (err) {
@@ -42,7 +44,7 @@ export function OtpSignIn() {
 
   const verify = async (e: FormEvent) => {
     e.preventDefault();
-    if (!sentTo) return;
+    if (busy || !sentTo || !/^[0-9]{4,10}$/.test(code)) return;
     setBusy(true);
     setError(null);
     try {
@@ -72,7 +74,8 @@ export function OtpSignIn() {
                 autoComplete="tel-national"
                 placeholder={t("otp.phonePlaceholder")}
                 value={phone}
-                onChange={(e) => setPhone(e.target.value)}
+                disabled={busy}
+                onChange={(e) => { setPhone(e.target.value); setError(null); }}
                 required
               />
             </Field>
@@ -89,14 +92,14 @@ export function OtpSignIn() {
             <p className="muted" role="status">
               {t(via === "call" ? "otp.sentCall" : "otp.sentTo", { phone: formatPhone(sentTo) })}
             </p>
-            <Field id="otp-code" label={t("otp.codeLabel")}>
+            <Field id="otp-code" label={t(via === "call" ? "otp.proofLabel" : "otp.codeLabel")}>
               <input
                 id="otp-code"
                 className="input input--code"
                 inputMode="numeric"
                 autoComplete="one-time-code"
-                pattern="\d{4,8}"
-                maxLength={8}
+                pattern="[0-9]{4,10}"
+                maxLength={10}
                 placeholder={t("otp.codePlaceholder")}
                 value={code}
                 onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
@@ -109,6 +112,9 @@ export function OtpSignIn() {
             <button type="button" className="btn btn--ghost btn--block" onClick={() => void send(undefined, via)} disabled={busy}>
               {t("otp.resend")}
             </button>
+            <button type="button" className="btn btn--ghost btn--block" disabled={busy} onClick={() => {
+              setSentTo(null); setCode(""); setError(null);
+            }}>{t("otp.editPhone")}</button>
             {via === "sms" ? (
               <button type="button" className="btn btn--ghost btn--block" onClick={() => void send(undefined, "call")} disabled={busy}>
                 {t("otp.callMe")}

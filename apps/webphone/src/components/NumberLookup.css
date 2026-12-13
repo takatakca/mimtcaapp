@@ -1,0 +1,33 @@
+.number-lookup .input {
+  flex: 1 1 7rem;
+  min-width: 0;
+  max-width: 11rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .15em;
+}
+.number-lookup ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 8px;
+  padding: 0;
+  margin: 8px 0 0;
+  list-style: none;
+}
+.number-lookup li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding-left: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--navy);
+  font-variant-numeric: tabular-nums;
+}
+.number-lookup li span {
+  user-select: all;
+}
+.number-lookup .icon-btn {
+  width: 44px;
+  height: 44px;
+}

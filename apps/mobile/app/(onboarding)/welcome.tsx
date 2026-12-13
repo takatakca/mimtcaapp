@@ -58,6 +58,7 @@ export default function Welcome() {
       {/* Show the VoIP emergency limitations before sign-up, whatever plan is being explored. */}
       <Notice tone="warning">{t("welcome.e911")}</Notice>
       <Button label={t("welcome.start")} icon="arrow-forward" onPress={() => router.push("/sign-in")} />
+      <Button label={t("numberRegion.find")} icon="search-outline" variant="secondary" onPress={() => router.push("/number")} />
       <Button label={t("check.title")} icon="pulse-outline" variant="ghost" onPress={() => router.push("/device-check")} />
     </Screen>
   );

@@ -45,7 +45,7 @@ export default function Calls() {
         </View>
       </View>
       {tab === "keypad" ? <PhoneKeypad key={me?.account.id} /> : <Recents key={me?.account.id} />}
-      <AdBanner />
+      {tab === "recents" ? <AdBanner /> : null}
     </Screen>
   );
 }
