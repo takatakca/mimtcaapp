@@ -1,3 +1,7 @@
+2026-12-13 | OpenAI Codex | codex/mimt-envoi-visible → PR #192 dans #191 | PR #192 • CI réussie | Éviter que les boutons flottants masquent Envoyer dans le portail | Vérifier la révision du portail public après la PR #191.
+
+2026-12-13 | OpenAI Codex | codex/mimt-20261213 → PR #191 | PR #191 • signature Play bloquée | Six offres, calculateur, appels et textos par identifiant, historique par contact, statistiques par ligne, six profils Android | Vérifier CI, versions publiques, appareils et accès. Voir docs/MIMT-COMPARATIF-2026-12-13.md.
+
 2026-12-12 | GPT-5.6 Sol (superviseur flotte, écran 8) | docs/mimt-finalisation-recheck-20261211-chat → PR #190 DRAFT | docs reconciled / owner gates remain | main 7c1ab825; Verify #78 3/3 SUCCESS; Uptime #207 3 UP/0 DOWN; #189@8e137094 CI #770 + Mobile #246 SUCCESS; 7 docs reset to current main baseline then refreshed, no merge/rebase/deploy | Matt/TAKATAK decides #189/#190; owner closes Twilio/real-call/SMTP/restore/device/store/compliance gates
 
 2026-12-11 | ChatGPT GPT-5.6 Sol (écran 8, repli nuage) | fix/smtp-only-email-20261211 → PR #187 | blocked: owner SMTP config + merge approval | Resend retiré du runtime; SMTP TLS/STARTTLS + tests; tête code 1d001f83 CI #711 et PostgreSQL #380 4/4 SUCCESS; prod main c749e843 reste LIVE PASS | propriétaire: poser EMAIL_PROVIDER=smtp + SMTP_* + EMAIL_FROM dans Coolify, approuver #187; ensuite fusion + preuve LIVE + envoi fonctionnel contrôlé

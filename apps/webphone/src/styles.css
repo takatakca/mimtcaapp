@@ -1069,22 +1069,99 @@ a.list__row:hover,
 }
 .composer {
   display: flex;
+  align-items: flex-end;
   gap: 8px;
   padding: 10px 12px;
   border-top: 1px solid var(--line);
 }
 .composer__input {
+  flex: 1 1 0;
+  min-width: 0;
+  field-sizing: content;
   min-height: 44px;
   max-height: 160px;
 }
 .composer .btn {
   flex: none;
+  height: 44px;
   width: 44px;
   padding: 0;
 }
 .thread .chips {
   margin: 0;
   padding: 0 12px 8px;
+}
+
+/* A fixed dialler and Pilot obscured the Send button. Reserve a normal-flow row in Messages
+   even on short displays. The call panel and incoming call alert stay available on every page. */
+.floating-tools {
+  display: contents;
+}
+.launcher-caption {
+  display: none;
+}
+.message-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  justify-content: flex-end;
+  margin-bottom: 12px;
+}
+.message-tools .softphone-launcher,
+.message-tools .pilot-launcher {
+  position: relative;
+  inset: auto;
+  z-index: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  height: auto;
+  width: auto;
+  border-radius: 14px;
+  box-shadow: none;
+  padding: 8px 13px;
+  font-size: .875rem;
+  font-weight: 650;
+}
+.message-tools .softphone-launcher__dot {
+  top: 3px;
+  right: 4px;
+}
+.message-tools .pilot-launcher__kbd {
+  display: none;
+}
+.message-tools .launcher-caption {
+  display: inline;
+}
+.message-tools .mission-toast-region,
+.message-tools .pts-toast-region {
+  position: static;
+  flex: 1 0 100%;
+  width: auto;
+  transform: none;
+}
+@media (max-width: 420px) {
+  .message-tools .softphone-launcher,
+  .message-tools .pilot-launcher {
+    flex: 1 1 auto;
+    padding-inline: 8px;
+  }
+}
+@media (max-width: 899px) {
+  .message-tools + .split .thread {
+    height: calc(100dvh - var(--topbar-h) - var(--bottomnav-h) - 88px);
+  }
+  .demo-banner ~ .main .message-tools + .split .thread {
+    height: calc(100dvh - var(--topbar-h) - var(--bottomnav-h) - 144px);
+  }
+}
+@media (min-width: 900px) {
+  .message-tools + .split {
+    height: max(440px, calc(100dvh - 120px));
+  }
 }
 
 /* ---------------------------------------------------------------- voicemail */

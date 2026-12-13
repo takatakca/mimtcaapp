@@ -175,6 +175,13 @@ export function Shell() {
           </div>
         </header>
         <main id="main" className="main" tabIndex={-1}>
+          {/* Keep the phone and Pilot mounted during navigation and out of the send button’s hit area. */}
+          <div className={isCurrent(pathname, { to: "/messages" }) ? "message-tools" : "floating-tools"}>
+            <Softphone />
+            <PilotBar />
+            <MissionToaster />
+            {points.toast}
+          </div>
           <Fragment key={pilotRun}>
             <Outlet />
           </Fragment>
@@ -190,11 +197,7 @@ export function Shell() {
             );
           })}
         </nav>
-        <Softphone />
-        <MissionToaster />
-        {points.toast}
         <AffiliateAttribution />
-        <PilotBar />
       </div>
     </AdsProvider>
   );

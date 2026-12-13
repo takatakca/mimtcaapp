@@ -76,7 +76,8 @@ export function BusinessLayout() {
         ))}
       </nav>
       {!ctx.canAdmin ? <p className="note note--info">{t("biz.readOnly")}</p> : null}
-      <Outlet context={ctx} />
+      {/* Discard local drafts and scoped call history when switching business or role. */}
+      <Outlet key={JSON.stringify([businessId, biz.role])} context={ctx} />
     </div>
   );
 }

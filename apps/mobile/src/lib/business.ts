@@ -1,6 +1,6 @@
 // MIMT Affaires on mobile (pure, unit-tested): which business lines the signed-in user has.
 // Admin screens are not in the app; the full portal is at app.mimt.ca.
-import { isEmergencyNumber, type BusinessResponse, type BusinessRole, type Extension } from "@mimt/shared";
+import { isHandle, isEmergencyNumber, type BusinessResponse, type BusinessRole, type Extension } from "@mimt/shared";
 
 export const BUSINESS_PORTAL_URL = "https://app.mimt.ca";
 
@@ -43,6 +43,7 @@ export function businessLines(
  * requested caller ID, so the server uses the user's own number or its fallback.
  */
 export function outboundParams(to: string, callerId?: string | null): Record<string, string> {
+  if (isHandle(to)) return { To: to };
   if (isEmergencyNumber(to)) return { To: to, Emergency: "true" };
   return { To: to, ...(callerId ? { CallerId: callerId } : {}) };
 }

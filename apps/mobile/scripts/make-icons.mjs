@@ -3,6 +3,7 @@
 // Android notification icon and the Google Play feature graphic from one SVG mark.
 //
 // Usage (from the repo root):  node apps/mobile/scripts/make-icons.mjs
+// Add --fire-only to render only the transparent Fire tablet icons under docs/store/assets.
 // Needs the Playwright Chromium that the e2e package already uses (`pnpm --filter @mimt/e2e exec playwright install chromium`).
 //
 // This is the MIMT product mark (a bold "M" with a call wave), not the TAKATAK logo. When official
@@ -17,8 +18,9 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const assets = join(here, "..", "assets");
-const sources = join(assets, "brand");
+const fireOnly = process.argv.includes("--fire-only");
+const assets = fireOnly ? join(here, "../../..", "docs/store/assets") : join(here, "..", "assets");
+const sources = fireOnly ? assets : join(assets, "brand");
 
 const NAVY = "#060D1F";
 const MIDNIGHT = "#0B1B3D";
@@ -102,6 +104,17 @@ const files = {
   },
 };
 
+// Render from the original vector at both Fire tablet sizes. No background or rounded border.
+const fireIcons = Object.fromEntries([114, 512].map((size) => [
+  `fire-icon-${size}.png`,
+  {
+    w: size,
+    h: size,
+    transparent: true,
+    body: `<g transform="scale(${size / 1024})">${mark({ scale: 0.94, id: "fire" })}</g>`,
+  },
+]));
+
 // Playwright is a dependency of the e2e package; reuse it instead of adding an image library here.
 const require = createRequire(join(here, "..", "..", "..", "e2e", "package.json"));
 const { chromium } = require("playwright");
@@ -111,12 +124,12 @@ const montserrat = (await readFile(join(here, "..", "..", "web", "fonts", "monts
 const fontCss = `@font-face{font-family:Montserrat;font-weight:100 900;src:url(data:font/woff2;base64,${montserrat}) format("woff2")}`;
 
 await mkdir(sources, { recursive: true });
-const browser = await chromium.launch();
+const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined });
 try {
   const page = await browser.newPage();
-  for (const [name, f] of Object.entries(files)) {
+  for (const [name, f] of Object.entries(fireOnly ? fireIcons : files)) {
     const source = svg(f.w, f.h, f.body);
-    await writeFile(join(sources, name.replace(/^brand\//, "").replace(/\.png$/, ".svg")), source);
+    if (!fireOnly) await writeFile(join(sources, name.replace(/^brand\//, "").replace(/\.png$/, ".svg")), source);
     await page.setViewportSize({ width: f.w, height: f.h });
     await page.setContent(
       `<!doctype html><html><head><style>${fontCss}</style></head><body style="margin:0;background:transparent">${source}</body></html>`,

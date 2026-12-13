@@ -11,7 +11,7 @@
 // The SDK is native: it needs a development build (expo prebuild / EAS), not Expo Go. It is loaded
 // lazily so the rest of the app still runs (without calling) where the native module is missing.
 import type * as TwilioVoice from "@twilio/voice-react-native-sdk";
-import { isEmergencyNumber } from "@mimt/shared";
+import { isEmergencyNumber, isHandle } from "@mimt/shared";
 import { useSyncExternalStore } from "react";
 import { Platform } from "react-native";
 import { api } from "../api/client";
@@ -35,7 +35,7 @@ export interface CallSnapshot {
   registered: boolean;
   status: CallStatus;
   direction: "inbound" | "outbound" | null;
-  /** E.164 or "911". */
+  /** E.164, @name or "911". */
   peer: string | null;
   emergency: boolean;
   muted: boolean;
@@ -66,6 +66,13 @@ function loadSdk(): Sdk | null {
   } catch {
     return null;
   }
+}
+
+function incomingPeer(source: Call | CallInvite): string | null {
+  const handle = source.getCustomParameters()?.fromHandle;
+  if (handle && isHandle(handle)) return handle;
+  const from = source.getFrom();
+  return from?.startsWith("client:") ? null : from ?? null;
 }
 
 class CallService {
@@ -142,7 +149,7 @@ class CallService {
         callKitIncludesCallsInRecents: true,
         callKitMaximumCallGroups: 1,
         callKitMaximumCallsPerCallGroup: 1,
-        callKitSupportedHandleTypes: [CallKit.HandleType.PhoneNumber],
+        callKitSupportedHandleTypes: [CallKit.HandleType.PhoneNumber, CallKit.HandleType.Generic],
       };
       await voice.setCallKitConfiguration(callKit as TwilioVoice.CallKit.ConfigurationOptions);
     }
@@ -150,7 +157,7 @@ class CallService {
     // A call answered from CallKit / the Android notification before JS started.
     const calls = await voice.getCalls();
     const existing = calls.values().next().value;
-    if (existing) this.bindCall(existing, "inbound", existing.getFrom() ?? null);
+    if (existing) this.bindCall(existing, "inbound", incomingPeer(existing));
     const invites = await voice.getCallInvites();
     const pending = invites.values().next().value;
     if (pending && !existing) this.onInvite(pending);
@@ -212,8 +219,8 @@ class CallService {
   private onInvite(invite: CallInvite): void {
     const sdk = this.sdk!;
     this.invite = invite;
-    this.set({ ...IDLE, status: "incoming", direction: "inbound", peer: invite.getFrom() });
-    invite.on(sdk.CallInvite.Event.Accepted, (call: Call) => this.bindCall(call, "inbound", invite.getFrom()));
+    this.set({ ...IDLE, status: "incoming", direction: "inbound", peer: incomingPeer(invite) });
+    invite.on(sdk.CallInvite.Event.Accepted, (call: Call) => this.bindCall(call, "inbound", incomingPeer(invite)));
     invite.on(sdk.CallInvite.Event.Rejected, () => this.reset("ended"));
     invite.on(sdk.CallInvite.Event.Cancelled, () => this.reset("ended"));
   }
@@ -224,7 +231,7 @@ class CallService {
     this.set({ status: "connecting" });
     try {
       const call = await invite.accept();
-      this.bindCall(call, "inbound", invite.getFrom());
+      this.bindCall(call, "inbound", incomingPeer(invite));
     } catch (e) {
       this.reset("failed", e instanceof Error ? e.message : "accept failed");
     }

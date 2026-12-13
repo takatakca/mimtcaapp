@@ -46,6 +46,21 @@ describe("calls by MIMT handle", () => {
     expect(res.body).toContain("ne peut pas recevoir");
   });
 
+  it.each(["@alex911", "@alex1911", "@alex5145550123"])("keeps %s strictly app-to-app", async (name) => {
+    const a = await makeUser(ctx);
+    const b = await makeUser(ctx);
+    await handle(a, "camille");
+    await handle(b, name);
+    const res = await call(a.user.id, name);
+    expect(res.body).toContain("<Identity>" + b.user.id + "</Identity>");
+    expect(res.body).not.toContain("<Number");
+  });
+
+  it.each(["9-1-1", "1 (911)", "+1911"])("keeps %s on the emergency path without onboarding", async (number) => {
+    const res = await call("no-such-user", number);
+    expect(res.body).toContain("<Number>911</Number>");
+  });
+
   it("9-1-1 still goes first", async () => {
     const a = await makeUser(ctx, { e911: true, ack: true });
     const res = await call(a.user.id, "911");

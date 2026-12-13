@@ -489,10 +489,10 @@ export class MemoryRepository implements Repository {
         lastDirection: m.direction,
       }));
   }
-  async listMessages(accountId: string, peer: string, opts: { limit: number; before?: { createdAt: Date; id: string } }) {
+  async listMessages(accountId: string, peer: string, opts: { limit: number; ourNumber?: string; before?: { createdAt: Date; id: string } }) {
     const { before } = opts;
     return this.messages
-      .filter((m) => m.telecomAccountId === accountId && m.peer === peer)
+      .filter((m) => m.telecomAccountId === accountId && m.peer === peer && (!opts.ourNumber || m.ourNumber === opts.ourNumber))
       .filter(
         (m) =>
           !before || m.createdAt < before.createdAt || (m.createdAt.getTime() === before.createdAt.getTime() && m.id < before.id),

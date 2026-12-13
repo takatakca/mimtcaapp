@@ -491,13 +491,15 @@ export class PostgresRepository implements Repository {
       order by our_number, peer, created_at desc, id desc`;
     return (rows as unknown as Conversation[]).sort((a, b) => b.lastMessageAt.getTime() - a.lastMessageAt.getTime());
   }
-  async listMessages(accountId: string, peer: string, opts: { limit: number; before?: { createdAt: Date; id: string } }) {
+  async listMessages(accountId: string, peer: string, opts: { limit: number; ourNumber?: string; before?: { createdAt: Date; id: string } }) {
     const { before } = opts;
     const rows = before
       ? await this.sql`select * from messages where telecom_account_id = ${accountId} and peer = ${peer}
+          and (${opts.ourNumber ?? null}::text is null or our_number = ${opts.ourNumber ?? null})
           and (created_at, id) < (${before.createdAt}, ${before.id}::uuid)
           order by created_at desc, id desc limit ${opts.limit}`
       : await this.sql`select * from messages where telecom_account_id = ${accountId} and peer = ${peer}
+          and (${opts.ourNumber ?? null}::text is null or our_number = ${opts.ourNumber ?? null})
           order by created_at desc, id desc limit ${opts.limit}`;
     return rows as unknown as Message[];
   }

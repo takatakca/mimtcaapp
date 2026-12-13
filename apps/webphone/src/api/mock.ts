@@ -571,7 +571,10 @@ export function isOpenNow(hours: Pick<BusinessHours, "weekly" | "holidays" | "qu
 
 function conversations() {
   const byPeer = new Map<string, MessageDto>();
-  for (const m of [...state.messages].sort((a, b) => b.createdAt.localeCompare(a.createdAt))) if (!byPeer.has(m.peer)) byPeer.set(m.peer, m);
+  for (const m of [...state.messages].sort((a, b) => b.createdAt.localeCompare(a.createdAt))) {
+    const key = JSON.stringify([m.peer, m.ourNumber]);
+    if (!byPeer.has(key)) byPeer.set(key, m);
+  }
   return [...byPeer.values()].map((m) => ({
     peer: m.peer,
     ourNumber: m.ourNumber,
@@ -887,8 +890,8 @@ const routes: Route[] = [
 
   // Messaging
   ["GET", /^\/v1\/conversations$/, () => ok({ conversations: conversations() })],
-  ["GET", /^\/v1\/conversations\/([^/]+)\/messages$/, ({ params }) =>
-    ok({ messages: state.messages.filter((m) => m.peer === params[0]).sort((a, b) => b.createdAt.localeCompare(a.createdAt)), nextCursor: null })],
+  ["GET", /^\/v1\/conversations\/([^/]+)\/messages$/, ({ params, query }) =>
+    ok({ ourNumber: query.get("ourNumber") ?? undefined, messages: state.messages.filter((m) => m.peer === params[0] && (!query.has("ourNumber") || m.ourNumber === query.get("ourNumber"))).sort((a, b) => b.createdAt.localeCompare(a.createdAt)), nextCursor: null })],
   // Same order of checks as apps/api/src/routes/ai.ts: 503 → 403 consent → 429 budget.
   ["GET", /^\/v1\/conversations\/([^/]+)\/suggestions$/, () =>
     aiGate() ?? ok({ suggestions: ["Oui, avec plaisir!", "Je vous reviens d'ici la fin de la journée.", "Merci, bonne journée!"], language: "fr-CA" })],

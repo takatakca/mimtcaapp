@@ -109,7 +109,14 @@ describe("content", () => {
     expect(looksLikeOtp("On se voit à 1930 ce soir?")).toBe(false);
     expect(smsSegments("a".repeat(160))).toBe(1);
     expect(smsSegments("a".repeat(161))).toBe(2);
-    expect(smsSegments("😀".repeat(70))).toBe(1);
-    expect(smsSegments("😀".repeat(71))).toBe(2);
+    // BMP characters occupy one UTF-16 unit. Non-BMP emoji use two.
+    expect(smsSegments("漢".repeat(70))).toBe(1);
+    expect(smsSegments("漢".repeat(71))).toBe(2);
+    expect(smsSegments("😀".repeat(35))).toBe(1);
+    expect(smsSegments("😀".repeat(36))).toBe(2);
+    expect(smsSegments("😀".repeat(70))).toBe(3);
+    expect(smsSegments("😀".repeat(71))).toBe(3);
+    expect(smsSegments("€".repeat(81))).toBe(2);
+    expect(smsSegments("a".repeat(305), "+18555550123")).toBe(3);
   });
 });

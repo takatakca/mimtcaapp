@@ -1,4 +1,6 @@
 export * from "./plans.js";
+export * from "./usage.js";
+export * from "./messageEstimate.js";
 export * from "./numbers.js";
 export * from "./api.js";
 export * from "./business.js";

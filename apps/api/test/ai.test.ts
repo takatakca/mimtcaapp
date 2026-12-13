@@ -181,6 +181,18 @@ describe("AI monthly budget", () => {
 });
 
 describe("AI happy paths (fake gateway)", () => {
+  it("limits smart reply context to the requested line", async () => {
+    const u = await premiumUser();
+    await consent(u.token);
+    await inboundSms("+15145550100", "+14185550199", "Bonjour!");
+    const replies = (line: string) => ctx.app.inject({ headers: u.auth,
+      url: "/v1/conversations/%2B14185550199/suggestions?ourNumber=" + encodeURIComponent(line) });
+    expect((await replies("+15145550101")).json().suggestions).toEqual([]);
+    expect(gw.suggestReplies).not.toHaveBeenCalled();
+    expect((await replies("+15145550100")).statusCode).toBe(200);
+    expect(gw.suggestReplies.mock.calls[0]![0].messages.map((m) => m.text)).toEqual(["Bonjour!"]);
+  });
+
   it("smart replies: recent messages oldest first, usage recorded, never sent", async () => {
     const u = await premiumUser();
     await consent(u.token);

@@ -23,7 +23,8 @@ describe("AI API client", () => {
     const ai = makeAiApi(request);
     await ai.status();
     await ai.summarizeVoicemail("vm 1");
-    await ai.suggestions("+15145550123");
+    await ai.suggestions("+15145550123", "+14165550124");
+    expect(calls[2]?.opts?.query).toEqual({ ourNumber: "+14165550124" });
     expect(calls.map((c) => `${c.method} ${c.path}`)).toEqual([
       "GET /v1/ai/status",
       "POST /v1/voicemails/vm%201/summary",

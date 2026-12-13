@@ -4,11 +4,10 @@ import { useEffect, useState, type FormEvent } from "react";
 import { api } from "../../api/client";
 import { toErrorKey } from "../../api/errors";
 import { useSession } from "../../auth/SessionProvider";
-import { Badge, Empty, ErrorNote, Field, Loading, UsageBar } from "../../components/ui";
+import { Badge, ErrorNote, Field, Loading, UsageBar } from "../../components/ui";
 import { useI18n } from "../../i18n/I18nProvider";
 import type { TKey } from "../../i18n/core";
-import { formatPhone } from "../../lib/dial";
-import { formatDuration, formatWhen } from "../../lib/format";
+import { CallReview } from "./CallReview";
 import { usageLevel, usagePercent } from "../../lib/usage";
 import { useAsync } from "../../lib/useAsync";
 import { useBusiness } from "./shared";
@@ -20,10 +19,9 @@ const POOL_LABEL: Record<"outboundMinutes" | "inboundMinutes" | "messages", TKey
 };
 
 export function BusinessOverview() {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const { id } = useBusiness();
   const usage = useAsync(() => api.businessUsage(id), [id]);
-  const calls = useAsync(() => api.businessCalls(id), [id]);
 
   return (
     <>
@@ -48,31 +46,8 @@ export function BusinessOverview() {
         </section>
         <SeatsCard />
       </div>
+      <CallReview />
       <RecordingCard />
-      <section className="card" aria-labelledby="bcalls-h">
-        <h2 id="bcalls-h" className="card__title">
-          {t("biz.recentCalls")}
-        </h2>
-        <ErrorNote error={calls.error} onRetry={calls.reload} />
-        {calls.loading ? <Loading /> : null}
-        {calls.data && calls.data.calls.length === 0 ? <Empty>{t("calls.empty")}</Empty> : null}
-        <ul className="list">
-          {calls.data?.calls.slice(0, 10).map((c) => (
-            <li key={c.id} className="list__row">
-              <span className="list__main">
-                <span className="list__title">
-                  {c.kind === "emergency" ? "9-1-1" : `${formatPhone(c.from)} → ${formatPhone(c.to)}`}
-                </span>
-                <span className="list__sub">
-                  {t(c.direction === "inbound" ? "calls.incoming" : "calls.outgoing")}
-                  {c.durationS ? ` · ${formatDuration(c.durationS)}` : ""}
-                </span>
-              </span>
-              <span className="list__meta">{formatWhen(c.startedAt, locale, t("common.yesterday"))}</span>
-            </li>
-          ))}
-        </ul>
-      </section>
     </>
   );
 }

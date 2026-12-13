@@ -13,6 +13,7 @@ import { Icon, type IconName } from "../components/Icon";
 import { Badge, ErrorNote, Loading } from "../components/ui";
 import { useI18n } from "../i18n/I18nProvider";
 import type { TKey } from "../i18n/core";
+import { threadPath } from "../lib/messageLines";
 import { formatPhone } from "../lib/dial";
 import { formatWhen } from "../lib/format";
 import {
@@ -31,6 +32,7 @@ import { missionLabel, missionProgress, missionTarget } from "../lib/missions";
 import { formatPoints } from "../lib/points";
 import { useAsync, type AsyncState } from "../lib/useAsync";
 import { usePhone } from "../phone/PhoneProvider";
+import { ContactHistory } from "./ContactHistory";
 
 export function Home() {
   const { t } = useI18n();
@@ -69,10 +71,7 @@ export function Home() {
           <GreetingCard />
           <WalletCard points={points} />
         </div>
-        <div className="home__work">
-          <TodoCard />
-          <StartCard />
-        </div>
+        <HomeWork key={me.account.id} />
       </div>
 
       <p className="home__help muted small">
@@ -382,26 +381,43 @@ const TODO_META: Record<TodoItem["kind"], { icon: IconName; label: TKey }> = {
   text: { icon: "messages", label: "home.todo.unanswered" },
 };
 
-function TodoCard() {
-  const { t, locale } = useI18n();
-  const { prepare } = usePhone();
+/** The queue and searchable history share the same requests and retry state. */
+function HomeWork() {
   const vms = useAsync(() => api.voicemails(), []);
   const calls = useAsync(() => api.calls(), []);
   const convs = useAsync(() => api.conversations(), []);
   const loading = (vms.loading && !vms.data) || (calls.loading && !calls.data) || (convs.loading && !convs.data);
   const error = vms.error ?? calls.error ?? convs.error;
-  const { items, counts } = buildTodo({
+  const sources = {
     voicemails: vms.data?.voicemails,
     calls: calls.data?.calls,
     conversations: convs.data?.conversations,
-  });
-  const shown = items.slice(0, TODO_LIMIT);
+  };
   const retry = () => {
     if (vms.error) vms.reload();
     if (calls.error) calls.reload();
     if (convs.error) convs.reload();
   };
 
+  return (
+    <>
+      <div className="home__work">
+        <TodoCard {...buildTodo(sources)} loading={loading} error={error} retry={retry} />
+        <StartCard />
+      </div>
+      <ContactHistory {...sources} loading={loading} partial={!!error} />
+    </>
+  );
+}
+
+function TodoCard({ items, counts, loading, error, retry }: ReturnType<typeof buildTodo> & {
+  loading: boolean;
+  error: TKey | null;
+  retry: () => void;
+}) {
+  const { t, locale } = useI18n();
+  const { prepare } = usePhone();
+  const shown = items.slice(0, TODO_LIMIT);
   return (
     <section className="card hud-card home-todo" aria-labelledby="todo-h">
       <div className="card__head">
@@ -464,7 +480,7 @@ function TodoCard() {
                     </Link>
                   ) : item.peer ? (
                     <Link
-                      to={`/messages/${encodeURIComponent(item.peer)}`}
+                      to={threadPath(item.peer, item.ourNumber)}
                       className="btn btn--ghost btn--sm"
                       aria-label={t("home.todo.replyLabel", { number: who })}
                     >
