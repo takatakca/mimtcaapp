@@ -20,7 +20,34 @@ def locate(labels):
         try:
             adb("shell", "uiautomator", "dump", "/sdcard/mimt-ui.xml")
             root = ET.fromstring(adb("exec-out", "cat", "/sdcard/mimt-ui.xml"))
-            for element in root.iter("node"):
+            # On this empty Android 35 AVD the native voice SDK may request microphone,
+            # nearby devices and notification access. Exercise the denied path. Never grant.
+            nodes = list(root.iter("node"))
+            # A cold AOSP launcher can miss its first frame on a hosted CPU. Allow only
+            # Android's own launcher or System UI to finish. Never suppress a MIMT error.
+            if any(el.get("package") == "android" and el.get("text") in {
+                "Quickstep isn't responding", "Quickstep isn’t responding",
+                "System UI isn't responding", "System UI isn’t responding",
+                "Pixel Launcher isn't responding", "Pixel Launcher isn’t responding",
+            } for el in nodes):
+                wait = next((el for el in nodes if el.get("package") == "android"
+                             and el.get("text") == "Wait" and el.get("enabled") == "true"), None)
+                if wait is not None:
+                    press(wait)
+                    print("Waiting for the Android launcher")
+                    time.sleep(3)
+                    continue
+            if any("MIMT" in el.get("text", "") for el in nodes):
+                deny = next((el for el in nodes if el.get("package") in {
+                    "com.google.android.permissioncontroller", "com.android.permissioncontroller"
+                } and el.get("resource-id", "").endswith(":id/permission_deny_button")
+                    and el.get("enabled") == "true"), None)
+                if deny is not None:
+                    press(deny)
+                    print("Declined a permission on the empty emulator")
+                    time.sleep(1)
+                    continue
+            for element in nodes:
                 if element.get("package") != PACKAGE:
                     continue
                 for label in labels:
@@ -29,6 +56,7 @@ def locate(labels):
         except (ET.ParseError, subprocess.SubprocessError):
             pass
         time.sleep(1)
+    capture("unexpected-screen")
     raise RuntimeError(f"No MIMT control with one of the expected labels: {labels}")
 
 
@@ -36,6 +64,10 @@ def tap(label):
     if label not in (*START.values(), "English", "Français"):
         raise ValueError("Only language and welcome controls are allowed")
     _, element = locate([label])
+    press(element)
+
+
+def press(element):
     left, top, right, bottom = map(int, re.findall(r"\d+", element.attrib["bounds"]))
     if left >= right or top >= bottom:
         raise RuntimeError("Button is outside the screen")
@@ -47,7 +79,7 @@ def capture(name):
     if not data.startswith(b"\x89PNG\r\n\x1a\n"):
         raise RuntimeError("No PNG capture available")
     (OUTPUT / (name + ".png")).write_bytes(data)
-    print(f"PASS {PACKAGE}: {name}")
+    print(f"Captured {PACKAGE}: {name}")
 
 
 def main():
@@ -62,6 +94,7 @@ def main():
     locate(["Get a code by text message" if second == "en" else "Recevoir un code par texto"])
     capture("signin-" + second)
     adb("shell", "pidof", PACKAGE)
+    print(f"PASS {PACKAGE}: FR, EN, sign-in")
 
 
 if __name__ == "__main__":

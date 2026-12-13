@@ -1,4 +1,4 @@
-2026-12-13 | OpenAI Codex | codex/mimt-envoi-visible → suite de la PR #191 | PR • tests locaux réussis | Éviter que les boutons flottants masquent Envoyer dans le portail | Vérifier la CI et la révision du portail public après la PR #191.
+2026-12-13 | OpenAI Codex | codex/mimt-envoi-visible → PR #192 dans #191 | PR #192 • CI réussie | Éviter que les boutons flottants masquent Envoyer dans le portail | Vérifier la révision du portail public après la PR #191.
 
 2026-12-13 | OpenAI Codex | codex/mimt-20261213 → PR #191 | PR #191 • signature Play bloquée | Six offres, calculateur, appels et textos par identifiant, historique par contact, statistiques par ligne, six profils Android | Vérifier CI, versions publiques, appareils et accès. Voir docs/MIMT-COMPARATIF-2026-12-13.md.
 

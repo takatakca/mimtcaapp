@@ -13,17 +13,37 @@ esac
 image="system-images;android-35;$tag;x86_64"
 echo "Android 35, $tag, $1"
 sdkmanager --install "emulator" "$image"
-avdmanager create avd --name mimt_launch --package "$image" --device pixel_6 <<< no
-emulator @mimt_launch -no-window -no-snapshot -gpu swiftshader_indirect -no-audio -no-boot-anim > "$RUNNER_TEMP/emulator.log" 2>&1 &
-# Report startup failures from this empty emulator without logging app/session data.
+# Recent command-line tools may choose XDG paths while the emulator reads ~/.android/avd.
+# Pin both locations and the virtual disk path to the hosted runner's private job directory.
+export ANDROID_USER_HOME="$RUNNER_TEMP/mimt-android"
+export ANDROID_EMULATOR_HOME="$ANDROID_USER_HOME"
+export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+mkdir -p "$ANDROID_AVD_HOME"
+disk="$ANDROID_AVD_HOME/mimt_launch.avd"
+avdmanager create avd --name mimt_launch --path "$disk" --package "$image" --device pixel_6 <<< no
+test -s "$disk/config.ini"
+if [[ ! -s "$ANDROID_AVD_HOME/mimt_launch.ini" ]]; then
+  printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-35\n' "$disk" > "$ANDROID_AVD_HOME/mimt_launch.ini"
+fi
+emulator -list-avds | grep -Fx mimt_launch
+adb start-server
+emulator @mimt_launch -cores 2 -memory 3072 -no-window -no-snapshot -gpu swiftshader -no-audio -no-boot-anim > "$RUNNER_TEMP/emulator.log" 2>&1 &
+emulator_pid=$!
+# Fail immediately if the emulator exits. Log only this empty emulator's startup messages.
 trap 'tail -n 24 "$RUNNER_TEMP/emulator.log"' ERR
-timeout 260 adb wait-for-device
-timeout 200 bash -c 'until adb shell getprop sys.boot_completed | grep -q 1; do sleep 2; done'
+for attempt in {1..150}; do
+  kill -0 "$emulator_pid"
+  if timeout 8 adb shell getprop sys.boot_completed 2>/dev/null | grep -q 1; then break; fi
+  sleep 2
+done
+timeout 8 adb shell getprop sys.boot_completed | grep -q 1
 adb shell input keyevent 82
 adb shell wm dismiss-keyguard
 adb shell settings put global window_animation_scale 0
 adb shell settings put global transition_animation_scale 0
 adb shell settings put global animator_duration_scale 0
+# Let the AOSP launcher and its permission controller finish first-boot setup.
+sleep 18
 adb install out/*.apk
 adb shell dumpsys package ca.mimt.app | grep -E 'versionCode=|versionName='
 adb shell am start -W -n ca.mimt.app/.MainActivity
