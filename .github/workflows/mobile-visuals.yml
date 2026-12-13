@@ -43,7 +43,7 @@ jobs:
           grep -F "package: name='ca.mimt.visuals'" <<< "$metadata"
           if grep -Fq "android.permission.INTERNET" <<< "$metadata"; then exit 1; fi
           echo "Lab APK is offline and has its own package"
-      - name: Capture seven screens on an empty Android 35 emulator
+      - name: Capture six screens and the missed call filter on an empty Android 35 emulator
         run: |
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
           # Reuse only the SDK and emulator preparation. This lab installs a different package.
@@ -52,7 +52,12 @@ jobs:
           adb install out/examples.apk
           adb shell am start -W -n ca.mimt.visuals/.MainActivity
           python3 scripts/mobile-visuals/capture.py
-          (cd visual-proof && sha256sum *.png > SHA256SUMS)
+      - name: Hash only the gallery screenshots
+        if: always()
+        run: |
+          if compgen -G 'visual-proof/*.png' >/dev/null; then
+            (cd visual-proof && sha256sum *.png > SHA256SUMS)
+          fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:

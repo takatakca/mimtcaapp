@@ -19,7 +19,17 @@ const me={user:{id:'sample'},account:{kind:'consumer',id:'example',plan:'premium
 numbers:[line,line2].map((e164,i)=>({e164,id:'line'+i,state:'locked'})),
 e911:{addressRegistered:true,noticeAccepted:true},
 usage:{outboundMinutes:31,inboundMinutes:39,messages:79,limits:{outboundMinutes:200,inboundMinutes:300,messages:400,mmsOut:50,onNetMinutes:null}}};
-export const useSession=()=>({me});
+export const useSession=()=>({me,status:"signedIn"});
+// Voicemail subscribes on focus. There is no account and no actual sign-out in the gallery.
+export function onSignedOut(){return () => {}}
+export const API_URL = "https://offline.invalid";
+export async function request(method, route) {
+  if (method === "GET" && route === "/v1/ai/status") {
+    return {configured:false, consent:false, plan:me.account.plan,
+      monthlyBudgetCadCents:0, usedCadCents:0, period:"2026-12"};
+  }
+  throw new Error("Unsupported offline fixture");
+}
 const conversations=[
   [peer,line,'inbound','On se retrouve à la bibliothèque à 15 h ?',7],
   [other,line2,'outbound','Votre commande est prête. À bientôt !',26],
@@ -32,5 +42,4 @@ const calls=[[peer,line,true,9],[other,line2,false,28],[peer,line,false,56],['+1
 const messages=conversations.filter(r=>r.peer===peer).map(r=>({id:r.lastMessage.id,peer,ourNumber:line,createdAt:r.lastMessageAt,direction:r.lastMessage.direction,body:r.lastMessage.preview,status:'delivered',segments:1,numMedia:0}));
 const voicemails=[{id:'v1',from:other,createdAt:date(19),listened:false,durationS:33,transcript:"Bonjour, je voudrais confirmer la livraison de demain matin. Merci de me rappeler.",audioUrl:null,audioUrlExpiresAt:null},{id:'v2',from:peer,createdAt:date(72),listened:true,durationS:42,transcript:'On se rejoint au café à 14 heures.',audioUrl:null,audioUrlExpiresAt:null}];
 export const api={conversations:async()=>({conversations:conversations.slice(0,3)}),calls:async()=>({calls,nextCursor:null}),
-  blocks:async()=>({blocks:[]}),rate:async to=>({kind:'domestic',to}),messages:async()=>({messages}),voicemails:async()=>({voicemails}),
-  availableNumbers:async code=>({numbers:[{e164:'+1'+code+'5550162',locality:"Montréal"},{e164:'+1'+code+'5550163',locality:"Montréal"}]})};
+  blocks:async()=>({blocks:[]}),rate:async to=>({kind:'domestic',to}),messages:async()=>({messages}),voicemails:async()=>({voicemails})};

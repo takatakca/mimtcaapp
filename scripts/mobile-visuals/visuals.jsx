@@ -8,10 +8,22 @@ import Calls from './app/(tabs)/calls';
 import Dialer from './app/(tabs)/dialer';
 import Voicemail from './app/(tabs)/voicemail';
 import Activity from './app/activity';
-import ChooseNumber from './app/(onboarding)/number';
 import ActiveCall from './app/call';
 import {screen} from './fixtures';
-const deck=[['messages',Messages],['appels',Calls],['clavier',Dialer],['vocale',Voicemail],['historique',Activity],['indicatifs',ChooseNumber],['solde',ActiveCall]];
+const deck=[['messages',Messages],['appels',Calls],['clavier',Dialer],['vocale',Voicemail],['historique',Activity],['solde',ActiveCall]];
+// Only fixed diagnostic categories are displayed. Never emit messages, stacks or application data.
+class SampleBoundary extends React.Component {
+  state = { failure: null };
+  static getDerivedStateFromError(error) {
+    const failure = error instanceof TypeError ? "type" : error instanceof RangeError ? "plage" : "rendu";
+    return { failure };
+  }
+  render() {
+    if (!this.state.failure) return this.props.children;
+    return <Text style={{color:"#fff",padding:32}}>Erreur exemple {this.state.failure}</Text>;
+  }
+}
+
 function Showcase(){
   const [step,setStep]=useState(0);
   const {lang,setLang}=useI18n();
@@ -19,7 +31,7 @@ function Showcase(){
   const [title,Scene]=deck[step];
   screen.title=title;
   return <View style={{flex:1,backgroundColor:"#060D1F"}}>
-    <View style={{flex:1}}><Scene key={title}/></View>
+    <View style={{flex:1}}><SampleBoundary key={title}><Scene/></SampleBoundary></View>
     <SafeAreaView edges={["bottom"]} style={{backgroundColor:'#F5C045'}}>
       <Pressable accessibilityRole="button" accessibilityLabel={'Exemple '+title}
         style={{minHeight:48,justifyContent:'center',alignItems:'center'}} onPress={()=>setStep((step+1)%deck.length)}>
