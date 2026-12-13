@@ -4,7 +4,7 @@ export type NotificationTemplate =
   | "number_inactivity_warning"
   | "number_quarantined"
   | "spend_guard_triggered"
-  /** data.text: AI summary of the voicemail (push body). */
+  /** Generic new voicemail alert. Empty payload, independent of transcription or AI. */
   | "voicemail_received"
   /** A caller left a message with the AI receptionist. */
   | "ai_receptionist_message"

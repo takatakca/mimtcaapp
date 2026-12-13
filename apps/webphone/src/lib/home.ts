@@ -174,7 +174,7 @@ export function accountAlerts(me: Pick<MeResponse, "e911" | "account" | "numbers
   const out: AccountAlert[] = [];
   if (!me.e911.addressRegistered) out.push({ key: "e911", tone: "error", text: "home.alert.e911", action: "home.alert.e911Action", to: "/compte#e911" });
   else if (!me.e911.noticeAccepted) out.push({ key: "notice", tone: "warn", text: "home.alert.notice", action: "home.alert.noticeAction", to: "/compte#e911" });
-  if (me.account.status !== "active") out.push({ key: "status", tone: "warn", text: "home.alert.status", action: "home.alert.statusAction", to: "/compte#forfait" });
+  if (!["ACTIVE_INDEPENDENT", "ACTIVE_MANAGED", "active"].includes(me.account.status)) out.push({ key: "status", tone: "warn", text: "home.alert.status", action: "home.alert.statusAction", to: "/compte#forfait" });
   if (!me.numbers.length) out.push({ key: "number", tone: "warn", text: "home.alert.noNumber", action: "home.alert.noNumberAction", to: "/compte#numero" });
   if (pointsOwed > 0) out.push({ key: "owed", tone: "warn", text: "home.alert.owed", action: "home.alert.owedAction", to: "/points" });
   return out;

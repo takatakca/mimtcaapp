@@ -1,0 +1,81 @@
+{
+  "revision": "947474b189fdaf6c6e9ea2b3f1ae749526a94913",
+  "scope": "API hors ligne, dépôts en mémoire, prestataires simulés",
+  "debutUTC": "2026-12-13T03:41:44.509000+00:00",
+  "sha256Patch": "286f9655f7a23ca22588518ca183d25a47b36d652bd22d32e07b9af73f20d912",
+  "typescript": "Réussi",
+  "applicationDuCorrectif": "git apply --check --no-index réussi sur copie isolée",
+  "testsDecouverts": 143,
+  "reussis": 141,
+  "echecs": 0,
+  "exclus": 2,
+  "motifExclusion": "Deux essais du transport HTTP/2 avec ouverture de sockets hors de la sélection locale.",
+  "fichiers": [
+    {
+      "fichier": "apps/api/test/ai.test.ts",
+      "reussis": 30,
+      "echecs": 0,
+      "exclus": 0
+    },
+    {
+      "fichier": "apps/api/test/fcmApnsPush.test.ts",
+      "reussis": 30,
+      "echecs": 0,
+      "exclus": 2
+    },
+    {
+      "fichier": "apps/api/test/incomingCallPush.test.ts",
+      "reussis": 6,
+      "echecs": 0,
+      "exclus": 0
+    },
+    {
+      "fichier": "apps/api/test/nativePush.test.ts",
+      "reussis": 20,
+      "echecs": 0,
+      "exclus": 0
+    },
+    {
+      "fichier": "apps/api/test/notification-privacy.test.ts",
+      "reussis": 2,
+      "echecs": 0,
+      "exclus": 0
+    },
+    {
+      "fichier": "apps/api/test/voice.test.ts",
+      "reussis": 25,
+      "echecs": 0,
+      "exclus": 0
+    },
+    {
+      "fichier": "apps/api/test/voicemailCallbackRetry.test.ts",
+      "reussis": 1,
+      "echecs": 0,
+      "exclus": 0
+    },
+    {
+      "fichier": "apps/api/test/voicemailPush.test.ts",
+      "reussis": 11,
+      "echecs": 0,
+      "exclus": 0
+    },
+    {
+      "fichier": "apps/api/test/voicemailTranscription.test.ts",
+      "reussis": 3,
+      "echecs": 0,
+      "exclus": 0
+    },
+    {
+      "fichier": "apps/api/test/voicemails.test.ts",
+      "reussis": 7,
+      "echecs": 0,
+      "exclus": 0
+    },
+    {
+      "fichier": "apps/api/test/webPush.test.ts",
+      "reussis": 6,
+      "echecs": 0,
+      "exclus": 0
+    }
+  ]
+}

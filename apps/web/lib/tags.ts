@@ -30,6 +30,7 @@ export function tagBootstrap(ids: TagIds): string {
   const lines = [
     `window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}window.gtag=gtag;`,
     `var c=null;try{c=localStorage.getItem(${JSON.stringify(CONSENT_KEY)})}catch(e){}var g=c==="granted"?"granted":"denied";`,
+    `window.__mimtMeasurementAllowed=g==="granted";`,
     `gtag("consent","default",{ad_storage:g,ad_user_data:g,ad_personalization:g,analytics_storage:g,wait_for_update:500});`,
     `function load(u,x){var s=document.createElement("script");s.async=true;if(x)s.crossOrigin="anonymous";s.src=u;document.head.appendChild(s);}`,
     `var tagsLoaded=false;function loadGrantedTags(){if(tagsLoaded)return;tagsLoaded=true;`,
@@ -41,18 +42,23 @@ export function tagBootstrap(ids: TagIds): string {
   const gtagIds = [ids.ga4, ids.ads].filter((v): v is string => Boolean(v));
   if (gtagIds.length) {
     lines.push(`load("https://www.googletagmanager.com/gtag/js?id=${gtagIds[0]}");gtag("js",new Date());`);
+    // Keep free-form query strings, affiliate codes, fragments and referrers out of page metadata.
+    lines.push(`gtag("set",{page_location:location.origin+location.pathname,page_referrer:""});`);
     for (const id of gtagIds) lines.push(`gtag("config",${JSON.stringify(id)});`);
   }
   lines.push(`};window.__mimtLoadConsentTags=loadGrantedTags;if(g==="granted")loadGrantedTags();`);
   return lines.join("\n");
 }
 
-type GtagWindow = Window & { gtag?: (...args: unknown[]) => void };
+type GtagWindow = Window & { __mimtMeasurementAllowed?: boolean; gtag?: (...args: unknown[]) => void };
 
 /** A visitor held a number in the picker: GA4 lead event, and the Google Ads conversion when configured. */
 export function trackNumberHeld(w: GtagWindow = window): void {
+  // Never queue a refused event. A later grant would let the newly loaded tag replay it.
+  if (w.__mimtMeasurementAllowed !== true) return;
+  const ga4 = process.env.NEXT_PUBLIC_GA4_ID?.trim();
   const ads = process.env.NEXT_PUBLIC_GADS_ID?.trim();
   const label = process.env.NEXT_PUBLIC_GADS_HOLD_LABEL?.trim();
-  w.gtag?.("event", "generate_lead", { method: "number_picker" });
+  if (ga4 && GA4_ID.test(ga4)) w.gtag?.("event", "generate_lead", { method: "number_picker", send_to: ga4 });
   if (ads && label && ADS_ID.test(ads) && ADS_LABEL.test(label)) w.gtag?.("event", "conversion", { send_to: `${ads}/${label}` });
 }

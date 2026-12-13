@@ -1,3 +1,5 @@
+import type { CallStatus } from "../services/call";
+
 /**
  * Which conversation a tapped push opens.
  *
@@ -18,4 +20,19 @@ export function peerFromPushData(data: unknown): string | null {
   } catch {
     return null;
   }
+}
+
+/** Only route a signed-in tap to a known destination. Never cover an active call. */
+export function routeFromPushData(data: unknown, status: CallStatus): "/voicemail" | `/thread/${string}` | null {
+  if (status !== "idle" && status !== "ended" && status !== "failed") return null;
+  if (!data || typeof data !== "object") return null;
+  const { url, template } = data as Record<string, unknown>;
+  if (url === "/messagerie") {
+    // A generic notice carries no caller details or recording ID. The signed-in mailbox loads its own data.
+    return template === undefined || template === "voicemail_received" || template === "ai_receptionist_message"
+      ? "/voicemail"
+      : null;
+  }
+  const peer = peerFromPushData(data);
+  return peer ? `/thread/${encodeURIComponent(peer)}` : null;
 }

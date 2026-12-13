@@ -5,7 +5,7 @@ import { CONSENT_KEY, CONSENT_OPEN_EVENT, applyConsent, type ConsentChoice } fro
 import { href, type Lang } from "@/lib/site";
 
 /**
- * Law 25 ad-cookie choice. Until the visitor chooses, ads stay non-personalised (lib/root-layout sets the defaults).
+ * Law 25 ad-cookie choice. Until the visitor chooses, third-party tags stay off (lib/root-layout sets the defaults).
  * Accept and Refuse are equally prominent; the footer link reopens it to change one's mind.
  */
 export function ConsentBanner({ lang }: { lang: Lang }) {
@@ -17,12 +17,22 @@ export function ConsentBanner({ lang }: { lang: Lang }) {
     try {
       stored = localStorage.getItem(CONSENT_KEY);
     } catch {
-      // Storage blocked: ask every visit, ads stay non-personalised.
+      // Storage blocked: ask every visit, tags stay off by default.
     }
     if (stored !== "granted" && stored !== "denied") setOpen(true);
     const reopen = () => setOpen(true);
+    // Reflect a changed choice in other open tabs. Unknown or removed choices fail closed.
+    const sync = (event: StorageEvent) => {
+      if (event.key !== CONSENT_KEY && event.key !== null) return;
+      applyConsent(event.newValue === "granted" ? "granted" : "denied");
+      setOpen(event.newValue !== "granted" && event.newValue !== "denied");
+    };
     window.addEventListener(CONSENT_OPEN_EVENT, reopen);
-    return () => window.removeEventListener(CONSENT_OPEN_EVENT, reopen);
+    window.addEventListener("storage", sync);
+    return () => {
+      window.removeEventListener(CONSENT_OPEN_EVENT, reopen);
+      window.removeEventListener("storage", sync);
+    };
   }, []);
 
   const choose = (choice: ConsentChoice) => {
@@ -40,8 +50,8 @@ export function ConsentBanner({ lang }: { lang: Lang }) {
     <div className="consent" role="dialog" aria-live="polite" aria-label={fr ? "Témoins publicitaires" : "Advertising cookies"}>
       <p>
         {fr
-          ? "Ce site affiche des annonces Google. Acceptez-vous les témoins de mesure et de publicité personnalisée? Si vous refusez, rien de personnel n'est enregistré."
-          : "This site shows Google ads. Do you accept measurement and personalised-advertising cookies? If you refuse, nothing personal is stored."}{" "}
+          ? "Acceptez-vous les témoins de mesure et de publicité personnalisée de Google? Vous pouvez changer votre choix à tout moment. Les liens d’affiliation suivent une règle distincte."
+          : "Do you accept Google analytics and personalised advertising cookies? You can change your choice at any time. Affiliate links follow a separate rule."}{" "}
         <a href={href(lang, "privacy", "temoins")}>{fr ? "En savoir plus" : "Learn more"}</a>
       </p>
       <div className="consent__actions">

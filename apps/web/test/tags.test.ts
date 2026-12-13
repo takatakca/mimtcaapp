@@ -1,7 +1,7 @@
 // Google tags (lib/tags.ts): switched on by valid ids only, always behind Consent Mode defaults.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { tagBootstrap, tagIds } from "../lib/tags.ts";
+import { tagBootstrap, tagIds, trackNumberHeld } from "../lib/tags.ts";
 import { applyConsent } from "../lib/consent.ts";
 
 test("accepting requests tag loading; refusing never requests it", () => {
@@ -35,4 +35,44 @@ test("no GA4 or Ads id: no gtag.js is loaded", () => {
   assert.doesNotMatch(js, /googletagmanager/);
   assert.match(js, /adsbygoogle\.js\?client=ca-pub-4518068873401341/);
   assert.match(js, /if\(g==="granted"\)loadGrantedTags\(\)/);
+});
+
+test("only a current grant allows a lead, with separate destinations and no visitor data", () => {
+  const calls: unknown[][] = [];
+  const win = { gtag: (...args: unknown[]) => calls.push(args) };
+  const keys = ["NEXT_PUBLIC_GA4_ID", "NEXT_PUBLIC_GADS_ID", "NEXT_PUBLIC_GADS_HOLD_LABEL"];
+  const saved = Object.fromEntries(keys.map((key) => [key, process.env[key]]));
+  try {
+    process.env.NEXT_PUBLIC_GA4_ID = "G-TEST000001";
+    process.env.NEXT_PUBLIC_GADS_ID = "AW-0000000000";
+    process.env.NEXT_PUBLIC_GADS_HOLD_LABEL = "TestOnly";
+    trackNumberHeld(win as never);
+    applyConsent("denied", win as never);
+    trackNumberHeld(win as never);
+    applyConsent("granted", win as never);
+    assert.equal(calls.filter(([kind]) => kind === "event").length, 0);
+    trackNumberHeld(win as never);
+    applyConsent("denied", win as never);
+    trackNumberHeld(win as never);
+    assert.deepEqual(calls.filter(([kind]) => kind === "event"), [
+      ["event", "generate_lead", { method: "number_picker", send_to: "G-TEST000001" }],
+      ["event", "conversion", { send_to: "AW-0000000000/TestOnly" }],
+    ]);
+    applyConsent("granted", win as never);
+    process.env.NEXT_PUBLIC_GA4_ID = "invalid";
+    delete process.env.NEXT_PUBLIC_GADS_HOLD_LABEL;
+    trackNumberHeld(win as never);
+    assert.equal(calls.filter(([kind]) => kind === "event").length, 2);
+  } finally {
+    for (const key of keys) {
+      if (saved[key] === undefined) delete process.env[key];
+      else process.env[key] = saved[key];
+    }
+  }
+});
+
+test("page metadata excludes query, fragment and referring URL before configuration", () => {
+  const js = tagBootstrap({ ga4: "G-TEST000001" });
+  const index = js.indexOf('gtag("set",{page_location:location.origin+location.pathname,page_referrer:""})');
+  assert.ok(index > 0 && index < js.indexOf('gtag("config"'));
 });

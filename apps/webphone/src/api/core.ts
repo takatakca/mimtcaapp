@@ -139,7 +139,10 @@ export function coreEndpoints(request: HttpClient["request"]) {
     /** Carries the pending affiliate link (lib/affiliate.ts) so the API records it before the payment. */
     checkout: (body: CheckoutRequest) => {
       const affiliate = body.affiliate ?? checkoutAffiliate();
-      return request<CheckoutResponse>("POST", "/v1/billing/checkout", { body: affiliate ? { ...body, affiliate } : body });
+      return request<CheckoutResponse>("POST", "/v1/billing/checkout", {
+        body: affiliate ? { ...body, affiliate } : body,
+        ...(body.numberHold && { noRetry: true }),
+      });
     },
     /** Read-only, exact area code only. Missing codes can trigger legacy server defaults. */
     numberAvailability: async (areaCode: string, access: "account" | "public") => {

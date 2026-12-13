@@ -1,0 +1,147 @@
+diff --git a/apps/web/components/ConsentBanner.tsx b/apps/web/components/ConsentBanner.tsx
+--- a/apps/web/components/ConsentBanner.tsx
++++ b/apps/web/components/ConsentBanner.tsx
+@@ -5,7 +5,7 @@
+ import { href, type Lang } from "@/lib/site";
+
+ /**
+- * Law 25 ad-cookie choice. Until the visitor chooses, ads stay non-personalised (lib/root-layout sets the defaults).
++ * Law 25 ad-cookie choice. Until the visitor chooses, third-party tags stay off (lib/root-layout sets the defaults).
+  * Accept and Refuse are equally prominent; the footer link reopens it to change one's mind.
+  */
+ export function ConsentBanner({ lang }: { lang: Lang }) {
+@@ -17,12 +17,22 @@
+     try {
+       stored = localStorage.getItem(CONSENT_KEY);
+     } catch {
+-      // Storage blocked: ask every visit, ads stay non-personalised.
++      // Storage blocked: ask every visit, tags stay off by default.
+     }
+     if (stored !== "granted" && stored !== "denied") setOpen(true);
+     const reopen = () => setOpen(true);
++    // Reflect a changed choice in other open tabs. Unknown or removed choices fail closed.
++    const sync = (event: StorageEvent) => {
++      if (event.key !== CONSENT_KEY && event.key !== null) return;
++      applyConsent(event.newValue === "granted" ? "granted" : "denied");
++      setOpen(event.newValue !== "granted" && event.newValue !== "denied");
++    };
+     window.addEventListener(CONSENT_OPEN_EVENT, reopen);
+-    return () => window.removeEventListener(CONSENT_OPEN_EVENT, reopen);
++    window.addEventListener("storage", sync);
++    return () => {
++      window.removeEventListener(CONSENT_OPEN_EVENT, reopen);
++      window.removeEventListener("storage", sync);
++    };
+   }, []);
+
+   const choose = (choice: ConsentChoice) => {
+diff --git a/apps/web/lib/consent.ts b/apps/web/lib/consent.ts
+--- a/apps/web/lib/consent.ts
++++ b/apps/web/lib/consent.ts
+@@ -6,10 +6,12 @@
+
+ export type ConsentChoice = "granted" | "denied";
+
+-type AdsWindow = Window & { gtag?: (...args: unknown[]) => void; adsbygoogle?: { requestNonPersonalizedAds?: number }; __mimtLoadConsentTags?: () => void };
++type AdsWindow = Window & { __mimtMeasurementAllowed?: boolean; gtag?: (...args: unknown[]) => void; adsbygoogle?: { requestNonPersonalizedAds?: number }; __mimtLoadConsentTags?: () => void };
+
+ /** Tells Google about a choice: Consent Mode v2 update plus AdSense's non-personalised flag. */
+ export function applyConsent(choice: ConsentChoice, w: AdsWindow = window): void {
++  // Stop collecting before telling already loaded tags about a withdrawal.
++  w.__mimtMeasurementAllowed = choice === "granted";
+   w.gtag?.("consent", "update", { ad_storage: choice, ad_user_data: choice, ad_personalization: choice, analytics_storage: choice });
+   w.adsbygoogle = w.adsbygoogle || ([] as unknown as { requestNonPersonalizedAds?: number });
+   w.adsbygoogle.requestNonPersonalizedAds = choice === "granted" ? 0 : 1;
+diff --git a/apps/web/lib/tags.ts b/apps/web/lib/tags.ts
+--- a/apps/web/lib/tags.ts
++++ b/apps/web/lib/tags.ts
+@@ -30,6 +30,7 @@
+   const lines = [
+     `window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}window.gtag=gtag;`,
+     `var c=null;try{c=localStorage.getItem(${JSON.stringify(CONSENT_KEY)})}catch(e){}var g=c==="granted"?"granted":"denied";`,
++    `window.__mimtMeasurementAllowed=g==="granted";`,
+     `gtag("consent","default",{ad_storage:g,ad_user_data:g,ad_personalization:g,analytics_storage:g,wait_for_update:500});`,
+     `function load(u,x){var s=document.createElement("script");s.async=true;if(x)s.crossOrigin="anonymous";s.src=u;document.head.appendChild(s);}`,
+     `var tagsLoaded=false;function loadGrantedTags(){if(tagsLoaded)return;tagsLoaded=true;`,
+@@ -41,18 +42,23 @@
+   const gtagIds = [ids.ga4, ids.ads].filter((v): v is string => Boolean(v));
+   if (gtagIds.length) {
+     lines.push(`load("https://www.googletagmanager.com/gtag/js?id=${gtagIds[0]}");gtag("js",new Date());`);
++    // Keep free-form query strings, affiliate codes, fragments and referrers out of page metadata.
++    lines.push(`gtag("set",{page_location:location.origin+location.pathname,page_referrer:""});`);
+     for (const id of gtagIds) lines.push(`gtag("config",${JSON.stringify(id)});`);
+   }
+   lines.push(`};window.__mimtLoadConsentTags=loadGrantedTags;if(g==="granted")loadGrantedTags();`);
+   return lines.join("\n");
+ }
+
+-type GtagWindow = Window & { gtag?: (...args: unknown[]) => void };
++type GtagWindow = Window & { __mimtMeasurementAllowed?: boolean; gtag?: (...args: unknown[]) => void };
+
+ /** A visitor held a number in the picker: GA4 lead event, and the Google Ads conversion when configured. */
+ export function trackNumberHeld(w: GtagWindow = window): void {
++  // Never queue a refused event. A later grant would let the newly loaded tag replay it.
++  if (w.__mimtMeasurementAllowed !== true) return;
++  const ga4 = process.env.NEXT_PUBLIC_GA4_ID?.trim();
+   const ads = process.env.NEXT_PUBLIC_GADS_ID?.trim();
+   const label = process.env.NEXT_PUBLIC_GADS_HOLD_LABEL?.trim();
+-  w.gtag?.("event", "generate_lead", { method: "number_picker" });
++  if (ga4 && GA4_ID.test(ga4)) w.gtag?.("event", "generate_lead", { method: "number_picker", send_to: ga4 });
+   if (ads && label && ADS_ID.test(ads) && ADS_LABEL.test(label)) w.gtag?.("event", "conversion", { send_to: `${ads}/${label}` });
+ }
+diff --git a/apps/web/test/tags.test.ts b/apps/web/test/tags.test.ts
+--- a/apps/web/test/tags.test.ts
++++ b/apps/web/test/tags.test.ts
+@@ -1,7 +1,7 @@
+ // Google tags (lib/tags.ts): switched on by valid ids only, always behind Consent Mode defaults.
+ import assert from "node:assert/strict";
+ import { test } from "node:test";
+-import { tagBootstrap, tagIds } from "../lib/tags.ts";
++import { tagBootstrap, tagIds, trackNumberHeld } from "../lib/tags.ts";
+ import { applyConsent } from "../lib/consent.ts";
+
+ test("accepting requests tag loading; refusing never requests it", () => {
+@@ -36,3 +36,43 @@
+   assert.match(js, /adsbygoogle\.js\?client=ca-pub-4518068873401341/);
+   assert.match(js, /if\(g==="granted"\)loadGrantedTags\(\)/);
+ });
++
++test("only a current grant allows a lead, with separate destinations and no visitor data", () => {
++  const calls: unknown[][] = [];
++  const win = { gtag: (...args: unknown[]) => calls.push(args) };
++  const keys = ["NEXT_PUBLIC_GA4_ID", "NEXT_PUBLIC_GADS_ID", "NEXT_PUBLIC_GADS_HOLD_LABEL"];
++  const saved = Object.fromEntries(keys.map((key) => [key, process.env[key]]));
++  try {
++    process.env.NEXT_PUBLIC_GA4_ID = "G-TEST000001";
++    process.env.NEXT_PUBLIC_GADS_ID = "AW-0000000000";
++    process.env.NEXT_PUBLIC_GADS_HOLD_LABEL = "TestOnly";
++    trackNumberHeld(win as never);
++    applyConsent("denied", win as never);
++    trackNumberHeld(win as never);
++    applyConsent("granted", win as never);
++    assert.equal(calls.filter(([kind]) => kind === "event").length, 0);
++    trackNumberHeld(win as never);
++    applyConsent("denied", win as never);
++    trackNumberHeld(win as never);
++    assert.deepEqual(calls.filter(([kind]) => kind === "event"), [
++      ["event", "generate_lead", { method: "number_picker", send_to: "G-TEST000001" }],
++      ["event", "conversion", { send_to: "AW-0000000000/TestOnly" }],
++    ]);
++    applyConsent("granted", win as never);
++    process.env.NEXT_PUBLIC_GA4_ID = "invalid";
++    delete process.env.NEXT_PUBLIC_GADS_HOLD_LABEL;
++    trackNumberHeld(win as never);
++    assert.equal(calls.filter(([kind]) => kind === "event").length, 2);
++  } finally {
++    for (const key of keys) {
++      if (saved[key] === undefined) delete process.env[key];
++      else process.env[key] = saved[key];
++    }
++  }
++});
++
++test("page metadata excludes query, fragment and referring URL before configuration", () => {
++  const js = tagBootstrap({ ga4: "G-TEST000001" });
++  const index = js.indexOf('gtag("set",{page_location:location.origin+location.pathname,page_referrer:""})');
++  assert.ok(index > 0 && index < js.indexOf('gtag("config"'));
++});

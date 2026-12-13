@@ -1,8 +1,9 @@
 // A Stripe return URL alone cannot establish a payment or a number assignment.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { formatNanp, NANP_E164 } from "@mimt/shared";
 import { api } from "../api/client";
+import { PendingActivation } from "./PendingActivation";
 import { useSession } from "../auth/SessionProvider";
 import { needsBusinessSetup } from "../lib/bizSetup";
 import { useI18n } from "../i18n/I18nProvider";
@@ -18,7 +19,8 @@ export function BillingResult({ outcome }: { outcome: "success" | "cancel" }) {
   if (outcome === "cancel") {
     return (
       <section className="card">
-        <h1 className="card__title">{fr ? "Paiement annulé" : "Payment cancelled"}</h1>
+        <h1 className="card__title">{fr ? "Retour après annulation" : "Back from cancelled checkout"}</h1>
+        {hold ? <p>{fr ? "Vérifiez votre compte avant tout nouveau paiement." : "Check your account before paying again."}</p> : null}
         <Link className="btn btn--primary" to={hold ? "/numero" : "/compte"}>
           {fr ? "Revenir" : "Go back"}
         </Link>
@@ -30,7 +32,7 @@ export function BillingResult({ outcome }: { outcome: "success" | "cancel" }) {
   return (
     <section className="card">
       <h1 className="card__title">{fr ? "Retour du paiement" : "Back from checkout"}</h1>
-      {hold ? <Activation key={me?.account.id} hold={hold} /> : (
+      {hold ? <Activation key={me?.account.id + ":" + me?.user?.id} hold={hold} /> : (
         <p>{fr ? "Consultez votre compte pour vérifier votre forfait." : "Check your account for your current plan."}</p>
       )}
       <Link className="btn btn--ghost" to="/compte#forfait">
@@ -57,6 +59,8 @@ function Activation({ hold }: { hold: PendingHold }) {
   const { lang, t } = useI18n();
   const fr = lang === "fr";
   const [converted, setConverted] = useState<string | null>(null);
+  const expected = useRef<string | null>(null);
+  const [checkout, setCheckout] = useState(false);
   const [check, setCheck] = useState<Check>("checking");
   const [attempt, setAttempt] = useState(0);
   const active = converted && me?.numbers.some((n) =>
@@ -80,13 +84,19 @@ function Activation({ hold }: { hold: PendingHold }) {
     }, 60_000);
     const finish = (result: "error" | "ended") => {
       window.clearTimeout(deadline);
+      setConverted(null);
+      setCheckout(false);
       setCheck(result);
     };
     const poll = async () => {
       try {
         const info = await api.numberHold(hold.id, hold.token);
         if (stopped) return;
-        if (info.id !== hold.id || !NANP_E164.test(info.e164)) return finish("error");
+        if (info.id !== hold.id || !NANP_E164.test(info.e164) ||
+          (expected.current && expected.current !== info.e164)) return finish("error");
+        expected.current = info.e164;
+        if (info.status !== "converted") setConverted(null);
+        setCheckout(info.status === "checkout");
         if (info.status === "converted") {
           await refreshMe();
           if (stopped) return;
@@ -124,9 +134,12 @@ function Activation({ hold }: { hold: PendingHold }) {
       ) : (
         <>
           <p>{messages[check]}</p>
+          {checkout && me?.user?.id && me.account.id ? (
+            <PendingActivation accountId={me.account.id} userId={me.user.id} />
+          ) : null}
           {check !== "checking" ? (
             <>
-              <p>{fr ? "Vérifiez votre compte avant tout nouveau paiement." : "Check your account before paying again."}</p>
+              {!checkout ? <p>{fr ? "Vérifiez votre compte avant tout nouveau paiement." : "Check your account before paying again."}</p> : null}
               <button type="button" className="btn btn--ghost" onClick={() => {
                 setCheck("checking");
                 setAttempt((n) => n + 1);

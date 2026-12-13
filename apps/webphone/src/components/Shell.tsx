@@ -76,7 +76,7 @@ export function Shell() {
   // « Pilote MIMT »: a navigation with a new pilotRun remounts the page so it shows what was just changed.
   const pilotRun = (useLocation().state as { pilotRun?: number } | null)?.pilotRun ?? 0;
   return (
-    <AdsProvider>
+    <AdsProvider key={JSON.stringify([me?.account.id, me?.user.id])}>
       <div className="app">
         <a href="#main" className="skip-link">
           {t("nav.skip")}
