@@ -18,11 +18,13 @@ def type_code(value):
     fields = [n for n in tree() if n.get("class") == "android.widget.EditText"]
     assert len(fields) == 1 and fields[0].get('text','') in ('','514')
     ui.press(fields[0])
-    time.sleep(.8)
-    ui.adb("shell", "input", "text", value)
-    time.sleep(.8)
-    assert any(n.get('class')=='android.widget.EditText' and n.get('text')==value
-               for n in tree())
+    time.sleep(2)
+    assert any(n.get("class")=="android.widget.EditText" and n.get("focused")=="true" for n in tree())
+    for i,digit in enumerate(value):
+        ui.adb("shell", "input", "keyevent", "KEYCODE_"+digit)
+        time.sleep(.55)
+        assert any(n.get("class")=="android.widget.EditText" and n.get("text")==value[:i+1]
+                   for n in tree()), "Typed prefix not retained at position "+str(i+1)
 
 def verify():
     ui.OUTPUT.mkdir(exist_ok=True)
