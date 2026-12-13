@@ -566,6 +566,51 @@ describe("PBX through the Twilio webhooks", () => {
     expect(await ctx.repo.getCallBySid("CA-int-1")).toMatchObject({ kind: "app", toNumber: "ext:101" });
   });
 
+  it("resolves duplicate extensions only in the selected business, including 4-digit ring groups", async () => {
+    const a = await makeBusiness(ctx);
+    const b = await makeBusiness(ctx, { did: "+15145550101" });
+    await ctx.repo.pbx.addMember({
+      businessId: b.business.id, userId: a.owner.user.id, email: "other@test.ca", role: "member", status: "active", invitedBy: b.owner.user.id,
+    });
+    await ctx.repo.pbx.createRingGroup({
+      businessId: b.business.id, name: "Sales", number: "2200", strategy: "sequential", memberExtensionIds: [b.ext.id],
+      timeoutS: 5, overflow: null, scheduleId: null,
+    });
+    for (const n of ["101", "2200"]) {
+      const sid = "CA-scoped-" + n;
+      const res = await twilioPost(ctx, "/webhooks/twilio/voice/outbound", {
+        CallSid: sid, From: `client:${a.owner.user.id}`, To: "mimt-extension", MimtBusinessId: b.business.id, MimtExtension: n,
+      });
+      expect(res.body).toContain(`<Client>${b.staff.user.id}</Client>`);
+      expect(res.body).not.toContain(a.staff.user.id);
+      expect(await ctx.repo.getCallBySid(sid)).toMatchObject({
+        kind: "app", toNumber: "ext:" + n, telecomAccountId: b.business.telecomAccountId,
+      });
+    }
+  });
+
+  it("never falls back from a scoped request to an unrelated extension, phone number or service code", async () => {
+    const { owner, business } = await makeBusiness(ctx);
+    const other = await makeBusiness(ctx, { did: "+15145550101" });
+    const base = { From: `client:${owner.user.id}`, To: "mimt-extension" };
+    const attempts: Record<string, string>[] = [
+      { MimtExtension: "101" }, { MimtBusinessId: business.id },
+      { MimtBusinessId: other.business.id, MimtExtension: "101" },
+      ...["102", "911", "1911", "933", "988", "411", "+15145550101"].map((n) => ({ MimtBusinessId: business.id, MimtExtension: n })),
+    ];
+    for (const [i, params] of attempts.entries()) {
+      const sid = "CA-refused-" + i;
+      const res = await twilioPost(ctx, "/webhooks/twilio/voice/outbound", { ...base, ...params, CallSid: sid });
+      expect(res.body).toContain("<Hangup");
+      expect(res.body).not.toContain("<Dial");
+      expect(await ctx.repo.getCallBySid(sid)).toBeNull();
+    }
+    const emergency = await twilioPost(ctx, "/webhooks/twilio/voice/outbound", {
+      ...base, To: "9-1-1", CallSid: "CA-emergency-business", MimtExtension: "101", MimtBusinessId: business.id,
+    });
+    expect(emergency.body).toContain("<Number>911</Number>");
+  });
+
   it("runs the signed Twilio hold queue end-to-end and lets an authorized group member dequeue", async () => {
     const { business, owner, staff, ext, didNumber } = await makeBusiness(ctx);
     const asset = await ctx.repo.audio.create({ businessId: business.id, name: "Musique d'attente", kind: "hold_music", contentType: "audio/mpeg", audioBytes: Buffer.from("ID3-test-audio") });

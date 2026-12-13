@@ -38,6 +38,12 @@ export const CANADIAN_AREA_CODES: Readonly<Record<string, Province>> = {
   "867": "YT",
 };
 
+/** Exact selection input. Never turn a phone number or a place into an area code. */
+export function isCanadianAreaCode(value: unknown): value is string {
+  return typeof value === "string" && value.length === 3 && /^[2-9][0-9]{2}$/.test(value)
+    && Object.prototype.hasOwnProperty.call(CANADIAN_AREA_CODES, value);
+}
+
 export interface PlaceAreaCodes {
   label: { fr: string; en: string };
   areaCodes: readonly string[];

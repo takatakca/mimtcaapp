@@ -19,36 +19,43 @@ const POOL_LABEL: Record<"outboundMinutes" | "inboundMinutes" | "messages", TKey
 };
 
 export function BusinessOverview() {
-  const { t } = useI18n();
-  const { id } = useBusiness();
-  const usage = useAsync(() => api.businessUsage(id), [id]);
-
+  const { canAdmin } = useBusiness();
   return (
     <>
       <div className="grid grid--2">
-        <section className="card" aria-labelledby="pool-h">
-          <h2 id="pool-h" className="card__title">
-            {t("biz.usage")}
-          </h2>
-          <ErrorNote error={usage.error} onRetry={usage.reload} />
-          {usage.loading ? <Loading /> : null}
-          {usage.data ? (
-            <>
-              <p className="muted small">{t("biz.usageHint", { seats: usage.data.seats })}</p>
-              {(["outboundMinutes", "inboundMinutes", "messages"] as const).map((k) => {
-                const { used, cap } = usage.data!.pooled[k];
-                const percent = usagePercent(used, cap);
-                return <UsageBar key={k} label={t(POOL_LABEL[k])} used={used} cap={cap} percent={percent} level={usageLevel(percent)} />;
-              })}
-              <p className="muted small">{t("biz.concurrent", { count: usage.data.pooled.concurrentCalls.cap })}</p>
-            </>
-          ) : null}
-        </section>
+        {canAdmin ? <UsageCard /> : null}
         <SeatsCard />
       </div>
       <CallReview />
       <RecordingCard />
     </>
+  );
+}
+
+function UsageCard() {
+  const { t } = useI18n();
+  const { id } = useBusiness();
+  const usage = useAsync(() => api.businessUsage(id), [id]);
+
+  return (
+    <section className="card" aria-labelledby="pool-h">
+      <h2 id="pool-h" className="card__title">
+        {t("biz.usage")}
+      </h2>
+      <ErrorNote error={usage.error} onRetry={usage.reload} />
+      {usage.loading ? <Loading /> : null}
+      {usage.data ? (
+        <>
+          <p className="muted small">{t("biz.usageHint", { seats: usage.data.seats })}</p>
+          {(["outboundMinutes", "inboundMinutes", "messages"] as const).map((k) => {
+            const { used, cap } = usage.data!.pooled[k];
+            const percent = usagePercent(used, cap);
+            return <UsageBar key={k} label={t(POOL_LABEL[k])} used={used} cap={cap} percent={percent} level={usageLevel(percent)} />;
+          })}
+          <p className="muted small">{t("biz.concurrent", { count: usage.data.pooled.concurrentCalls.cap })}</p>
+        </>
+      ) : null}
+    </section>
   );
 }
 

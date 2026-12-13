@@ -39,4 +39,19 @@ describe("sign-in code by text or by voice call", () => {
     fireEvent.click(screen.getByRole("button", { name: /^(envoyer|send)/i }));
     await waitFor(() => expect(otpStart).toHaveBeenCalledWith("+15145550123", "sms"));
   });
+
+  it("rejects mixed phone input and lets the user correct the number after a simulated send", async () => {
+    mount();
+    const input = document.getElementById("otp-phone")!;
+    fireEvent.change(input, {target: {value: "x5145550123"}});
+    fireEvent.click(screen.getByRole("button", { name: /^(envoyer|send)/i }));
+    expect(otpStart).not.toHaveBeenCalled();
+    fireEvent.change(input, {target: {value: "514 555-0123"}});
+    fireEvent.click(screen.getByRole("button", { name: /^(envoyer|send)/i }));
+    await screen.findByRole("status");
+    fireEvent.click(screen.getByRole("button", { name: /changer de numéro|change phone number/i }));
+    expect(document.getElementById("otp-code")).toBeNull();
+    expect(document.getElementById("otp-phone")).not.toBeNull();
+    expect(otpStart).toHaveBeenCalledTimes(1);
+  });
 });

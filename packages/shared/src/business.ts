@@ -19,6 +19,14 @@ export function isValidExtension(ext: string): boolean {
   return true;
 }
 
+/** An older voice webhook must reject this destination rather than dial an unscoped extension. */
+export const BUSINESS_EXTENSION_DESTINATION = "mimt-extension";
+
+/** A business shortcut must never capture a service code, including a 1 or PBX 9 prefix. */
+export function isDialableBusinessExtension(ext: string): boolean {
+  return isValidExtension(ext) && !/^[19]?(?:[2-9]11|112|933|988|999)$/.test(ext);
+}
+
 /** Bilingual text, French first (Charter of the French language). */
 export interface BilingualText {
   fr: string;

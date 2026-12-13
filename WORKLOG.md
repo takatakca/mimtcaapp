@@ -1,3 +1,17 @@
+2026-12-13 | OpenAI Codex | codex/mimt-consentement-20261213 → PR #196 | blocage de la publication, code vérifié localement | Corriger les mentions des forfaits publicitaires et les mesures après refus | Vérifier les sept conditions avant toute soumission.
+
+2026-12-13 | OpenAI Codex | codex/mimt-validation-mobile-20261213 → PR #194 | vérification de l’intégration | Avis de message vocal ordinaire, continuité du retour, inscription isolée | Vérifier les six paquets et le déploiement.
+
+2026-12-13 | OpenAI Codex | codex/mimt-mobile-stores-20261213 → PR #194 | PR #194 • en vérification | Vérifier la ligne native, mettre fin à l’attente et dégager le titre SMS | Vérifier le dernier paquet Android.
+
+2026-12-13 | OpenAI Codex | codex/mimt-controles-clients-20261213 | done • production bloquée | Attribution explicite dans le portail pour le premier numéro d’un forfait existant | Vérifier l’état du service et le même numéro sur le profil après activation autorisée.
+
+2026-12-13 | OpenAI Codex | codex/mimt-mobile-stores-20261213 → PR #194 | PR #194 • validation en cours | États d’attribution et suppression, accès Affaires, postes par entreprise, choix cohérent des forfaits | Vérifier les huit écrans par variante et la reprise des services.
+
+2026-12-13 | OpenAI Codex | codex/mimt-mobile-stores-20261213 → PR #194 | PR #194 • en vérification | Indicatif canadien à trois chiffres seulement sur toutes les interfaces | Refaire les preuves depuis ce changement.
+
+2026-12-13 | OpenAI Codex | codex/mimt-mobile-stores-20261213 | done • publication bloquée par la signature | Douze fiches mobiles, parcours natifs par ligne, diagnostic et 200 tests | Vérifier les six émulateurs et la production dans le journal de la PR mobile.
+
 2026-12-13 | OpenAI Codex | codex/mimt-envoi-visible → PR #192 dans #191 | PR #192 • CI réussie | Éviter que les boutons flottants masquent Envoyer dans le portail | Vérifier la révision du portail public après la PR #191.
 
 2026-12-13 | OpenAI Codex | codex/mimt-20261213 → PR #191 | PR #191 • signature Play bloquée | Six offres, calculateur, appels et textos par identifiant, historique par contact, statistiques par ligne, six profils Android | Vérifier CI, versions publiques, appareils et accès. Voir docs/MIMT-COMPARATIF-2026-12-13.md.

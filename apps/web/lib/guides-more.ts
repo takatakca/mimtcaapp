@@ -859,7 +859,7 @@ const areaCode: Guide = {
             {
               h2: "Avec MIMT",
               p: [
-                `Le sélecteur de numéros de MIMT cherche en direct les numéros libres pour toutes les régions du Québec et du Canada, et vous dit clairement si un indicatif est épuisé. Le numéro choisi est réservé 10 minutes pendant que vous créez votre compte. Voir nos pages [Montréal](${r("fr", "cityMontreal")}), [Québec](${r("fr", "cityQuebec")}), [Laval](${r("fr", "cityLaval")}) et [Gatineau](${r("fr", "cityGatineau")}). Les numéros libérés chez MIMT passent 90 jours en quarantaine avant d'être réattribués.`,
+                `Entrez les trois chiffres d’un indicatif canadien dans le sélecteur MIMT. Seuls les numéros disponibles pour cet indicatif apparaissent. Le numéro choisi est réservé 10 minutes pendant que vous créez votre compte. Voir nos pages [Montréal](${r("fr", "cityMontreal")}), [Québec](${r("fr", "cityQuebec")}), [Laval](${r("fr", "cityLaval")}) et [Gatineau](${r("fr", "cityGatineau")}). Les numéros libérés chez MIMT passent 90 jours en quarantaine avant d'être réattribués.`,
               ],
             },
           ],
@@ -943,7 +943,7 @@ const areaCode: Guide = {
             {
               h2: "With MIMT",
               p: [
-                `MIMT's number picker searches live for free numbers in every region of Québec and Canada, and tells you clearly when an area code is sold out. The number you pick is held for 10 minutes while you create your account. See our [Montréal](${r("en", "cityMontreal")}), [Québec City](${r("en", "cityQuebec")}), [Laval](${r("en", "cityLaval")}) and [Gatineau](${r("en", "cityGatineau")}) pages. Numbers released at MIMT spend 90 days in quarantine before they are reassigned.`,
+                `Enter a three-digit Canadian area code in the MIMT number picker. The results show only numbers available for that area code. The number you pick is held for 10 minutes while you create your account. See our [Montréal](${r("en", "cityMontreal")}), [Québec City](${r("en", "cityQuebec")}), [Laval](${r("en", "cityLaval")}) and [Gatineau](${r("en", "cityGatineau")}) pages. Numbers released at MIMT spend 90 days in quarantine before they are reassigned.`,
               ],
             },
           ],

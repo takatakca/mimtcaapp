@@ -68,7 +68,7 @@ function cityCopy(key: CityKey, lang: Lang): LandingCopy {
       sections: [
         {
           h2: `Les indicatifs de ${city}`,
-          p: `À ${city}, les numéros locaux commencent par ${codesText(codes, "fr")}. Le sélecteur de numéros montre en direct ceux qui sont libres chez notre fournisseur; si un indicatif est épuisé, il vous propose le plus proche et vous le dit clairement.`,
+          p: `À ${city}, les numéros locaux commencent par ${codesText(codes, "fr")}. Entrez un indicatif de trois chiffres pour voir les numéros disponibles avec cet indicatif. Si la liste est vide, vous pouvez en essayer un autre.`,
         },
         {
           h2: "Comment ça fonctionne",
@@ -120,7 +120,7 @@ function cityCopy(key: CityKey, lang: Lang): LandingCopy {
     sections: [
       {
         h2: `${city} area codes`,
-        p: `Local ${city} numbers start with ${codesText(codes, "en")}. The number picker shows live which ones our carrier has free; if an area code is sold out, it offers the closest one and tells you so.`,
+        p: `Local ${city} numbers start with ${codesText(codes, "en")}. Enter a three-digit area code to see numbers available for that code. If the list is empty, you can try another area code.`,
       },
       {
         h2: "How it works",

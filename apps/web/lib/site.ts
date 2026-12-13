@@ -45,7 +45,8 @@ export const PRIVACY_OFFICER = {
   en: "Pierre Lévesque",
 } as const;
 
-/** Date shown as « Dernière mise à jour » on the privacy policy, the terms and the 9-1-1 notice. */
+/** The privacy disclosure was updated separately from the terms and 9-1-1 notice. */
+export const PRIVACY_LEGAL_UPDATED = { iso: "2026-12-13", fr: "13 décembre 2026", en: "December 13, 2026" } as const;
 export const LEGAL_UPDATED = { iso: "2026-10-30", fr: "30 octobre 2026", en: "October 30, 2026" } as const;
 
 /** Every page, with its French and English path (trailing slash: static export writes folders). */

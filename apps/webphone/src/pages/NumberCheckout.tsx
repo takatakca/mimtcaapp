@@ -1,17 +1,18 @@
 // /numero: finish the number picked on mimt.ca (live picker). Hold → sign in → 9-1-1 address → plan → Stripe.
 // The number is bought by the API when Stripe confirms the payment (services/numberProvisioning.ts).
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
-import { formatCad, formatNanp, PLANS, type PaidPlanCode } from "@mimt/shared";
+import { formatCad, formatNanp, NANP_E164, PLANS, type PaidPlanCode } from "@mimt/shared";
 import { api } from "../api/client";
-import { toErrorKey } from "../api/errors";
+import { ApiClientError, toErrorKey } from "../api/errors";
 import { useSession } from "../auth/SessionProvider";
-import { ErrorNote, Loading, Wordmark } from "../components/ui";
+import { NumberLookup } from "../components/NumberLookup";
+import { Loading, Wordmark } from "../components/ui";
 import { useI18n } from "../i18n/I18nProvider";
 import type { TKey } from "../i18n/core";
+import { withDeadline } from "../lib/numberAssignment";
 import { clearPendingHold, pendingHold, takeHoldFromHash, type PendingHold } from "../lib/numberHold";
 import { useAsync } from "../lib/useAsync";
-import { needsBusinessSetup } from "../lib/bizSetup";
 import { E911Section } from "./Account";
 import { IntervalToggle, PlanPrice, intervalPrice, type BillingInterval } from "../components/IntervalToggle";
 import { LanguageSwitch } from "./LanguageSwitch";
@@ -31,50 +32,105 @@ function useCountdown(expiresAt: string | undefined): number {
 }
 
 export function NumberCheckout() {
-  const { status, me, businesses } = useSession();
+  const { status, me } = useSession();
   const { locale, t } = useI18n();
   const fr = locale === "fr-CA";
   const lang = fr ? "fr" : "en";
   const navigate = useNavigate();
   const [hold] = useState<PendingHold | null>(() => takeHoldFromHash() ?? pendingHold());
-  const info = useAsync(() => (hold ? api.numberHold(hold.id, hold.token) : Promise.resolve(null)), [hold?.id]);
+  const info = useAsync(() => (
+    hold ? withDeadline(api.numberHold(hold.id, hold.token), 12_000) : Promise.resolve(null)
+  ), [hold?.id]);
   const left = useCountdown(info.data?.expiresAt);
-  const [plan, setPlan] = useState<PaidPlanCode>(hold?.plan === "business" ? "business" : (hold?.plan ?? "lock"));
+  const [plan, setPlan] = useState<PaidPlanCode>(hold?.plan ?? "lock");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<TKey | null>(null);
+  const [refusal, setRefusal] = useState<TKey | null>(null);
+  const [uncertain, setUncertain] = useState(false);
+  const opening = useRef(false);
+  const account = useRef(me?.account.id);
+  useEffect(() => {
+    account.current = me?.account.id;
+    return () => { account.current = undefined; };
+  }, [me?.account.id]);
   const [interval, setBillingInterval] = useState<BillingInterval>("month");
 
-  const live = info.data && (info.data.status === "held" || info.data.status === "checkout") && left > 0;
+  // "checkout" means a checkout session already exists. Neither this page nor a cancel
+  // redirect can attest to payment. In that case offer status only, never another checkout.
+  const live = info.data?.status === "held" && Date.parse(info.data.expiresAt) > Date.now();
+  const invalid = hold && (!info.data || info.data.id !== hold.id || !NANP_E164.test(info.data.e164));
   useEffect(() => {
-    if (info.data && !live && info.data.expiresAt && left === 0 && Date.parse(info.data.expiresAt) <= Date.now()) clearPendingHold();
-  }, [info.data, live, left]);
+    if (!hold || !info.data || invalid || uncertain || busy) return;
+    if (info.data.status !== "expired" && info.data.status !== "released") return;
+    const current = pendingHold();
+    if (current?.id === hold.id && current.token === hold.token) clearPendingHold();
+  }, [hold, info.data, invalid, uncertain, busy]);
 
   if (status === "loading" || (hold && info.loading)) return <Loading />;
 
   const mm = Math.floor(left / 60);
   const ss = String(left % 60).padStart(2, "0");
-  const choices: PaidPlanCode[] = plan === "business" ? ["business", "business_pro"] : ["lock", "premium"];
+  const business = hold?.plan === "business" || hold?.plan === "business_pro";
+  const retryPlan = hold?.plan === "premium" || hold?.plan === "business_pro" ? `?plan=${hold.plan}` : "";
+  const picker = SITE + (business
+    ? (fr ? "/affaires/" : "/en/business/") + retryPlan + "#numero-affaires"
+    : (fr ? "/" : "/en/") + retryPlan + "#numero");
+  const lookup = <NumberLookup key={me?.account.id ?? "guest"} access={status === "signedIn" ? "account" : "public"} />;
+  const choices: PaidPlanCode[] = business ? ["business", "business_pro"] : ["lock", "premium"];
 
   async function pay() {
-    if (!hold) return;
+    if (!hold || !live || !info.data || opening.current || uncertain || !choices.includes(plan) || !me?.account.id) return;
+    opening.current = true;
     setBusy(true);
-    setError(null);
     try {
-      const { checkoutUrl } = await api.checkout({ plan, interval, numberHold: { id: hold.id, token: hold.token } });
-      window.location.assign(checkoutUrl);
-    } catch (e) {
-      setError(toErrorKey(e));
-      setBusy(false);
+      const fresh = await withDeadline(api.numberHold(hold.id, hold.token), 12_000);
+      const current = pendingHold();
+      if (!account.current) return;
+      if (current?.id !== hold.id || current.token !== hold.token || account.current !== me.account.id ||
+        fresh.id !== hold.id || fresh.status !== "held" || fresh.e164 !== info.data.e164 ||
+        !(Date.parse(fresh.expiresAt) > Date.now())) {
+        setUncertain(true);
+        return;
+      }
+      const { checkoutUrl } = await withDeadline(
+        api.checkout({ plan, interval, numberHold: { id: hold.id, token: hold.token } }), 30_000,
+      );
+      if (account.current === me.account.id) window.location.assign(checkoutUrl);
+    } catch (error) {
+      if (account.current && error instanceof ApiClientError && error.status && error.status < 500) {
+        setRefusal(error.code === "verification_required" ? "account.claim.phone" : toErrorKey(error));
+      }
+      // We cannot tell if a session was created. Only a read-only status check is safe.
+      if (account.current) setUncertain(true);
     }
   }
 
   let body: React.ReactNode;
-  if (!hold || info.error || !info.data) {
+  if (hold && (uncertain || info.error || invalid || info.data?.status === "checkout" ||
+    info.data?.status === "converted" || info.data?.status === "failed")) {
+    body = (
+      <>
+        <h1 className="auth__title">{fr ? "Suivi de l’activation" : "Activation status"}</h1>
+        {uncertain || invalid || info.error ? (
+          <p role="alert" className="note note--warn">{refusal ? t(refusal) : fr
+            ? "Impossible de confirmer l’état de cette réservation dans cet onglet."
+            : "We couldn’t confirm the status of this reservation in this tab."}</p>
+        ) : null}
+        <p className="auth__lead">{fr
+          ? "Vérifiez l’état du numéro dans le compte qui a lancé le paiement. Ne payez pas une deuxième fois."
+          : "Check the number in the account used for checkout. Do not pay a second time."}</p>
+        <Link className="btn btn--primary btn--block" to="/billing/success">
+          {fr ? "Vérifier l’activation sans payer" : "Check activation without paying"}
+        </Link>
+        <Link className="btn btn--ghost btn--block" to="/aide">{fr ? "Aide" : "Help"}</Link>
+      </>
+    );
+  } else if (!hold || !info.data) {
     body = (
       <>
         <h1 className="auth__title">{fr ? "Aucun numéro réservé" : "No number on hold"}</h1>
-        <p className="auth__lead">{fr ? "Choisissez votre numéro sur mimt.ca : il sera réservé 10 minutes pour vous." : "Pick your number on mimt.ca: it is held for you for 10 minutes."}</p>
-        <a className="btn btn--primary btn--block btn--lg" href={`${SITE}/${fr ? "" : "en/"}#numero`}>
+        {lookup}
+        <p className="auth__lead">{fr ? "Pour réserver un numéro pendant 10 minutes, choisissez-le sur mimt.ca." : "To hold a number for 10 minutes, choose it on mimt.ca."}</p>
+        <a className="btn btn--primary btn--block btn--lg" href={picker}>
           {fr ? "Choisir un numéro" : "Pick a number"}
         </a>
       </>
@@ -84,23 +140,14 @@ export function NumberCheckout() {
       <>
         <h1 className="auth__title">{fr ? "La réservation a pris fin" : "The hold has ended"}</h1>
         <p className="auth__lead">
-          {info.data.status === "converted"
-            ? fr
-              ? "Ce numéro est déjà activé sur un compte."
-              : "This number is already active on an account."
-            : fr
-              ? "Le numéro est retourné dans la liste. Vous pouvez le chercher à nouveau ou en choisir un autre."
-              : "The number went back to the list. Search for it again or pick another one."}
+          {fr
+            ? "Vérifiez votre compte avant de demander un autre numéro si vous avez déjà tenté un paiement."
+            : "If you have already tried to pay, check your account before requesting another number."}
         </p>
-        {info.data.status === "converted" && status === "signedIn" && needsBusinessSetup(me, businesses) ? (
-          <Link className="btn btn--primary btn--block btn--lg" to="/affaires/nouvelle">
-            {fr ? "Configurer mon standard" : "Set up my phone system"}
-          </Link>
-        ) : (
-          <a className="btn btn--primary btn--block btn--lg" href={`${SITE}/${fr ? "" : "en/"}#numero`}>
-            {fr ? "Choisir un numéro" : "Pick a number"}
-          </a>
-        )}
+        {lookup}
+        <a className="btn btn--primary btn--block btn--lg" href={picker}>
+          {fr ? "Choisir un numéro" : "Pick a number"}
+        </a>
       </>
     );
   } else {
@@ -162,7 +209,7 @@ export function NumberCheckout() {
           </>
         ) : (
           <>
-            <p className="auth__lead">{fr ? "Étape 3 sur 3 : votre forfait. Le numéro s'active dès le paiement." : "Step 3 of 3: your plan. The number turns on as soon as you pay."}</p>
+            <p className="auth__lead">{fr ? "Étape 3 sur 3 : votre forfait. L’activation peut exiger la vérification de votre téléphone après le paiement." : "Step 3 of 3: your plan. You may need to verify your phone after payment before the number is activated."}</p>
             <IntervalToggle value={interval} onChange={setBillingInterval} />
             <fieldset className="plan-pick">
               <legend className="sr-only">{fr ? "Forfait" : "Plan"}</legend>
@@ -205,7 +252,6 @@ export function NumberCheckout() {
               <li>{fr ? "Annulable en tout temps" : "Cancel any time"}</li>
             </ul>
             <p className="field__hint">{fr ? "Paiement sécurisé par Stripe. Taxes (TPS, TVQ, 9-1-1) en sus." : "Secure payment by Stripe. Taxes (GST, QST, 9-1-1) extra."}</p>
-            <ErrorNote error={error} />
           </>
         )}
       </>

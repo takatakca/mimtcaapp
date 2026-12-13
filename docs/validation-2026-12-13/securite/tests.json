@@ -1,0 +1,29 @@
+{
+  "scope": "Tests fonctionnels locaux sur données fictives, sans essai de compte de production",
+  "revision": "a31535f77cd7503c5f789082e3c396bbeec8d5c8",
+  "passed": 61,
+  "failed": 0,
+  "skipped": 0,
+  "files": [
+    {
+      "path": "apps/api/test/notification-privacy.test.ts",
+      "passed": 2,
+      "status": "passed"
+    },
+    {
+      "path": "apps/api/test/partnerConsent.test.ts",
+      "passed": 24,
+      "status": "passed"
+    },
+    {
+      "path": "apps/api/test/security.test.ts",
+      "passed": 24,
+      "status": "passed"
+    },
+    {
+      "path": "apps/api/test/voicemailPush.test.ts",
+      "passed": 11,
+      "status": "passed"
+    }
+  ]
+}

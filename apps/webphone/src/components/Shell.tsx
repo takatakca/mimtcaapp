@@ -72,10 +72,11 @@ export function Shell() {
   const points = usePointsShell();
   const avail = availability(me?.callSettings ?? DEFAULT_CALL_SETTINGS);
   const firstBusiness = businesses[0]?.business;
+  const receptionist = businesses.find((b) => b.role === "owner" || b.role === "admin")?.business;
   // « Pilote MIMT »: a navigation with a new pilotRun remounts the page so it shows what was just changed.
   const pilotRun = (useLocation().state as { pilotRun?: number } | null)?.pilotRun ?? 0;
   return (
-    <AdsProvider>
+    <AdsProvider key={JSON.stringify([me?.account.id, me?.user.id])}>
       <div className="app">
         <a href="#main" className="skip-link">
           {t("nav.skip")}
@@ -95,9 +96,9 @@ export function Shell() {
                 <span>{t("biz.new.nav")}</span>
               </NavLink>
             ) : null}
-            {firstBusiness ? (
+            {receptionist ? (
               <NavLink
-                to={`/affaires/${firstBusiness.id}/receptionniste-ia`}
+                to={`/affaires/${encodeURIComponent(receptionist.id)}/receptionniste-ia`}
                 className={({ isActive }) => `side__link${isActive ? " is-active" : ""}`}
               >
                 <Icon name="bot" />

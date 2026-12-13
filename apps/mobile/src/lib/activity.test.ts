@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { CallRecord, ConversationDto, VoicemailDto } from "../api/types";
-import { filterActivity, recentActivity } from "./activity";
+import type { CallRecord, ConversationDto, MessageDto, VoicemailDto } from "../api/types";
+import { contactActivity, filterActivity, historyScope, recentActivity } from "./activity";
 
 const earlier = "2026-12-10T14:50:00Z";
 const now = "2026-12-10T15:10:00Z";
@@ -17,6 +17,57 @@ const voicemail: VoicemailDto = {
   id: "v", from: null, createdAt: "2026-12-10T15:00:00Z", listened: false, durationS: 25,
   transcript: "Réunion demain", audioUrl: "private-link", audioUrlExpiresAt: now,
 };
+
+describe("Contact and line history", () => {
+  const other = "+14385550125";
+  const message: MessageDto = {
+    id: "m", peer, ourNumber: line, direction: "outbound", body: "Montréal", createdAt: now,
+    status: "undelivered", segments: 1, numMedia: 1,
+  };
+  const answered: CallRecord = {
+    ...missed, missed: false, status: "completed", durationS: 30, direction: "outbound",
+    id: "y", startedAt: "2026-12-10T15:00:00Z",
+  };
+
+  it("requires an exact held line and an explicit phone peer", () => {
+    expect(historyScope(peer, line, [line])).toEqual({ peer, line });
+    expect(historyScope(peer, line, [other])).toBeNull();
+    expect(historyScope(peer, undefined, [line])).toBeNull();
+    expect(historyScope([peer], line, [line])).toBeNull();
+    expect(historyScope("911", line, [line])).toBeNull();
+    expect(historyScope("@alice", line, [line])).toBeNull();
+  });
+
+  it("merges missed calls, connected calls and messages only on the specified pair", () => {
+    const items = contactActivity({ peer, line }, [
+      message, { ...message, peer: other }, { ...message, ourNumber: other },
+    ], [
+      missed, answered, { ...answered, peer: other }, { ...missed, ourNumber: other },
+      { ...answered, ourNumber: null }, { ...answered, kind: "emergency" },
+      { ...answered, durationS: 0 }, { ...answered, status: "busy" },
+    ]);
+    expect(items.map((item) => item.kind)).toEqual(["message", "connected", "missed"]);
+    expect(items[0]).toMatchObject({ failed: true, attachment: true });
+    expect(items[1]).toMatchObject({ direction: "outbound", durationS: 30 });
+    expect(filterActivity(items, "montreal", false)).toHaveLength(1);
+  });
+
+  it("includes calls routed in-app only when both phone numbers match", () => {
+    const app: CallRecord = { ...answered, kind: "app" };
+    const items = contactActivity({ peer, line }, [], [
+      app, { ...missed, kind: "app" }, { ...app, ourNumber: other },
+      { ...app, peer: other }, { ...app, ourNumber: null }, { ...app, peer: "@alex" },
+    ]);
+    expect(items.map((item) => item.kind)).toEqual(["connected", "missed"]);
+  });
+
+  it("does not count the voicemail leg as a connected call", () => {
+    const items = contactActivity({ peer, line }, [], [
+      { ...answered, direction: "inbound", missed: true }, { ...answered, direction: "inbound", id: "z" },
+    ]);
+    expect(items.map((item) => item.kind)).toEqual(["missed", "connected"]);
+  });
+});
 
 describe("Local recent activity", () => {
   it("orders cross-channel results, omits emergency records, preserves spam and excludes private audio URLs", () => {

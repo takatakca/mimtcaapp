@@ -12,6 +12,9 @@ export interface RequestOptions {
   rawBody?: BodyInit;
   /** Send the bearer token (default true). */
   auth?: boolean;
+  /** Carrier orders must never be replayed by the automatic 401 refresh. */
+  noRetry?: boolean;
+  signal?: AbortSignal;
   query?: Record<string, string | number | undefined>;
   /** Extra request headers (e.g. X-Hold-Token for a number hold). */
   headers?: Record<string, string>;
@@ -73,6 +76,8 @@ export function createHttpClient(deps: HttpClientDeps): HttpClient {
       return await deps.fetch(url(path, opts.query), {
         method,
         headers,
+        ...(opts.signal && { signal: opts.signal }),
+        ...(opts.noRetry && { redirect: "error" }),
         body: opts.rawBody !== undefined ? opts.rawBody : opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
       });
     } catch (e) {
@@ -128,8 +133,12 @@ export function createHttpClient(deps: HttpClientDeps): HttpClient {
 
   async function request<T>(method: Method, path: string, opts: RequestOptions = {}): Promise<T> {
     const auth = opts.auth ?? true;
-    let res = await rawFetch(method, path, opts, auth ? await validAccessToken() : undefined);
-    if (auth && res.status === 401) {
+    const access = auth ? await validAccessToken() : undefined;
+    if (auth && opts.noRetry && !access) {
+      throw new ApiClientError(401, "unauthorized", "error.session", "session expired");
+    }
+    let res = await rawFetch(method, path, opts, access);
+    if (auth && !opts.noRetry && res.status === 401) {
       const token = await refresh();
       if (!token) throw new ApiClientError(401, "unauthorized", "error.session", "session expired");
       res = await rawFetch(method, path, opts, token);

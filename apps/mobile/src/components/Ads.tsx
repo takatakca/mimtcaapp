@@ -1,4 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useFocusEffect } from "expo-router";
+import { useCallState } from "../services/call";
+import { showMobileAds } from "../lib/adPlacement";
+import { Component, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { Platform, View } from "react-native";
 import { api } from "../api/client";
 import { ApiClientError } from "../api/errors";
@@ -10,6 +13,31 @@ const units = (ads: AdsSdk) => unitIds(ads, Platform.OS, (Constants.expoConfig?.
 import Constants from "expo-constants";
 import { spacing } from "../theme";
 import { Body, Button, Notice } from "./ui";
+
+// A failed advertisement must leave its surrounding screen intact.
+class AdBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  render() { return this.state.failed ? null : this.props.children; }
+}
+
+function Placement({ children }: { children: ReactNode }) {
+  const [focused, setFocused] = useState(false);
+  const { status } = useCallState();
+  useFocusEffect(useCallback(() => {
+    setFocused(true);
+    return () => setFocused(false);
+  }, []));
+  return showMobileAds(status, focused) ? <AdBoundary>{children}</AdBoundary> : null;
+}
+
+export function AdBanner() {
+  return <Placement><BannerContent /></Placement>;
+}
+
+export function RewardButton() {
+  return <Placement><RewardContent /></Placement>;
+}
 
 function useAdsReady(): boolean {
   const { me } = useSession();
@@ -27,9 +55,9 @@ function useAdsReady(): boolean {
 }
 
 /** Adaptive banner, free plans only. Renders nothing for plans with "no_ads". */
-export function AdBanner() {
+function BannerContent() {
   const ready = useAdsReady();
-  const ads = loadAdsSdk();
+  const ads = ready ? loadAdsSdk() : null;
   if (!ready || !ads) return null;
   const { BannerAd, BannerAdSize } = ads;
   return (
@@ -44,7 +72,7 @@ export function AdBanner() {
 }
 
 /** "Gagnez 10 minutes": rewarded ad, then POST /v1/rewards/claim. */
-export function RewardButton() {
+function RewardContent() {
   const { t } = useI18n();
   const { me, refreshMe } = useSession();
   const userId = me?.user.id;
@@ -56,7 +84,7 @@ export function RewardButton() {
   const unitRef = useRef("");
 
   useEffect(() => {
-    const ads = loadAdsSdk();
+    const ads = ready ? loadAdsSdk() : null;
     if (!ready || !ads) return;
     const { RewardedAd, RewardedAdEventType, AdEventType } = ads;
     unitRef.current = units(ads).rewarded;
@@ -78,7 +106,7 @@ export function RewardButton() {
       ad.addAdEventListener(AdEventType.CLOSED, () => {
         setLoaded(false);
         setBusy(false);
-        ad.load();
+        try { ad.load(); } catch { setLoaded(false); }
       }),
       ad.addAdEventListener(AdEventType.ERROR, () => {
         setLoaded(false);
@@ -101,7 +129,7 @@ export function RewardButton() {
         onPress={() => {
           setBusy(true);
           setResult(null);
-          adRef.current?.show().catch(() => {
+          void Promise.resolve().then(() => adRef.current?.show()).catch(() => {
             setBusy(false);
             setResult("failed");
           });

@@ -1,0 +1,1056 @@
+{
+  "revision": "a31535f77cd7503c5f789082e3c396bbeec8d5c8",
+  "target": "baseline",
+  "utc": "2026-12-13T03:54:26.467Z",
+  "thirdPartyNetworkPassThrough": false,
+  "tests": [
+    {
+      "lang": "fr",
+      "stage": "initial",
+      "pageLang": "fr-CA",
+      "preference": null,
+      "hasBanner": true,
+      "consent": {
+        "ad_storage": "denied",
+        "ad_user_data": "denied",
+        "ad_personalization": "denied",
+        "analytics_storage": "denied",
+        "wait_for_update": 500
+      },
+      "adNpa": null,
+      "scriptHosts": [],
+      "configs": [],
+      "overrides": [],
+      "events": [],
+      "privateMarkerInCommands": false,
+      "affiliateStored": true,
+      "cookieCount": 0,
+      "adMode": null,
+      "queuedUnits": 0,
+      "traffic": {
+        "assets": 20,
+        "externalBlocked": [],
+        "unexpectedBlocked": [
+          "GET /v1/public/ai-demo/status"
+        ],
+        "mocked": []
+      }
+    },
+    {
+      "lang": "fr",
+      "stage": "denied-hold",
+      "pageLang": "fr-CA",
+      "preference": "denied",
+      "hasBanner": false,
+      "consent": {
+        "ad_storage": "denied",
+        "ad_user_data": "denied",
+        "ad_personalization": "denied",
+        "analytics_storage": "denied"
+      },
+      "adNpa": 1,
+      "scriptHosts": [],
+      "configs": [],
+      "overrides": [],
+      "events": [
+        [
+          "generate_lead",
+          {
+            "method": "number_picker"
+          }
+        ],
+        [
+          "conversion",
+          {
+            "send_to": "AW-0000000000/TestOnly"
+          }
+        ]
+      ],
+      "privateMarkerInCommands": false,
+      "affiliateStored": true,
+      "cookieCount": 0,
+      "adMode": null,
+      "queuedUnits": 0,
+      "traffic": {
+        "assets": 20,
+        "externalBlocked": [],
+        "unexpectedBlocked": [
+          "GET /v1/public/ai-demo/status"
+        ],
+        "mocked": [
+          "GET search",
+          "POST synthetic-hold"
+        ]
+      }
+    },
+    {
+      "lang": "fr",
+      "stage": "grant-without-hold",
+      "pageLang": "fr-CA",
+      "preference": "granted",
+      "hasBanner": false,
+      "consent": {
+        "ad_storage": "granted",
+        "ad_user_data": "granted",
+        "ad_personalization": "granted",
+        "analytics_storage": "granted"
+      },
+      "adNpa": 0,
+      "scriptHosts": [
+        "pagead2.googlesyndication.com",
+        "www.googletagmanager.com"
+      ],
+      "configs": [
+        "G-TEST000001",
+        "AW-0000000000"
+      ],
+      "overrides": [],
+      "events": [
+        [
+          "generate_lead",
+          {
+            "method": "number_picker"
+          }
+        ],
+        [
+          "conversion",
+          {
+            "send_to": "AW-0000000000/TestOnly"
+          }
+        ]
+      ],
+      "privateMarkerInCommands": false,
+      "affiliateStored": true,
+      "cookieCount": 0,
+      "adMode": null,
+      "queuedUnits": 0,
+      "traffic": {
+        "assets": 20,
+        "externalBlocked": [
+          "pagead2.googlesyndication.com/pagead/js/adsbygoogle.js",
+          "www.googletagmanager.com/gtag/js"
+        ],
+        "unexpectedBlocked": [
+          "GET /v1/public/ai-demo/status"
+        ],
+        "mocked": [
+          "GET search",
+          "POST synthetic-hold",
+          "DELETE synthetic-hold"
+        ]
+      }
+    },
+    {
+      "lang": "fr",
+      "stage": "granted-hold",
+      "pageLang": "fr-CA",
+      "preference": "granted",
+      "hasBanner": false,
+      "consent": {
+        "ad_storage": "granted",
+        "ad_user_data": "granted",
+        "ad_personalization": "granted",
+        "analytics_storage": "granted"
+      },
+      "adNpa": 0,
+      "scriptHosts": [
+        "pagead2.googlesyndication.com",
+        "www.googletagmanager.com"
+      ],
+      "configs": [
+        "G-TEST000001",
+        "AW-0000000000"
+      ],
+      "overrides": [],
+      "events": [
+        [
+          "generate_lead",
+          {
+            "method": "number_picker"
+          }
+        ],
+        [
+          "conversion",
+          {
+            "send_to": "AW-0000000000/TestOnly"
+          }
+        ],
+        [
+          "generate_lead",
+          {
+            "method": "number_picker"
+          }
+        ],
+        [
+          "conversion",
+          {
+            "send_to": "AW-0000000000/TestOnly"
+          }
+        ]
+      ],
+      "privateMarkerInCommands": false,
+      "affiliateStored": true,
+      "cookieCount": 0,
+      "adMode": null,
+      "queuedUnits": 0,
+      "traffic": {
+        "assets": 20,
+        "externalBlocked": [
+          "pagead2.googlesyndication.com/pagead/js/adsbygoogle.js",
+          "www.googletagmanager.com/gtag/js"
+        ],
+        "unexpectedBlocked": [
+          "GET /v1/public/ai-demo/status"
+        ],
+        "mocked": [
+          "GET search",
+          "POST synthetic-hold",
+          "DELETE synthetic-hold",
+          "GET search",
+          "POST synthetic-hold"
+        ]
+      }
+    },
+    {
+      "lang": "fr",
+      "stage": "withdrawn-hold",
+      "pageLang": "fr-CA",
+      "preference": "denied",
+      "hasBanner": false,
+      "consent": {
+        "ad_storage": "denied",
+        "ad_user_data": "denied",
+        "ad_personalization": "denied",
+        "analytics_storage": "denied"
+      },
+      "adNpa": 1,
+      "scriptHosts": [
+        "pagead2.googlesyndication.com",
+        "www.googletagmanager.com"
+      ],
+      "configs": [
+        "G-TEST000001",
+        "AW-0000000000"
+      ],
+      "overrides": [],
+      "events": [
+        [
+          "generate_lead",
+          {
+            "method": "number_picker"
+          }
+        ],
+        [
+          "conversion",
+          {
+            "send_to": "AW-0000000000/TestOnly"
+          }
+        ],
+        [
+          "generate_lead",
+          {
+            "method": "number_picker"
+          }
+        ],
+        [
+          "conversion",
+          {
+            "send_to": "AW-0000000000/TestOnly"
+          }
+        ],
+        [
+          "generate_lead",
+          {
+            "method": "number_picker"
+          }
+        ],
+        [
+          "conversion",
+          {
+            "send_to": "AW-0000000000/TestOnly"
+          }
+        ]
+      ],
+      "privateMarkerInCommands": false,
+      "affiliateStored": true,
+      "cookieCount": 0,
+      "adMode": null,
+      "queuedUnits": 0,
+      "traffic": {
+        "assets": 20,
+        "externalBlocked": [
+          "pagead2.googlesyndication.com/pagead/js/adsbygoogle.js",
+          "www.googletagmanager.com/gtag/js"
+        ],
+        "unexpectedBlocked": [
+          "GET /v1/public/ai-demo/status"
+        ],
+        "mocked": [
+          "GET search",
+          "POST synthetic-hold",
+          "DELETE synthetic-hold",
+          "GET search",
+          "POST synthetic-hold",
+          "DELETE synthetic-hold",
+          "GET search",
+          "POST synthetic-hold"
+        ]
+      }
+    },
+    {
+      "lang": "fr",
+      "stage": "denied-reload",
+      "pageLang": "fr-CA",
+      "preference": "denied",
+      "hasBanner": false,
+      "consent": {
+        "ad_storage": "denied",
+        "ad_user_data": "denied",
+        "ad_personalization": "denied",
+        "analytics_storage": "denied",
+        "wait_for_update": 500
+      },
+      "adNpa": null,
+      "scriptHosts": [],
+      "configs": [],
+      "overrides": [],
+      "events": [],
+      "privateMarkerInCommands": false,
+      "affiliateStored": true,
+      "cookieCount": 0,
+      "adMode": null,
+      "queuedUnits": 0,
+      "traffic": {
+        "assets": 40,
+        "externalBlocked": [
+          "pagead2.googlesyndication.com/pagead/js/adsbygoogle.js",
+          "www.googletagmanager.com/gtag/js"
+        ],
+        "unexpectedBlocked": [
+          "GET /v1/public/ai-demo/status",
+          "GET /v1/public/ai-demo/status"
+        ],
+        "mocked": [
+          "GET search",
+          "POST synthetic-hold",
+          "DELETE synthetic-hold",
+          "GET search",
+          "POST synthetic-hold",
+          "DELETE synthetic-hold",
+          "GET search",
+          "POST synthetic-hold"
+        ]
+      }
+    },
+    {
+      "lang": "fr",
+      "stage": "granted-reload",
+      "pageLang": "fr-CA",
+      "preference": "granted",
+      "hasBanner": false,
+      "consent": {
+        "ad_storage": "granted",
+        "ad_user_data": "granted",
+        "ad_personalization": "granted",
+        "analytics_storage": "granted",
+        "wait_for_update": 500
+      },
+      "adNpa": 0,
+      "scriptHosts": [
+        "pagead2.googlesyndication.com",
+        "www.googletagmanager.com"
+      ],
+      "configs": [
+        "G-TEST000001",
+        "AW-0000000000"
+      ],
+      "overrides": [],
+      "events": [],
+      "privateMarkerInCommands": false,
+      "affiliateStored": true,
+      "cookieCount": 0,
+      "adMode": null,
+      "queuedUnits": 0,
+      "traffic": {
+        "assets": 60,
+        "externalBlocked": [
+          "pagead2.googlesyndication.com/pagead/js/adsbygoogle.js",
+          "www.googletagmanager.com/gtag/js",
+          "pagead2.googlesyndication.com/pagead/js/adsbygoogle.js",
+          "www.googletagmanager.com/gtag/js",
+          "pagead2.googlesyndication.com/pagead/js/adsbygoogle.js",
+          "www.googletagmanager.com/gtag/js"
+        ],
+        "unexpectedBlocked": [
+          "GET /v1/public/ai-demo/status",
+          "GET /v1/public/ai-demo/status",
+          "GET /v1/public/ai-demo/status"
+        ],
+        "mocked": [
+          "GET search",
+          "POST synthetic-hold",
+          "DELETE synthetic-hold",
+          "GET search",
+          "POST synthetic-hold",
+          "DELETE synthetic-hold",
+          "GET search",
+          "POST synthetic-hold"
+        ]
+      }
+    },
+    {
+      "lang": "fr",
+      "stage": "withdrawn-other-tab-hold",
+      "pageLang": "fr-CA",
+      "preference": "denied",
+      "hasBanner": false,
+      "consent": {
+        "ad_storage": "granted",
+        "ad_user_data": "granted",
+        "ad_personalization": "granted",
+        "analytics_storage": "granted",
+        "wait_for_update": 500
+      },
+      "adNpa": 0,
+      "scriptHosts": [
+        "pagead2.googlesyndication.com",
+        "www.googletagmanager.com"
+      ],
+      "configs": [
+        "G-TEST000001",
+        "AW-0000000000"
+      ],
+      "overrides": [],
+      "events": [
+        [
+          "generate_lead",
+          {
+            "method": "number_picker"
+          }
+        ],
+        [
+          "conversion",
+          {
+            "send_to": "AW-0000000000/TestOnly"
+          }
+        ]
+      ],
+      "privateMarkerInCommands": false,
+      "affiliateStored": true,
+      "cookieCount": 0,
+      "adMode": null,
+      "queuedUnits": 0,
+      "traffic": {
+        "assets": 80,
+        "externalBlocked": [
+          "pagead2.googlesyndication.com/pagead/js/adsbygoogle.js",
+          "www.googletagmanager.com/gtag/js",
+          "pagead2.googlesyndication.com/pagead/js/adsbygoogle.js",
+          "www.googletagmanager.com/gtag/js",
+          "pagead2.googlesyndication.com/pagead/js/adsbygoogle.js",
+          "www.googletagmanager.com/gtag/js",
+          "pagead2.googlesyndication.com/pagead/js/adsbygoogle.js",
+          "www.googletagmanager.com/gtag/js"
+        ],
+        "unexpectedBlocked": [
+          "GET /v1/public/ai-demo/status",
+          "GET /v1/public/ai-demo/status",
+          "GET /v1/public/ai-demo/status",
+          "GET /v1/public/ai-demo/status"
+        ],
+        "mocked": [
+          "GET search",
+          "POST synthetic-hold",
+          "DELETE synthetic-hold",
+          "GET search",
+          "POST synthetic-hold",
+          "DELETE synthetic-hold",
+          "GET search",
+          "POST synthetic-hold",
+          "GET search",
+          "POST synthetic-hold"
+        ]
+      }
+    },
+    {
+      "lang": "fr",
+      "stage": "invalid-reload",
+      "pageLang": "fr-CA",
+      "preference": "invalid",
+      "hasBanner": true,
+      "consent": {
+        "ad_storage": "denied",
+        "ad_user_data": "denied",
+        "ad_personalization": "denied",
+        "analytics_storage": "denied",
+        "wait_for_update": 500
+      },
+      "adNpa": null,
+      "scriptHosts": [],
+      "configs": [],
+      "overrides": [],
+      "events": [],
+      "privateMarkerInCommands": false,
+      "affiliateStored": true,
+      "cookieCount": 0,
+      "adMode": null,
+      "queuedUnits": 0,
+      "traffic": {
+        "assets": 100,
+        "externalBlocked": [
+          "pagead2.googlesyndication.com/pagead/js/adsbygoogle.js",
+          "www.googletagmanager.com/gtag/js",
+          "pagead2.googlesyndication.com/pagead/js/adsbygoogle.js",
+          "www.googletagmanager.com/gtag/js",
+          "pagead2.googlesyndication.com/pagead/js/adsbygoogle.js",
+          "www.googletagmanager.com/gtag/js",
+          "pagead2.googlesyndication.com/pagead/js/adsbygoogle.js",
+          "www.googletagmanager.com/gtag/js"
+        ],
+        "unexpectedBlocked": [
+          "GET /v1/public/ai-demo/status",
+          "GET /v1/public/ai-demo/status",
+          "GET /v1/public/ai-demo/status",
+          "GET /v1/public/ai-demo/status",
+          "GET /v1/public/ai-demo/status"
+        ],
+        "mocked": [
+          "GET search",
+          "POST synthetic-hold",
+          "DELETE synthetic-hold",
+          "GET search",
+          "POST synthetic-hold",
+          "DELETE synthetic-hold",
+          "GET search",
+          "POST synthetic-hold",
+          "GET search",
+          "POST synthetic-hold"
+        ]
+      }
+    },
+    {
+      "lang": "en",
+      "stage": "initial",
+      "pageLang": "en-CA",
+      "preference": null,
+      "hasBanner": true,
+      "consent": {
+        "ad_storage": "denied",
+        "ad_user_data": "denied",
+        "ad_personalization": "denied",
+        "analytics_storage": "denied",
+        "wait_for_update": 500
+      },
+      "adNpa": null,
+      "scriptHosts": [],
+      "configs": [],
+      "overrides": [],
+      "events": [],
+      "privateMarkerInCommands": false,
+      "affiliateStored": true,
+      "cookieCount": 0,
+      "adMode": null,
+      "queuedUnits": 0,
+      "traffic": {
+        "assets": 20,
+        "externalBlocked": [],
+        "unexpectedBlocked": [
+          "GET /v1/public/ai-demo/status"
+        ],
+        "mocked": []
+      }
+    },
+    {
+      "lang": "en",
+      "stage": "denied-hold",
+      "pageLang": "en-CA",
+      "preference": "denied",
+      "hasBanner": false,
+      "consent": {
+        "ad_storage": "denied",
+        "ad_user_data": "denied",
+        "ad_personalization": "denied",
+        "analytics_storage": "denied"
+      },
+      "adNpa": 1,
+      "scriptHosts": [],
+      "configs": [],
+      "overrides": [],
+      "events": [
+        [
+          "generate_lead",
+          {
+            "method": "number_picker"
+          }
+        ],
+        [
+          "conversion",
+          {
+            "send_to": "AW-0000000000/TestOnly"
+          }
+        ]
+      ],
+      "privateMarkerInCommands": false,
+      "affiliateStored": true,
+      "cookieCount": 0,
+      "adMode": null,
+      "queuedUnits": 0,
+      "traffic": {
+        "assets": 20,
+        "externalBlocked": [],
+        "unexpectedBlocked": [
+          "GET /v1/public/ai-demo/status"
+        ],
+        "mocked": [
+          "GET search",
+          "POST synthetic-hold"
+        ]
+      }
+    },
+    {
+      "lang": "en",
+      "stage": "grant-without-hold",
+      "pageLang": "en-CA",
+      "preference": "granted",
+      "hasBanner": false,
+      "consent": {
+        "ad_storage": "granted",
+        "ad_user_data": "granted",
+        "ad_personalization": "granted",
+        "analytics_storage": "granted"
+      },
+      "adNpa": 0,
+      "scriptHosts": [
+        "pagead2.googlesyndication.com",
+        "www.googletagmanager.com"
+      ],
+      "configs": [
+        "G-TEST000001",
+        "AW-0000000000"
+      ],
+      "overrides": [],
+      "events": [
+        [
+          "generate_lead",
+          {
+            "method": "number_picker"
+          }
+        ],
+        [
+          "conversion",
+          {
+            "send_to": "AW-0000000000/TestOnly"
+          }
+        ]
+      ],
+      "privateMarkerInCommands": false,
+      "affiliateStored": true,
+      "cookieCount": 0,
+      "adMode": null,
+      "queuedUnits": 0,
+      "traffic": {
+        "assets": 20,
+        "externalBlocked": [
+          "pagead2.googlesyndication.com/pagead/js/adsbygoogle.js",
+          "www.googletagmanager.com/gtag/js"
+        ],
+        "unexpectedBlocked": [
+          "GET /v1/public/ai-demo/status"
+        ],
+        "mocked": [
+          "GET search",
+          "POST synthetic-hold",
+          "DELETE synthetic-hold"
+        ]
+      }
+    },
+    {
+      "lang": "en",
+      "stage": "granted-hold",
+      "pageLang": "en-CA",
+      "preference": "granted",
+      "hasBanner": false,
+      "consent": {
+        "ad_storage": "granted",
+        "ad_user_data": "granted",
+        "ad_personalization": "granted",
+        "analytics_storage": "granted"
+      },
+      "adNpa": 0,
+      "scriptHosts": [
+        "pagead2.googlesyndication.com",
+        "www.googletagmanager.com"
+      ],
+      "configs": [
+        "G-TEST000001",
+        "AW-0000000000"
+      ],
+      "overrides": [],
+      "events": [
+        [
+          "generate_lead",
+          {
+            "method": "number_picker"
+          }
+        ],
+        [
+          "conversion",
+          {
+            "send_to": "AW-0000000000/TestOnly"
+          }
+        ],
+        [
+          "generate_lead",
+          {
+            "method": "number_picker"
+          }
+        ],
+        [
+          "conversion",
+          {
+            "send_to": "AW-0000000000/TestOnly"
+          }
+        ]
+      ],
+      "privateMarkerInCommands": false,
+      "affiliateStored": true,
+      "cookieCount": 0,
+      "adMode": null,
+      "queuedUnits": 0,
+      "traffic": {
+        "assets": 20,
+        "externalBlocked": [
+          "pagead2.googlesyndication.com/pagead/js/adsbygoogle.js",
+          "www.googletagmanager.com/gtag/js"
+        ],
+        "unexpectedBlocked": [
+          "GET /v1/public/ai-demo/status"
+        ],
+        "mocked": [
+          "GET search",
+          "POST synthetic-hold",
+          "DELETE synthetic-hold",
+          "GET search",
+          "POST synthetic-hold"
+        ]
+      }
+    },
+    {
+      "lang": "en",
+      "stage": "withdrawn-hold",
+      "pageLang": "en-CA",
+      "preference": "denied",
+      "hasBanner": false,
+      "consent": {
+        "ad_storage": "denied",
+        "ad_user_data": "denied",
+        "ad_personalization": "denied",
+        "analytics_storage": "denied"
+      },
+      "adNpa": 1,
+      "scriptHosts": [
+        "pagead2.googlesyndication.com",
+        "www.googletagmanager.com"
+      ],
+      "configs": [
+        "G-TEST000001",
+        "AW-0000000000"
+      ],
+      "overrides": [],
+      "events": [
+        [
+          "generate_lead",
+          {
+            "method": "number_picker"
+          }
+        ],
+        [
+          "conversion",
+          {
+            "send_to": "AW-0000000000/TestOnly"
+          }
+        ],
+        [
+          "generate_lead",
+          {
+            "method": "number_picker"
+          }
+        ],
+        [
+          "conversion",
+          {
+            "send_to": "AW-0000000000/TestOnly"
+          }
+        ],
+        [
+          "generate_lead",
+          {
+            "method": "number_picker"
+          }
+        ],
+        [
+          "conversion",
+          {
+            "send_to": "AW-0000000000/TestOnly"
+          }
+        ]
+      ],
+      "privateMarkerInCommands": false,
+      "affiliateStored": true,
+      "cookieCount": 0,
+      "adMode": null,
+      "queuedUnits": 0,
+      "traffic": {
+        "assets": 20,
+        "externalBlocked": [
+          "pagead2.googlesyndication.com/pagead/js/adsbygoogle.js",
+          "www.googletagmanager.com/gtag/js"
+        ],
+        "unexpectedBlocked": [
+          "GET /v1/public/ai-demo/status"
+        ],
+        "mocked": [
+          "GET search",
+          "POST synthetic-hold",
+          "DELETE synthetic-hold",
+          "GET search",
+          "POST synthetic-hold",
+          "DELETE synthetic-hold",
+          "GET search",
+          "POST synthetic-hold"
+        ]
+      }
+    },
+    {
+      "lang": "en",
+      "stage": "denied-reload",
+      "pageLang": "en-CA",
+      "preference": "denied",
+      "hasBanner": false,
+      "consent": {
+        "ad_storage": "denied",
+        "ad_user_data": "denied",
+        "ad_personalization": "denied",
+        "analytics_storage": "denied",
+        "wait_for_update": 500
+      },
+      "adNpa": null,
+      "scriptHosts": [],
+      "configs": [],
+      "overrides": [],
+      "events": [],
+      "privateMarkerInCommands": false,
+      "affiliateStored": true,
+      "cookieCount": 0,
+      "adMode": null,
+      "queuedUnits": 0,
+      "traffic": {
+        "assets": 40,
+        "externalBlocked": [
+          "pagead2.googlesyndication.com/pagead/js/adsbygoogle.js",
+          "www.googletagmanager.com/gtag/js"
+        ],
+        "unexpectedBlocked": [
+          "GET /v1/public/ai-demo/status",
+          "GET /v1/public/ai-demo/status"
+        ],
+        "mocked": [
+          "GET search",
+          "POST synthetic-hold",
+          "DELETE synthetic-hold",
+          "GET search",
+          "POST synthetic-hold",
+          "DELETE synthetic-hold",
+          "GET search",
+          "POST synthetic-hold"
+        ]
+      }
+    },
+    {
+      "lang": "en",
+      "stage": "granted-reload",
+      "pageLang": "en-CA",
+      "preference": "granted",
+      "hasBanner": false,
+      "consent": {
+        "ad_storage": "granted",
+        "ad_user_data": "granted",
+        "ad_personalization": "granted",
+        "analytics_storage": "granted",
+        "wait_for_update": 500
+      },
+      "adNpa": 0,
+      "scriptHosts": [
+        "pagead2.googlesyndication.com",
+        "www.googletagmanager.com"
+      ],
+      "configs": [
+        "G-TEST000001",
+        "AW-0000000000"
+      ],
+      "overrides": [],
+      "events": [],
+      "privateMarkerInCommands": false,
+      "affiliateStored": true,
+      "cookieCount": 0,
+      "adMode": null,
+      "queuedUnits": 0,
+      "traffic": {
+        "assets": 60,
+        "externalBlocked": [
+          "pagead2.googlesyndication.com/pagead/js/adsbygoogle.js",
+          "www.googletagmanager.com/gtag/js",
+          "pagead2.googlesyndication.com/pagead/js/adsbygoogle.js",
+          "www.googletagmanager.com/gtag/js",
+          "pagead2.googlesyndication.com/pagead/js/adsbygoogle.js",
+          "www.googletagmanager.com/gtag/js"
+        ],
+        "unexpectedBlocked": [
+          "GET /v1/public/ai-demo/status",
+          "GET /v1/public/ai-demo/status",
+          "GET /v1/public/ai-demo/status"
+        ],
+        "mocked": [
+          "GET search",
+          "POST synthetic-hold",
+          "DELETE synthetic-hold",
+          "GET search",
+          "POST synthetic-hold",
+          "DELETE synthetic-hold",
+          "GET search",
+          "POST synthetic-hold"
+        ]
+      }
+    },
+    {
+      "lang": "en",
+      "stage": "withdrawn-other-tab-hold",
+      "pageLang": "en-CA",
+      "preference": "denied",
+      "hasBanner": false,
+      "consent": {
+        "ad_storage": "granted",
+        "ad_user_data": "granted",
+        "ad_personalization": "granted",
+        "analytics_storage": "granted",
+        "wait_for_update": 500
+      },
+      "adNpa": 0,
+      "scriptHosts": [
+        "pagead2.googlesyndication.com",
+        "www.googletagmanager.com"
+      ],
+      "configs": [
+        "G-TEST000001",
+        "AW-0000000000"
+      ],
+      "overrides": [],
+      "events": [
+        [
+          "generate_lead",
+          {
+            "method": "number_picker"
+          }
+        ],
+        [
+          "conversion",
+          {
+            "send_to": "AW-0000000000/TestOnly"
+          }
+        ]
+      ],
+      "privateMarkerInCommands": false,
+      "affiliateStored": true,
+      "cookieCount": 0,
+      "adMode": null,
+      "queuedUnits": 0,
+      "traffic": {
+        "assets": 80,
+        "externalBlocked": [
+          "pagead2.googlesyndication.com/pagead/js/adsbygoogle.js",
+          "www.googletagmanager.com/gtag/js",
+          "pagead2.googlesyndication.com/pagead/js/adsbygoogle.js",
+          "www.googletagmanager.com/gtag/js",
+          "pagead2.googlesyndication.com/pagead/js/adsbygoogle.js",
+          "www.googletagmanager.com/gtag/js",
+          "pagead2.googlesyndication.com/pagead/js/adsbygoogle.js",
+          "www.googletagmanager.com/gtag/js"
+        ],
+        "unexpectedBlocked": [
+          "GET /v1/public/ai-demo/status",
+          "GET /v1/public/ai-demo/status",
+          "GET /v1/public/ai-demo/status",
+          "GET /v1/public/ai-demo/status"
+        ],
+        "mocked": [
+          "GET search",
+          "POST synthetic-hold",
+          "DELETE synthetic-hold",
+          "GET search",
+          "POST synthetic-hold",
+          "DELETE synthetic-hold",
+          "GET search",
+          "POST synthetic-hold",
+          "GET search",
+          "POST synthetic-hold"
+        ]
+      }
+    },
+    {
+      "lang": "en",
+      "stage": "invalid-reload",
+      "pageLang": "en-CA",
+      "preference": "invalid",
+      "hasBanner": true,
+      "consent": {
+        "ad_storage": "denied",
+        "ad_user_data": "denied",
+        "ad_personalization": "denied",
+        "analytics_storage": "denied",
+        "wait_for_update": 500
+      },
+      "adNpa": null,
+      "scriptHosts": [],
+      "configs": [],
+      "overrides": [],
+      "events": [],
+      "privateMarkerInCommands": false,
+      "affiliateStored": true,
+      "cookieCount": 0,
+      "adMode": null,
+      "queuedUnits": 0,
+      "traffic": {
+        "assets": 100,
+        "externalBlocked": [
+          "pagead2.googlesyndication.com/pagead/js/adsbygoogle.js",
+          "www.googletagmanager.com/gtag/js",
+          "pagead2.googlesyndication.com/pagead/js/adsbygoogle.js",
+          "www.googletagmanager.com/gtag/js",
+          "pagead2.googlesyndication.com/pagead/js/adsbygoogle.js",
+          "www.googletagmanager.com/gtag/js",
+          "pagead2.googlesyndication.com/pagead/js/adsbygoogle.js",
+          "www.googletagmanager.com/gtag/js"
+        ],
+        "unexpectedBlocked": [
+          "GET /v1/public/ai-demo/status",
+          "GET /v1/public/ai-demo/status",
+          "GET /v1/public/ai-demo/status",
+          "GET /v1/public/ai-demo/status",
+          "GET /v1/public/ai-demo/status"
+        ],
+        "mocked": [
+          "GET search",
+          "POST synthetic-hold",
+          "DELETE synthetic-hold",
+          "GET search",
+          "POST synthetic-hold",
+          "DELETE synthetic-hold",
+          "GET search",
+          "POST synthetic-hold",
+          "GET search",
+          "POST synthetic-hold"
+        ]
+      }
+    }
+  ]
+}

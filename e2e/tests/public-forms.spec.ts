@@ -169,7 +169,9 @@ for (const lang of ["fr", "en"] as const) {
     });
     await serveExport(context, []);
     await context.route("**/v1/public/numbers/search?*", async (route) => {
-      const q = new URL(route.request().url()).searchParams.get("q")!;
+      const query = new URL(route.request().url()).searchParams;
+      expect([...query.keys()]).toEqual(["areaCode"]);
+      const q = query.get("areaCode")!;
       searches.push(q);
       if (q === "438") return route.fulfill({ status: 200, contentType: "text/html", body: "Unavailable" });
       return route.fulfill({ json: {
@@ -183,6 +185,20 @@ for (const lang of ["fr", "en"] as const) {
     await page.getByRole("button", { name: fr ? "Refuser" : "Refuse", exact: true }).click();
     const picker = page.locator("#numero");
     const input = picker.locator("input");
+    await expect(input).toHaveAttribute("inputmode", "numeric");
+    await expect(input).toHaveAccessibleName(fr ? "Indicatif régional canadien" : "Canadian area code");
+    const chips = await picker.locator(".picker__chips button").allTextContents();
+    expect(chips.length).toBeGreaterThan(0);
+    expect(chips.every(c => /^[2-9][0-9]{2}$/.test(c))).toBe(true);
+    for (const bad of ["51", "Toronto", "5145", "911", "51x"]) {
+      await input.fill(bad);
+      await input.press("Enter");
+      await expect(picker.locator(".picker__status--error")).toBeVisible();
+      await expect(picker.locator(".picker__item")).toHaveCount(0);
+    }
+    await page.waitForTimeout(450);
+    expect(searches).toEqual([]);
+    await input.fill("");
     await picker.getByRole("button", { name: "514", exact: true }).click();
     await expect(picker.locator(".picker__item")).toHaveCount(1);
     await page.waitForTimeout(450); // past the 350 ms typing debounce
@@ -194,6 +210,11 @@ for (const lang of ["fr", "en"] as const) {
     await expect(picker.locator(".picker__status--error")).toBeVisible();
     await page.waitForTimeout(450);
     expect(searches).toEqual(["514", "438"]);
+    // A delayed/mislabeled backend result for 450 carries only a 514. It must not be offered.
+    await input.fill("450");
+    await expect.poll(() => searches).toEqual(["514", "438", "450"]);
+    await expect(picker.locator(".picker__status--error")).toBeVisible();
+    await expect(picker.locator(".picker__item")).toHaveCount(0);
     expect(writes).toEqual([]);
     expect(errors).toEqual([]);
   });
@@ -229,6 +250,51 @@ for (const lang of ["fr", "en"] as const) {
 
 for (const lang of ["fr", "en"] as const) {
   const fr = lang === "fr";
+  for (const code of ["lock", "premium", "business", "business_pro"] as const) {
+    test(`paid plan card ${lang} ${code} — picker and handoff match the chosen plan`, async ({ page, context }) => {
+      // Static export and in-memory responses only. Never follow the handoff or contact an API.
+      await serveExport(context, []);
+      const e164 = "+15145550199";
+      await context.route(origin + "/v1/public/numbers/search?*", (route) => route.fulfill({
+        json: { areaCodes: ["514"], numbers: [{ e164 }] },
+      }));
+      await context.route(origin + "/v1/public/numbers/holds", (route) => route.fulfill({
+        status: 201, json: {
+          id: "a1234567-1234-4abc-8def-123456789abc", token: "A".repeat(32), e164,
+          status: "held", expiresAt: new Date(Date.now() + 600_000).toISOString(),
+        },
+      }));
+      await page.addInitScript(() => {
+        localStorage.setItem("mimt.promo.v1", new Date().toISOString());
+        localStorage.setItem("mimt-ads-consent", "denied");
+      });
+      await page.goto(origin + (fr ? "/forfaits/" : "/en/plans/"));
+      const card = page.locator(`article[aria-labelledby="plan-${code}"]`);
+      const label = `${await card.locator("h3").innerText()} · ${await card.locator(".plan__price").textContent()}`;
+      await card.locator(".plan__cta").click();
+
+      const business = code.startsWith("business");
+      const path = business ? (fr ? "/affaires/" : "/en/business/") : (fr ? "/" : "/en/");
+      await expect(page).toHaveURL(`${origin}${path}?plan=${code}#numero`);
+      const picker = page.locator(business ? "#numero-affaires" : "#numero");
+      await expect(picker.getByRole("status")).toContainText(label);
+      await picker.getByRole("button", { name: "514", exact: true }).click();
+      await picker.locator(".picker__item").click();
+      await expect(picker.locator(".picker__includes strong")).toHaveText(label);
+      await expect(picker.locator(".picker__biz")).toHaveCount(business ? 1 : 0);
+      if (business) {
+        await picker.locator("#numero-affaires-biz").fill("Démo & Co");
+        await picker.locator("#numero-affaires-type").selectOption("retail");
+      }
+      const link = new URL((await picker.locator(".picker__go").getAttribute("href"))!);
+      expect(link.search).toBe("");
+      const params = new URLSearchParams(link.hash.slice(1));
+      expect(params.get("plan")).toBe(code);
+      expect(params.get("biz")).toBe(business ? "Démo & Co" : null);
+      expect(params.get("type")).toBe(business ? "retail" : null);
+    });
+  }
+
   test(`number hold ${lang} — reject proxy errors, unusable holds and duplicate submissions`, async ({ page, context }) => {
     await serveExport(context, []);
     const errors: string[] = [];

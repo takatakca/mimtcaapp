@@ -1,14 +1,16 @@
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
+import { useSession } from "../src/auth/session";
 import { DialPad } from "../src/components/DialPad";
 import { EmergencyBanner } from "../src/components/EmergencyBanner";
 import { RoundButton } from "../src/components/RoundButton";
 import { Screen } from "../src/components/ui";
 import { useI18n, type TKey } from "../src/i18n";
+import { callDetail } from "../src/lib/callDetail";
 import { formatPhone } from "../src/lib/dial";
 import { formatDuration } from "../src/lib/format";
-import { callService, useCallState, type CallStatus } from "../src/services/call";
+import { callService, useCallState, type CallSnapshot, type CallStatus } from "../src/services/call";
 import { colors, spacing } from "../src/theme";
 
 const STATUS_KEY: Record<CallStatus, TKey> = {
@@ -56,6 +58,7 @@ export default function ActiveCall() {
             {live && elapsed ? ` · ${elapsed}` : ""}
           </Text>
           {!call.available && call.status === "failed" ? <Text style={styles.status}>{t("call.devBuildOnly")}</Text> : null}
+          {!keypad && !call.emergency ? <LineContext call={call} /> : null}
           {keypad ? <Text style={styles.digits}>{digits}</Text> : null}
         </View>
 
@@ -104,6 +107,19 @@ export default function ActiveCall() {
   );
 }
 
+function LineContext({ call }: { call: CallSnapshot }) {
+  const { me } = useSession();
+  const { lang } = useI18n();
+  const detail = callDetail(call, me, lang);
+  if (!detail) return null;
+  return (
+    <>
+      <Text style={styles.line}>{detail.line}</Text>
+      {detail.plan ? <Text style={styles.plan}>{detail.plan}</Text> : null}
+    </>
+  );
+}
+
 function Control(props: { icon: React.ComponentProps<typeof RoundButton>["icon"]; label: string; onPress: () => void; active?: boolean }) {
   return (
     <View style={styles.control}>
@@ -120,6 +136,8 @@ const styles = StyleSheet.create({
   who: { alignItems: "center", marginTop: spacing.xl },
   peer: { color: colors.white, fontSize: 36, fontWeight: "700" },
   status: { color: colors.silver, fontSize: 18, marginTop: spacing.sm, textAlign: "center" },
+  line: { color: colors.cyan, fontSize: 16, fontWeight: "600", marginTop: spacing.md, textAlign: "center" },
+  plan: { color: colors.silver, fontSize: 14, marginTop: spacing.xs, textAlign: "center" },
   digits: { color: colors.cyan, fontSize: 24, marginTop: spacing.sm, letterSpacing: 2 },
   controls: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-around", rowGap: spacing.lg },
   control: { alignItems: "center", width: "25%", minWidth: 80 },

@@ -158,8 +158,8 @@ export function BusinessPage({ lang }: { lang: Lang }) {
             <h2 id="biz-number">{fr ? "Réservez le numéro de votre entreprise" : "Reserve your business number"}</h2>
             <p className="section-lead">
               {fr
-                ? "Cherchez par indicatif ou par ville. Le numéro choisi est réservé 10 minutes, le temps de créer le compte et de payer la première ligne. Le sélecteur sert uniquement aux nouveaux numéros. Le transfert d’un numéro existant est en préparation."
-                : "Search by area code or city. The number you pick is held for 10 minutes while you create the account and pay for the first line. The picker is for new numbers only. Transfers of existing numbers are still in development."}
+                ? "Entrez les trois chiffres de l’indicatif canadien souhaité. Le numéro choisi est réservé 10 minutes, le temps de créer le compte et de payer la première ligne. Le sélecteur sert uniquement aux nouveaux numéros. Le transfert d’un numéro existant est en préparation."
+                : "Enter the three digits of your preferred Canadian area code. The number you pick is held for 10 minutes while you create the account and pay for the first line. The picker is for new numbers only. Transfers of existing numbers are still in development."}
             </p>
           </div>
           <NumberPicker lang={lang} plan="business" id="numero-affaires" />

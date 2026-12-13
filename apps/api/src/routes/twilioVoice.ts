@@ -1,5 +1,5 @@
 import type { FastifyInstance } from "fastify";
-import { isEmergencyNumber, normalizeHandle } from "@mimt/shared";
+import { BUSINESS_EXTENSION_DESTINATION, isEmergencyNumber, normalizeHandle } from "@mimt/shared";
 import type { AppDeps } from "../deps.js";
 import { checkInboundCaps, checkOnNetCaps, checkVoiceCaps, effectiveCaps, exceedsDailySpend } from "../fraud/caps.js";
 import { checkVoiceDestination } from "../fraud/destinations.js";
@@ -19,6 +19,7 @@ import { calendarCallEnded, calendarVoicemailRecorded } from "../services/calend
 import { getFeatures, HELD_STATES, outboundBlocked, setAccountStatus, usagePeriods } from "../services/accounts.js";
 import { planOf } from "../plansConfig.js";
 import { afterDialControls, inboundCallControls } from "../services/callControls.js";
+import { notifyNewVoicemail } from "../services/voicemailPush.js";
 import { queueVoicemailEmail } from "../services/email.js";
 import { greetingPlayUrl } from "../services/greeting.js";
 import { FREE_OUTBOUND_PAUSED_TWIML, freeOutboundBlock } from "../services/freeTier.js";
@@ -211,6 +212,18 @@ export async function twilioVoiceWebhooks(app: FastifyInstance, deps: AppDeps) {
       vr.pause({ length: CONNECTION_TEST_S });
       vr.hangup();
       return sendTwiml(reply, vr);
+    }
+
+    // Never fall through to another business or an outside number on a scoped extension request.
+    if (dialed === BUSINESS_EXTENSION_DESTINATION) {
+      if (typeof p.MimtBusinessId !== "string" || !p.MimtBusinessId || typeof p.MimtExtension !== "string") {
+        return sendTwiml(reply, refuse("invalid_number"));
+      }
+      const result = await pbxOutbound(deps, app.log, {
+        user, consumerAccount: account, dialed: p.MimtExtension, extensionBusinessId: p.MimtBusinessId,
+        callSid: p.CallSid, callerId: undefined,
+      });
+      return sendTwiml(reply, result ?? refuse("invalid_number"));
     }
 
     // MIMT Affaires: extensions, business DIDs and calls on behalf of a business. Runs after the 9-1-1 path.
@@ -541,6 +554,10 @@ export async function twilioVoiceWebhooks(app: FastifyInstance, deps: AppDeps) {
     }
     // Twilio retries a callback until it gets a 2xx: only the delivery that stored the voicemail notifies about it.
     if (created) {
+      // A delayed callback for a number since reassigned must never alert the new owner.
+      if (HELD_STATES.has(number.state) && (!call || call.telecomAccountId === vm.telecomAccountId)) {
+        void notifyNewVoicemail(deps, vm, req.log);
+      }
       await queueVoicemailEmail(deps, number.telecomAccountId, vm.id, req.log);
       await calendarVoicemailRecorded(deps, req.log, vm);
     }

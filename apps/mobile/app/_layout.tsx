@@ -7,6 +7,7 @@ import { SessionProvider, useSession } from "../src/auth/session";
 import { I18nProvider, useI18n } from "../src/i18n";
 import { callService, useCallState } from "../src/services/call";
 import { addNotificationTapListener, registerForMessagePush } from "../src/services/push";
+import { routeFromPushData } from "../src/lib/pushTapTarget";
 import { colors } from "../src/theme";
 
 /** Signed-in side effects: Twilio registration, push, and opening the call screen. */
@@ -28,7 +29,10 @@ function Background() {
       // Access tokens live 1 h: refresh the registration whenever the app comes back.
       if (s === "active") callService.register().catch(() => undefined);
     });
-    const offTap = addNotificationTapListener((peer) => router.push(`/thread/${encodeURIComponent(peer)}`));
+    const offTap = addNotificationTapListener((data) => {
+      const target = routeFromPushData(data, callService.getSnapshot().status);
+      if (target) router.push(target);
+    });
     return () => {
       sub.remove();
       offTap();

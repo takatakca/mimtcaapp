@@ -70,6 +70,12 @@ export function validateReceptionist(f: Form): Record<string, TKey> {
 }
 
 export function AiReceptionist() {
+  const { t } = useI18n();
+  const { canAdmin } = useBusiness();
+  return canAdmin ? <ReceptionistSettings /> : <p role="status" className="note note--info">{t("biz.receptionistAccess")}</p>;
+}
+
+function ReceptionistSettings() {
   const { t, locale } = useI18n();
   const { id, biz, canAdmin } = useBusiness();
   const isOwner = biz.role === "owner";

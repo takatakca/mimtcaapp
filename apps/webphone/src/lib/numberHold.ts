@@ -1,14 +1,18 @@
 // Number picked on mimt.ca (live picker): handed over in the URL fragment of /numero, kept for this tab only.
 // The fragment never reaches a server log; sessionStorage dies with the tab.
 
+import type { PaidPlanCode } from "@mimt/shared";
+
 export interface PendingHold {
   id: string;
   token: string;
-  plan: "lock" | "premium" | "business";
+  plan: PaidPlanCode;
 }
 
 const KEY = "mimt-number-hold";
-const PLANS = new Set(["lock", "premium", "business"]);
+function paidPlan(code: unknown): PaidPlanCode {
+  return code === "premium" || code === "business" || code === "business_pro" ? code : "lock";
+}
 
 /** Reads #hold=…&t=…&plan=… once, stores it and removes it from the address bar. */
 export function takeHoldFromHash(loc: Location = window.location, hist: History = window.history): PendingHold | null {
@@ -16,7 +20,7 @@ export function takeHoldFromHash(loc: Location = window.location, hist: History 
   const id = p.get("hold");
   const token = p.get("t");
   if (!id || !token || !/^[0-9a-f-]{36}$/i.test(id) || token.length < 16 || token.length > 128) return null;
-  const plan = PLANS.has(p.get("plan") ?? "") ? (p.get("plan") as PendingHold["plan"]) : "lock";
+  const plan = paidPlan(p.get("plan"));
   const hold = { id, token, plan };
   keepBusinessFromParams(p);
   try {
@@ -31,7 +35,7 @@ export function takeHoldFromHash(loc: Location = window.location, hist: History 
 export function pendingHold(): PendingHold | null {
   try {
     const v = JSON.parse(sessionStorage.getItem(KEY) ?? "null") as PendingHold | null;
-    return v && typeof v.id === "string" && typeof v.token === "string" ? v : null;
+    return v && typeof v.id === "string" && typeof v.token === "string" ? { ...v, plan: paidPlan(v.plan) } : null;
   } catch {
     return null;
   }

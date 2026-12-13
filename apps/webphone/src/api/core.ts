@@ -6,11 +6,14 @@ import type {
   AffiliateDashboardResponse,
   AiStatusResponse,
   AuthTokensResponse,
+  AvailableNumbersResponse,
+  PublicNumberSearchResponse,
   BillingPortalResponse,
   BlockedNumberDto,
   BlockNumberRequest,
   BlocksResponse,
   CallsResponse,
+  ClaimNumberResponse,
   CheckoutRequest,
   CheckoutResponse,
   ConsentRequest,
@@ -54,6 +57,7 @@ import type {
   VoiceTokenResponse,
 } from "@mimt/shared";
 import type { HttpClient } from "./http";
+import { isCanadianAreaCode, NANP_E164 } from "@mimt/shared";
 import { checkoutAffiliate } from "../lib/affiliate";
 
 const seg = (s: string) => encodeURIComponent(s);
@@ -135,7 +139,23 @@ export function coreEndpoints(request: HttpClient["request"]) {
     /** Carries the pending affiliate link (lib/affiliate.ts) so the API records it before the payment. */
     checkout: (body: CheckoutRequest) => {
       const affiliate = body.affiliate ?? checkoutAffiliate();
-      return request<CheckoutResponse>("POST", "/v1/billing/checkout", { body: affiliate ? { ...body, affiliate } : body });
+      return request<CheckoutResponse>("POST", "/v1/billing/checkout", {
+        body: affiliate ? { ...body, affiliate } : body,
+        ...(body.numberHold && { noRetry: true }),
+      });
+    },
+    /** Read-only, exact area code only. Missing codes can trigger legacy server defaults. */
+    numberAvailability: async (areaCode: string, access: "account" | "public") => {
+      if (!isCanadianAreaCode(areaCode)) throw new RangeError("Invalid area code");
+      const query = { areaCode };
+      return access === "public"
+        ? request<PublicNumberSearchResponse>("GET", "/v1/public/numbers/search", { query, auth: false })
+        : request<AvailableNumbersResponse>("GET", "/v1/numbers/available", { query });
+    },
+    /** A real carrier order. Call only after a separate, explicit confirmation. */
+    claimNumber: async (e164: string, signal: AbortSignal) => {
+      if (!NANP_E164.test(e164) || !isCanadianAreaCode(e164.slice(2, 5))) throw new RangeError("Invalid Canadian number");
+      return request<ClaimNumberResponse>("POST", "/v1/numbers/claim", { body: { e164 }, noRetry: true, signal });
     },
     /** Live picker hold (public: the token is the proof). */
     numberHold: (id: string, token: string) =>

@@ -44,11 +44,11 @@
       "console": "https://play.google.com/console/",
       "fr-CA": {
         "short": "Gérez vos appels, textos et messages vocaux sur Android.",
-        "notice": "Le forfait gratuit peut afficher des annonces. Des achats intégrés peuvent être proposés. Les alertes d’appel nécessitent les services Google Play et les notifications."
+        "notice": "Les forfaits Gratuit et Essentiel peuvent afficher des annonces, sauf avec l’option Sans pub. Des achats intégrés peuvent être proposés. Les alertes d’appel nécessitent les services Google Play et les notifications."
       },
       "en-CA": {
         "short": "Manage calls, texts and voicemail on Android.",
-        "notice": "The free plan may show ads. In-app purchases may be available. Call alerts require Google Play services and notifications."
+        "notice": "Free and Essential plans may show ads unless the ad-free option is active. In-app purchases may be available. Call alerts require Google Play services and notifications."
       }
     },
     "amazon": {
