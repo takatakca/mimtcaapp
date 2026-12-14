@@ -76,3 +76,15 @@ test("rejects reduced-motion declarations scoped to one component or missing tra
   assert.ok(accessibilityCssErrors(scoped).some((error) => error.includes("prefers-reduced-motion")));
   assert.ok(accessibilityCssErrors(incomplete).some((error) => error.includes("prefers-reduced-motion")));
 });
+
+test("rejects a focus outline that exists only inside a conditional media block", () => {
+  const conditionalOnly = \`
+    @media print {
+      :focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition: none !important; animation: none !important; }
+    }
+  \`;
+  assert.ok(accessibilityCssErrors(conditionalOnly).some((error) => error.includes("global :focus-visible")));
+});
