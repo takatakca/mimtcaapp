@@ -295,3 +295,48 @@ Lecture publique de https://mimt.ca/confidentialite/ (page crawlée la veille; d
 - Conclusion : les pages juridiques ne constituent pas une certification Loi 25/ÉFVP/CRTC/9-1-1. Maintenir la gate juridique ouverte; confirmer les identités/coordonnées, régions actives, sous-traitants, EFVP/contrats, cookies/consentements et les pages non vérifiées avant GO.
 
 Aucune action juridique, aucun envoi, aucune modification de page ni de production effectuée.
+
+
+## ADDENDUM — successor continuation, 14 décembre 2026, 09:32 UTC / 04:32 HNE
+
+### État GitHub et CI relus
+
+- Dépôt actif confirmé : `takatakca/mimtcaapp`; branche `main` inchangée à `1cbdef3902c1a21004d92962f4171579007b37c4`. CI push main #49197169785 SUCCESS 2/2.
+- PR #204 OPEN/DRAFT, HEAD `03ebdeb6e95bed16164a57c27dd02bcf6c229df1`; CI #49212846529 SUCCESS 2/2; Mobile #49212846538 SUCCESS 15 jobs; `publish-android-test` SKIPPED. Aucun binaire signé, publication magasin ou inventaire réel certifié.
+- PR #206 OPEN/DRAFT, HEAD `5ddbb620f8a41e6f6a7bb3362517705bad36439d`; CI #49221791880 SUCCESS 2/2. Branche documentaire active, non modifiée.
+- PR #207 OPEN/DRAFT, HEAD `fad79a2a4df326eabd2f37ce745ff6d0343a8039`; CI #49250080489 SUCCESS 2/2. Toujours empilée sur #206.
+- PR #208 OPEN/DRAFT, HEAD `ee8afcab5b1bf083c528c515bb936681f7defa13`; CI #49223579221 SUCCESS 2/2; PostgreSQL #49223579318 SUCCESS 2/2 sur la tête de PR seulement, pas sur main.
+- PR #209 OPEN/DRAFT, HEAD `e3e93acf2101af3a8f047cd86809d717dd3dc16d`; CI #49250341366 SUCCESS 2/2.
+- PR #210 OPEN/DRAFT, HEAD `d855771ffb48b663700c4ef73db0f9f89e88b46a`; CI #49236108071 SUCCESS 2/2. Le correctif de copie n'est pas intégré.
+- PR #211 OPEN/DRAFT, HEAD `0c0a9364bd494893f25a384d5f1c50634ee63b3c`; CI #49232319733 SUCCESS 2/2. Le contrat HTTP 200 strict n'est pas intégré à main.
+- PR #189 et #190 sont CLOSED/MERGED; elles ne sont plus des PR ouvertes. Leur intégration ne prouve ni signature ni publication des apps mobiles.
+- Issues #128 et #205 restent OPEN. Commentaire de diagnostic #205 : https://github.com/takatakca/mimtcaapp/issues/205#issuecomment-7688132652.
+
+Liens CI : [main #49197169785](https://github.com/takatakca/mimtcaapp/actions/runs/49197169785), [#204 CI](https://github.com/takatakca/mimtcaapp/actions/runs/49212846529), [#204 Mobile](https://github.com/takatakca/mimtcaapp/actions/runs/49212846538), [#206](https://github.com/takatakca/mimtcaapp/actions/runs/49221791880), [#207](https://github.com/takatakca/mimtcaapp/actions/runs/49250080489), [#208 CI](https://github.com/takatakca/mimtcaapp/actions/runs/49223579221), [#208 PostgreSQL](https://github.com/takatakca/mimtcaapp/actions/runs/49223579318), [#209](https://github.com/takatakca/mimtcaapp/actions/runs/49250341366), [#210](https://github.com/takatakca/mimtcaapp/actions/runs/49236108071), [#211](https://github.com/takatakca/mimtcaapp/actions/runs/49232319733).
+
+### Publication et disponibilité — nouvelles lectures
+
+- Dernier run Auto deploy visible : #49250931912, COMPLETED/SKIPPED sur main à 09:07:57 UTC. Les runs de suivi #49250622487 et #49250391799 sont également SKIPPED. Aucun nouveau déploiement confirmé.
+- Sur le SHA main exact, recherche des runs `schedule` : seul Uptime #49214880197 est retourné. Aucun run `workflow_dispatch` n'est retourné; le seul run `push` est la CI main #49197169785. Le job Uptime a terminé SUCCESS comme exécution de surveillance, mais a observé mimt.ca et app.mimt.ca UP puis trois HTTP 503 pour l'API avant DOWN. Aucun run schedule plus récent sur ce SHA.
+- Six GET no-cache directs dans cette session (accueil, deux manifestes, app, /healthz, /readyz) : 6/6 curl exit 6 / HTTP 000, résolution DNS impossible dans cet environnement; aucun HTTP, TLS ou SHA distant n'a été mesuré. Ne pas transformer cette limite locale en affirmation de panne publique.
+- Le lecteur Web peut lire https://mimt.ca/ et confirme encore l'ancienne promesse non conditionnelle de réservation 10 minutes (lignes 24 et 259). Les manifestes, app et endpoints API ne sont pas lisibles par ce lecteur. PR #210 n'est pas fusionnée, donc la copie corrigée n'est pas attestée LIVE.
+- La page https://mimt.ca/confidentialite/ est lisible et affiche « Dernière mise à jour : 30 octobre 2026 ». Elle nomme Quadro Holdings Ltée et un responsable de la protection des renseignements personnels; elle indique que la base/stockage sont prévus au Canada, région ca-central-1, et que certains fournisseurs peuvent traiter hors Québec/Canada. Cette déclaration ne prouve ni la région réellement active ni l'EFVP/les contrats/les consentements en production.
+- Les pages /9-1-1/, /conditions/, /accessibilite/ et /plaintes/ ne sont pas accessibles au lecteur Web de cette session. Aucun code HTTP n'est obtenu; ce n'est pas une preuve de 404 ou de panne.
+- Le navigateur connecté refuse l'accès : « Browser access requires the originating browser context ». Coolify authentifié en lecture seule n'est donc pas inspectable dans ce contexte.
+
+Sources publiques : [accueil MIMT](https://mimt.ca/), [politique de confidentialité](https://mimt.ca/confidentialite/), [limites 9-1-1](https://mimt.ca/9-1-1/), [conditions](https://mimt.ca/conditions/), [accessibilité](https://mimt.ca/accessibilite/), [plaintes](https://mimt.ca/plaintes/).
+
+### Travail autonome effectué et gates exacts
+
+Travail indépendant effectué : relecture des têtes PR/CI, confirmation des événements Actions sur le SHA main, six GET no-cache, lecture publique de l'accueil et de la politique de confidentialité, tentative de lecture des pages juridiques, tentative de lecture des onglets navigateur. Aucun patch concurrent n'a été créé : les corrections contenu, a11y, moniteur, snapshot public et HTTP strict sont déjà couvertes par #206–#211.
+
+Restent bloquants :
+1. **Coolify/API #205 :** opérateur habilité requis pour inspecter en lecture seule mimt-web, mimt-app, mimt-api, VPS1, images/digests, queues, logs expurgés, proxy/TLS et DB/schema; GET /healthz et /readyz séparés pour identifier la cause du 503. Aucun restart/deploy/rollback.
+2. **PostgreSQL exact main :** exécution autorisée de `verify-standalone-postgres.yml` sur main exact avec PostgreSQL 17 jetable; le succès #49223579318 est PR-head uniquement.
+3. **Release :** après diagnostic et autorisation distincte de récupération, HTTP 200 et SHA exact des trois surfaces à T0/T+5/T+15, liveness séparée.
+4. **Backups :** destination hors hôte et restauration réelle isolée non prouvées.
+5. **O-14 / téléphonie :** approbation de publication API et configuration SMTP privée; diagnostic Twilio authentifié, Verify Canada/Voice et six preuves corrélées d'un appel non urgent expressément autorisé. Aucun email, SMS/OTP ou appel réel; jamais de test 9-1-1.
+6. **Mobile/stores :** signature, QA physique, push fermé, fiches finales et soumissions.
+7. **Conformité :** revue Loi 25/ÉFVP, CRTC et 9-1-1, vérification des coordonnées, régions réelles, fournisseurs, contrats et consentements.
+
+**Verdict : NO-GO — MIMT n'est pas 100 % LIVE.** Aucun merge, déploiement, workflow_dispatch, restart, rollback, migration, accès DB production, secret, achat/paiement, email/message externe, appel/SMS/OTP, reset, logout ou soumission magasin effectué. inntime.ca non touché.
