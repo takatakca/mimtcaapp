@@ -1,3 +1,7 @@
+## 2026-12-14 — Push natif ADM/HMS : préparation non activée
+
+PR #155 (contrat API/serveur) et #189 (adaptateurs Kotlin + plugin de préparation) sont fusionnées, mais `withNativePushPreparation.js` n'est pas référencé par `apps/mobile/app.config.ts`. Les adaptateurs sont donc du code préparatoire, pas une capacité installée. Ne pas activer le plugin ni annoncer le push avant les dépendances officielles, la configuration AppGallery Connect/ADM fournie par le propriétaire, le service de callback ADM, le pont de messages HMS, la compilation réelle et la QA sur appareils Fire/Huawei. Les secrets HMS/ADM restent uniquement dans Coolify; aucune valeur n'est lue ou copiée. Une alerte ADM/HMS n'est pas une invitation Twilio Voice.
+
 ## 2026-12-13 • État de la publication MIMT en lecture seule
 
 La vérification de 39995e2 a trouvé trois versions antérieures. Sur la base 7487ef5, le flux manuel mimt-host-status.yml est limité à main. Il affiche pour chaque domaine MIMT jusqu’à trois états d’hébergement, la correspondance de version et le type de déclenchement. Le script scripts/deploy/host-status.mjs ne divulgue ni identifiant d’application, ni journal, ni configuration. Cinq essais locaux sans réseau. Confirmer ensuite les versions publiques avec verify-live-shas.yml. Aucun redéploiement ni envoi Play par ce flux. Signé par OpenAI Codex.
