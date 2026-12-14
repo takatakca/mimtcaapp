@@ -12,6 +12,7 @@ Référence de production : `takatakca/mimtcaapp` main = `1cbdef3902c1a21004d929
 - Un GET direct précédent avait momentanément obtenu `/readyz` HTTP 200, DB `up`, schema `current`, build `d9d078014527`; la vérification 14:29 retrouve HTTP 503. L'uptime 14:20 ne prouve donc ni la stabilité API ni la parité SHA.
 - Coolify read-only #49304278431, job 151708497740, 14:10:27 UTC : web `failed/failed/finished`; app `failed/finished/finished`; API `failed/failed/finished`; révisions `other/unspecified`. Aucun déploiement observé ne prouve main `1cbdef39`.
 - Le navigateur connecté n'a pas de contexte d'origine et aucun accès Coolify déjà authentifié n'est disponible dans cette session. Les détails source SHA/queue/image digest/logs expurgés/proxy/VPS1 restent à inspecter par un opérateur autorisé en lecture seule.
+- PR #213 DRAFT (`docs/mimt-native-push-audit-20261214`) est empilée sur #206; mise à jour documentaire/commentaire source uniquement, aucun comportement runtime ni déploiement.
 
 ## MIMT — contrôle LIVE et hébergement frais — 14 décembre 2026, 07 h 43 HNE (12 h 43 UTC)
 
