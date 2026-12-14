@@ -1,3 +1,15 @@
+## Décisions de relève — 14 décembre 2026
+
+1. **NO-GO LIVE :** la dernière preuve exacte est 0/3 SHA alignés; HTTP 200 et /healthz ne remplacent pas la convergence de release.
+2. **Coolify :** aucun diagnostic racine à partir des journaux du classifier vides; lecture privée opérateur obligatoire avant toute action.
+3. **PR #204 :** correction smoke complète et matrice 15/15 sur son HEAD; garder DRAFT tant que l'accord de fusion n'est pas explicite. Ne pas publier APK test.
+4. **PR #213 :** ne pas dupliquer le correctif #204; réconcilier seulement après résolution de la branche #206.
+5. **PR #212 :** conserver le jumelage avec TAK Auth #3; pas de fusion/déploiement isolé avant validation JWKS, KIDs, issuer, clients, redirects et nonce.
+6. **PR #208/#209/#211/#215 :** CI verte sur leurs HEAD de PR n'est pas une preuve main/LIVE; revalider l'intégration et les bases avant toute fusion.
+7. **API :** auto-deploy désactivé par décision O-14; publication manuelle + SMTP privé propriétaire. Aucun email dans cette reprise.
+8. **Concurrent :** Fongo gagne sur prix d'entrée; aucun changement tarifaire MIMT sans décision propriétaire. Aligner la disponibilité affichée de MIMT Affaires avant de prétendre à un service prêt.
+9. **Sécurité :** pas de secret, code OTP, appel/SMS réel, paiement, reset/logout ou soumission magasin.
+
 ## 2026-12-13 • État de la publication MIMT en lecture seule
 
 La vérification de 39995e2 a trouvé trois versions antérieures. Sur la base 7487ef5, le flux manuel mimt-host-status.yml est limité à main. Il affiche pour chaque domaine MIMT jusqu’à trois états d’hébergement, la correspondance de version et le type de déclenchement. Le script scripts/deploy/host-status.mjs ne divulgue ni identifiant d’application, ni journal, ni configuration. Cinq essais locaux sans réseau. Confirmer ensuite les versions publiques avec verify-live-shas.yml. Aucun redéploiement ni envoi Play par ce flux. Signé par OpenAI Codex.
