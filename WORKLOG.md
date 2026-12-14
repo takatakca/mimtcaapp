@@ -1,3 +1,5 @@
+2026-12-13 | ChatGPT GPT-6 (supervision MIMT) | docs/mimt-coolify-readonly-triage-20261213-gpt6 → PR DRAFT | done • publication bloquée | Runbook Coolify lecture seule : preuves SHA/images, files, proxy/503, rollback non exécuté, scripts GET-only et lacune Uptime | CI PR à vérifier; opérateur privé doit diagnostiquer; aucune fusion/déploiement sans autorisation
+
 2026-12-13 | OpenAI Codex | codex/mimt-etat-publication-20261213 | suivi en lecture seule | État des publications des trois applications MIMT | Confirmer la révision publique séparément.
 
 2026-12-13 | OpenAI Codex | codex/mimt-inventaire-exact-20261213 | correctifs en validation | Conserver le premier chiffre Android et protéger les aperçus publics pendant la transition de version | Refaire les essais Android et vérifier les trois versions. Aucun envoi Play.
