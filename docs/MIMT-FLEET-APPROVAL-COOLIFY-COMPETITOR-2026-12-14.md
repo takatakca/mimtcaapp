@@ -231,3 +231,10 @@ Les autres preuves ne changent pas : main 1cbdef3902c1a21004d92962f4171579007b37
 ## ADDENDUM — 08:31 UTC CI status refresh
 
 PR #207 HEAD 48e5da0a36c3a2f214d8428c366a3fa91d75aff0. Run #49244354904 is now IN_PROGRESS (not merely queued): e2e job SUCCESS; check job IN_PROGRESS, with pnpm test still running and website/webphone builds plus packaging safety checks pending. No overall CI conclusion is available; do not treat this as PASS. No new production probe or Coolify action was performed. All other PR HEADs and prior exact-head CI conclusions remain as listed in the 08:22 UTC addendum.
+
+
+## ADDENDUM — PR #207 CI final, 14 décembre 2026, 08:34 UTC
+
+PR #207 HEAD **48e5da0a36c3a2f214d8428c366a3fa91d75aff0**; exact-head run **#49244354904 COMPLETED / SUCCESS 2/2**. Job check SUCCESS; e2e SUCCESS. The check job passed dependency install, shared build, Android evidence, push isolation, production API release-gate hermetic tests, Coolify compatibility, three SHA verifier fakes, off-host-backup safeguard fakes, typecheck, pnpm test, Web build, Webphone build, deploy-safety/handoff checks, Apache SPA routing and Apache config packaging. E2E Playwright/Chromium SUCCESS. Artifact upload was SKIPPED; no release artifact or store submission is claimed. This validates the branch CI only.
+
+PR #207 remains OPEN/DRAFT, stacked on #206; no merge, retarget, deployment or production change. Project remains NO-GO 100% LIVE because current public exact-SHA probes returned no HTTP/TLS/SHA from this runtime (DNS exit 6), Coolify authenticated read-only inspection is still operator-held, and PostgreSQL 17 validation on exact main plus off-host backup/restore proof remain absent.
