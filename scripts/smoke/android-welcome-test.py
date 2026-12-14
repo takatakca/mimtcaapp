@@ -2,7 +2,7 @@
 import importlib.util
 import pathlib
 import unittest
-from unittest.mock import patch
+from unittest.mock import patch, call
 import xml.etree.ElementTree as ET
 
 SPEC = importlib.util.spec_from_file_location(
@@ -72,21 +72,34 @@ class AreaInputTests(unittest.TestCase):
                 smoke.type_area("51")
             adb.assert_not_called()
 
-    def test_lost_digit_still_fails_immediately(self):
-        with patch.object(smoke, "wait_for_area_input", side_effect=[input_node(), input_node(), input_node("5"), input_node("1")]), \
-             patch.object(smoke, "press"), patch.object(smoke.time, "sleep"), patch.object(smoke, "adb") as adb, \
-             patch.object(smoke, "capture") as capture:
-            with self.assertRaisesRegex(RuntimeError, "did not retain every digit"):
-                smoke.type_area("51")
-            self.assertEqual(adb.call_count, 2)
+    def test_transient_stale_value_is_polled_until_exact_prefix(self):
+        with patch.object(smoke, "wait_for_area_input", side_effect=[input_node("5"), input_node("5"), input_node("51")]) as wait, \
+             patch.object(smoke.time, "sleep") as sleep, patch.object(smoke, "capture") as capture:
+            result = smoke.wait_for_area_value("51", attempts=3)
+            self.assertEqual(result.get("text"), "51")
+            self.assertEqual(wait.call_count, 3)
+            self.assertEqual(sleep.call_count, 2)
+            capture.assert_not_called()
+
+    def test_persistent_lost_digit_fails_after_bounded_poll(self):
+        with patch.object(smoke, "wait_for_area_input", side_effect=[input_node("5")]*3) as wait, \
+             patch.object(smoke.time, "sleep") as sleep, patch.object(smoke, "capture") as capture:
+            with self.assertRaisesRegex(RuntimeError, "expected '51', observed '5'"):
+                smoke.wait_for_area_value("51", attempts=3)
+            self.assertEqual(wait.call_count, 3)
+            self.assertEqual(sleep.call_count, 2)
             capture.assert_called_once_with("unexpected-screen")
 
-    def test_retained_digits_pass(self):
-        with patch.object(smoke, "wait_for_area_input", side_effect=[input_node(), input_node(), input_node("5"), input_node("51")]), \
+    def test_type_area_waits_for_each_exact_prefix_once(self):
+        with patch.object(smoke, "wait_for_area_input", side_effect=[input_node(), input_node()]), \
+             patch.object(smoke, "wait_for_area_value", side_effect=[input_node("5"), input_node("51")]) as poll, \
              patch.object(smoke, "press"), patch.object(smoke.time, "sleep"), patch.object(smoke, "adb") as adb:
             smoke.type_area("51")
-            self.assertEqual(adb.call_count, 2)
-
+            self.assertEqual(adb.call_args_list, [
+                call("shell", "input", "keyevent", "KEYCODE_5"),
+                call("shell", "input", "keyevent", "KEYCODE_1"),
+            ])
+            self.assertEqual(poll.call_args_list, [call("5"), call("51")])
 
 if __name__ == "__main__":
     unittest.main()

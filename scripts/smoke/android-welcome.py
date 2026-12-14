@@ -181,6 +181,22 @@ def inventory_evidence(lang, code):
     capture("area-" + code + "-" + lang)
 
 
+def wait_for_area_value(expected, attempts=6):
+    """Poll one exact text prefix after a key event; never resend a key."""
+    observed = ""
+    for attempt in range(attempts):
+        entry = wait_for_area_input()
+        observed = entry.get("text", "")
+        if observed == expected:
+            return entry
+        if attempt + 1 < attempts:
+            time.sleep(0.5)
+    capture("unexpected-screen")
+    raise RuntimeError(
+        f"Android did not retain every digit (expected {expected!r}, observed {observed!r})"
+    )
+
+
 def type_area(value):
     # Reproduce the Android first-layout select-all regression, asserting each digit.
     if value not in {"51", "999", "438"}:
@@ -194,11 +210,7 @@ def type_area(value):
         raise RuntimeError("Area input did not get focus")
     for i, digit in enumerate(value):
         adb("shell", "input", "keyevent", "KEYCODE_" + digit)
-        time.sleep(.55)
-        if wait_for_area_input().get("text") != value[:i+1]:
-            capture("unexpected-screen")
-            raise RuntimeError("Android did not retain every digit")
-
+        wait_for_area_value(value[:i+1])
 
 def check_keypad(lang):
     short = "Complétez les trois chiffres." if lang == "fr" else "Enter all three digits."
