@@ -1,3 +1,10 @@
+## 2026-12-14 — File MIMT actualisée : API intermittente, releases périmées, push ADM/HMS bloqué
+
+1. **P0 — opérateur Coolify, lecture seule :** inspecter les déploiements web/app/API échoués, leurs source SHAs, la queue, images/digests, logs expurgés, proxy/TLS et VPS1. Ne pas redémarrer, redéployer ou rollback sans diagnostic et autorisation distincte.
+2. **P0 — preuve de production :** Uptime #49304267195 attempt 2 a vu 3/3 UP à 14:20:27Z; Verify #49304272027 attempt 5 a échoué à 14:29:32.999Z : web/app HTTP 200 mais SHA périmés (685b527c/d9d07801), API release + /healthz HTTP 503. Résultat 0/3 sur main 1cbdef39. Après récupération autorisée, vérifier SHA 3/3 à T0/T+5/T+15 avec healthz/readyz.
+3. **P1 — ADM/HMS :** PR #155/#189 fusionnées mais plugin non câblé dans app.config.ts. Fournisseur ADM : service callback + JAR licencié + api_key.txt; Huawei : agconnect-services.json + AGCP + pont JS pour messages/rotation; secrets Coolify et QA physique restent propriétaire/opérateur. Aucun build fournisseur ni store n'est certifié.
+4. **P1 — autres gates propriétaire :** SMTP/O-14, Twilio/Verify et essais autorisés, sauvegarde hors hôte, signature/stores, conformité Loi 25/ÉFVP/CRTC/9-1-1. Aucun test réel sans autorisation individuelle.
+
 ## MIMT — contrôle LIVE et hébergement frais — 14 décembre 2026, 07 h 43 HNE (12 h 43 UTC)
 
 **Périmètre :** relecture de workflows manuels GET-only sur le main exact et mise à jour documentaire. Aucun déploiement, redémarrage, rollback, merge, achat, paiement, courriel, appel, SMS/OTP, reset ou déconnexion.
