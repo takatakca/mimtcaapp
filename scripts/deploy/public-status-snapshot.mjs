@@ -52,8 +52,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     const { verifyLiveSurfaces } = await import('./verify-live-surfaces.mjs');
     const proof = await verifyLiveSurfaces(process.env.MIMT_EXPECTED_SHA);
     const now = Date.now();
-    console.log(JSON.stringify(projectPublicStatus(proof, new Date(now).toISOString(), now)));
-    if (!proof.ok) process.exitCode = 1;
+    const snapshot = projectPublicStatus(proof, new Date(now).toISOString(), now);
+    console.log(JSON.stringify(snapshot));
+    if (snapshot.components.some(component => component.state !== 'verified')) process.exitCode = 1;
   } catch {
     console.error('Public status snapshot unavailable; no status published.');
     process.exitCode = 1;
