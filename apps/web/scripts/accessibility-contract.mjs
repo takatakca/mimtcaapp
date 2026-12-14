@@ -51,9 +51,9 @@ function declarations(body) {
 
 function rulesIn(source) {
   const rules = [];
-  const pattern = /(?:^|})\s*([^{}]+?)\s*\{([^{}]*)\}/g;
+  const pattern = /([^{}]+)\{([^{}]*)\}/g;
   for (const match of source.matchAll(pattern)) {
-    const selectorText = match[1].trim();
+    const selectorText = match[1].replace(/^}\s*/, "").trim();
     if (selectorText.startsWith("@")) continue;
     rules.push({ selectors: selectorText.split(",").map((s) => s.trim()), declarations: declarations(match[2]) });
   }
