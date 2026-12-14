@@ -1,3 +1,13 @@
+## MIMT — gestes réservés au propriétaire/opérateur — 14 décembre 2026
+
+- **Coolify/VPS (P0)** : vérifier en privé les déploiements mimt-web, mimt-app, mimt-api : build logs, queue, source SHA, image digest, runtime, proxy/TLS et ressources. Host-status #49304278431 attempt 7 : services running mais web a un deploy in_progress + deux failed; app un failed + deux finished; API un failed + un failed + un finished. Le classifier #49318670045 attempt 3 voit des logs vides (0 catégorie); fournir la cause depuis la console privée avant toute action.
+- **Stores/identité** : fournir les clés officielles et autoriser signature, console et QA physique; les artefacts actuels sont debug/test, pas des releases.
+- **Amazon ADM** : fournir le JAR officiel sous licence, api_key.txt et l'approbation du service callback, hors Git/Drive.
+- **Huawei HMS** : fournir agconnect-services.json, configuration AGConnect/AGCP et approbation Push Kit, hors Git/Drive.
+- **QA physique** : autoriser une tablette Fire et un appareil Huawei réels pour l'installation, réception push et parcours d'appel/messages; aucun appel/SMS réel ne sera fait sans mandat explicite distinct.
+- **Prix/positionnement** : décider si MIMT conserve les forfaits individuels ou explore un forfait équipe après comparaison Fongo Works. Aucun changement de prix appliqué.
+- **Réglementaire** : Loi 25/ÉFVP, CRTC et 9-1-1 avant lancement.
+
 ## MIMT — relève de finalisation — 13 décembre 2026, 21 h 10 HNE
 
 - Reprise des notes et du dernier état exact; dépôt `takatakca/mimtcaapp`; `main=dfb36dad51a7d15a5f073ae7527843e92200aad4`.
