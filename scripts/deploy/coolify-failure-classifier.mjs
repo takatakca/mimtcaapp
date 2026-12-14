@@ -249,6 +249,31 @@ export async function inspectFailures(env, request = fetch) {
   const results = [];
   const configuredIds = [env.COOLIFY_WEB_UUID, env.COOLIFY_APP_UUID, env.COOLIFY_API_UUID];
 
+  const coolifyVersion = async () => {
+    try {
+      const response = await request(endpoint.origin + "/api/v1/version", {
+        method: "GET",
+        redirect: "error",
+        signal: AbortSignal.timeout(18000),
+        headers: { Accept: "text/plain, application/json", Authorization: "Bearer " + env.COOLIFY_TOKEN },
+      });
+      if (!response.ok) {
+        return [400,401,403,404,429,500,502,503,504].includes(response.status)
+          ? "HTTP " + response.status
+          : "unavailable";
+      }
+      const raw = await response.text();
+      const value = String(raw ?? "").trim().replace(/^["']|["']$/g, "");
+      return /^v?\\d+\\.\\d+\\.\\d+(?:[-+][A-Za-z0-9.-]+)?$/.test(value)
+        ? value
+        : "unrecognized";
+    } catch {
+      return "unavailable";
+    }
+  };
+  let versionValue;
+  const getCoolifyVersion = async () => versionValue ??= await coolifyVersion();
+
   const activeQueueState = async deploymentId => {
     if (activeDeploymentIds === undefined) {
       try {
@@ -288,6 +313,7 @@ export async function inspectFailures(env, request = fetch) {
       const settings = server?.settings ?? {};
       const role = String(settings.server_role ?? "").toLowerCase();
       const summary = {
+        coolify_version: await getCoolifyVersion(),
         reachable: safeBool(settings.is_reachable),
         usable: safeBool(settings.is_usable),
         proxy_type: safeProxyType(server?.proxy_type),
