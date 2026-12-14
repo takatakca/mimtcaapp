@@ -1,4 +1,6 @@
-2026-12-13 | ChatGPT GPT-6 (supervision MIMT) | docs/mimt-coolify-readonly-triage-20261213-gpt6 → PR #201 DRAFT | done • publication bloquée | Runbook Coolify lecture seule : preuves SHA/images, files, proxy/503, rollback non exécuté, scripts GET-only et lacune Uptime | CI PR à vérifier; opérateur privé doit diagnostiquer; aucune fusion/déploiement sans autorisation
+2026-12-14 | ChatGPT GPT-6.2 | docs/mimt-coolify-readonly-triage-20261213-gpt6 → PR #201 | reprise finale • CI 49183550666 SUCCESS 2/2; branche resynchronisée sur main dfb36dad | Runbook Coolify GET-only, diagnostic 503/proxy, SHA/image, arrêt sur secrets/quota; aucune action serveur | Vérifier la nouvelle CI après resynchronisation, fusionner si verte; preuves LIVE, restauration réelle, SMTP, téléphonie, appareils/stores et conformité restent bloqués.
+
+2026-12-13 | ChatGPT GPT-6.2 | fix/mimt-live-evidence-20261213 → PR #202 DRAFT | tests ciblés CI 49195187025 SUCCESS, CI globale à vérifier sur tête finale | Rapport HTTP/SHA/motif horodaté, mesure impossible distincte d'un échec ; #128 | Revalider CI du HEAD final ; opérateur Coolify, preuve 3/3 et gates réels ; ne pas fusionner sans autorisation.
 
 2026-12-13 | OpenAI Codex | codex/mimt-etat-publication-20261213 | suivi en lecture seule | État des publications des trois applications MIMT | Confirmer la révision publique séparément.
 
