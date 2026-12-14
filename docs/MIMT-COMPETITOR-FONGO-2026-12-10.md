@@ -121,3 +121,18 @@ Sources communautaires :
 - https://www.reddit.com/r/mobilecanada/comments/1viit92/keep_canadian_number/ (août 2026; expérience mixte à l'étranger, texting payant et 2FA).
 
 Implication produit : MIMT doit se différencier non seulement par les fonctions mais par des preuves mesurées de stabilité d'appel, reprise après perte réseau, livraison SMS par opérateur, compatibilité des short codes et qualité du support. Ne pas reprendre les plaintes Reddit comme faits établis sur Fongo ni comme preuve que MIMT est meilleur; elles définissent les tests comparatifs à réaliser sur appareils et réseaux réels.
+
+
+## Correction de disponibilité MIMT Affaires — 14 décembre 2026
+
+La page officielle actuelle de MIMT Affaires dit explicitement **« MIMT Affaires n'est pas encore offert »**. Les prix de 34,99 $/ligne/mois et 44,99 $/ligne/mois Pro sont indiqués comme prix proposés pour le lancement, avant taxes. Ils ne doivent donc pas être présentés comme un service actuellement commercialisable ou comme des revenus déjà disponibles. La FAQ de lancement reprend les prix proposés. Le service MIMT de deuxième numéro, en revanche, affiche Essentiel à 12,99 $/mois et Premium à 29,99 $/mois.
+
+Fongo Works reste un comparateur PME live beaucoup moins cher à l'entrée : Free à 0 $ jusqu'à six extensions; Pro à 10 $/mois par compte jusqu'à quinze extensions, avec texting, hunt groups, call logs, fax et desktop app. Le forfait Pro n'est pas facturé par extension. Fongo Mobile offre gratuitement un numéro local canadien, les appels Canada et les messages entre membres Fongo; les SMS vers les autres réseaux exigent l'add-on Canada Texting (2,79 $/mois), et Fongo ne garantit pas tous les short codes.
+
+**Implication :** ne pas tenter de battre Fongo par un simple prix d'appel. Avant toute commercialisation Affaires, MIMT doit clarifier la date réelle de disponibilité et certifier les appels, groupes, réceptionniste, portabilité, SMS, enregistrement et obligations 9-1-1. La différenciation possible reste le français d'abord/Québec, les jours fériés locaux, l'accueil bilingue, l'IA avec consentement et la séparation des numéros personnels/professionnels — mais ces promesses doivent être alignées sur ce qui est effectivement livré.
+
+Sources officielles relues le 14 décembre 2026 :
+- Fongo Mobile : https://www.fongo.com/services/fongo-mobile/ ; https://www.fongo.com/services/fongo-mobile/unlimited-texting-add-ons/
+- Fongo Works : https://www.fongo.com/services/fongo-works/ ; https://www.fongo.com/services/fongo-works/features/
+- MIMT deuxième numéro : https://mimt.ca/deuxieme-numero/
+- MIMT Affaires (statut « pas encore offert » et prix proposés au lancement) : https://mimt.ca/affaires/
