@@ -124,7 +124,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       'https://github.com/takatakca/mimtcaapp.git',
       'refs/heads/main',
     ]);
-    assertCurrentMainSha(expectedSha, finalLocalHead, finalRemoteLine.split(/\\s+/)[0]);
+    assertCurrentMainSha(expectedSha, finalLocalHead, finalRemoteLine.split(/\s+/)[0]);
     const now = Date.now();
     const generated = projectPublicStatus(proof, new Date(now).toISOString(), now);
     const snapshot = readPublicStatusSnapshot(generated, now);
