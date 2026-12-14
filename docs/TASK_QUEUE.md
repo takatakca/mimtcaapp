@@ -1,3 +1,19 @@
+## 2026-12-14 — File MIMT actualisée après Verify attempt 6
+
+1. **P0 — Coolify opérateur, lecture seule :** inspecter les trois déploiements (source SHA, queue, image/digest, logs expurgés, proxy/TLS, VPS1). Host-status #49304278431 attempt 5 : HTTP 500 sur web/app/API. Ne pas redémarrer/redéployer/rollback sans diagnostic et autorisation.
+2. **P0 — production :** Verify #49304272027 attempt 6, job 151733445548, 14:43:57.030Z : site HTTP 200 SHA stale `685b527c`; app HTTP 200 SHA stale `d9d07801`; API + /healthz HTTP 503. 0/3 exact main `1cbdef39`. La lane web #49197494719 attempt 2 est déjà IN_PROGRESS; aucun doublon.
+3. **P1 — mobile CI :** #49310571363 CI PASS sur HEAD précédent #213 `d46d66c`. #49310571455 toujours IN_PROGRESS; Android 151726933763 FAILED sur HTTP 404 Maven Central/Kotlin 2.1.20; Aptoide/Uptodown PASS; Huawei/Amazon/Samsung/APKPure/iOS encore actifs à la dernière lecture. Android-launch et publish SKIPPED (PR only). Retry Android a été refusé 403 tant que le workflow global tourne; attendre la fin avant un seul retry.
+4. **P1 — ADM/HMS :** PR #155/#189 fusionnées mais plugin non câblé dans app.config.ts; callback ADM + JAR licencié + api_key.txt; Huawei AGConnect config + AGCP + pont messages; QA physique restent requis. Aucun push certifié.
+5. **PR #213** reste DRAFT et non fusionnée; les modifications sont documentaires/commentaire source. Main reste inchangé.
+
+## 2026-12-14 — File MIMT actualisée : API intermittente, releases périmées, push ADM/HMS bloqué
+
+1. **P0 — opérateur Coolify, lecture seule :** inspecter les déploiements web/app/API échoués, leurs source SHAs, la queue, images/digests, logs expurgés, proxy/TLS et VPS1. Ne pas redémarrer, redéployer ou rollback sans diagnostic et autorisation distincte.
+2. **P0 — preuve de production :** Uptime #49304267195 attempt 2 a vu 3/3 UP à 14:20:27Z; Verify #49304272027 attempt 5 a échoué à 14:29:32.999Z : web/app HTTP 200 mais SHA périmés (685b527c/d9d07801), API release + /healthz HTTP 503. Résultat 0/3 sur main 1cbdef39. Après récupération autorisée, vérifier SHA 3/3 à T0/T+5/T+15 avec healthz/readyz.
+3. **P1 — ADM/HMS :** PR #155/#189 fusionnées mais plugin non câblé dans app.config.ts. Fournisseur ADM : service callback + JAR licencié + api_key.txt; Huawei : agconnect-services.json + AGCP + pont JS pour messages/rotation; secrets Coolify et QA physique restent propriétaire/opérateur. Aucun build fournisseur ni store n'est certifié.
+4. **P1 — autres gates propriétaire :** SMTP/O-14, Twilio/Verify et essais autorisés, sauvegarde hors hôte, signature/stores, conformité Loi 25/ÉFVP/CRTC/9-1-1. Aucun test réel sans autorisation individuelle.
+5. **PR #213 DRAFT** (audit documentaire empilé sur #206) : PR #155/#189 fusionnées, mais plugin Expo ADM/HMS non câblé; service callback ADM, SDK/config fournisseur, pont JS HMS et QA Fire/Huawei restent bloquants. Aucun changement fonctionnel.
+
 ## MIMT — contrôle LIVE et hébergement frais — 14 décembre 2026, 07 h 43 HNE (12 h 43 UTC)
 
 **Périmètre :** relecture de workflows manuels GET-only sur le main exact et mise à jour documentaire. Aucun déploiement, redémarrage, rollback, merge, achat, paiement, courriel, appel, SMS/OTP, reset ou déconnexion.

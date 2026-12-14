@@ -46,22 +46,33 @@ Contrôle sans rien construire : `STORE_TARGET=amazon npx expo config --type pub
 
 Vérifier la compatibilité du certificat avec la version installée avant chaque mise à jour. Une clé de téléversement Play et la clé de signature finale peuvent différer. Ne pas changer de clé ni désinstaller l’application pour contourner un conflit.
 
-### Notifications natives (HMS Push Kit, Amazon ADM) : état au 2026-12-10
+### Notifications natives (HMS Push Kit, Amazon ADM) — audit du 14 décembre 2026
 
-Ce que le code fait déjà (testé sans appareil ni identifiants) :
+**Statut : sources natives préparées, mais aucune intégration fournisseur active, aucun build SDK certifié, aucun essai physique et aucune publication magasin.** PR #155 (contrat fournisseur API + émetteurs serveur) et PR #189 (adaptateurs Kotlin, plugin Expo de préparation et tests) sont maintenant fusionnées. Leur fusion ne signifie pas que le push HMS/ADM fonctionne en production.
 
-- **API** : `POST /v1/push/register` accepte `provider` (`fcm`, `apns`, `hms`, `adm`; absent = `apns` sur iOS, `fcm` sur Android; `hms`/`adm` seulement sur Android). Migration `0039_push_token_provider.sql`.
-- **Serveur** (`apps/api/src/services/nativePush.ts`) : envoi REST Huawei Push Kit et Amazon ADM, **seulement si** `HMS_PUSH_APP_ID` + `HMS_PUSH_APP_SECRET` (HMS) ou `ADM_CLIENT_ID` + `ADM_CLIENT_SECRET` (ADM) sont définis (noms seulement; aucune valeur dans le dépôt). Sans eux : fournisseur ignoré, jamais une erreur pour un appel ou un texto. Contenu : texte d'écran verrouillé et identifiants, jamais le corps d'un texto ou d'un message vocal. Jeton refusé comme inexistant : supprimé. Délais bornés (5 s).
-- **FCM / APNs** : `apps/api/src/services/fcmApnsPush.ts`, même `NativePushNotifier` (fournisseur choisi par `token.provider`); variables et politique d'appel entrant dans docs/DEPLOYMENT.md et docs/DECISIONS.md (2026-12-10). Jamais d'alerte d'appel en double.
-- **Appel entrant** : Twilio Voice ne livre son invitation que par FCM et APNs; elle **ne peut pas** passer par HMS ni ADM. Sur ces appareils le serveur envoie, en plus, une alerte « Appel entrant » à priorité haute (HMS `urgency: HIGH`; ADM n'a pas de champ de priorité) qui ouvre l'app. Ce n'est **pas** une sonnerie plein écran garantie : que l'appel soit encore répondable après l'ouverture d'une app fermée, et dans quel délai (TTL 60 s), **n'est pas vérifié** et exige un essai sur une vraie tablette Fire et un vrai Huawei.
-- **App** (`apps/mobile/src/lib/nativePushProvider.ts`, `services/push.ts`) : `STORE_TARGET` amazon → `adm`, huawei → `hms`, play → `fcm`. Le jeton vient d'un module natif `MimtAdmPush` / `MimtHmsPush` (méthode `getToken()`) qui **n'est pas encore dans le dépôt** : sans lui l'app n'enregistre rien (aucun plantage, aucun faux jeton). `extra.androidPush` reste faux sur ces builds (protège le SDK Twilio contre l'absence de Firebase).
+Ce qui est présent dans le dépôt :
 
-Étapes natives restantes (non faites, car les builds de fumée CI doivent d'abord prouver qu'elles compilent) :
+- **API** : `POST /v1/push/register` accepte `provider` (`fcm`, `apns`, `hms`, `adm`); migration `0039_push_token_provider.sql` et compatibilité `0040_push_token_legacy_defaults.sql`.
+- **Serveur** (`apps/api/src/services/nativePush.ts`) : émetteurs Huawei et Amazon, activés seulement si les variables `HMS_PUSH_APP_ID` + `HMS_PUSH_APP_SECRET` ou `ADM_CLIENT_ID` + `ADM_CLIENT_SECRET` sont présentes. Les valeurs n'ont pas été lues. Leur présence dans Coolify n'est pas vérifiée.
+- **Sources Android** : `apps/mobile/native-push/common/NativePushToken.kt`; Amazon `MimtAdmPush.kt` et `MimtAdmPushPackage.kt`; Huawei `MimtHmsPush.kt`, `MimtHmsPushPackage.kt` et `MimtHmsMessageService.kt`. Le plugin `apps/mobile/plugins/withNativePushPreparation.js` et ses tests Node existent.
+- **Routage JS** : `STORE_TARGET=amazon` choisit ADM et `huawei` choisit HMS. L'API de jeton attend le module natif correspondant.
 
-1. **Huawei** : créer l'app dans AppGallery Connect, activer Push Kit, télécharger `agconnect-services.json` (secret de build, pas dans git), ajouter le SDK HMS Core Push (`com.huawei.hms:push`) et le plugin Gradle `agcp` par un plugin de configuration Expo réservé à `STORE_TARGET=huawei`, écrire le module `MimtHmsPush` (`getToken()` via `HmsInstanceId`/`HmsMessaging`) et un `HmsMessageService` (`onNewToken` ré-enregistre, `onMessageReceived` affiche la notification de données).
-2. **Amazon** : créer l'application de sécurité et la clé `api_key.txt` (dossier `assets/` du build, secret), ajouter le SDK Amazon Device Messaging (jar `amazon-device-messaging`, `<amazon:enable-feature>` dans le manifeste) par un plugin réservé à `STORE_TARGET=amazon`, écrire `MimtAdmPush` (`getToken()` via `ADM.getRegistrationId()`/`startRegister()`) et un `ADMMessageHandlerBase` qui construit la notification à partir de `data` (ADM ne livre que des données).
-3. Poser les variables serveur ci-dessus (Coolify, jamais dans git), puis **essai sur appareil réel** : texto reçu app fermée, alerte d'appel app fermée, jeton retiré à la désinstallation.
-4. N’annoncer la réception d’appels qu’après un essai concluant de bout en bout sur chaque cible.
+**Blocage d'intégration vérifié :** `apps/mobile/app.config.ts` ne référence pas `withNativePushPreparation.js`. Les modules Kotlin ne sont donc pas copiés/enregistrés dans le prebuild courant; le chemin `NativeModules.MimtAdmPush/MimtHmsPush` ne dispose pas d'un module installé et `getNonGoogleToken` reste un no-op (`null`). Les tests Node du plugin vérifient des transformations isolées; ils ne prouvent ni le prebuild Expo réel ni une compilation des SDK fournisseurs.
+
+Limites par fournisseur :
+
+- **Amazon ADM** : `MimtAdmPush.getToken()` lit `registrationId` et lance `startRegister()` si le jeton manque. Le commentaire Kotlin indique qu'un service de callback reste requis; aucun `ADMMessageHandlerBase`/service de réception n'est présent dans les sources Amazon. Le JAR ADM sous licence et `api_key.txt` ne sont pas dans le dépôt. Le plugin ne peut pas produire un build ADM certifié sans ces éléments.
+- **Huawei HMS** : `MimtHmsPush` contient `getToken()`, `getStoredToken()` et `drainMessages()`; `MimtHmsMessageService` stocke le jeton et les données reçues dans les préférences locales. Toutefois, le contrat JS courant n'appelle que `getToken()`; aucun pont ne vide la file ou n'affiche les notifications dans l'interface. Le rafraîchissement du jeton n'est pas réinscrit côté API. Le plugin ajoute le dépôt Maven et le SDK Push Kit, mais aucun `agconnect-services.json` ni plugin Gradle AGConnect (`agcp`) n'est fourni/configuré dans cette branche.
+- **Appels** : Twilio Voice livre ses invitations natives par FCM/APNs, pas par HMS/ADM. Une alerte de données HMS/ADM ne constitue pas une invitation Voice et ne prouve pas qu'un appel reste répondable après réveil de l'application.
+
+Étapes restantes, sans contournement des accès propriétaire :
+
+1. **Huawei** — le propriétaire crée/active l'application AppGallery Connect et Push Kit, fournit `agconnect-services.json` comme fichier secret hors Git et approuve/configure la version du plugin AGConnect. Ensuite seulement, câbler le plugin opt-in, la rotation du jeton, le traitement des messages et les notifications.
+2. **Amazon** — le propriétaire crée l'application ADM et fournit le JAR officiel sous licence ainsi que `api_key.txt` comme secrets de build hors Git. Ensuite seulement, ajouter le service de callback ADM, l'enregistrement du jeton et le traitement des messages.
+3. **Serveur** — l'opérateur configure, si autorisé, les variables HMS/ADM dans Coolify; aucune valeur secrète ne doit être copiée dans Git ou dans les notes.
+4. **Vérification** — compiler chaque cible par un vrai prebuild/Gradle avec les dépendances officielles, puis tester sur une vraie tablette Fire et un vrai appareil Huawei (application ouverte, arrière-plan et fermée; renouvellement/révocation du jeton; notification et parcours d'appel).
+5. Ne jamais annoncer le push ou la réception d'appels comme fonctionnels et ne soumettre aucun magasin avant les essais physiques, la signature et une autorisation distincte.
+
 
 ## 2. À cocher avant de soumettre
 

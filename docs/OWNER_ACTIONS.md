@@ -1,3 +1,21 @@
+## 2026-12-14 14:43 UTC — Actions propriétaire / opérateur MIMT
+
+### Opérateur hébergement (lecture seule d'abord)
+- Examiner les déploiements échoués Coolify de `mimt-web`, `mimt-app`, `mimt-api` : source SHA, file, image/digest, logs expurgés, proxy/TLS et VPS1.
+- État prouvé : Verify #49304272027 attempt 6 = site/app stale (HTTP 200), API et /healthz HTTP 503; Host-status #49304278431 attempt 5 = HTTP 500 pour les trois services.
+- La récupération web #49197494719 attempt 2 est déjà en cours. Ne pas la dupliquer. Aucune relance, restart, rollback ou déploiement avant diagnostic et autorisation explicite.
+- Après récupération autorisée : vérifier SHA exact main 3/3 et health/readiness à T0/T+5/T+15.
+
+### Propriétaire push Amazon / Huawei
+- Amazon ADM : fournir le JAR officiel sous licence et `api_key.txt` comme artefacts de build secrets hors Git; approuver le service callback.
+- Huawei HMS : fournir `agconnect-services.json`, configuration AppGallery Connect/Push Kit et approbation AGCP.
+- Autoriser ensuite l'intégration, la compilation réelle et QA sur tablette Fire + appareil Huawei. Ne jamais copier ces secrets dans Git/Drive.
+- Les sources Kotlin et le plugin de préparation sont staged; `app.config.ts` ne les active pas. Aucune réception de push/appel n'est certifiée.
+
+### Mobile build CI
+- #49310571455 est un run PR (aucune publication magasin). Android a échoué sur 404 de dépendances Kotlin Maven Central; Aptoide/Uptodown ont réussi; Huawei/Amazon/Samsung/APKPure/iOS restent en cours à la dernière lecture.
+- Attendre la fin du run; si Android reste en échec, rerun seulement ce job et diagnostiquer la disponibilité Maven. Ne pas déclencher de workflow de publication.
+
 ## MIMT — contrôle LIVE et hébergement frais — 14 décembre 2026, 07 h 43 HNE (12 h 43 UTC)
 
 **Périmètre :** relecture de workflows manuels GET-only sur le main exact et mise à jour documentaire. Aucun déploiement, redémarrage, rollback, merge, achat, paiement, courriel, appel, SMS/OTP, reset ou déconnexion.
