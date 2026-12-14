@@ -1,3 +1,37 @@
+# MIMT — file P0/P1 au fleet pass 14 décembre 2026, 02:25 HNE
+
+P0 — opérateur autorisé : exécuter l'inspection Coolify strictement lecture seule; checklist docs/MIMT-FLEET-APPROVAL-COOLIFY-COMPETITOR-2026-12-14.md. Confirmer trois ressources, SHA build/image, deployments/queue, proxy/TLS, VPS1, DB/schema et backup hors hôte. Aucun changement.
+
+P0 — exact-SHA public : manifests site/app et API /healthz-/readyz; actuellement stale/stale/503/503. Après diagnostic et approbation de récupération distincte, HTTP 200 et SHA 3/3 à T0/T+5/T+15.
+
+P1 — PR #207 : négatifs a11y ajoutés; HEAD 3635d2a, CI #49241707903 pending au dernier contrôle. Corriger toute nouvelle failure, puis revérifier exact-head. PR reste DRAFT empilée sur #206.
+
+P1 — approbation propriétaire #210/#211 : paquets détaillés dans docs/MIMT-FLEET-APPROVAL-COOLIFY-COMPETITOR-2026-12-14.md. Les merges déclenchent le CI push main et peuvent déclencher auto-deploy-website.yml pour mimt-web; approbation doit couvrir l'effet potentiel.
+
+P1 — #204/#206/#208/#209/#210/#211 exact-head CI : tous PASS (2/2; #204 mobile 15 jobs, publish test skipped; #208 PG 2/2). Aucun merge.
+
+P1 — benchmark : Fongo $0/$10 par compte; Ooma CDN$24.95–34.95/user; TELUS $25–35 bundled / $30–40 standard; RingCentral $30 annual/$40 monthly. MIMT 34.99/line 300 outgoing cap, 300 texts. Aucune décision tarifaire prise.
+
+## MIMT — fleet pass demandé 14 décembre 2026, 02:25 HNE; preuves jusqu'à 08:10 UTC / 03:10 HNE
+
+VERDICT : NON TERMINÉ / NO-GO 100 % LIVE. Main reste 1cbdef3902c1a21004d92962f4171579007b37c4; CI push #49197169785 SUCCESS 2/2.
+
+PUBLIC EXACT-SHA (GET, cache-busting) : mimt.ca manifest = 685b527c2862afc380aedd8150d92b33f2a5b00a (stale); app.mimt.ca manifest = d9d078014527aa9c1ac0c159c63fc2882ea6e62c (stale); api.mimt.ca/healthz et /readyz = HTTP 503. 0/3 surfaces certifiées. Auto deploy #49197494719 : candidate PASS, confirmation website FAIL après 120 tentatives; recovery Coolify API timeout 18 s, COOLIFY_WEB_UUID vide dans ce job, aucun code HTTP reçu. #49232821540 SKIPPED. Uptime workflow active */10; dernier run visible #49214880197 (site/app UP, API 3×503), aucun schedule plus récent visible; cause inconnue.
+
+PR #207 — contrôles négatifs accessibilité renforcés dans la branche existante fix/mimt-city-activation-seo-a11y-20261214. HEAD actuel 3635d2a909f9448f409872625773294b33f56681; base docs/mimt-p0-live-handoff-20261214-gpt62, base SHA 5ddbb620. PR OPEN/DRAFT et empilée sur #206; pas de merge. Helper apps/web/scripts/accessibility-contract.mjs + déclaration .d.mts; tests apps/web/test/accessibility-contract.test.ts; verify-out.mjs consomme le helper. Contrôles négatifs : faux skip-link séparé de l'ancre, id main et tabindex répartis sur deux éléments, id dupliqué, focus uniquement sur composant, outline none, reduced-motion limité à un composant ou transition absente, focus uniquement dans un media conditionnel. Fixture minifiée accepte *, ::before et ::after équivalents.
+
+Historique CI PR #207 : #49240154833 typecheck échoué (déclaration .d.mts absente, puis corrigée); #49240313161 test module syntax failure, corrigé; #49240592029 parser reduced-motion positif échoué, corrigé; #49241127279 build échoué parce que le minifier normalise les sélecteurs pseudo-éléments, corrigé dans le HEAD 3635d2. Run exact-head courant #49241707903 PENDING au dernier readback. Aucun PASS n'est revendiqué pour ce HEAD; attendre CI final.
+
+Exact-head CI PRs : #204 HEAD 03ebdeb6 CI #49212846529 SUCCESS 2/2; mobile #49212846538 SUCCESS 15 jobs, publication Android test SKIPPED; #206 HEAD 5ddbb620 CI #49221791880 SUCCESS 2/2; #208 HEAD ee8afcab CI #49223579221 SUCCESS 2/2 + PostgreSQL #49223579318 SUCCESS 2/2; #209 HEAD 4d522e00 CI #49225234969 SUCCESS 2/2; #210 HEAD d855771f CI #49236108071 SUCCESS 2/2; #211 HEAD 0c0a9364 CI #49232319733 SUCCESS 2/2. Tous OPEN/DRAFT. #204 : les 14 recherches invitées 514/438 étaient unavailable, pas preuve de stock vide ni d'inventaire live.
+
+PAQUETS PROPRIÉTAIRE : #210 (d855771ffb48b663700c4ef73db0f9f89e88b46a) copie FR/EN de maintien conditionnel et metadata Montréal, CI 2/2; #211 (0c0a9364bd494893f25a384d5f1c50634ee63b3c) exige HTTP 200 exact sur les 4 sondes, CI 2/2. Aucune revue enregistrée. La fusion de l'un ou l'autre sur main déclenche le CI push; si succès, auto-deploy-website.yml s'exécute et peut tenter une récupération/build Coolify mimt-web. L'approbation doit couvrir explicitement cet effet potentiel. Aucun merge/déploiement demandé ou effectué.
+
+COOLIFY READ-ONLY : workflow actif .github/workflows/mimt-host-status.yml, workflow_dispatch main seulement; script host-status.mjs effectue uniquement GET, redirect:error, timeout 18 s et retourne seulement états/revision labels/source push-api pour les trois derniers déploiements. Il ne donne pas le digest actif, les logs, le proxy, la DB ou les backups. Checklist détaillée créée : docs/MIMT-FLEET-APPROVAL-COOLIFY-COMPETITOR-2026-12-14.md. Opérateur autorisé doit confirmer mimt-web/app/api, dépôt/branche/domaine exacts, VPS1, SHA build/image digest, 3 derniers déploiements/queue, erreurs expurgées, proxy/TLS, VPS, DB/schema et backup off-host. Aucun dispatch effectué.
+
+CONCURRENTIEL (14-12-2026, pages officielles) : Fongo Works Free $0 / Pro $10 par compte, jusqu'à 6 membres Free et 15 Pro; Ooma CDN$24.95/29.95/34.95 par utilisateur; TELUS $25/$30/$35 bundle 3+ sièges sur 3 ans (tarifs affichés standards $30/$35/$40); RingCentral $30 annuel / $40 mensuel sur page Canada. MIMT Affaires $34.99 par ligne, 300 sortantes/400 entrantes/300 textos; Pro $44.99, 350/450/400 et enregistrement. Les minutes sortantes plafonnées sont un désavantage vs appels illimités concurrents; 300 textos, français/Québec, fériés et absence de matériel différencient. Aucun changement de prix/catalogue/copie n'a été fait.
+
+Notes GitHub et Drive mises à jour; le dossier d'approbation et checklist est lié dans la branche documentaire docs/mimt-successor-audit-20261214-0119. inntime.ca non touché. Aucun email/message externe, achat, paiement, reset, déconnexion, appel, SMS/OTP, secret, merge, deploy, restart, rollback, workflow dispatch ou mutation de production.
+
 # MIMT — prochaine file d'exécution P0/P1 — 14 décembre 2026, ~02:36 HNE
 
 P0 — preuve et rétablissement de production (opérateur seulement) : Coolify read-only status, diagnostics séparés /healthz et /readyz, manifests 3/3 SHA, backup off-host réel. Pas de restart/deploy/rollback avant approbation.
