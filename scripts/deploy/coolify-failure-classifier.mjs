@@ -268,9 +268,10 @@ export async function inspectFailures(env, request = fetch) {
       let serverUuid;
       if (Number.isInteger(detail?.server_id)) {
         const matches = servers.filter(server => server?.id === detail.server_id && validId(server?.uuid));
-        if (matches.length !== 1) return { status: "server_id_unmatched" };
-        serverUuid = matches[0].uuid;
-      } else if (validId(applicationUuid)) {
+        if (matches.length === 1) serverUuid = matches[0].uuid;
+        else if (matches.length > 1) return { status: "server_id_ambiguous" };
+      }
+      if (!serverUuid && validId(applicationUuid)) {
         const candidates = servers.filter(server => validId(server?.uuid));
         if (candidates.length === 0 || candidates.length > 20) return { status: "server_resource_scan_unavailable" };
         const matches = [];
@@ -280,9 +281,8 @@ export async function inspectFailures(env, request = fetch) {
         }
         if (matches.length !== 1) return { status: matches.length > 1 ? "server_resource_match_ambiguous" : "server_resource_not_mapped" };
         serverUuid = matches[0].uuid;
-      } else {
-        return { status: "server_mapping_unavailable" };
       }
+      if (!serverUuid) return { status: "server_mapping_unavailable" };
 
       const server = await get("servers/" + serverUuid);
       const settings = server?.settings ?? {};
