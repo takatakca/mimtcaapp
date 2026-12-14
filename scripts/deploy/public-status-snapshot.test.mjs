@@ -34,7 +34,7 @@ test('DNS/TLS failure and missing response are not an observed HTTP outage', () 
 });
 test('missing and duplicate evidence fails closed', () => {
   const p = proof(); p.results.pop(); p.results.push({ ...p.results[0] });
-  assert.deepEqual(states(p), ['unverified', 'verified', 'verified', 'unverified']);
+  assert.deepEqual(states(p), Array(4).fill('unverified'));
   assert.deepEqual(states(null), Array(4).fill('unverified'));
 });
 test('stale and future proofs cannot report verified components', () => {

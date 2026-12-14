@@ -116,6 +116,15 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     const expectedSha = assertCurrentMainSha(process.env.MIMT_EXPECTED_SHA, localHead, remoteMain);
     const { verifyLiveSurfaces } = await import('./verify-live-surfaces.mjs');
     const proof = await verifyLiveSurfaces(expectedSha);
+    // Reject a main update that lands while the four public probes are running.
+    const finalLocalHead = commandOutput('git', ['rev-parse', 'HEAD']);
+    const finalRemoteLine = commandOutput('git', [
+      'ls-remote',
+      '--exit-code',
+      'https://github.com/takatakca/mimtcaapp.git',
+      'refs/heads/main',
+    ]);
+    assertCurrentMainSha(expectedSha, finalLocalHead, finalRemoteLine.split(/\\s+/)[0]);
     const now = Date.now();
     const generated = projectPublicStatus(proof, new Date(now).toISOString(), now);
     const snapshot = readPublicStatusSnapshot(generated, now);
