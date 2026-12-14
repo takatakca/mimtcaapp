@@ -88,3 +88,8 @@ test("rejects a focus outline that exists only inside a conditional media block"
   ].join("\n");
   assert.ok(accessibilityCssErrors(conditionalOnly).some((error) => error.includes("global :focus-visible")));
 });
+
+test("accepts minifier-normalized universal pseudo-element selectors", () => {
+  const minified = ":focus-visible{outline:3px solid var(--cyan);outline-offset:3px}@media(prefers-reduced-motion:reduce){*,::before,::after{transition:none!important;animation:none!important}}";
+  assert.deepEqual(accessibilityCssErrors(minified), []);
+});
