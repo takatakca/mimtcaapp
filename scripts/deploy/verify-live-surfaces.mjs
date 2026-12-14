@@ -42,7 +42,7 @@ export async function verifyLiveSurfaces(expectedSha, fetchImpl = fetch) {
         signal: AbortSignal.timeout(12_000),
       });
       observedStatus = response.status;
-      if (!response.ok) {
+      if (response.status !== 200) {
         const reason = type !== "manifest" && response.status === 503 ? await apiUnavailableReason(response) : "HTTP " + response.status;
         return { name, ok: false, status: response.status, reason };
       }
