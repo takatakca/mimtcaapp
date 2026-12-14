@@ -63,7 +63,9 @@ Relire **juste avant le test** le SHA complet de la branche main et la CI de ce 
 
 Dans une copie de dépôt disposant d'un accès réseau public autorisé, après s'être assuré que la branche locale est bien le main actuel, exemple de commande de vérification uniquement :
 
-    MIMT_EXPECTED_SHA=<SHA_MAIN_COMPLET_40_HEX> node scripts/deploy/verify-live-surfaces.mjs
+    CURRENT_MAIN_SHA="$(git ls-remote --exit-code https://github.com/takatakca/mimtcaapp.git refs/heads/main | cut -f1)"
+    test "${#CURRENT_MAIN_SHA}" -eq 40 || exit 1
+    MIMT_EXPECTED_SHA="$CURRENT_MAIN_SHA" node scripts/deploy/verify-live-surfaces.mjs
 
 Le script doit confirmer simultanément :
 - GET https://mimt.ca/mimt-release.json : HTTP 200 JSON commit égal au main complet, 40 hex ;
