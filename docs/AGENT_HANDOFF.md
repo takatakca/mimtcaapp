@@ -1,3 +1,7 @@
+## 2026-12-14 • Finalisation Claude (session 013t9Luz) • 3/3 LIVE sur main 1cbdef39
+
+Tâche : revérifier l'état en direct sans redéployer. Dernier commit principal vérifié : `1cbdef3`. Preuve : Verify MIMT live release SHAs run 49421849923 (2026-12-14 23:41:41 UTC), mimt.ca, app.mimt.ca et api.mimt.ca servent `1cbdef39` (HTTP 200), `/healthz` ok ; hosting status 49421854077 : dernier déploiement `finished`, révision courante, source API Coolify. Contrôles : typecheck 7 paquets, tests shared 289, mobile 275, webphone 283, API 1198. Erreurs : aucune nouvelle ; la cause des builds en échec sur push n'est pas connue (journaux privés). Le blocage hôte du 13 déc. est levé pour le déploiement. Accès requis (noms seulement) : session administrateur MIMT (diagnostics Twilio), console Coolify (journaux), `MIMT_BACKUP_S3_BUCKET` ou `MIMT_BACKUP_URL`, SMTP privé. Action exacte : lire `GET /v1/admin/twilio/diagnostics` (855 : `issues: []`), puis, seulement sur mandat explicite, l'appel d'essai non urgent et les six preuves. Aucun appel, courriel, achat, reset, déconnexion, changement visuel.
+
 ## MIMT — relève de finalisation — 13 décembre 2026, 21 h 10 HNE
 
 - Reprise des notes et du dernier état exact; dépôt `takatakca/mimtcaapp`; `main=dfb36dad51a7d15a5f073ae7527843e92200aad4`.
