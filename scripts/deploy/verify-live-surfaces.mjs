@@ -34,12 +34,14 @@ export async function verifyLiveSurfaces(expectedSha, fetchImpl = fetch) {
   if (!expected) throw new Error("A complete 40-hex main SHA is required; release verification refused.");
 
   const results = await Promise.all(TARGETS.map(async ({ name, url, type }) => {
+    let observedStatus = null;
     try {
       const response = await fetchImpl(url, {
         method: "GET", redirect: "error", cache: "no-store",
         headers: { Accept: "application/json", "Cache-Control": "no-cache" },
         signal: AbortSignal.timeout(12_000),
       });
+      observedStatus = response.status;
       if (!response.ok) {
         const reason = type !== "manifest" && response.status === 503 ? await apiUnavailableReason(response) : "HTTP " + response.status;
         return { name, ok: false, status: response.status, reason };
@@ -60,7 +62,7 @@ export async function verifyLiveSurfaces(expectedSha, fetchImpl = fetch) {
       return { name, ok: true, status: response.status, actual };
     } catch (error) {
       // Never output provider credentials, full response bodies, phone numbers or secrets.
-      return { name, ok: false, status: null, reason: error instanceof SyntaxError ? "Invalid JSON response" : "Network or TLS request failed" };
+      return { name, ok: false, status: observedStatus, reason: error instanceof SyntaxError ? "Invalid JSON response" : observedStatus === null ? "Network or TLS request failed" : "Response read failed" };
     }
   }));
   return { expected, ok: results.every((r) => r.ok), results };
