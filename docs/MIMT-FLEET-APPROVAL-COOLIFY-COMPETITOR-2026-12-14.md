@@ -151,3 +151,69 @@ Répéter T0/T+5/T+15. Cela certifie seulement les surfaces observées, pas les 
 Aucun merge, deploy, workflow_dispatch, restart, rollback, reset, déconnexion, achat, paiement, email, message externe, appel, SMS/OTP, accès aux secrets, changement DB/DNS/proxy, soumission store ou action sur inntime.ca.
 
 Suite : lire le résultat CI exact-head final de PR #207; si vert, conserver DRAFT et stacked on #206. Obtenir les décisions propriétaires distinctes sur #210 et #211, incluant leur effet potentiel sur l'auto-deploy du site. Faire exécuter le checklist Coolify lecture seule par l'opérateur autorisé. Refaire les probes exact-SHA seulement après diagnostic/autorisation de récupération.
+
+
+## ADDENDUM — continuation fleet pass, 14 décembre 2026, 08:22–08:23 UTC
+
+### Verdict et preuves publiques nouvelles
+
+**Verdict maintenu : NON TERMINÉ / NO-GO 100 % LIVE.** Main reste **1cbdef3902c1a21004d92962f4171579007b37c4**; CI push #49197169785 SUCCESS 2/2. Aucun SHA public n'est certifié par cette passe.
+
+GET no-cache tentés entre **2026-12-14T08:22:15Z et 08:22:25Z**, avec le SHA attendu main ci-dessus et un paramètre de cache-busting :
+- https://mimt.ca/mimt-release.json?fleet=20261214-0320 — curl exit 6, HTTP 000, résolution DNS impossible.
+- https://app.mimt.ca/mimt-release.json?fleet=20261214-0320 — curl exit 6, HTTP 000, résolution DNS impossible.
+- https://api.mimt.ca/readyz?fleet=20261214-0320 — curl exit 6, HTTP 000, résolution DNS impossible.
+- https://api.mimt.ca/healthz?fleet=20261214-0320 — curl exit 6, HTTP 000, résolution DNS impossible.
+
+Aucune adresse distante, connexion TLS, réponse HTTP ou SHA n'a été obtenue. ssl_verify_result=0 sans handshake ne constitue pas une validation TLS. Cette observation décrit le résolveur de cet environnement; elle ne prouve pas une panne mondiale ni un état HTTP des serveurs. Les anciennes observations 685b527c / d9d07801 et API 503 restent historiques et ne sont pas présentées comme re-mesurées à 08:22 UTC. Le lecteur web permet néanmoins de lire les pages publiques HTML.
+
+### PR #207 — nouveau HEAD et contrôles a11y
+
+- HEAD actuel : **6617e63c1c451c9c3cfb5316b47cfeeb07f7ac5a**, branche existante fix/mimt-city-activation-seo-a11y-20261214, PR OPEN/DRAFT, empilée sur #206 (base docs/mimt-p0-live-handoff-20261214-gpt62, SHA 5ddbb620f8a41e6f6a7bb3362517705bad36439d).
+- Le HEAD précédent 3635d2a909f9448f409872625773294b33f56681 a CI #49241707903 SUCCESS 2/2; le HEAD antérieur 4bcfc094... avait échoué au build web, le contrôle reduced-motion ne reconnaissant pas les sélecteurs pseudo-éléments normalisés par le minifier. Le test de sortie minifiée et la normalisation ont corrigé ce cas.
+- Sur le nouveau HEAD 6617e63c..., run exact-head #49243053203 : e2e SUCCESS; job check encore IN_PROGRESS au contrôle 08:22 UTC, étape pnpm test en cours. Aucun PASS global n'est revendiqué tant que check/builds restent incomplets.
+- Commit de durcissement sur la branche existante : liens de saut cachés/inertes/sans nom/retirés de l'ordre clavier, cible main cachée, suppressions CSS de focus tardives ou spécifiques, contours transparents/nuls, suppression du focus de main non limitée à :not(:focus-visible), skip link encore hors écran au focus, réactivation de motion en reduced-motion. main:focus est désormais limité à main:focus:not(:focus-visible).
+- Suite isolée Node locale : 14/14 tests contractuels PASS; cela ne remplace pas la CI exacte-head. Aucun merge ni déploiement.
+
+### PR #204–#211 — relecture exacte-head
+
+Toutes les PR restent OPEN/DRAFT. CI contrôlée sur le HEAD courant de chacune :
+- #204 03ebdeb6e95bed16164a57c27dd02bcf6c229df1 — CI #49212846529 SUCCESS 2/2; Mobile #49212846538 SUCCESS 15 jobs; publish-android-test SKIPPED, donc aucune preuve d'AAB signé ni de soumission.
+- #206 5ddbb620f8a41e6f6a7bb3362517705bad36439d — CI #49221791880 SUCCESS 2/2.
+- #207 6617e63c1c451c9c3cfb5316b47cfeeb07f7ac5a — #49243053203 en cours (e2e PASS, check en cours).
+- #208 ee8afcab5b1bf083c528c515bb936681f7defa13 — CI #49223579221 SUCCESS 2/2; PostgreSQL #49223579318 SUCCESS 2/2 sur le HEAD de PR, pas sur main.
+- #209 4d522e006c3770a48ce1cbabf178014e1453d442 — CI #49225234969 SUCCESS 2/2.
+- #210 d855771ffb48b663700c4ef73db0f9f89e88b46a — CI #49236108071 SUCCESS 2/2.
+- #211 0c0a9364bd494893f25a384d5f1c50634ee63b3c — CI #49232319733 SUCCESS 2/2.
+
+#210 et #211 ont été relues : aucune revue enregistrée. Leurs paquets d'approbation restent valides sur ces HEAD exacts. Leur fusion sur main déclenche le CI push; si celui-ci réussit, auto-deploy-website.yml peut lancer une récupération/build Coolify de mimt-web. Une approbation propriétaire doit couvrir explicitement cet effet potentiel. Aucune fusion, approbation, publication ou dispatch n'a été faite.
+
+### PostgreSQL et Coolify — limites exactes
+
+- Main exact 1cbdef3902c1a21004d92962f4171579007b37c4 : CI push #49197169785 SUCCESS; aucun run workflow_dispatch du verify-standalone-postgres.yml sur ce SHA et aucun run push de ce workflow sur ce SHA. Le run PostgreSQL #49223579318 est lié au HEAD PR #208 uniquement. La validation PostgreSQL 17 jetable sur main exact reste NON PROUVÉE.
+- verify-standalone-postgres.yml applique le migrateur deux fois, vérifie le schéma public, les rôles anon/authenticated NOLOGIN, auth.uid() IS NULL, zéro ligne users, l'égalité du nombre de migrations, puis exécute tous les tests API avec TEST_DATABASE_URL sans skips. Le runbook reste un plan opérateur; aucun dispatch n'est disponible dans le connecteur utilisé ici.
+- mimt-host-status.yml est manuel et GET-only. host-status.mjs valide dépôt/branche/domaine/UUID et n'expose que l'état, la classe de révision et la source des trois derniers déploiements. Il ne révèle pas l'image/digest actif, les journaux, le proxy/TLS, la DB/schema ni les sauvegardes. Aucun dispatch ni accès Coolify authentifié effectué.
+- docs/MIMT-BACKUPS.md garde comme dernière preuve réelle datée le 25 octobre 2026 : sauvegarde locale, trois copies locales, exercice de restauration réel ancien sur PostgreSQL 17 jetable, mais zéro destination S3/R2, aucune sauvegarde/restauration hors hôte prouvée et aucun canal d'alerte Coolify configuré. Revalider dans Coolify en lecture seule; ne pas considérer ces éléments historiques comme une preuve actuelle.
+- Paquet opérateur inchangé : confirmer les trois ressources mimt-web, mimt-app, mimt-api sur VPS1; dépôt/branche/domaine/UUID; SHA build et digest image réellement actif; trois derniers déploiements et file; première erreur expurgée; proxy/backend/ports/TLS; espace disque/inodes/RAM/CPU; état/version/migrations PostgreSQL sans lire de données client; date, taille, checksum, rétention et emplacement de backup hors hôte; dernier restore drill isolé et digest/SHA de rollback. Aucun bouton Deploy/Restart/Stop/Rollback/Restore/Backup Now, aucune modification d'environnement, secret, DNS, proxy, DB ou volume.
+
+### Benchmark concurrentiel — relecture officielle 14 décembre 2026
+
+Pages officielles relues :
+- MIMT FAQ https://mimt.ca/aide/ : Gratuit 0 $, publicités, textos illimités et 120 minutes d'appels entre applications MIMT; aucun numéro public dans le gratuit. Essentiel 12,99 $/mois et Premium 29,99 $/mois; taxes en sus. La page demande de vérifier disponibilité du numéro et montant dans l'app avant abonnement.
+- MIMT Affaires https://mimt.ca/telephonie-ip-affaires/ : 34,99 $/ligne/mois et Affaires Pro 44,99 $; accueil bilingue français d'abord, postes, groupes de sonnerie, horaires/fériés du Québec, IA, enregistrement annoncé; le transfert du numéro actuel est en préparation.
+- Fongo Mobile https://www.fongo.com/services/fongo-mobile/ : numéro local gratuit, appels Canada illimités et messagerie Fongo; SMS vers mobiles canadiens et textos internationaux vendus en add-on, et réception des codes courts non garantie.
+- Fongo Works https://www.fongo.com/services/fongo-works/ : Free 0 $, jusqu'à 6 membres/extensions; Pro affiché à 10 $/mois par compte (pas par extension), jusqu'à 15 membres et options supplémentaires (appels US, textos, hunt groups, fax, app desktop).
+- TextNow https://help.textnow.com/hc/en-us/articles/360042529194-Is-TextNow-available-in-my-country/ : article mis à jour le 11 décembre 2026; disponible au Canada et aux États-Unis, numéro gratuit, appels et textos gratuits vers numéros US/Canada via Wi-Fi ou données.
+- RingCentral Canada https://www.ringcentral.com/pricing/ca/business-phone : Core affiché 30 $/utilisateur/mois annuel ou 40 $ mensuel; Advanced 35/45; Ultra 45/55; appels domestiques illimités; AI Receptionist add-on, AI Virtual Assistant inclus, quotas SMS progressifs.
+
+Lecture produit, sans décision commerciale : MIMT Gratuit ne rivalise pas avec TextNow/Fongo sur l'obtention d'un numéro public gratuit; ne pas le suggérer. Fongo Works à 10 $/compte et jusqu'à 6 membres est un fort comparateur pour petites équipes, mais son unité de facturation diffère des 34,99 $/ligne MIMT. RingCentral, Ooma et TELUS mettent aussi la pression sur les appels illimités; le plafond MIMT de 300 minutes sortantes reste à rendre très visible ou à faire arbitrer par le propriétaire. Les différenciateurs MIMT demeurent français d'abord au Québec, accueil bilingue, jours fériés locaux, IA, transparence 9-1-1 et absence de matériel. Aucun prix, quota ou catalogue modifié.
+
+### Suite et restrictions
+
+1. Attendre la conclusion complète de #49243053203 sur HEAD 6617e63c...; ne pas considérer le e2e seul comme CI verte.
+2. Garder #207 DRAFT/stacked sur #206; après décision #206 seulement, retarget/rebase avec autorisation puis revérifier le nouveau HEAD.
+3. Obtenir les décisions propriétaires séparées sur #210/#211, y compris le déclencheur potentiel auto-deploy-website.yml.
+4. Opérateur habilité : inspection Coolify lecture seule; validation PostgreSQL 17 jetable sur main exact; revalidation backup hors hôte et restauration isolée. Après diagnostic et autorisation de récupération distincte, GET HTTP 200 + SHA 3/3 T0/T+5/T+15.
+5. Gates toujours ouverts : SMTP privé sans envoi, Twilio Verify/Voice et appels non urgents explicitement consentis (jamais 9-1-1), restauration hors hôte, signatures/appareils/push/stores, conformité Loi 25/ÉFVP/CRTC/9-1-1.
+
+Aucun email/message externe, achat/paiement, appel/SMS/OTP, secret, reset, déconnexion, workflow dispatch, merge, deploy, restart, rollback ou mutation de production. inntime.ca hors périmètre et non touché.
