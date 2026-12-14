@@ -7,6 +7,9 @@
 5. **PR #204 :** garder OPEN/DRAFT. CI #49212846529 2/2 et Mobile #49212846538 15 SUCCESS, mais les builds sont debug/simulateur, publication SKIPPED, et les réserves de revue/appareils physiques restent ouvertes. Pas de fusion sans décision.
 6. **Gates propriétaire :** O-14/API + SMTP privé; Twilio admin/Verify et six preuves d'un appel non urgent explicitement autorisé; restauration réelle hors hôte; signatures, appareils, push/stores; Loi 25/ÉFVP, CRTC et 9-1-1.
 
+7. **P1 — confiance SEO (PR #207, empilée sur #206) :** vérifier CI sur la tête exacte, relire les cinq pages FR/EN, valider sitemap et HTML exporté; ne pas fusionner ni déployer sans revue propriétaire.
+8. **P1 — accessibilité :** les gardes statiques de skip-link/focus/motion sont ajoutées; compléter une revue WCAG 2.1 AA réelle, tests clavier et VoiceOver/TalkBack sur appareils physiques, notamment NumberPicker et démo IA. Pas de certification sur tests source seulement.
+
 Aucun correctif de surveillance en double : les essais synthétiques 9/9 et 5/5 sont déjà consignés; attendre coordination/revue avant modification. #128 et #205 restent OPEN. Aucun email, SMS/OTP, appel, achat, paiement, reset, déconnexion, secret, rerun, merge, déploiement, soumission magasin ou modification production.
 
 ## 2026-12-13 • État de la publication MIMT en lecture seule
