@@ -24,7 +24,7 @@ Référence de production : `takatakca/mimtcaapp` main = `1cbdef3902c1a21004d929
 1. Opérateur autorisé : inspecter en lecture seule les déploiements Coolify échoués (source SHA, queue, image/digest, logs expurgés, proxy/TLS, VPS1); aucune mutation implicite.
 2. Après diagnostic et autorisation distincte de récupération : obtenir HTTP 200 + SHA exact main 3/3 à T0/T+5/T+15 et /healthz + /readyz valides.
 3. Propriétaire : fournir/configurer hors Git les éléments officiels ADM/HMS et les appareils de QA; seulement ensuite câbler le plugin, compiler et tester chaque cible.
-4. Branche de travail documentaire `docs/mimt-native-push-audit-20261214`, empilée sur PR #206; aucune modification fonctionnelle, fusion ou action de production effectuée.
+4. PR #213 DRAFT (`docs/mimt-native-push-audit-20261214`), empilée sur PR #206; modifications documentaires/commentaire source seulement, aucune modification fonctionnelle, fusion ou action de production effectuée.
 
 ## MIMT — contrôle LIVE et hébergement frais — 14 décembre 2026, 07 h 43 HNE (12 h 43 UTC)
 
