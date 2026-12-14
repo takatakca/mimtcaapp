@@ -72,6 +72,15 @@ function normalizeResources(body) {
   return [];
 }
 
+function normalizeServers(body) {
+  if (Array.isArray(body)) return body;
+  if (body && typeof body === "object") {
+    if (Array.isArray(body.data)) return body.data;
+    if (Array.isArray(body.servers)) return body.servers;
+  }
+  return [];
+}
+
 function appMatches(app, index, id) {
   if (!app || app.uuid !== id || app.git_branch !== "main") return false;
   const fqdn = String(app.fqdn ?? "").split(",").map(x => x.trim().replace(/\/$/, ""));
@@ -89,13 +98,107 @@ function safeApplicationState(value) {
   return "unknown";
 }
 
+function safeDeploymentStatus(value) {
+  const text = String(value ?? "").toLowerCase();
+  for (const status of knownStatuses) {
+    if (text === status || text.startsWith(status + ":") || text.startsWith(status + "-") || text.startsWith(status + "_")) return status;
+  }
+  return "unknown";
+}
+
+function revisionShape(value, expected) {
+  return value === expected ? "current" :
+    typeof value === "string" && /^[0-9a-f]{40}$/.test(value) ? "other" : "unspecified";
+}
+
+function sourceShape(entry) {
+  return entry?.is_webhook === true ? "push" : entry?.is_api === true ? "api" : entry?.is_mcp === true ? "mcp" : "unspecified";
+}
+
 function deploymentShape(entry, expected) {
   return {
-    status: knownStatuses.has(entry?.status) ? entry.status : "unknown",
-    revision: entry?.commit === expected ? "current" :
-      typeof entry?.commit === "string" && /^[0-9a-f]{40}$/.test(entry.commit) ? "other" : "unspecified",
-    source: entry?.is_webhook === true ? "push" : entry?.is_api === true ? "api" : "unspecified",
+    status: safeDeploymentStatus(entry?.status),
+    revision: revisionShape(entry?.commit, expected),
+    source: sourceShape(entry),
   };
+}
+
+function safeImageState(value) {
+  if (typeof value !== "string" || !value.trim()) return "absent";
+  return /(?:@|\b)sha256:[0-9a-f]{32,}/i.test(value) ? "digest-present" : "tag-present";
+}
+
+function safeCurrentDetail(detail, expected) {
+  return {
+    status: safeDeploymentStatus(detail?.status),
+    revision: revisionShape(detail?.commit, expected),
+    source: sourceShape(detail),
+    current_process: typeof detail?.current_process_id === "string" && detail.current_process_id.trim() ? "present" : "absent",
+    image_reference: safeImageState(detail?.docker_registry_image_tag ?? detail?.docker_registry_image_name),
+    restart_only: detail?.restart_only === true,
+    rollback: detail?.rollback === true,
+    log: classifyFailure(detail),
+  };
+}
+
+function routingShape(app) {
+  return {
+    force_https: app?.settings?.is_force_https_enabled === true,
+    certificate_resolver: typeof app?.settings?.traefik_certificate_resolver === "string" && app.settings.traefik_certificate_resolver.trim()
+      ? "configured"
+      : "not-configured",
+  };
+}
+
+function safeBool(value) {
+  return typeof value === "boolean" ? value : "unknown";
+}
+
+function safeSmallInt(value) {
+  return Number.isInteger(value) && value >= 0 && value <= 10000 ? value : "unknown";
+}
+
+function safeProxyType(value) {
+  const text = String(value ?? "").toLowerCase();
+  return ["traefik", "caddy", "none"].includes(text) ? text : "unknown";
+}
+
+function findMetricSeries(body, key, depth = 0) {
+  if (depth > 3 || body == null || typeof body !== "object") return null;
+  if (Array.isArray(body[key])) return body[key];
+  for (const value of Object.values(body)) {
+    const found = findMetricSeries(value, key, depth + 1);
+    if (found) return found;
+  }
+  return null;
+}
+
+function metricValue(point) {
+  if (Array.isArray(point)) {
+    for (let i = point.length - 1; i >= 0; i--) {
+      if (typeof point[i] === "number" && Number.isFinite(point[i])) return point[i];
+    }
+  } else if (point && typeof point === "object") {
+    for (const key of ["value", "percentage", "percent", "usage_percent", "usage"]) {
+      if (typeof point[key] === "number" && Number.isFinite(point[key])) return point[key];
+    }
+  } else if (typeof point === "number" && Number.isFinite(point)) {
+    return point;
+  }
+  return null;
+}
+
+function metricSummary(body) {
+  const result = {};
+  for (const key of ["cpu", "memory", "disk"]) {
+    const series = findMetricSeries(body, key);
+    const raw = Array.isArray(series) && series.length ? metricValue(series.at(-1)) : null;
+    result[key] = {
+      samples: Array.isArray(series) ? Math.min(series.length, 100000) : 0,
+      latest_pct: typeof raw === "number" && raw >= 0 && raw <= 100 ? Math.round(raw * 10) / 10 : null,
+    };
+  }
+  return result;
 }
 
 export async function inspectFailures(env, request = fetch) {
@@ -127,8 +230,53 @@ export async function inspectFailures(env, request = fetch) {
   };
 
   let resources;
+  let activeDeploymentIds;
+  let servers;
   const results = [];
   const configuredIds = [env.COOLIFY_WEB_UUID, env.COOLIFY_APP_UUID, env.COOLIFY_API_UUID];
+
+  const activeQueueState = async deploymentId => {
+    if (activeDeploymentIds === undefined) {
+      try {
+        const rows = deploymentList(await get("deployments"));
+        activeDeploymentIds = rows ? new Set(rows.map(row => row?.deployment_uuid ?? row?.uuid).filter(validId)) : null;
+      } catch {
+        activeDeploymentIds = null;
+      }
+    }
+    if (!(activeDeploymentIds instanceof Set)) return "unavailable";
+    return activeDeploymentIds.has(deploymentId) ? "active" : "not-listed";
+  };
+
+  const serverTelemetry = async detail => {
+    if (!Number.isInteger(detail?.server_id)) return { status: "unavailable" };
+    try {
+      servers ??= normalizeServers(await get("servers"));
+      const matches = servers.filter(server => server?.id === detail.server_id && validId(server?.uuid));
+      if (matches.length !== 1) return { status: "unavailable" };
+      const serverId = matches[0].uuid;
+      const server = await get("servers/" + serverId);
+      const settings = server?.settings ?? {};
+      const summary = {
+        reachable: safeBool(settings.is_reachable),
+        usable: safeBool(settings.is_usable),
+        proxy_type: safeProxyType(server?.proxy_type),
+        high_disk_warning: safeBool(server?.high_disk_usage_notification_sent),
+        metrics_enabled: safeBool(settings.is_metrics_enabled),
+        sentinel_enabled: safeBool(settings.is_sentinel_enabled),
+        concurrent_builds: safeSmallInt(settings.concurrent_builds),
+        deployment_queue_limit: safeSmallInt(settings.deployment_queue_limit),
+      };
+      try {
+        summary.metrics_10m = metricSummary(await get("servers/" + serverId + "/metrics?minutes=10&types=cpu,memory,disk"));
+      } catch (error) {
+        summary.metrics_10m = { status: [400,401,403,404,429,500,502,503,504].includes(error?.status) ? "HTTP " + error.status : "unavailable" };
+      }
+      return summary;
+    } catch (error) {
+      return { status: [400,401,403,404,429,500,502,503,504].includes(error?.status) ? "HTTP " + error.status : "unavailable" };
+    }
+  };
 
   for (const [index, configured] of configuredIds.entries()) {
     const domain = sites[index];
@@ -157,10 +305,20 @@ export async function inspectFailures(env, request = fetch) {
       }
 
       const deployments = [];
+      let server;
       for (const entry of rows.slice(0, 3)) {
         const item = deploymentShape(entry, env.EXPECTED_MAIN_SHA);
         const deploymentId = entry?.deployment_uuid ?? entry?.uuid;
-        if ((item.status === "failed" || item.status === "cancelled" || item.status === "canceled") && validId(deploymentId)) {
+        if (item.revision === "current" && validId(deploymentId)) {
+          try {
+            const detail = await get("deployments/" + deploymentId);
+            item.current = safeCurrentDetail(detail, env.EXPECTED_MAIN_SHA);
+            item.current.queue_state = await activeQueueState(deploymentId);
+            if (index === 0) server = await serverTelemetry(detail);
+          } catch (error) {
+            item.current = { status: [400,401,403,404,429,500,502,503,504].includes(error?.status) ? "HTTP " + error.status : "unavailable" };
+          }
+        } else if ((item.status === "failed" || item.status === "cancelled" || item.status === "canceled") && validId(deploymentId)) {
           try {
             item.failure = classifyFailure(await get("deployments/" + deploymentId));
           } catch (error) {
@@ -170,11 +328,14 @@ export async function inspectFailures(env, request = fetch) {
         deployments.push(item);
       }
 
-      results.push({
+      const result = {
         domain,
         application_state: safeApplicationState(app.status),
+        routing: routingShape(app),
         deployments,
-      });
+      };
+      if (index === 0 && server) result.server = server;
+      results.push(result);
     } catch (error) {
       const status = [400,401,403,404,429,500,502,503,504].includes(error?.status)
         ? "HTTP " + error.status
