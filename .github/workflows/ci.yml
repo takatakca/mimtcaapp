@@ -100,8 +100,10 @@ jobs:
             exit 0
           fi
           echo "LIVE PROBE expected_main_sha=$main_sha"
+          set +e
           MIMT_EXPECTED_SHA="$main_sha" node scripts/deploy/verify-live-surfaces.mjs
           probe_status=$?
+          set -e
           echo "LIVE PROBE exit=$probe_status (0=all four public checks match main; nonzero=not verified)"
           exit 0
 
