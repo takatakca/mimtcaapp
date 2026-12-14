@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { verifyLiveSurfaces } from "./verify-live-surfaces.mjs";
+import { verifyLiveSurfaces, formatProbeEvidence } from "./verify-live-surfaces.mjs";
 
 const fullSha = "8481cacc2773f5833d19b232280d5d4c5addf1a4";
 const manifest = { commit: fullSha };
@@ -87,4 +87,22 @@ test("network errors fail closed without leaking source exception messages", asy
   const result = await verifyLiveSurfaces(fullSha, async () => { throw new Error("Token secret cannot be disclosed"); });
   assert.equal(result.ok, false);
   assert.equal(JSON.stringify(result).includes("Token secret"), false);
+});
+
+test("probe evidence distinguishes stale HTTP 200 from an unobserved network failure", async () => {
+  const stale = await verifyLiveSurfaces(fullSha, mock({ site: { commit: "6aa4cc758591627e54deb42244b792a7663bc0ac" } }).fetchImpl);
+  assert.match(formatProbeEvidence(stale.results[0]), /state=FAIL http=200 actual=6aa4cc758591627e54deb42244b792a7663bc0ac reason=Stale deployment/);
+  const unavailable = await verifyLiveSurfaces(fullSha, async () => { throw new Error("private details"); });
+  assert.match(formatProbeEvidence(unavailable.results[0]), /state=UNVERIFIED http=not-observed actual=not-observed reason=Network or TLS request failed/);
+  assert.doesNotMatch(formatProbeEvidence(unavailable.results[0]), /private details/);
+});
+test("probe evidence records HTTP 503 and a sanitized reason", async () => {
+  const proof = await verifyLiveSurfaces(fullSha, async () => new Response("<html>private details</html>", { status: 503, headers: { "content-type": "text/html" } }));
+  assert.match(formatProbeEvidence(proof.results[2]), /state=FAIL http=503 actual=not-observed reason=HTTP 503 \(HTML, readiness unknown\)/);
+  assert.doesNotMatch(formatProbeEvidence(proof.results[2]), /private details/);
+});
+test("probe evidence preserves exact observed SHA and liveness on success", async () => {
+  const proof = await verifyLiveSurfaces(fullSha, mock().fetchImpl);
+  assert.match(formatProbeEvidence(proof.results[0]), new RegExp("state=PASS http=200 actual=" + fullSha + " reason=none"));
+  assert.match(formatProbeEvidence(proof.results[3]), /state=PASS http=200 actual=ok reason=none/);
 });
