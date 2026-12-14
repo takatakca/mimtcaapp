@@ -78,13 +78,13 @@ test("rejects reduced-motion declarations scoped to one component or missing tra
 });
 
 test("rejects a focus outline that exists only inside a conditional media block", () => {
-  const conditionalOnly = \`
-    @media print {
-      :focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after { transition: none !important; animation: none !important; }
-    }
-  \`;
+  const conditionalOnly = [
+    "@media print {",
+    "  :focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }",
+    "}",
+    "@media (prefers-reduced-motion: reduce) {",
+    "  *, *::before, *::after { transition: none !important; animation: none !important; }",
+    "}",
+  ].join("\n");
   assert.ok(accessibilityCssErrors(conditionalOnly).some((error) => error.includes("global :focus-visible")));
 });
