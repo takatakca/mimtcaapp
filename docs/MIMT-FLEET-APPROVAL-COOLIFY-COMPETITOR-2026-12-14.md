@@ -340,3 +340,51 @@ Restent bloquants :
 7. **Conformité :** revue Loi 25/ÉFVP, CRTC et 9-1-1, vérification des coordonnées, régions réelles, fournisseurs, contrats et consentements.
 
 **Verdict : NO-GO — MIMT n'est pas 100 % LIVE.** Aucun merge, déploiement, workflow_dispatch, restart, rollback, migration, accès DB production, secret, achat/paiement, email/message externe, appel/SMS/OTP, reset, logout ou soumission magasin effectué. inntime.ca non touché.
+
+
+## ADDENDUM — continuation successor, 14 décembre 2026, 11:10 UTC
+
+### État principal et publication
+
+- `takatakca/mimtcaapp/main` confirmé à `1cbdef3902c1a21004d92962f4171579007b37c4`; CI push main #49197169785 SUCCESS. Aucun changement de main.
+- `takatakca/mimt/main` confirmé à `df95d5d0df853f8db2241dd7827e5fec5b6bc7d5`.
+- Dernier auto-deploy site observé #49262452263 COMPLETED/SKIPPED à 10:12:36 UTC; aucune publication prouvée.
+- Recherche des événements schedule sur le SHA main : seul Uptime #49214880197, aucune exécution plus récente retournée. Son job avait observé trois HTTP 503 sur l'API puis DOWN; la route fautive et la cause restent non établies. Incident #205 toujours OPEN.
+- Cinq GET directs no-cache depuis le conteneur, à 11:10 UTC : Supabase discovery, mimt.ca manifest, app.mimt.ca manifest, api.mimt.ca/healthz, api.mimt.ca/readyz. Tous ont échoué avec `curl: (6) Could not resolve host`, HTTP 000, aucune IP distante/TLS/HTTP/SHA. Le lecteur Web ne peut pas ouvrir ces cinq URL non plus. Cela décrit le résolveur de cette session et ne prouve pas une panne mondiale.
+
+**Blocage infrastructure (une ligne) :** le résolveur DNS de l'environnement ne résout pas `mimt.ca`, `app.mimt.ca`, `api.mimt.ca` ni l'hôte Supabase; curl exit 6 / HTTP 000, aucun état distant mesuré.
+
+### Durcissement OIDC indépendant réalisé sur les deux branches
+
+Les deux arbres source ont reçu le même correctif supplémentaire, sans merge ni déploiement :
+- Réponses HTTP exactement 200 requises pour OIDC discovery, token exchange et téléchargement JWKS; 201, 202, 206 et 302 sont rejetés.
+- 12 cas synthétiques négatifs ajoutés, quatre statuts pour chacune des trois cibles.
+- Les blobs source et tests sont identiques dans les deux dépôts : source `2b4376dfe875a8a21377062118d7b940ab180721`; tests `7d0d3f9b4a80bf45c58fc5ccf97c87fbdb1b7c50`.
+
+**PR principale #3 — takatakca/mimt**
+- HEAD `2823f453570071df498c4a7e0c3e9c81298656d3`, OPEN / ready-for-review / UNMERGED.
+- CI exacte #49271886022 SUCCESS. Typecheck, 23 fichiers API; 196 tests réussis, 10 skips préexistants; nouveau `takatakDiscovery.test.ts` 28/28; mobile 29/29; shared 6/6; build public et vérifications statiques bilingues réussis.
+- Lien : https://github.com/takatakca/mimt/pull/3
+
+**PR miroir #212 — takatakca/mimtcaapp**
+- HEAD `746039f0d642889b702f30d8c541d18bb044f4b5`, OPEN / ready-for-review / UNMERGED.
+- CI exacte #49271872329 SUCCESS : typecheck, builds web/webphone, E2E Chromium, contrat de sécurité/de déploiement; API 1 226 réussis, 141 skips préexistants; shared 289, mobile 275, webphone 283. Upload d'artefact SKIPPED, aucune release/store claim.
+- PostgreSQL #49271872288 SUCCESS : toutes les 41 migrations privées appliquées et répétées pour idempotence; repo-contract tests 1 367/1 367, 0 échec, 0 skip.
+- Lien : https://github.com/takatakca/mimtcaapp/pull/212
+
+Les deux PR sont prêtes pour revue mais aucune revue humaine/approbation n'est enregistrée. Le commentaire automatique Claude indique que sa revue a été ignorée faute de budget d'usage organisationnel; aucun achat/crédit n'a été demandé ou effectué.
+
+**Blocage propriétaire (une ligne) :** Matt doit confirmer l'émetteur canonique, les KID publics Auth et handoff MIMT, le publisher/URL JWKS fusionné, les client IDs/redirects, la politique nonce et le phone-scope; aucune valeur runtime/secret n'a été lue ou modifiée.
+
+### Autres volets indépendants relus
+
+- PR #204, #206, #207, #208, #209, #210 et #211 restent OPEN/DRAFT; leurs HEAD et CI exact-head restent ceux du dernier contrôle (tous CI SUCCESS; #204 mobile 15 jobs SUCCESS, publication signée SKIPPED).
+- Relecture du diff #208 : health et readiness sondés indépendamment, HTTP strict, corps non journalisés, pas de fausse affirmation DB quand le contrôle échoue; tests hermétiques couvrent HTTP 503, DNS, réponse tronquée, redirection et JSON invalide.
+- Relecture du diff #209 : projection publique limitée à quatre composants, expurgée, expiration 20 minutes recalculée à la lecture, garde SHA local/distant avant et après les GET; telecom reste `not-verified`; aucune page ni publication automatique ajoutée.
+- Aucun merge ou déploiement n'est requis pour conserver ces progrès; les PR de code restent séparées jusqu'à décision propriétaire.
+
+### Garde-fous et verdict
+
+Aucun OAuth réel/token, runtime env ou secret, appel, SMS/OTP, email, paiement/achat, DB production, reset, logout, envoi externe, workflow_dispatch, merge, deploy, restart, rollback ou mutation DNS/Coolify. `inntime.ca` non touché.
+
+**Verdict : NO-GO — MIMT n'est pas 100 % LIVE.** Les correctifs OIDC et leurs tests sont vérifiés en CI et PostgreSQL isolé; la production, le JWKS fusionné et les trois SHA LIVE ne sont pas certifiés.
