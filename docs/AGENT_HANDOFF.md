@@ -1,17 +1,20 @@
-## MIMT — relève de finalisation — 13 décembre 2026, 21 h 10 HNE
+## MIMT — relève de finalisation — 14 décembre 2026, 00 h 25 HNE
 
-- Reprise des notes et du dernier état exact; dépôt `takatakca/mimtcaapp`; `main=dfb36dad51a7d15a5f073ae7527843e92200aad4`.
-- PR #200 fusionnée (`1781604c`): CI #49134410874 SUCCESS 2/2; Mobile #49134410914 SUCCESS sur Android, iOS Simulator, six profils compagnons et huit lancements. `publish-android-test` SKIPPED; artefacts de test uniquement, pas de signatures ou de soumissions magasin.
-- PR #202 fusionnée (`dfb36dad`): CI #49195261880 SUCCESS 2/2 sur le HEAD exact `d84b7b27`. Vérificateur GET-only désormais horodaté, PASS/FAIL/UNVERIFIED, SHA attendu/observé, HTTP et motif neutralisé; quatre tests ajoutés. Fusion ≠ LIVE.
-- CI push main #49196000686 SUCCESS. Build mobile main #49195976840 en cours au dernier contrôle.
-- Auto deploy website #49196253547: release-candidate SUCCESS; confirm-website IN_PROGRESS au dernier contrôle. Ne pas déclarer le site déployé avant la conclusion et la preuve du SHA servi.
-- PR #203 contient le runbook Coolify lecture seule et la relève; CI #49196206854 SUCCESS 2/2 au dernier contrôle initial, mais la tête peut changer avec cette mise à jour documentaire. Revalider la CI de la tête finale avant fusion.
-- Live: page HTML mimt.ca lisible, mais app.mimt.ca et les manifestes / healthz / readyz sont inaccessibles au lecteur Web. Curl GET-only a échoué DNS (exit 6, aucun HTTP observé). Donc 3/3 SHA LIVE NON PROUVÉS; aucune conclusion de panne basée sur HTTP 000.
-- Fongo: benchmark officiel Fongo Works (Pro 10 $/mois, numéro local additionnel 2,50 $/mois) et page de statut par composant; diagnostic distinct par composant implémenté dans #202. Aucun changement de prix MIMT.
-- Gates ouverts: Coolify privé et images/queues/proxy/503; publication API O-14 + configuration SMTP privée; Twilio/Verify Canada-Voice et appel réel non urgent autorisé + six preuves; restauration réelle hors hôte; signatures, QA physique, push fermé et soumissions stores; revue Loi 25/ÉFVP, CRTC et 9-1-1. Incident #128 reste OPEN.
-- Contraintes: aucun courriel, appel réel, paiement/achat, reset, déconnexion, secret affiché, soumission magasin ni action sur inntime.ca. Verdict: NON TERMINÉ À 100 % LIVE.
+Périmètre : MIMT uniquement. Cette relève remplace le snapshot du 13 décembre; elle ne déclenche aucune opération de production.
 
-Relève exacte : main dfb36dad; PR #200 et #202 fusionnées; #201 fermée comme remplacée par #203; #203 est la PR active du runbook. Surveiller les workflows #49196253547 (site), #49195976840 (mobile main) et #49196206854 (CI PR203). Après fusion #203, relire le main courant, les commentaires #128 et la fiche maître/journal Drive. Aucun déploiement API, test réel, paiement, email, reset, déconnexion, secret ou inntime.ca.
+- Dépôt : `takatakca/mimtcaapp`; `main=1cbdef3902c1a21004d92962f4171579007b37c4`. CI push #49197169785 SUCCESS.
+- PR #204 reste OPEN/DRAFT/mergeable, base main, HEAD `03ebdeb6e95bed16164a57c27dd02bcf6c229df1`. CI #49212846529 SUCCESS 2/2 (check + e2e; Chromium installé en isolant le flux apt Microsoft). Mobile #49212846538 : 15 jobs SUCCESS (7 APK de test debug, iOS Simulator, 7 lancements Android); `publish-android-test` SKIPPED. Aucun binaire signé ni soumission magasin. Les recherches invité 514/438 ne prouvent pas d'inventaire.
+- Publication : Auto deploy website #49197494719 FAILURE, les sondes ont servi l'ancien SHA `685b527c` au lieu de main `1cbdef39`; suivi #49213223102 SKIPPED. Aucun PASS 3/3 récent.
+- Disponibilité : dernier Uptime #49214880197 (04:48:39 UTC) : mimt.ca et app.mimt.ca UP; api.mimt.ca a répondu HTTP 503 trois fois puis DOWN. Incident #205 OPEN. Aucun run Uptime plus récent retrouvé au contrôle de 05:25 UTC.
+- GET directs no-cache : manifestes, /healthz, /readyz et recherche publique 514/438 n'ont fourni aucun HTTP exploitable (HTTP 000 : DNS/timeout). Le lecteur Web peut afficher le HTML de https://mimt.ca/; app.mimt.ca et les endpoints JSON ne sont pas accessibles. Aucun SHA runtime actuel n'est certifié (0/3).
+- Cause API non déterminée : le libellé « base de données en ligne » de l'incident est statique, non une mesure. Le moniteur combine /healthz et /readyz; le log ne permet pas d'identifier la route fautive. État DB, proxy et cause 503 NON VÉRIFIÉS.
+- Blocage exact : aucun accès opérateur Coolify en lecture seule dans le contexte navigateur d'origine; aucune session admin MIMT/Twilio. Les ressources mimt-web/app/api, logs/queues, proxy/TLS, images/digests, VPS1, DB et sauvegardes ne sont pas inspectés.
+
+Prochaine action : l'opérateur habilité ouvre Coolify MIMT dans le contexte navigateur d'origine, en lecture seule, et relève mimt-api + mimt-web/app, logs/queues, proxy/TLS, images/digests, VPS1, DB/schema et sauvegarde/rollback. Ensuite seulement, obtenir des GET distincts /healthz et /readyz; utiliser les workflows existants `.github/workflows/mimt-host-status.yml` et `.github/workflows/verify-live-shas.yml` (aucune action dispatch disponible dans le connecteur actuel), puis vérifier le SHA main 3/3 à T0/T+5/T+15. Garder #128/#205 ouverts. Ne pas créer de vérificateur ou de correctif de surveillance concurrent : les candidats 9/9 et 5/5 sont déjà documentés et attendent revue/coordination.
+
+Gates propriétaire encore ouverts : O-14/publication API et SMTP privé; diagnostic Twilio authentifié, Verify Canada/Voice et six preuves d'un appel non urgent explicitement autorisé; restauration réelle hors hôte; signature et QA sur appareils physiques, push et magasins; Loi 25/ÉFVP, CRTC et 9-1-1.
+
+Aucun courriel, SMS/OTP, appel, achat, paiement, reset, déconnexion, secret, approbation, fusion, fermeture d'incident, rerun, déploiement, soumission magasin ou modification de production. inntime.ca et Délices d'Aden exclus. Verdict : NON TERMINÉ À 100 % LIVE.
 
 ## 2026-12-13 • État de la publication MIMT en lecture seule
 
