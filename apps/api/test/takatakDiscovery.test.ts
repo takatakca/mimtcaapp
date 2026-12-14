@@ -18,6 +18,9 @@ async function fixture(opts: {
   config?: Record<string, string>;
   token?: TokenOverrides;
   jwksUrl?: string;
+  discoveryStatus?: number;
+  tokenStatus?: number;
+  jwksStatus?: number;
 } = {}) {
   const { privateKey, publicKey } = await generateKeyPair("ES256");
   const publicJwk: JWK = { ...(await exportJWK(publicKey)), kid: "tk-1", alg: "ES256", use: "sig" };
@@ -33,7 +36,7 @@ async function fixture(opts: {
   const fetchImpl = vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
     const url = String(input);
     requests.push({ url, init });
-    if (url === `${ISSUER}/.well-known/openid-configuration`) return Response.json(discovery);
+    if (url === `${ISSUER}/.well-known/openid-configuration`) return Response.json(discovery, { status: opts.discoveryStatus ?? 200, headers: opts.discoveryStatus && opts.discoveryStatus >= 300 && opts.discoveryStatus < 400 ? { location: "https://attacker.example/redirect" } : undefined });
     if (url === discovery.token_endpoint) {
       const token = await new SignJWT({ ...(opts.token?.nonce ? { nonce: opts.token.nonce } : {}) })
         .setProtectedHeader({ alg: "ES256", kid: opts.token?.kid ?? "tk-1" })
@@ -44,9 +47,9 @@ async function fixture(opts: {
         .setJti(crypto.randomUUID())
         .setExpirationTime("5m")
         .sign(privateKey);
-      return Response.json({ id_token: token });
+      return Response.json({ id_token: token }, { status: opts.tokenStatus ?? 200, headers: opts.tokenStatus && opts.tokenStatus >= 300 && opts.tokenStatus < 400 ? { location: "https://attacker.example/redirect" } : undefined });
     }
-    if (url === jwksUrl) return Response.json({ keys: [publicJwk] });
+    if (url === jwksUrl) return Response.json({ keys: [publicJwk] }, { status: opts.jwksStatus ?? 200, headers: opts.jwksStatus && opts.jwksStatus >= 300 && opts.jwksStatus < 400 ? { location: "https://attacker.example/redirect" } : undefined });
     return new Response("not found", { status: 404 });
   });
   const config = testConfig(opts.config);
@@ -74,6 +77,27 @@ describe("TAKATAK OIDC discovery trust boundary", () => {
     expect(discovery.init).toMatchObject({ redirect: "error", cache: "no-store" });
     expect(token.init).toMatchObject({ method: "POST", redirect: "error", cache: "no-store" });
     expect(jwks.init).toMatchObject({ method: "GET", redirect: "manual", cache: "no-store" });
+  });
+
+
+
+  it.each([201, 202, 206, 302])("rejects discovery HTTP %i before exchanging the authorization code", async (status) => {
+    const f = await fixture({ discoveryStatus: status });
+    await expect(exchange(f.oidc)).rejects.toThrow(/discovery failed/i);
+    expect(f.requests.some((r) => r.url === f.discovery.token_endpoint)).toBe(false);
+  });
+
+  it.each([201, 202, 206, 302])("rejects token endpoint HTTP %i before fetching JWKS", async (status) => {
+    const f = await fixture({ tokenStatus: status });
+    await expect(exchange(f.oidc)).rejects.toThrow(/rejected the authorization code/i);
+    expect(f.requests.some((r) => r.url === f.discovery.jwks_uri)).toBe(false);
+  });
+
+  it.each([201, 202, 206, 302])("rejects JWKS HTTP %i responses", async (status) => {
+    const f = await fixture({ jwksStatus: status });
+    await expect(exchange(f.oidc)).rejects.toThrow(/Invalid TAKATAK ID token/i);
+    const jwks = f.requests.find((r) => r.url === f.discovery.jwks_uri)!;
+    expect(jwks.init).toMatchObject({ redirect: "manual", cache: "no-store" });
   });
 
   it.each([undefined, "https://attacker.example"])(
