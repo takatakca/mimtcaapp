@@ -281,3 +281,17 @@ Issue #128 et #205 restent OPEN. #189/#190 sont déjà CLOSED/MERGED et ne sont 
 ### Restrictions de cette passe
 
 Aucun merge, deploy, workflow dispatch, restart, rollback, migration, changement de DB/secret/DNS, achat/paiement, email ou message externe, appel/SMS/OTP, reset, logout, soumission magasin ou mutation production. Notes mises à jour uniquement sur cette branche documentaire et la fiche maître Drive.
+
+
+## ADDENDUM — vérification juridique publique, 14 décembre 2026
+
+Lecture publique de https://mimt.ca/confidentialite/ (page crawlée la veille; dernière mise à jour affichée : 30 octobre 2026) :
+- La politique identifie Quadro Holdings Ltée comme entité responsable et nomme un responsable de la protection des renseignements personnels. L'exactitude actuelle de ces renseignements et la validité des coordonnées doivent être confirmées par le propriétaire/juriste.
+- Elle indique que la base et le stockage du service sont prévus au Canada, région ca-central-1; la table fournisseurs marque aussi Supabase Canada/ca-central-1 comme « visée ». C'est une intention publiée, pas une preuve de la région réellement active dans Supabase/Coolify ni du lieu des sauvegardes.
+- Elle identifie les traitements fournisseurs Twilio (voix/SMS/numéros/9-1-1), Stripe (paiements), Google/Apple (notifications et achats), Supabase (DB/stockage) et Anthropic (IA). Elle reconnaît que certains fournisseurs peuvent traiter des données hors Québec/Canada et annonce une EFVP et une entente écrite avant les communications concernées. Ces contrats, EFVP et configurations de consentement n'ont pas été inspectés ni certifiés dans cette passe.
+- Les fonctions IA sont déclarées facultatives et désactivées par défaut, avec consentement distinct; la politique décrit également les transcriptions de l'IA réceptionniste, la démo vocale, les journaux et la conservation. Le comportement réel en production et les retraits de consentement restent à tester en environnement autorisé.
+- La politique mentionne les cookies publicitaires et la mesure GA4/Google Ads seulement après consentement. L'état réel du bandeau, du refus et du retrait n'a pas été testé.
+- Les pages /9-1-1/, /conditions/, /accessibilite/ et /plaintes/ n'ont pas été accessibles au lecteur Web dans cette vérification. Ce résultat ne prouve pas une erreur HTTP; elles restent à vérifier par un navigateur/opérateur habilité.
+- Conclusion : les pages juridiques ne constituent pas une certification Loi 25/ÉFVP/CRTC/9-1-1. Maintenir la gate juridique ouverte; confirmer les identités/coordonnées, régions actives, sous-traitants, EFVP/contrats, cookies/consentements et les pages non vérifiées avant GO.
+
+Aucune action juridique, aucun envoi, aucune modification de page ni de production effectuée.
