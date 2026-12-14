@@ -7,7 +7,7 @@ import { createReadStream } from "node:fs";
 import { extname, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
-const channels = ["play", "amazon", "huawei", "samsung", "apkpure", "aptoide"];
+const channels = ["play", "amazon", "huawei", "samsung", "apkpure", "aptoide", "uptodown"];
 
 export function checkSettings(channel, config) {
   if (!channels.includes(channel)) throw new Error("Unknown distribution channel");

@@ -110,6 +110,18 @@
         "short": "Listen to voicemail and call back from the same screen.",
         "notice": "Use this Android edition with your existing MIMT line. Call alerts require Google Play services and notifications. No in-app purchases."
       }
+    },
+    "uptodown": {
+      "label": "Uptodown",
+      "console": "https://developers.uptodown.com/",
+      "fr-CA": {
+        "short": "Retrouvez vos appels récents, vos textos et votre messagerie vocale.",
+        "notice": "Cette version Android fonctionne avec votre compte MIMT. Sans les services Google Play et les notifications, ne comptez pas sur les alertes d’appel. Aucun achat intégré."
+      },
+      "en-CA": {
+        "short": "Access your recent calls, texts and voicemail on Android.",
+        "notice": "This Android version works with your MIMT account. Do not rely on call alerts without Google Play services and notifications. No in-app purchases."
+      }
     }
   }
 }

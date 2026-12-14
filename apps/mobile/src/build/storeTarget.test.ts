@@ -73,7 +73,7 @@ describe("Android storefronts and native push routing", () => {
     expect(android?.blockedPermissions ?? []).not.toContain("android.permission.RECORD_AUDIO");
   });
 
-  it.each(["samsung", "apkpure", "aptoide"])("%s retains optional FCM without purchases or ads", (target) => {
+  it.each(["samsung", "apkpure", "aptoide", "uptodown"])("%s retains optional FCM without purchases or ads", (target) => {
     for (const file of ["", "/tmp/google-services.json"]) {
       const { extra, android } = build({ STORE_TARGET: target, STORE_PURCHASES: "iap", GOOGLE_SERVICES_JSON: file });
       expect(extra).toMatchObject({
@@ -91,13 +91,13 @@ describe("Android storefronts and native push routing", () => {
     }
   });
 
-  it("removes AdServices only from the five non-Play storefronts, independent of their push provider", () => {
+  it("removes AdServices only from the six non-Play storefronts, independent of their push provider", () => {
     const permissions = [
       "android.permission.ACCESS_ADSERVICES_AD_ID",
       "android.permission.ACCESS_ADSERVICES_TOPICS",
       "android.permission.ACCESS_ADSERVICES_ATTRIBUTION",
     ];
-    for (const target of ["amazon", "huawei", "samsung", "apkpure", "aptoide"]) {
+    for (const target of ["amazon", "huawei", "samsung", "apkpure", "aptoide", "uptodown"]) {
       const { android, extra } = build({ STORE_TARGET: target });
       expect(extra?.adsEnabled).toBe(false);
       expect(android?.blockedPermissions).toEqual(expect.arrayContaining(permissions));
@@ -115,13 +115,27 @@ describe("Android storefronts and native push routing", () => {
     expect(adsAllowed({ adsEnabled: false })).toBe(false);
   });
 
+  it("keeps Uptodown metadata within its publisher limits", () => {
+    const listings = JSON.parse(readFileSync(join(root, "../../docs/store/android-listings.json"), "utf8")) as {
+      channels: { uptodown: Record<string, { short: string; notice: string }> };
+      locales: Record<string, { intro: string; features: string[]; conditions: string; emergency: string }>;
+    };
+    for (const locale of ["fr-CA", "en-CA"]) {
+      const channel = listings.channels.uptodown[locale]!;
+      const base = listings.locales[locale]!;
+      const description = [base.intro, channel.notice, base.features.join(" "), base.conditions, base.emergency].join(" ");
+      expect(channel.short.length).toBeLessThanOrEqual(70);
+      expect(description.trim().split(/\s+/).length).toBeGreaterThanOrEqual(50);
+    }
+  });
+
   it("eas.json has an APK profile per store, with the matching STORE_TARGET, and keeps the Play app bundle", () => {
     const eas = JSON.parse(readFileSync(join(root, "eas.json"), "utf8")) as {
       build: Record<string, { android?: { buildType?: string }; env?: Record<string, string> } | undefined>;
     };
     expect(eas.build.production?.android?.buildType).toBe("app-bundle");
     expect(eas.build.production?.env?.STORE_TARGET).toBeUndefined();
-    for (const target of ["amazon", "huawei", "samsung", "apkpure", "aptoide"]) {
+    for (const target of ["amazon", "huawei", "samsung", "apkpure", "aptoide", "uptodown"]) {
       expect(eas.build[target]?.android?.buildType).toBe("apk");
       expect(eas.build[target]?.env?.STORE_TARGET).toBe(target);
     }
