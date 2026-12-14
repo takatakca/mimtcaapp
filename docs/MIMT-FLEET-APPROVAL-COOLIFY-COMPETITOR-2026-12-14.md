@@ -430,3 +430,34 @@ Les deux mesures successives sont identiques à 1 min 55 s d'intervalle. Elles n
 - Aucun email, SMS/OTP, appel, achat, paiement, secret, reset, logout, envoi externe, merge, deploy, workflow_dispatch, restart, rollback ou soumission store.
 
 **Verdict : NO-GO — le produit n'est pas 100 % LIVE.** La chaîne de tests de code est renforcée; la publication web est obsolète et l'API renvoie 503. Les actions Coolify et la configuration OIDC réelle restent hors de portée sans contexte opérateur.
+
+
+## ADDENDUM — recontrôle runner et diagnostic de récupération Coolify (14 décembre 2026, 12:38 UTC)
+
+### Dernier HEAD CI exact
+
+- PR #211 reste OPEN/DRAFT/UNMERGED, HEAD exact `6ca2cb02f47b509361fa5b9aad7f9b3e2d150701`.
+- CI #49287579376 : SUCCESS sur ce HEAD exact; jobs `check`, `e2e` et `live-release-probe` SUCCESS.
+- Vérificateur strict : 82/82 PASS, 0 FAIL, 0 SKIP. Shared 289 PASS; mobile 275 PASS; webphone 283 PASS; API 1 198 PASS / 141 skips préexistants; web 87 PASS / 1 skip préexistant. E2E Chromium et builds/typecheck réussis.
+- Lien : https://github.com/takatakca/mimtcaapp/actions/runs/49287579376
+
+### Troisième mesure publique
+
+À 12:35:52.795Z, le runner GitHub a répété le GET no-cache contre le SHA main attendu `1cbdef3902c1a21004d92962f4171579007b37c4`. Résultat identique aux mesures 12:28:04Z et 12:29:59Z :
+- `mimt.ca` HTTP 200, SHA ancien `685b527c2862afc380aedd8150d92b33f2a5b00a`.
+- `app.mimt.ca` HTTP 200, SHA ancien `d9d078014527aa9c1ac0c159c63fc2882ea6e62c`.
+- `api.mimt.ca/readyz` et `/healthz` HTTP 503 HTML; readiness/liveness/DB inconnues.
+Le code de sortie du probe est 1; le job reste SUCCESS uniquement parce que le contrôle est un diagnostic non bloquant.
+
+### Cause immédiate observée dans l'ancien run de récupération
+
+- Auto-deploy main #49197494719 : CI main #49197169785 avait réussi, mais `confirm-website` a échoué après 120/120 lectures du SHA ancien.
+- Le step de récupération Coolify a échoué avec `The operation was aborted due to timeout` après environ 18–19 secondes; son résultat est explicitement `RECOVERY_OUTCOME=failure`.
+- Dans le workflow, `COOLIFY_WEB_UUID` était vide. Le code de récupération tente alors GET `/applications` (timeout configuré à 18 s) avant de ne basculer vers `/resources` qu'en cas de HTTP 500. Aucun UUID n'a été fourni et aucun secret n'a été lu. Le timeout ne prouve pas à lui seul si le service Coolify, l'index ou le réseau est en cause.
+- Runs auto-deploy récents #49285177098, #49286471115, #49286502491 sont SKIPPED car issus de CI pull_request; le workflow n'autorise le job de release-candidate que pour un événement push sur main.
+
+**Blocage opérateur (une ligne) :** la récupération Coolify main a expiré sur GET `/applications` avec `COOLIFY_WEB_UUID` vide; l'API publique reste 503 et les deux manifestes restent sur des SHA antérieurs à main.
+
+Aucun appel manuel à Coolify, aucun accès secret, aucun restart/deploy/rollback, aucun merge, aucune modification de production. Browser Chat ne peut pas lire les onglets car le contexte navigateur d'origine est absent.
+
+**Verdict : NO-GO — aucune surface publique ne sert le SHA main et l'API reste 503.**
