@@ -388,3 +388,45 @@ Les deux PR sont prêtes pour revue mais aucune revue humaine/approbation n'est 
 Aucun OAuth réel/token, runtime env ou secret, appel, SMS/OTP, email, paiement/achat, DB production, reset, logout, envoi externe, workflow_dispatch, merge, deploy, restart, rollback ou mutation DNS/Coolify. `inntime.ca` non touché.
 
 **Verdict : NO-GO — MIMT n'est pas 100 % LIVE.** Les correctifs OIDC et leurs tests sont vérifiés en CI et PostgreSQL isolé; la production, le JWKS fusionné et les trois SHA LIVE ne sont pas certifiés.
+
+
+## ADDENDUM — vérification depuis runner GitHub et durcissement release (14 décembre 2026, 2026-12-14 12:32 UTC / 07:32 HNE)
+
+### Résultats de la PR #211
+
+- HEAD exact : `e312618d56dd6554176f0f50c821fb8956d3a829`; PR #211 reste OPEN/DRAFT/UNMERGED.
+- CI #49286459439 SUCCESS, jobs `check`, `e2e` Chromium et `live-release-probe` terminés SUCCESS.
+- Le vérificateur strict de release compte 82 tests : 82 PASS, 0 FAIL, 0 SKIP. Parmi eux, 48 nouveaux scénarios couvrent 12 statuts HTTP non-200 supplémentaires × quatre sondes publiques.
+- Tests complémentaires du même run : shared 289 PASS; mobile 275 PASS; webphone 283 PASS; API 1 198 PASS / 141 skips préexistants; web 87 PASS / 1 skip préexistant. Typecheck, builds web/webphone, E2E Chromium et contrats de déploiement PASS.
+- La sonde publique est volontairement non bloquante pour CI. Le job est SUCCESS parce que son wrapper capture le code de sortie et retourne 0; la mesure réelle a renvoyé `LIVE PROBE exit=1`, donc aucune des quatre surfaces n'a été certifiée. Le premier essai #49286185429 s'arrêtait prématurément sous `bash -e`; correction `set +e` ajoutée, sans changer la logique de vérification.
+- Lien CI : https://github.com/takatakca/mimtcaapp/actions/runs/49286459439 ; PR : https://github.com/takatakca/mimtcaapp/pull/211.
+
+### Preuve publique fraîche, GET seulement
+
+Runner GitHub Actions (Central US), mesures à 12:28:04Z puis 12:29:59Z. SHA main attendu `1cbdef3902c1a21004d92962f4171579007b37c4`.
+
+| Surface | HTTP | Observation |
+|---|---:|---|
+| `mimt.ca/mimt-release.json` | 200 | SHA `685b527c2862afc380aedd8150d92b33f2a5b00a`, ancien |
+| `app.mimt.ca/mimt-release.json` | 200 | SHA `d9d078014527aa9c1ac0c159c63fc2882ea6e62c`, ancien |
+| `api.mimt.ca/readyz` | 503 | HTML, readiness inconnue |
+| `api.mimt.ca/healthz` | 503 | HTML, liveness inconnue |
+
+Les deux mesures successives sont identiques à 1 min 55 s d'intervalle. Elles ne constituent pas une preuve T0/T+5/T+15 de stabilité. Aucun corps HTML n'est reproduit; aucun diagnostic DB n'est inféré. Le résultat #49197494719 confirme aussi 120/120 essais du site racine avec SHA `685b527c`, au lieu du main `1cbdef39`, avant échec du job de confirmation.
+
+**Blocage production (une ligne) :** mimt.ca et app.mimt.ca répondent HTTP 200 avec des SHA antérieurs à main; /readyz et /healthz renvoient HTTP 503 HTML, sans preuve de readiness, liveness ou état DB.
+
+### Déploiement et accès
+
+- CI main #49197169785 : SUCCESS sur `1cbdef3902c1a21004d92962f4171579007b37c4`; auto-deploy main #49197494719 : FAILURE après 120/120 observations du SHA ancien.
+- Runs auto-deploy #49285177098, #49286471115 et #49286502491 : SKIPPED, car ils suivent des événements CI `pull_request`; le workflow ne traite que `workflow_run.event == push` sur main. Ce ne sont pas des tentatives de déploiement.
+- L'environnement de cette session ne résout aucun domaine (y compris github.com); les quatre GET locaux ont donc échoué DNS/curl 6. Le runner GitHub a fourni la preuve publique ci-dessus.
+- Browser Chat `list_tabs` : accès refusé car ce chat ne provient pas du contexte navigateur d'origine; Coolify n'a pas été inspecté. Aucun restart, deploy, rollback, migration, accès DB production ou modification DNS.
+
+### État propriétaire et garde-fous
+
+- PR OIDC #212 / PR primaire #3 : toujours ouvertes et non fusionnées; CI et PostgreSQL isolé restent verts, mais l'issuer, les KID, le JWKS publié, les client IDs/redirects, nonce et phone-scope réels ne sont pas certifiés.
+- Incident #205 reste OPEN.
+- Aucun email, SMS/OTP, appel, achat, paiement, secret, reset, logout, envoi externe, merge, deploy, workflow_dispatch, restart, rollback ou soumission store.
+
+**Verdict : NO-GO — le produit n'est pas 100 % LIVE.** La chaîne de tests de code est renforcée; la publication web est obsolète et l'API renvoie 503. Les actions Coolify et la configuration OIDC réelle restent hors de portée sans contexte opérateur.
