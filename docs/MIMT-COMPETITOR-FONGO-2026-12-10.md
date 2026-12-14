@@ -89,3 +89,21 @@ Sources officielles :
 ### Limites
 Les tarifs et fonctionnalités sont ceux affichés publiquement au moment du relevé; les taxes, promotions et achats intégrés peuvent varier. Aucun compte Fongo n'a été testé et aucune qualité d'appel n'a été mesurée. La comparaison MIMT décrit l'offre publique et le code disponible, pas une certification de disponibilité de production.
 
+
+
+## Revalidation publique — 14 décembre 2026
+
+### Fongo Mobile (particulier)
+La page officielle confirme un numéro local gratuit, les appels Canada illimités, la messagerie entre membres et la messagerie vocale visuelle. Les textos vers les autres réseaux sont un add-on : 2,79 $ pour un mois ou 17,99 $ pour douze mois au Canada. Les codes courts ne sont pas garantis; les MMS vers les non-membres exigent des options supplémentaires et, sans Fongo Plus, l'image est envoyée comme lien média.
+Sources : https://www.fongo.com/services/fongo-mobile/ et https://www.fongo.com/services/fongo-mobile/unlimited-texting-add-ons/.
+
+### Fongo Works (PME)
+Le niveau gratuit comprend un numéro local, appels Canada, réceptionniste automatique, jusqu'à six membres/extensions, app mobile, messagerie vocale, renvoi, routage clavier et musique d'attente. Pro est affiché à 10 $/mois **par compte**, jusqu'à quinze membres/extensions, avec notamment textos, hunt groups, journaux d'appels, fax et app desktop. Ce n'est pas un tarif par ligne; les numéros supplémentaires et certains appareils sont des add-ons.
+Source : https://www.fongo.com/services/fongo-works/features/.
+
+### Positionnement MIMT et écart de communication
+MIMT Mobile Gratuit est inter-applications et sans numéro public; Essentiel est affiché à 12,99 $/mois et Premium à 29,99 $/mois. MIMT Affaires affiche 34,99 $/ligne/mois et Affaires Pro 44,99 $/ligne/mois, avec prix proposés pour le lancement. La page /affaires juxtapose « standard en 5 minutes » et « En ligne » avec un formulaire de démo qui dit « dès qu'il sera prêt pour votre entreprise »; le transfert de numéro est indiqué « pas encore ouvert ». La FAQ /aide recommande de vérifier disponibilité et total dans l'app avant de s'abonner. Ces éléments ne permettent pas de certifier que l'offre Affaires est actuellement commercialisable.
+Sources : https://mimt.ca/affaires/ et https://mimt.ca/aide/.
+
+### Conclusion stratégique
+Fongo a un avantage net sur le coût d'entrée individuel et l'ancrage prix PME. La comparaison PME reste non équivalente (compte/extension Fongo vs ligne MIMT). MIMT ne devrait pas tenter de battre le gratuit sans modèle de coûts; sa différenciation potentielle est le français d'abord, les règles horaires du Québec, la séparation des lignes personnelles/professionnelles, les fonctions de réceptionniste, la messagerie d'affaires et l'IA avec consentement. Ne pas présenter ces fonctions comme pleinement LIVE tant que les services, appels, notifications et appareils ne sont pas certifiés. Priorité : clarifier la disponibilité réelle sur /affaires et /aide, puis décider du positionnement et d'une éventuelle offre équipe. Aucun prix MIMT modifié.
