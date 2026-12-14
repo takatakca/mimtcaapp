@@ -126,9 +126,12 @@ export function accessibilityCssErrors(css) {
 
   const reducedMotion = mediaContents(source, /prefers-reduced-motion\s*:\s*reduce/i);
   const reducedRules = reducedMotion.flatMap(rulesIn);
-  const universal = reducedRules.find((rule) =>
-    ["*", "*::before", "*::after"].every((selector) => rule.selectors.includes(selector)),
-  );
+  const universal = reducedRules.find((rule) => {
+    const selectors = rule.selectors;
+    const before = selectors.some((selector) => ["*::before", "::before", ":before"].includes(selector));
+    const after = selectors.some((selector) => ["*::after", "::after", ":after"].includes(selector));
+    return selectors.includes("*") && before && after;
+  });
   if (!universal || !isNone(universal.declarations.get("animation")) || !isNone(universal.declarations.get("transition"))) {
     errors.push("prefers-reduced-motion: reduce must disable animation and transition on *, *::before and *::after together");
   }
