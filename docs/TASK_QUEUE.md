@@ -1,3 +1,13 @@
+## MIMT — file de tâches actualisée — 14 décembre 2026, 10:52 HNE
+
+1. **P0 — Coolify/VPS opérateur (lecture privée)** : host-status #49304278431 attempt 7 voit les trois applications running mais déploiements web/app/API échoués ou en cours. Classifier #49318670045 attempt 3 ne peut pas catégoriser : logs vides, 0 catégorie. Lire build logs, queue, source SHA, image/digest, runtime, proxy/TLS et ressources; aucun restart/rollback/redeploy aveugle.
+2. **P0 — certification LIVE** : Verify #49304272027 attempt 11, 15:52:02.613Z : web/app/API répondent HTTP 200 mais servent respectivement 685b527c, d9d07801, d9d07801 au lieu du main 1cbdef39; /healthz 200. Résultat 0/3 exact. Après correction autorisée, vérifier SHA exact 3/3 et health/readiness à T0/T+5/T+15.
+3. **P1 — mobile smoke** : PR #204 exact head 03ebdeb6 : CI PASS et Mobile #49212846538 PASS 15/15. Huawei/Amazon APK hashes consignés dans docs/MIMT-MOBILE-MATRIX-2026-12-14.md. Garder PR #204 DRAFT jusqu'à décision propriétaire; pas de merge implicite.
+4. **P1 — PR #213** : #49313836632 a 8 builds PASS et 5/7 launches PASS; seuls APKPure/Uptodown échouent sur découverte UI du champ natif. Fix déjà couvert par PR #204. Ne pas dupliquer/cherry-pick sans décision.
+5. **P1 — push et stores** : ADM/HMS non activés, androidPush=false. Propriétaire doit fournir ADM JAR officiel + api_key + callback, HMS agconnect-services.json/AGCP et pont JS; clés/signatures/console et appareils Fire/Huawei physiques restent requis. Aucun secret dans GitHub/Drive.
+6. **P2 — stratégie concurrentielle** : Fongo Mobile et Works analysés; arbitrage des prix/forfaits équipe appartient au propriétaire. Aucun prix MIMT changé.
+
+;
 ## MIMT — relève de finalisation — 13 décembre 2026, 21 h 10 HNE
 
 - Reprise des notes et du dernier état exact; dépôt `takatakca/mimtcaapp`; `main=dfb36dad51a7d15a5f073ae7527843e92200aad4`.
