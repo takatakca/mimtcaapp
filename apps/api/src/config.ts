@@ -71,6 +71,8 @@ const EnvSchema = z
 
     TAKATAK_ISSUER: optional,
     TAKATAK_JWKS_URL: optional,
+    /** Additional HTTPS origins explicitly approved for TAKATAK token/JWKS endpoints. */
+    TAKATAK_ALLOWED_ENDPOINT_ORIGINS: csv([]),
     TAKATAK_CLIENT_ID: optional,
     TAKATAK_CLIENT_SECRET: optional,
     TAKATAK_REDIRECT_URIS: csv([]),
@@ -289,6 +291,36 @@ const EnvSchema = z
       if (env.SMTP_HOST && /[\s/:]/.test(env.SMTP_HOST)) {
         ctx.addIssue({ code: "custom", path: ["SMTP_HOST"], message: "SMTP_HOST must be a bare hostname" });
       }
+    }
+    if (env.TAKATAK_ISSUER) {
+      let valid = false;
+      try {
+        const url = new URL(env.TAKATAK_ISSUER);
+        valid = url.protocol === "https:" && !url.username && !url.password && !url.search && !url.hash;
+      } catch {
+        valid = false;
+      }
+      if (!valid) ctx.addIssue({ code: "custom", path: ["TAKATAK_ISSUER"], message: "TAKATAK_ISSUER must be a clean HTTPS URL" });
+    }
+    if (env.TAKATAK_JWKS_URL) {
+      let valid = false;
+      try {
+        const url = new URL(env.TAKATAK_JWKS_URL);
+        valid = url.protocol === "https:" && !url.username && !url.password && !url.hash;
+      } catch {
+        valid = false;
+      }
+      if (!valid) ctx.addIssue({ code: "custom", path: ["TAKATAK_JWKS_URL"], message: "TAKATAK_JWKS_URL must be an HTTPS URL without credentials or fragment" });
+    }
+    for (const origin of env.TAKATAK_ALLOWED_ENDPOINT_ORIGINS) {
+      let valid = false;
+      try {
+        const url = new URL(origin);
+        valid = url.protocol === "https:" && url.origin === origin && url.pathname === "/" && !url.search && !url.hash && !url.username && !url.password;
+      } catch {
+        valid = false;
+      }
+      if (!valid) ctx.addIssue({ code: "custom", path: ["TAKATAK_ALLOWED_ENDPOINT_ORIGINS"], message: "Use comma-separated bare HTTPS origins only (no path, credentials, query or fragment)" });
     }
     if (env.NODE_ENV !== "production") return;
     if (env.DATABASE_URL) {
