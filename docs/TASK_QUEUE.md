@@ -1,3 +1,63 @@
+# MIMT — prochaine file d'exécution P0/P1 — 14 décembre 2026, ~02:36 HNE
+
+P0 — preuve et rétablissement de production (opérateur seulement) : Coolify read-only status, diagnostics séparés /healthz et /readyz, manifests 3/3 SHA, backup off-host réel. Pas de restart/deploy/rollback avant approbation.
+
+P0 — release verifier : #211 exact HTTP 200, CI 2/2, DRAFT. Main garde response.ok jusqu'à approbation et intégration.
+
+P1 — copy / SEO : #210 anglais corrigé (avec FR conditionnel), CI 2/2 sur d855771, DRAFT. Le site public n'est pas corrigé tant que non intégré/déployé.
+
+P1 — SEO/a11y : #207 CI 2/2, mais tests focus/reduced-motion nécessitent assertions DOM/CSS plus précises et QA physique.
+
+P1 — monitoring : #208 CI + PostgreSQL 2/2; #209 CI 2/2. Uptime workflow actif, cron */10, mais aucun schedule plus récent que #49214880197 visible; cause inconnue.
+
+P1 — langues : canonique www/http → https apex et FR/EN vérifiés; /es 404 et app sans ES. Propriétaire confirme si ES est requis avant de l'ajouter.
+
+P1 — contenu Affaires : pages FR/EN concordent à 34,99 $/ligne, 300 sortantes, 400 entrantes, 300 textos. La divergence 1 000 vs 300 précédemment notée n'est plus observée.
+
+## MIMT — continuation audit 14 décembre 2026, ~02:36 HNE / 07:36 UTC
+
+VERDICT : NON TERMINÉ / NO-GO 100 % LIVE. Main reste 1cbdef3902c1a21004d92962f4171579007b37c4; CI push #49197169785 SUCCESS 2/2. Aucun merge ni déploiement.
+
+PUBLIC RELEASE PROBES (GET only, cache-busted avec release=1cbdef3902c1a21004d92962f4171579007b37c4)
+- https://mimt.ca/mimt-release.json renvoie commit 685b527c2862afc380aedd8150d92b33f2a5b00a, pas main.
+- https://app.mimt.ca/mimt-release.json renvoie commit d9d078014527aa9c1ac0c159c63fc2882ea6e62c, pas main.
+- api.mimt.ca/mimt-release.json, /readyz, /healthz : HTTP 503.
+- Conclusion : 0/3 surfaces SHA certifiées; API readiness et liveness non saines à ce contrôle.
+- Uptime #49214880197, job 151402886573 : mimt.ca UP, app.mimt.ca UP, trois 503 sur le contrôle API. Le texte « base de données en ligne » est une description statique du script, pas une mesure DB. /healthz et /readyz sont appelés ensemble; le log ne distingue pas quelle route a rendu 503.
+
+MAIN / COOLIFY
+- Auto deploy #49197494719 : release-candidate SUCCESS, confirm-website FAILURE après 120/120 tentatives. Le manifeste public est resté à 685b527c alors que 1cbdef39 était attendu.
+- Récupération Coolify par recover-mimt-web.mjs : « The operation was aborted due to timeout » après le délai API 18 s. COOLIFY_WEB_UUID était vide; le script tentait l'index de ressources en secours. Aucun code HTTP Coolify n'a été obtenu; ne pas conclure 401/403.
+- Auto deploy #49232821540 : SKIPPED. Uptime workflow est ACTIVE et déclare */10 * * * *, mais aucun run planifié plus récent que #49214880197 (04:48:39 UTC) n'apparaît dans l'historique consulté; cause non déterminée.
+- mimt-host-status.yml et verify-live-shas.yml sont ACTIVE, manuels workflow_dispatch; aucun run récent. Aucun outil de dispatch ni session navigateur/Coolify authentifiée disponible ici. Pas d'inspection privée des trois ressources; pas de restart/deploy/rollback/secret.
+- #128 et #205 restent OPEN.
+
+CANONICAL / FR-EN-ES
+- http://mimt.ca/, http://www.mimt.ca/, https://www.mimt.ca/ et https://www.mimt.ca/en/ aboutissent au canonical apex HTTPS mimt.ca; la règle source .htaccess indique 301.
+- FR : https://mimt.ca/, canonical exact, html/lang fr, og:locale fr_CA.
+- EN : https://mimt.ca/en/, canonical exact, html/lang en, og:locale en_CA.
+- /fr/ 404 car FR est la route par défaut à /; /es/ 404. Sitemap public contient les paires FR/EN et aucun ES; robots.txt autorise / et pointe vers le sitemap.
+- App : app.mimt.ca/ et /es/ redirigent vers /connexion, noindex/nofollow. Source webphone déclare Lang fr|en et un sélecteur FR/EN seulement; pas de support ES. À confirmer par le propriétaire si ES est requis.
+- FR/EN Affaires et FAQ sont désormais cohérents publiquement : 34,99 $/ligne/mois, 300 min sortantes, 400 min entrantes, 300 textos. La précédente divergence 1 000 vs 300 n'est plus observée.
+- La promesse de maintien 10 min demeure sur le site live jusqu'à intégration de #210.
+
+P0/P1 INDÉPENDANTS / CI EXACTE
+- #211 DRAFT, HEAD 0c0a9364, CI #49232319733 SUCCESS 2/2. Correctif exact HTTP 200 (main utilise encore response.ok, donc peut accepter 201/202/206 tant que #211 n'est pas intégré).
+- #210 DRAFT, correctif anglais appliqué sur la branche existante : commit d855771ffb48b663700c4ef73db0f9f89e88b46a, copy conditionnelle FR/EN, CI #49236108071 SUCCESS 2/2. Pas fusionné; pas LIVE.
+- #207 CI #49223900196 SUCCESS 2/2; #208 CI #49223579221 SUCCESS 2/2 et PostgreSQL #49223579318 SUCCESS 2/2; #209 CI #49225234969 SUCCESS 2/2; #206 CI #49221791880 SUCCESS 2/2; #204 Mobile #49212846538 SUCCESS. Toutes les PR restent OPEN/DRAFT.
+- Revue #207 à préserver : les assertions a11y actuelles peuvent être satisfaites par attributs/CSS dispersés au mauvais élément/bloc; renforcer les tests négatifs et QA VoiceOver/TalkBack dans la branche propriétaire. Ne pas modifier les branches actives d'autres sessions.
+- verify-out.mjs main vérifie déjà la règle www→apex, canonical par page, sitemap et alternates fr-CA/en-CA. Les checks publics FR/EN passent; ES est absent du produit.
+
+ACTIONS SUIVANTES
+1. Opérateur autorisé : lancer le workflow MIMT hosting status (read only) sur main; inspecter mimt-web/app/api, VPS1, image/digest, queues, proxy/TLS, logs expurgés, DB/schema, backups/rollback. Ne pas muter.
+2. Après diagnostic et autorisation de récupération séparée : vérifier les deux manifestes + API /healthz et /readyz distincts, HTTP 200 et SHA 3/3 à T0/T+5/T+15.
+3. Garder #210/#211 DRAFT jusqu'à revue/approbation explicite; ne pas fusionner ni publier.
+4. Confirmer si l'espagnol est dans le périmètre MIMT; s'il l'est, définir les routes/dictionnaires/hreflang/sitemap et QA avant toute déclaration ES.
+5. Renforcer la revue a11y #207; maintenir #128/#205 ouverts.
+6. Restent owner-gated : SMTP privé sans envoi, Twilio Verify/Voice et appel non urgent expressément consenti (jamais 9-1-1), restauration hors hôte réelle, signatures/appareils/push/stores, Loi 25/ÉFVP/CRTC/9-1-1.
+
+Aucun email/message externe, Mailjet, WordPress, action Stripe, achat/paiement, appel/SMS/OTP, reset, déconnexion, secret, merge, deploy, rollback, restart, rerun ou soumission store effectué. Aucun changement de main.
+
 ## Priorités de reprise après l'audit indépendant — 14 décembre 2026, 01:19 HNE
 
 1. **Main exact / PostgreSQL** — un opérateur autorisé doit lancer `verify-standalone-postgres.yml` sur `1cbdef3902c1a21004d92962f4171579007b37c4`, PostgreSQL 17 jetable, 2/2, zéro skip. Aucun workflow_dispatch n'est exposé par le connecteur GitHub; ne pas inventer une action ni déclencher de rerun.
