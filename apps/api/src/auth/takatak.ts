@@ -48,9 +48,23 @@ export class TakatakOidc implements TakatakClient {
     this.fetchImpl = opts.fetch ?? fetch;
   }
 
-  private get issuer(): string {
+  /** TAKATAK_ISSUER exactly as configured. */
+  private get configuredIssuer(): string {
     if (!this.config.TAKATAK_ISSUER) throw notConfigured("TAKATAK identity");
-    return this.config.TAKATAK_ISSUER.replace(/\/$/, "");
+    return this.config.TAKATAK_ISSUER;
+  }
+
+  /** Discovery prefix: OIDC Discovery 1.0 §4.1 removes a terminating "/" before the well-known path. */
+  private get issuer(): string {
+    return this.configuredIssuer.replace(/\/$/, "");
+  }
+
+  /**
+   * Issuer identifiers accepted from the provider: TAKATAK_ISSUER exactly as written, or without its
+   * terminating "/" (tolerates an operator-added slash). Any other host, path or scheme is refused.
+   */
+  private get acceptedIssuers(): string[] {
+    return [...new Set([this.configuredIssuer, this.issuer])];
   }
 
   private get issuerUrl(): URL {
@@ -83,12 +97,18 @@ export class TakatakOidc implements TakatakClient {
   private async getDiscovery(): Promise<Discovery> {
     if (this.discovery && Date.now() - this.discovery.at < 600_000) return this.discovery.value;
     const discoveryUrl = new URL(`${this.issuer}/.well-known/openid-configuration`);
-    const res = await this.fetchImpl(discoveryUrl, {
-      headers: { accept: "application/json" },
-      signal: AbortSignal.timeout(5000),
-      redirect: "error",
-      cache: "no-store",
-    });
+    let res: Response;
+    try {
+      res = await this.fetchImpl(discoveryUrl, {
+        headers: { accept: "application/json" },
+        signal: AbortSignal.timeout(5000),
+        redirect: "error",
+        cache: "no-store",
+      });
+    } catch {
+      // A refused redirect, DNS or TLS failure, or the timeout: the provider is unavailable, not MIMT.
+      throw new HttpError(502, "idp_unavailable", "TAKATAK discovery is unreachable");
+    }
     if (res.status !== 200) throw new HttpError(502, "idp_unavailable", "TAKATAK discovery failed");
     let raw: unknown;
     try {
@@ -98,7 +118,9 @@ export class TakatakOidc implements TakatakClient {
     }
     if (!raw || typeof raw !== "object") throw new HttpError(502, "idp_unavailable", "TAKATAK discovery is incomplete");
     const value = raw as Record<string, unknown>;
-    if (value.issuer !== this.issuer) throw new HttpError(502, "idp_unavailable", "TAKATAK discovery issuer does not match the configured issuer");
+    if (typeof value.issuer !== "string" || !this.acceptedIssuers.includes(value.issuer)) {
+      throw new HttpError(502, "idp_unavailable", "TAKATAK discovery issuer does not match the configured issuer");
+    }
     if (typeof value.token_endpoint !== "string" || typeof value.jwks_uri !== "string") {
       throw new HttpError(502, "idp_unavailable", "TAKATAK discovery is incomplete");
     }
@@ -148,15 +170,27 @@ export class TakatakOidc implements TakatakClient {
     if (this.config.TAKATAK_CLIENT_SECRET) {
       headers.authorization = "Basic " + Buffer.from(`${encodeURIComponent(clientId)}:${encodeURIComponent(this.config.TAKATAK_CLIENT_SECRET)}`).toString("base64");
     }
-    const res = await this.fetchImpl(discovery.token_endpoint, { method: "POST", headers, body: form, signal: AbortSignal.timeout(8000), redirect: "error", cache: "no-store" });
+    let res: Response;
+    try {
+      res = await this.fetchImpl(discovery.token_endpoint, { method: "POST", headers, body: form, signal: AbortSignal.timeout(8000), redirect: "error", cache: "no-store" });
+    } catch {
+      // A refused redirect, DNS or TLS failure, or the timeout: the provider is unavailable, not MIMT.
+      throw new HttpError(502, "idp_unavailable", "TAKATAK token endpoint is unreachable");
+    }
     if (res.status !== 200) throw unauthorized("TAKATAK rejected the authorization code");
-    const tokens = (await res.json()) as { id_token?: string };
-    if (!tokens.id_token) throw unauthorized("TAKATAK returned no ID token");
+    let tokens: { id_token?: unknown };
+    try {
+      tokens = (await res.json()) as { id_token?: unknown };
+    } catch {
+      throw new HttpError(502, "idp_unavailable", "TAKATAK token endpoint returned invalid JSON");
+    }
+    if (!tokens || typeof tokens.id_token !== "string" || !tokens.id_token) throw unauthorized("TAKATAK returned no ID token");
 
     let claims: JWTPayload;
     try {
       ({ payload: claims } = await jwtVerify(tokens.id_token, jwks, {
-        issuer: this.issuer,
+        // The issuer the provider published, already checked against TAKATAK_ISSUER.
+        issuer: discovery.issuer,
         audience: clientId,
         algorithms: ALGORITHMS,
         requiredClaims: ["sub", "exp", "iat"],
@@ -186,7 +220,7 @@ export class TakatakOidc implements TakatakClient {
     let payload: JWTPayload;
     try {
       ({ payload } = await jwtVerify(token, await this.getJwks(), {
-        issuer: this.issuer,
+        issuer: this.acceptedIssuers,
         audience: HANDOFF_AUDIENCE,
         algorithms: ALGORITHMS,
         requiredClaims: ["sub", "exp", "iat", "jti"],
