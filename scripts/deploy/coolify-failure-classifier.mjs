@@ -264,7 +264,7 @@ export async function inspectFailures(env, request = fetch) {
       }
       const raw = await response.text();
       const value = String(raw ?? "").trim().replace(/^["']|["']$/g, "");
-      return /^v?\\d+\\.\\d+\\.\\d+(?:[-+][A-Za-z0-9.-]+)?$/.test(value)
+      return /^v?\d+\.\d+\.\d+(?:[-+][A-Za-z0-9.-]+)?$/.test(value)
         ? value
         : "unrecognized";
     } catch {
