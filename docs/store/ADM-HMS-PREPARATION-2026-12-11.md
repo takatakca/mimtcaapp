@@ -1,3 +1,14 @@
+## 2026-12-14 — Audit exact ADM/HMS après fusion des PR #155 et #189
+
+- PR #155 est fusionnée : contrat `provider` pour les jetons et émetteurs serveur HMS/ADM, avec variables Coolify requises par nom seulement.
+- PR #189 est fusionnée : sources Kotlin `MimtAdmPush` / `MimtHmsPush`, service HMS, plugin Expo `withNativePushPreparation.js` et tests de transformations.
+- **Gap confirmé sur main 1cbdef3902c1a21004d92962f4171579007b37c4 :** `apps/mobile/app.config.ts` ne référence pas le plugin de préparation. Les modules natifs ne sont donc pas enregistrés par le prebuild; l'acquisition de jeton ADM/HMS reste no-op.
+- ADM : service de callback manquant, JAR officiel sous licence et `api_key.txt` fournis par le propriétaire requis.
+- HMS : service natif met en file le jeton/données, mais la couche JS ne draine pas la file ni ne rend les notifications; `agconnect-services.json` et plugin AGConnect/AGCP manquent.
+- Aucune compilation fournisseur activée, aucun appareil Fire/Huawei testé, aucun appel réel, aucune soumission magasin. Les tests Node actuels ne certifient que les transformations du plugin.
+- Prochaine étape propriétaire/opérateur : fournir les éléments ADM/HMS hors Git et autoriser l'intégration/compilation; configurer les variables serveur dans Coolify; QA physique complète. Pas de secret, signature, soumission, merge ni déploiement effectué par cet audit.
+- Cette note corrige l'état obsolète du premier bilan du 11 décembre (qui indiquait PR #189 ouverte et modules absents); l'historique ci-dessous reste historique.
+
 2026-12-11 — Reprise ADM/HMS : handoff existant intact (170155 caractères), Drive relu, PR189 ouverte non fusionnée. Préparation sans secrets : corriger les promesses de sonnerie non vérifiées dans les fiches Amazon/Huawei et documenter les critères de build natif. Aucun courriel, reset, achat, déconnexion, envoi externe ou fusion.
 
 Bilan : fiches FR/EN corrigées f0cd8b5b. Modules natifs MimtAdmPush/MimtHmsPush.getToken(), rotation/révocation, services de notification et tests physiques restent requis. Twilio invite FCM/APNs uniquement : alerte ADM/HMS ne constitue pas une session vocale. SDK/configuration fournisseur indisponibles ici; aucun module compilé. LIVE : /readyz, /healthz et deux manifestes inaccessibles via outil web; aucun workflow retourné pour 399ba960. Dernière preuve historique 48822480361 PASS 3/3 db71336b. Prochaine étape : SDK/configuration hors Git, implémentation et compilation natives, QA appareils, vérification read-only SHA/readyz, accord Matt avant fusion. Aucun courriel, reset, achat, déconnexion, envoi externe, signature ou fusion. Handoff principal intact.
