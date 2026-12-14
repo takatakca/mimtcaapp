@@ -1,3 +1,19 @@
+## MIMT — état courant — 14 décembre 2026
+
+| Axe | État vérifié |
+|---|---|
+| Main | `1cbdef3902c1a21004d92962f4171579007b37c4` |
+| Production | HTTP 200 sur les trois services; 0/3 SHA exacts du main |
+| API | /healthz HTTP 200; readiness exacte non certifiée dans la preuve #49304272027 |
+| Coolify | Déploiement web courant unknown; historique d'échecs; cause non classifiable sans logs privés |
+| Mobile | PR #204 15/15 sur HEAD exact, test/debug uniquement |
+| ADM/HMS | non activés/non certifiés |
+| Fongo | benchmark officiel actualisé; avantage prix entrée personnel/PME |
+| Commercial | incohérence de disponibilité à corriger sur la page MIMT Affaires |
+| Verdict | **NO-GO — pas 100 % LIVE et fonctionnel** |
+
+Les PR #204/#213/#215/#216 et #208/#209/#211/#212 ont été revalidées sur leurs têtes exactes. Elles restent ouvertes; ne pas confondre CI verte ou tests d'émulateur avec une livraison publique. #212 doit rester jumelée à la PR #3 TAK Auth. Les PR #189/#190 sont déjà fusionnées.
+
 ## MIMT — état vérifié — 14 décembre 2026, 10:52 HNE
 
 | Axe | État |
