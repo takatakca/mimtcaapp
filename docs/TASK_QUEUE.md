@@ -1,3 +1,11 @@
+## 2026-12-14 — File MIMT actualisée après Verify attempt 6
+
+1. **P0 — Coolify opérateur, lecture seule :** inspecter les trois déploiements (source SHA, queue, image/digest, logs expurgés, proxy/TLS, VPS1). Host-status #49304278431 attempt 5 : HTTP 500 sur web/app/API. Ne pas redémarrer/redéployer/rollback sans diagnostic et autorisation.
+2. **P0 — production :** Verify #49304272027 attempt 6, job 151733445548, 14:43:57.030Z : site HTTP 200 SHA stale `685b527c`; app HTTP 200 SHA stale `d9d07801`; API + /healthz HTTP 503. 0/3 exact main `1cbdef39`. La lane web #49197494719 attempt 2 est déjà IN_PROGRESS; aucun doublon.
+3. **P1 — mobile CI :** #49310571363 CI PASS sur HEAD précédent #213 `d46d66c`. #49310571455 toujours IN_PROGRESS; Android 151726933763 FAILED sur HTTP 404 Maven Central/Kotlin 2.1.20; Aptoide/Uptodown PASS; Huawei/Amazon/Samsung/APKPure/iOS encore actifs à la dernière lecture. Android-launch et publish SKIPPED (PR only). Retry Android a été refusé 403 tant que le workflow global tourne; attendre la fin avant un seul retry.
+4. **P1 — ADM/HMS :** PR #155/#189 fusionnées mais plugin non câblé dans app.config.ts; callback ADM + JAR licencié + api_key.txt; Huawei AGConnect config + AGCP + pont messages; QA physique restent requis. Aucun push certifié.
+5. **PR #213** reste DRAFT et non fusionnée; les modifications sont documentaires/commentaire source. Main reste inchangé.
+
 ## 2026-12-14 — File MIMT actualisée : API intermittente, releases périmées, push ADM/HMS bloqué
 
 1. **P0 — opérateur Coolify, lecture seule :** inspecter les déploiements web/app/API échoués, leurs source SHAs, la queue, images/digests, logs expurgés, proxy/TLS et VPS1. Ne pas redémarrer, redéployer ou rollback sans diagnostic et autorisation distincte.
