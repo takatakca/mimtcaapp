@@ -1,11 +1,14 @@
 ## MIMT — file priorisée — 14 décembre 2026, 00 h 25 HNE
 
-1. **P0 — incident API #205 :** obtenir l'accès opérateur Coolify en lecture seule dans le contexte navigateur d'origine. Inspecter mimt-api, mimt-web/app, logs/queues, proxy/TLS, image/digest, VPS1, DB/schema, sauvegarde et rollback; ne rien redémarrer, déployer ou restaurer.
+1. **P0 — PostgreSQL exact-main + incident API #205 :** le workflow #49071422065 a réussi sur c9f166b6 (41 migrations, 1 339 tests, 0 fail/skip); 4 commits jusqu'à main ne touchent pas API/DB/migrations, mais aucun run exact-main. Le connecteur n'expose pas workflow_dispatch. Obtenir l'exécution opérateur puis l'accès Coolify read-only dans le contexte navigateur d'origine; inspecter mimt-api, mimt-web/app, logs/queues, proxy/TLS, image/digest, VPS1, DB/schema, sauvegarde et rollback; ne rien redémarrer, déployer ou restaurer.
 2. **Diagnostic HTTP :** faire des GET séparés /healthz et /readyz, conserver HTTP + corps JSON expurgé, identifier route et état DB/schema. Le log actuel ne distingue pas les routes et le texte « DB en ligne » de #205 est statique.
 3. **Preuve publication :** après diagnostic et récupération autorisée, utiliser les workflows existants mimt-host-status.yml et verify-live-shas.yml; vérifier le SHA exact main sur mimt.ca, app.mimt.ca et api.mimt.ca, puis stabilité T0/T+5/T+15. Aucun dispatch n'est disponible dans le connecteur actuel.
 4. **Inventaire :** lorsque l'API répond, contrôler strictement 514 et 438, sans fallback ni réservation; distinguer 503 fournisseur indisponible d'un résultat vide. Ne consigner aucun numéro E.164.
 5. **PR #204 :** garder OPEN/DRAFT. CI #49212846529 2/2 et Mobile #49212846538 15 SUCCESS, mais les builds sont debug/simulateur, publication SKIPPED, et les réserves de revue/appareils physiques restent ouvertes. Pas de fusion sans décision.
 6. **Gates propriétaire :** O-14/API + SMTP privé; Twilio admin/Verify et six preuves d'un appel non urgent explicitement autorisé; restauration réelle hors hôte; signatures, appareils, push/stores; Loi 25/ÉFVP, CRTC et 9-1-1.
+
+7. **P1 — confiance SEO (PR #207, empilée sur #206) :** CI #49223132430 SUCCESS 2/2 sur le head code 26449eda; les commits ultérieurs sont documentaires seulement et n'ont pas changé le code; run #49223674357 annulé pendant leur synchronisation; relire les cinq pages FR/EN, sitemap et HTML exporté; ne pas fusionner ni déployer sans revue propriétaire.
+8. **P1 — accessibilité :** les gardes statiques de skip-link/focus/motion sont ajoutées; compléter une revue WCAG 2.1 AA réelle, tests clavier et VoiceOver/TalkBack sur appareils physiques, notamment NumberPicker et démo IA. Pas de certification sur tests source seulement.
 
 Aucun correctif de surveillance en double : les essais synthétiques 9/9 et 5/5 sont déjà consignés; attendre coordination/revue avant modification. #128 et #205 restent OPEN. Aucun email, SMS/OTP, appel, achat, paiement, reset, déconnexion, secret, rerun, merge, déploiement, soumission magasin ou modification production.
 

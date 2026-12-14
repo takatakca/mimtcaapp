@@ -5,10 +5,12 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { PLANS, formatCad } from "@mimt/shared";
+import { accessibilityCssErrors, accessibilityHtmlErrors } from "./accessibility-contract.mjs";
 
 const out = fileURLToPath(new URL("../out/", import.meta.url));
 const errors = [];
 const fail = (msg) => errors.push(msg);
+const walk = (d) => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(d, e.name)) : [join(d, e.name)]));
 
 for (const f of ["sitemap.xml", "robots.txt", "llms.txt", "404.html", "og.png", "favicon.svg", "ads.txt"]) {
   if (!existsSync(join(out, f))) fail(`missing out/${f}`);
@@ -28,6 +30,13 @@ const adsTxt = existsSync(join(out, "ads.txt")) ? readFileSync(join(out, "ads.tx
 const adsPub = (adsTxt.match(/^google\.com, (pub-\d{16}), DIRECT, f08c47fec0942fa0\n$/) ?? [])[1];
 if (!adsPub) fail(`out/ads.txt is not one "google.com, pub-…, DIRECT, f08c47fec0942fa0" line`);
 if (!/script-src[^;]*https:\/\/pagead2\.googlesyndication\.com/.test(htaccess)) fail("out/.htaccess: CSP script-src does not allow AdSense");
+
+// Accessibility promises on the public site: skip navigation, a focusable main target,
+// visible keyboard focus, and reduced motion must survive the production export.
+const cssFiles = walk(out).filter((f) => f.endsWith(".css"));
+const css = cssFiles.map((f) => readFileSync(f, "utf8")).join("\n");
+if (!cssFiles.length) fail("no generated CSS assets for accessibility checks");
+for (const error of accessibilityCssErrors(css)) fail(`generated CSS: ${error}`);
 
 const sitemap = existsSync(join(out, "sitemap.xml")) ? readFileSync(join(out, "sitemap.xml"), "utf8") : "";
 const site = (sitemap.match(/<loc>(https?:\/\/[^/<]+)\//) ?? [])[1] ?? "https://mimt.ca";
@@ -50,6 +59,7 @@ for (const url of locs) {
     continue;
   }
   const html = readFileSync(file, "utf8");
+  for (const error of accessibilityHtmlErrors(html)) fail(`${path}: ${error}`);
   const en = path.startsWith("/en/");
   if (!html.includes(`<html lang="${en ? "en-CA" : "fr-CA"}"`)) fail(`${path}: wrong or missing <html lang>`);
   if (!html.includes(`<link rel="canonical" href="${url}"`)) fail(`${path}: canonical is not ${url}`);
@@ -71,7 +81,7 @@ for (const url of locs) {
     .replace(/<style[\s\S]*?<\/style>/g, " ")
     .replace(/<!--[\s\S]*?-->/g, " ")
     .replace(/<[^>]+>/g, " ");
-  if (/conditions à venir|terms to come|mise en service gratuite|free setup|transfert de numéro gratuit|free number transfer|date à confirmer|date to be confirmed|coming soon|très bientôt|bientôt sur|web app is in preparation|app Web est en préparation|actif dès le paiement|live as soon as you pay/i.test(text)) {
+  if (/conditions à venir|terms to come|mise en service gratuite|free setup|transfert de numéro gratuit|free number transfer|date à confirmer|date to be confirmed|coming soon|très bientôt|bientôt sur|web app is in preparation|app Web est en préparation|actif dès le paiement|live as soon as you pay|s['’]active\s+tout\s+de\s+suite|turns\s+on\s+right\s+away|activates?\s+immediately|activation\s+immédiate/i.test(text)) {
     fail(path + ": unresolved or unconfirmed offer");
   }
   const urgency = text.match(/plus que \d|plus que quelques|dernière chance|compte à rebours|offre se termine|places limitées|only \d+ left|last chance|countdown|hurry|le plus populaire|most popular/i);
@@ -98,7 +108,6 @@ for (const url of locs) {
 
 // AdSense « program policies »: no unfinished-page placeholder anywhere in the export (pages, RSC payloads, comments).
 {
-  const walk = (d) => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(d, e.name)) : [join(d, e.name)]));
   for (const f of walk(out).filter((f) => /\.(html|txt)$/.test(f))) {
     if (/\[À confirmer|\[To be confirmed/.test(readFileSync(f, "utf8"))) fail(`${f.slice(out.length)}: placeholder « [À confirmer » / « [To be confirmed »`);
   }

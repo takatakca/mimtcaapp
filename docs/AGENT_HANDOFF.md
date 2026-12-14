@@ -1,3 +1,19 @@
+## MIMT — audit SEO/accessibilité additionnel — 14 décembre 2026
+
+Cette passe complémentaire ne remplace pas le P0 LIVE : la prochaine priorité opérationnelle demeure le diagnostic PostgreSQL isolé exact-main puis l'inspection Coolify read-only pour l'incident #205. Aucun changement de production n'a été fait.
+
+- Données : run PostgreSQL #49071422065 SUCCESS sur `c9f166b6`, 41 migrations, 1 339 tests, 0 échec/0 test ignoré; réapplication idempotente et contrôles de schéma/rôles réussis. `c9f166b6...main` = 4 commits, aucun fichier API/migration/DB touché. Preuve utile mais non exacte-main; aucune DB de production ni restauration réelle vérifiée. Le connecteur n'expose pas `workflow_dispatch`.
+
+- PR #207 OPEN/DRAFT, branche `fix/mimt-city-activation-seo-a11y-20261214`, empilée sur PR #206; CI #49223132430 SUCCESS 2/2 sur le head code `26449eda86ca24a6cabb80e6f4b629484093ca8c`. Les commits suivants (`3c859277`, `c1aa718b`, `2507918d`, `dfbf2c0e`) sont documentaires seulement; run #49223674357 annulé pendant la synchronisation de ces documents. Aucun code modifié après le head testé. Ne pas fusionner avant #206; retarget/rebase si #206 est fusionnée.
+- Cinq pages de ville × FR/EN : la promesse « s'active tout de suite / turns on right away » est remplacée par la vérification de l'état d'activation dans le compte. La réservation de 10 minutes demeure; aucun délai d'activation n'est garanti.
+- `verify-out.mjs` bloque désormais les variantes d'activation immédiate et vérifie sur chaque page exportée le lien de saut, la cible main focusable, le focus visible et la réduction des animations. Tests FR/EN, 9-1-1 et sitemap ajoutés.
+- Sitemap : les routes statiques ne sont plus marquées modifiées à chaque build; les dates des guides restent basées sur leur champ `updated`.
+- Mobile #49212846538 : sept lancements Android PASS; toutefois les 14 recherches invitées 514/438 sont `unavailable`, pas un inventaire vide. Aucun APK signé/store ni stock LIVE certifié.
+- Accessibilité : PR #63 fusionnée; vérification source des liens de saut, focus et motion; aucun axe-core ni audit physique VoiceOver/TalkBack complet. Le sélecteur de numéros et la démo IA restent des limites déclarées.
+- Benchmark Fongo consigné dans `docs/MIMT-SEO-ACCESSIBILITY-AUDIT-2026-12-14.md`. MIMT Gratuit n'inclut pas de numéro PSTN; ne pas le présenter comme équivalent au numéro gratuit Fongo Mobile/Works.
+
+Fichier d'audit : `docs/MIMT-SEO-ACCESSIBILITY-AUDIT-2026-12-14.md`. Aucune fusion, déploiement, soumission magasin, email, SMS/OTP, appel, achat ou paiement. `main` demeure `1cbdef3902c1a21004d92962f4171579007b37c4`; LIVE 0/3 SHA certifié.
+
 ## MIMT — relève de finalisation — 14 décembre 2026, 00 h 25 HNE
 
 Périmètre : MIMT uniquement. Cette relève remplace le snapshot du 13 décembre; elle ne déclenche aucune opération de production.

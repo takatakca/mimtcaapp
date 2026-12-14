@@ -7,6 +7,7 @@ import { llmsTxt } from "../lib/llms.ts";
 import { PAGE_META } from "../lib/meta.ts";
 import { faqPageLd, graph, jsonLdString, planOfferLd, serviceLd } from "../lib/seo.ts";
 import { ROUTES, SITE_URL, type RouteKey } from "../lib/site.ts";
+import sitemap from "../app/sitemap.ts";
 
 const KEYS = Object.keys(ROUTES) as RouteKey[];
 const CODES = Object.keys(PLANS) as PlanCode[];
@@ -41,6 +42,20 @@ test("JSON-LD offers use the shared plan prices, in CAD", () => {
   assert.equal(mobile.hasOfferCatalog.itemListElement.length, 3);
   const business = serviceLd("fr", "business") as { hasOfferCatalog: { itemListElement: unknown[] } };
   assert.equal(business.hasOfferCatalog.itemListElement.length, 2);
+});
+
+test("sitemap does not mark every static route as modified at build time", () => {
+  const entries = sitemap();
+  for (const key of KEYS) {
+    for (const lang of ["fr", "en"] as const) {
+      const entry = entries.find((item) => item.url === SITE_URL + ROUTES[key][lang]);
+      assert.ok(entry, key + "/" + lang);
+      assert.equal(entry.lastModified, undefined, key + "/" + lang);
+    }
+  }
+  const guideEntries = entries.filter((item) => item.url.includes("/guides/") && item.lastModified !== undefined);
+  assert.ok(guideEntries.length > 0, "guide sitemap entries exist");
+  assert.ok(guideEntries.every((item) => item.lastModified instanceof Date), "guides keep source-maintained update dates");
 });
 
 test("JSON-LD output cannot close its script tag", () => {

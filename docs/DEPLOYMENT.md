@@ -8,6 +8,8 @@
 
 Aucune action de production effectuée : pas de deploy, restart, rollback, API publication, rerun, email, appel, achat, paiement, reset, secret ou soumission magasin. O-14 reste réservé au propriétaire. Prochaine étape : opérateur habilité, inspection Coolify read-only, GET séparés /healthz et /readyz, puis preuve SHA 3/3 sur main courant T0/T+5/T+15. Ne pas confondre CI verte, uptime du site ou HTML lisible avec publication complète.
 
+PR #207 est une modification source SEO/accessibilité empilée sur #206; elle n'est ni sur main ni déployée. Aucun workflow de déploiement déclenché par cette passe.
+
 ## 2026-12-13 • État de la publication MIMT en lecture seule
 
 La vérification de 39995e2 a trouvé trois versions antérieures. Sur la base 7487ef5, le flux manuel mimt-host-status.yml est limité à main. Il affiche pour chaque domaine MIMT jusqu’à trois états d’hébergement, la correspondance de version et le type de déclenchement. Le script scripts/deploy/host-status.mjs ne divulgue ni identifiant d’application, ni journal, ni configuration. Cinq essais locaux sans réseau. Confirmer ensuite les versions publiques avec verify-live-shas.yml. Aucun redéploiement ni envoi Play par ce flux. Signé par OpenAI Codex.

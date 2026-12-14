@@ -1,3 +1,15 @@
+## Audit SEO/accessibilité additionnel — 14 décembre 2026
+
+- PR #207 OPEN/DRAFT, empilée sur #206; code source uniquement, pas sur `main`, pas déployé. CI #49223132430 SUCCESS 2/2 sur le head code `26449eda86ca24a6cabb80e6f4b629484093ca8c`; commits documentaires ultérieurs seulement, sans changement de code. Run #49223674357 annulé pendant leur synchronisation.
+- Copie des cinq pages de ville × FR/EN corrigée : plus de promesse d'activation immédiate non prouvée; maintien de la réservation de 10 minutes et invitation à vérifier l'état d'activation dans le compte.
+- Vérificateur d'export renforcé : fausses promesses d'activation, lien skip-to-content, cible main focusable, focus-visible et prefers-reduced-motion. Tests ajoutés pour le contenu local, le 9-1-1 et le sitemap.
+- Sitemap : pas de `lastModified` artificiel à chaque build pour les routes statiques; dates de contenu conservées pour les guides.
+- Accessibilité : éléments structurels présents et contrôlés; contrastes calculés sur quelques tokens seulement. Pas de certification WCAG ni de validation physique VoiceOver/TalkBack.
+- Mobile : 7/7 lancements Android passent, mais 14/14 recherches 514/438 restent `unavailable`; aucune disponibilité de numéro prouvée.
+- Fongo : numéro local gratuit sur Mobile et offre Works gratuite jusqu'à six membres; MIMT Gratuit ne comprend aucun numéro PSTN. Détails/sources dans le rapport d'audit.
+- Données : #49071422065 SUCCESS sur `c9f166b6`, 41 migrations, 1 339 tests, 0 échec/0 test ignoré; 4 commits jusqu'à main sans changement API/DB/migrations. Toujours pas de run exact-main, DB de production ou restauration réelle. Aucun `workflow_dispatch` dans le connecteur.
+- L'état LIVE reste NON CERTIFIÉ (0/3 SHA); API #205 503, Coolify non inspecté. Le P0 PostgreSQL exact-main/Coolify demeure prioritaire.
+
 ## MIMT — état actuel — 14 décembre 2026, 00 h 25 HNE
 
 **NON TERMINÉ — 100 % LIVE non démontré**
