@@ -72,7 +72,7 @@ function cityCopy(key: CityKey, lang: Lang): LandingCopy {
         },
         {
           h2: "Comment ça fonctionne",
-          p: `Choisissez votre numéro, il est réservé 10 minutes pour vous. Créez votre compte, inscrivez votre adresse pour le 9-1-1, payez le forfait Essentiel (${lock}/mois) ou Premium (${premium}/mois), et le numéro s'active tout de suite dans l'app.`,
+          p: `Choisissez votre numéro; il est réservé pendant 10 minutes. Créez votre compte, inscrivez votre adresse pour le 9-1-1 et payez le forfait Essentiel (${lock}/mois) ou Premium (${premium}/mois). Consultez ensuite l'état de l'activation dans votre compte avant d'utiliser le numéro.`,
         },
         {
           h2: quebec ? "Fait au Québec, en français d'abord" : "Un service canadien, en français et en anglais",
@@ -124,7 +124,7 @@ function cityCopy(key: CityKey, lang: Lang): LandingCopy {
       },
       {
         h2: "How it works",
-        p: `Pick your number and it is held for you for 10 minutes. Create your account, enter your 9-1-1 address, pay for Essential (${lock}/month) or Premium (${premium}/month), and the number turns on right away in the app.`,
+        p: `Pick your number; it is held for 10 minutes. Create your account, register your 9-1-1 address and pay for Essential (${lock}/month) or Premium (${premium}/month). Then check your account for activation status before relying on the number.`,
       },
       {
         h2: quebec ? "Made in Québec, French first" : "A Canadian service, in English and French",
