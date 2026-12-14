@@ -217,3 +217,12 @@ Lecture produit, sans décision commerciale : MIMT Gratuit ne rivalise pas avec 
 5. Gates toujours ouverts : SMTP privé sans envoi, Twilio Verify/Voice et appels non urgents explicitement consentis (jamais 9-1-1), restauration hors hôte, signatures/appareils/push/stores, conformité Loi 25/ÉFVP/CRTC/9-1-1.
 
 Aucun email/message externe, achat/paiement, appel/SMS/OTP, secret, reset, déconnexion, workflow dispatch, merge, deploy, restart, rollback ou mutation de production. inntime.ca hors périmètre et non touché.
+
+
+## ADDENDUM — PR #207 build follow-up, 14 décembre 2026, 08:28 UTC
+
+PR #207 HEAD **48e5da0a36c3a2f214d8428c366a3fa91d75aff0**, branche existante fix/mimt-city-activation-seo-a11y-20261214, toujours OPEN/DRAFT et empilée sur #206. Nouveau run exact-head **#49244354904 QUEUED** au dernier contrôle; aucune conclusion CI revendiquée.
+
+Run précédent exact-head #49243053203 terminé FAILURE : e2e SUCCESS, typecheck SUCCESS, pnpm test SUCCESS (1 198 passed, 141 skipped), mais le build web a échoué dans verify-out sur le contrôle CSS de focus. Cause identifiée dans apps/web/styles/future.css : .aidemo__pick:hover/.aidemo__pick:focus-visible appliquait outline:none malgré un box-shadow; cela masquait l'indicateur global de focus. Correctif sur la branche existante : suppression de outline:none, réduction du test de transparence aux propriétés outline réellement concernées, ajout d'un contrôle négatif prouvant qu'un box-shadow seul ne compense pas outline:none. Tests contractuels isolés locaux : 15/15 PASS. Le nouveau build exact-head doit confirmer le résultat.
+
+Les autres preuves ne changent pas : main 1cbdef3902c1a21004d92962f4171579007b37c4, CI #49197169785 2/2; probes publics 4/4 curl exit 6 / HTTP 000 à 08:22 UTC (DNS local impossible, aucun TLS/HTTP/SHA observé); #204/#206/#208/#209/#210/#211 exact-head CI précédemment SUCCESS; #210/#211 sans reviews, fusion potentiellement déclencheur d'auto-deploy-website.yml; aucune validation PostgreSQL 17 sur main exact; aucun accès Coolify authentifié/dispatch. Aucun merge/deploy/production change. inntime.ca intact.
