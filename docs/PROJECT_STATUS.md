@@ -1,3 +1,12 @@
+## MIMT — état courant vérifié — 14 décembre 2026, 01:19 HNE
+
+**Verdict : NON TERMINÉ / NO-GO 100 % LIVE.** Main 1cbdef3902c1a21004d92962f4171579007b37c4; CI #49197169785 2/2 SUCCESS; déploiements automatiques #49225671109 et #49225723970 SKIPPED; 0/3 SHA publics certifiés. Le dernier Uptime disponible #49214880197 indiquait deux surfaces UP et API 3×503, sans preuve de cause DB/route. Les manifestes et API ne sont pas lisibles par le lecteur web; l'accueil et la FAQ sont lisibles.
+PR #204/#206/#207/#208/#209/#210 sont conservées OPEN/DRAFT. #209 CI 2/2 PASS, prototype de statut seulement. #210 CI FAILURE sur pnpm test, E2E/typecheck PASS; mismatch de texte anglais identifié dans la branche. Les tests PostgreSQL de #208 sont sur HEAD PR, pas main.
+La vitrine comporte une promesse de réservation 10 minutes encore non conditionnelle tant que #210 n'est pas intégré. Contradiction de quotas MIMT Affaires : 1 000 minutes sortantes sur /affaires vs 300 sur /aide; service non encore offert, tarifs proposés.
+Concurrents vérifiés : TextNow et Fongo Mobile gratuits pour numéro/appels (limitations SMS/usage), Fongo Works Pro affiché 10 $/compte/mois, Hushed 6,99 USD/mois, RingCentral Essentials/Premium à partir de 19,99/34,99 affichés par utilisateur/mois. Fongo Status montrait messagerie dégradée alors que voix/app étaient opérationnelles. Différenciation MIMT à prouver : français Québec, accueil bilingue, jours fériés et IA avec consentement.
+Gates : PostgreSQL 17 jetable sur SHA exact main; inspection Coolify lecture seule; preuve 3/3 SHA et readiness séparée; quotas confirmés; Twilio/Verify/Voice, appel non urgent consenti, SMTP privé, restauration réelle, signature/appareils/push/stores, Loi 25/CRTC/9-1-1. Aucun test 9-1-1.
+Aucun email, message externe, achat, paiement, reset, déconnexion, secret, appel/SMS/OTP, merge, deploy, rerun ou soumission magasin. Aucune branche active modifiée.
+
 ## MIMT — relève de finalisation — 13 décembre 2026, 21 h 10 HNE
 
 - Reprise des notes et du dernier état exact; dépôt `takatakca/mimtcaapp`; `main=dfb36dad51a7d15a5f073ae7527843e92200aad4`.
