@@ -1,3 +1,33 @@
+## 2026-12-14 14:43 UTC (09:43 HNE) — MIMT — preuve LIVE attempt 6 + CI/mobile lane
+
+Référence inchangée : `takatakca/mimtcaapp`, main `1cbdef3902c1a21004d92962f4171579007b37c4`.
+
+### Production — preuve GET-only fraîche
+- Verify #49304272027, attempt 6, job 151733445548, terminé 14:43:59Z; evidence timestamp 14:43:57.030Z, expected main `1cbdef39...` :
+  - `mimt.ca` HTTP 200, SHA `685b527c2862afc380aedd8150d92b33f2a5b00a` — stale.
+  - `app.mimt.ca` HTTP 200, SHA `d9d078014527aa9c1ac0c159c63fc2882ea6e62c` — stale.
+  - `api.mimt.ca` HTTP 503 HTML, readiness unknown.
+  - `api.mimt.ca/healthz` HTTP 503 HTML.
+  - Résultat **0/3 surfaces sur le main courant**. [Run #49304272027](https://github.com/takatakca/mimtcaapp/actions/runs/49304272027).
+- Host-status #49304278431 attempt 5, job 151722230927, terminé 14:29:43Z : Coolify répond HTTP 500 pour mimt.ca, app.mimt.ca et api.mimt.ca; contrôle-plane en échec.
+- Auto deploy website #49197494719 attempt 2, job 151716772455 `confirm-website`, reste `in_progress` (dernière lecture 14:21:39Z). Ne pas déclencher un second déploiement web. App/API ne sont pas certifiés ni autorisés à redéployer depuis ce fil.
+- Les fetchs directs TinyFish ont atteint le plafond gratuit quotidien (reset 00:00 UTC); l'ouverture publique par lecteur Web n'a pas été accessible. La preuve actuelle vient du workflow GitHub GET-only, pas d'une supposition.
+
+### PR #213 / mobile builds
+- PR #213 reste OPEN/DRAFT, empilée sur PR #206; aucun merge.
+- CI #49310571363 sur le précédent HEAD `d46d66c7456c8460a7d8f0c2ce4d427e9f8ab949` : SUCCESS, jobs `check` et `e2e` tous deux SUCCESS.
+- Mobile test builds #49310571455 (événement pull_request, sans publication magasin) : job Android 151726933763 FAILED à 14:36:15Z lors de la résolution Maven; erreurs HTTP 404 pour plusieurs artefacts Kotlin 2.1.20 (`kotlin-gradle-plugin-model`, `kotlin-gradle-plugin-api`, etc.) et `error_prone_annotations`. Ce n'est pas une preuve de défaut du code applicatif; diagnostiquer/réessayer après fin du workflow.
+- Compagnon Aptoide 151726932406 SUCCESS et Uptodown 151726933709 SUCCESS; Huawei 151726932533, Amazon 151726932699, Samsung 151726932647, APKPure 151726932752 et iOS 151726931802 encore en cours lors de la dernière lecture (14:47Z). Leurs prebuilds/typecheck/tests étaient passés; Huawei/Amazon étaient à l'étape Gradle APK.
+- Android launch et publish-android-test ont été SKIPPED; la condition de publication exclut `pull_request`. Aucun APK de test public n'a été publié. Une tentative de rerun du job Android a été refusée HTTP 403 parce que le workflow global est encore `in_progress`; ne pas retenter avant qu'il soit terminal.
+
+### Verdict et suite
+- **NO-GO 100 % LIVE** : disponibilité, parité des releases et readiness non prouvées.
+- P0 opérateur : inspection Coolify read-only (source SHA, queue, image/digest, logs expurgés, proxy/TLS, VPS1), puis diagnostic avant toute action autorisée.
+- P0 après rétablissement autorisé : HTTP 200 + SHA exact main sur les trois surfaces et `/healthz` + `/readyz` à T0/T+5/T+15.
+- P1 : attendre la fin de #49310571455; si Android reste en échec, rerun seulement le job Android après clôture du run et confirmer si Maven Central était transitoire. Continuer l'inspection des builds Huawei/Amazon sans les qualifier de push certifié.
+- P1 ADM/HMS : les modules natifs restent staged et le plugin reste non câblé dans `app.config.ts`; JAR ADM/`api_key.txt`, `agconnect-services.json`/AGCP, intégration et QA Fire/Huawei sont toujours owner-gated.
+- Aucun merge, déploiement, redémarrage, rollback, courriel, achat, paiement, reset/logout, secret lu/copié, soumission magasin, action BesoinAvocat ou soumission Revenu Québec.
+
 ## 2026-12-14 14:29 UTC (09:29 HNE) — MIMT successor — preuve LIVE fraîche + audit ADM/HMS
 
 Référence de production : `takatakca/mimtcaapp` main = `1cbdef3902c1a21004d92962f4171579007b37c4`.
