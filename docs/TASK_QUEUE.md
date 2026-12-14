@@ -7,7 +7,6 @@
 5. **P1 — push et stores** : ADM/HMS non activés, androidPush=false. Propriétaire doit fournir ADM JAR officiel + api_key + callback, HMS agconnect-services.json/AGCP et pont JS; clés/signatures/console et appareils Fire/Huawei physiques restent requis. Aucun secret dans GitHub/Drive.
 6. **P2 — stratégie concurrentielle** : Fongo Mobile et Works analysés; arbitrage des prix/forfaits équipe appartient au propriétaire. Aucun prix MIMT changé.
 
-;
 ## MIMT — relève de finalisation — 13 décembre 2026, 21 h 10 HNE
 
 - Reprise des notes et du dernier état exact; dépôt `takatakca/mimtcaapp`; `main=dfb36dad51a7d15a5f073ae7527843e92200aad4`.
