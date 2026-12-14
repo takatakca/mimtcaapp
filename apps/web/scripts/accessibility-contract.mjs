@@ -12,6 +12,30 @@ function cleanHtml(html) {
     .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, " ");
 }
 
+function hasAttribute(tag, name) {
+  return new RegExp("(?:^|\\s)" + name + "(?=\\s|=|/?>)", "i").test(tag);
+}
+
+function hiddenOrInert(tag) {
+  const style = attribute(tag, "style") ?? "";
+  return hasAttribute(tag, "hidden") || hasAttribute(tag, "inert") ||
+    attribute(tag, "aria-hidden")?.toLowerCase() === "true" ||
+    /\b(?:display\s*:\s*none|visibility\s*:\s*hidden|content-visibility\s*:\s*hidden)\b/i.test(style);
+}
+
+function innerText(source, openingTag, closingTag) {
+  const start = source.indexOf(openingTag);
+  if (start < 0) return "";
+  const contentStart = start + openingTag.length;
+  const end = source.indexOf(closingTag, contentStart);
+  if (end < 0) return "";
+  return source.slice(contentStart, end)
+    .replace(/<[^>]*>/g, " ")
+    .replace(/&(?:nbsp|#160|#xA0);/gi, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 export function accessibilityHtmlErrors(html) {
   const source = cleanHtml(html);
   const tags = source.match(/<[a-z][^>]*>/gi) ?? [];
@@ -29,6 +53,17 @@ export function accessibilityHtmlErrors(html) {
   if (skipLinks.length !== 1) errors.push("expected exactly one real <a.skip-link href=\"#contenu\"> element");
   if (mainTargets.length !== 1) errors.push("expected exactly one <main id=\"contenu\" tabindex=\"-1\"> element");
   if (contentIds.length !== 1) errors.push("expected exactly one element with id=\"contenu\"");
+  if (skipLinks.length === 1) {
+    const link = skipLinks[0];
+    if (hiddenOrInert(link)) errors.push("skip link must not be hidden, inert, or aria-hidden");
+    const tabIndex = attribute(link, "tabindex");
+    if (tabIndex !== null && Number(tabIndex) !== 0) errors.push("skip link must remain in the normal keyboard tab order");
+    const label = attribute(link, "aria-label")?.trim() || innerText(source, link, "</a>");
+    if (!label) errors.push("skip link must have an accessible name");
+  }
+  if (mainTargets.length === 1 && hiddenOrInert(mainTargets[0])) {
+    errors.push("main content target must not be hidden, inert, or aria-hidden");
+  }
   if (skipLinks.length === 1 && mainTargets.length === 1) {
     if (source.indexOf(skipLinks[0]) > source.indexOf(mainTargets[0])) {
       errors.push("skip-to-content link must precede the main content target");
@@ -107,21 +142,87 @@ function isNone(value) {
   return value?.replace(/\s*!important\s*$/, "").trim() === "none";
 }
 
+function isZeroLength(value) {
+  return /^(?:0(?:\.0+)?(?:px|rem|em|pt|%)?)$/i.test(value?.trim() ?? "");
+}
+
+function isTransparent(value) {
+  if (!value) return false;
+  if (/\btransparent\b/i.test(value)) return true;
+  if (/rgba\([^)]*,\s*0(?:\.0+)?\s*\)/i.test(value) || /hsla\([^)]*,\s*0(?:\.0+)?\s*\)/i.test(value)) return true;
+  if (/\brgba?\([^)]*\/\s*0(?:\.0+)?%?\s*\)/i.test(value)) return true;
+  const hexes = value.match(/#[0-9a-f]{4}(?:[0-9a-f]{4})?\b/gi) ?? [];
+  return hexes.some((hex) => (hex.length === 5 && hex.endsWith("0")) || (hex.length === 9 && hex.endsWith("00")));
+}
+
+function suppressesOutline(values) {
+  const outline = values.get("outline") ?? "";
+  if (/\bnone\b/i.test(outline) || /^0(?:px|rem|em|pt)?(?:\s|$)/i.test(outline.trim()) || isTransparent(outline)) return true;
+  if (isNone(values.get("outline-style")) || isZeroLength(values.get("outline-width"))) return true;
+  if (isTransparent(values.get("outline-color")) || isTransparent(values.get("color"))) return true;
+  return false;
+}
+
+function hasVisibleOutline(values) {
+  const shorthand = values.get("outline") ?? "";
+  const width = values.get("outline-width") ?? shorthand;
+  const style = values.get("outline-style") ?? shorthand;
+  const hasWidth = /(?:^|\s)(?:[1-9]\d*(?:\.\d+)?|\.\d+)(?:px|rem|em|pt)\b/i.test(width);
+  const hasStyle = /\b(solid|dashed|dotted|double)\b/i.test(style);
+  return hasWidth && hasStyle && !suppressesOutline(values);
+}
+
+function reEnablesMotion(values) {
+  for (const property of ["animation", "transition"]) {
+    const value = values.get(property);
+    if (value && !isNone(value)) return true;
+  }
+  for (const property of ["animation-name", "animation-duration", "animation-delay", "transition-duration", "transition-delay"]) {
+    const value = values.get(property);
+    if (!value) continue;
+    if (property.endsWith("-name") && value !== "none") return true;
+    const times = [...value.matchAll(/(\d*\.?\d+)\s*(ms|s)\b/gi)];
+    if (times.some((match) => Number(match[1]) > 0)) return true;
+  }
+  return false;
+}
+
 export function accessibilityCssErrors(css) {
   const source = css.replace(/\/\*[\s\S]*?\*\//g, " ");
   const rules = topLevelRules(source);
   const errors = [];
-  const focus = rules.find((rule) => rule.selectors.includes(":focus-visible"));
-  const outline = focus?.declarations.get("outline") ?? "";
-  const outlineOffset = focus?.declarations.get("outline-offset") ?? "";
-  const hasVisibleOutline =
-    /(?:[1-9]\d*(?:\.\d+)?|\.\d+)px/.test(outline) &&
-    /\b(solid|dashed|dotted|double)\b/.test(outline) &&
-    !/\bnone\b/.test(outline) &&
-    /(?:[1-9]\d*(?:\.\d+)?|\.\d+)px/.test(outlineOffset);
 
-  if (!focus || !hasVisibleOutline) {
+  const focusVisibleRules = rules.filter((rule) => rule.selectors.some((selector) =>
+    selector.includes(":focus-visible") && !/:not\(\s*:focus-visible\s*\)/i.test(selector),
+  ));
+  const globalFocus = focusVisibleRules.find((rule) => rule.selectors.includes(":focus-visible"));
+  const outlineOffset = globalFocus?.declarations.get("outline-offset") ?? "";
+  const hasPositiveOffset = /(?:^|\s)(?:[1-9]\d*(?:\.\d+)?|\.\d+)(?:px|rem|em|pt)\b/i.test(outlineOffset);
+
+  if (!globalFocus || !hasVisibleOutline(globalFocus.declarations) || !hasPositiveOffset) {
     errors.push("global :focus-visible selector must provide a non-zero visible outline and positive outline-offset");
+  }
+  if (focusVisibleRules.some((rule) => suppressesOutline(rule.declarations))) {
+    errors.push("no :focus-visible rule may suppress the visible keyboard outline");
+  }
+  const focusOnlySuppressor = rules.some((rule) =>
+    rule.selectors.some((selector) =>
+      selector.includes(":focus") &&
+      !selector.includes(":focus-visible") &&
+      !/:not\(\s*:focus-visible\s*\)/i.test(selector),
+    ) && suppressesOutline(rule.declarations),
+  );
+  if (focusOnlySuppressor) {
+    errors.push("a :focus rule must not suppress an outline that can also apply to keyboard-visible focus");
+  }
+
+  const skipFocus = rules.find((rule) => rule.selectors.some((selector) =>
+    [".skip-link:focus", ".skip-link:focus-visible"].includes(selector),
+  ));
+  const skipTop = Number.parseFloat(skipFocus?.declarations.get("top") ?? "");
+  if (!skipFocus || !Number.isFinite(skipTop) || skipTop <= 0 ||
+      skipFocus.declarations.get("display") === "none" || skipFocus.declarations.get("visibility") === "hidden") {
+    errors.push("skip link must be moved into view and remain visible when focused");
   }
 
   const reducedMotion = mediaContents(source, /prefers-reduced-motion\s*:\s*reduce/i);
@@ -134,6 +235,9 @@ export function accessibilityCssErrors(css) {
   });
   if (!universal || !isNone(universal.declarations.get("animation")) || !isNone(universal.declarations.get("transition"))) {
     errors.push("prefers-reduced-motion: reduce must disable animation and transition on *, *::before and *::after together");
+  }
+  if (reducedRules.some((rule) => reEnablesMotion(rule.declarations))) {
+    errors.push("prefers-reduced-motion: reduce must not re-enable animation or transition in a more specific rule");
   }
   return errors;
 }
