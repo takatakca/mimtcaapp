@@ -134,6 +134,87 @@ function safeTimestamp(value) {
   return Number.isNaN(date.getTime()) ? null : date.toISOString();
 }
 
+function normalizeAuditEvents(body) {
+  if (Array.isArray(body)) return body;
+  if (body && typeof body === "object") {
+    if (Array.isArray(body.data)) return body.data;
+    if (Array.isArray(body.events)) return body.events;
+  }
+  return [];
+}
+
+function safeAuditEvent(event) {
+  const sources = new Set(["api", "ui", "mcp", "webhook", "system", "scheduler"]);
+  const actors = new Set(["api_token", "user", "mcp", "webhook", "system", "scheduler"]);
+  const knownEvents = new Set([
+    "api.deployment.cancelled",
+    "ui.deployment.cancelled",
+    "mcp.deployment.cancelled",
+    "webhook.deployment.cancelled",
+    "system.deployment.cancelled",
+  ]);
+  return {
+    at: safeTimestamp(event?.created_at),
+    event: knownEvents.has(event?.event) ? event.event : "other",
+    source: sources.has(event?.source) ? event.source : "other",
+    action: event?.action === "cancelled" ? "cancelled" : "other",
+    actor_type: actors.has(event?.actor_type) ? event.actor_type : "unknown",
+  };
+}
+
+async function auditCancellationEvidence(endpoint, token, deploymentIds, request) {
+  const targets = new Set(deploymentIds.filter(validId));
+  if (targets.size === 0) return { status: "not-needed", matched_events: [] };
+  const matches = [];
+  let scanned = 0;
+  let total = null;
+  const maxPages = 3;
+
+  for (let page = 1; page <= maxPages; page++) {
+    let response;
+    try {
+      response = await request(
+        endpoint.origin + "/api/v1/audit-events?per_page=100&page=" + page + "&action=cancelled&source=all",
+        {
+          method: "GET",
+          redirect: "error",
+          signal: AbortSignal.timeout(18000),
+          headers: { Accept: "application/json", Authorization: "Bearer " + token },
+        },
+      );
+    } catch {
+      return { status: "unavailable", scanned_events: scanned, matched_events: [] };
+    }
+    if (!response.ok) {
+      const status = [400, 401, 403, 404, 429, 500, 502, 503, 504].includes(response.status)
+        ? "HTTP " + response.status
+        : "unavailable";
+      return { status, scanned_events: scanned, matched_events: [] };
+    }
+    let body;
+    try {
+      body = await response.json();
+    } catch {
+      return { status: "invalid-response", scanned_events: scanned, matched_events: [] };
+    }
+    const rows = normalizeAuditEvents(body);
+    scanned += rows.length;
+    if (Number.isInteger(body?.total) && body.total >= 0 && body.total <= 1000000) total = body.total;
+    for (const row of rows) {
+      if (targets.has(row?.resource_uuid)) matches.push(safeAuditEvent(row));
+    }
+    if (matches.length > 0 || rows.length < 100 || (total !== null && page * 100 >= total)) break;
+  }
+
+  return {
+    status: matches.length > 0 ? "matched" : "no-matching-event-in-scanned-pages",
+    scanned_events: scanned,
+    total_events: total,
+    matched_events: matches.slice(0, 10),
+  };
+}
+
+
 function safeCurrentDetail(detail, expected) {
   const created_at = safeTimestamp(detail?.created_at);
   const updated_at = safeTimestamp(detail?.updated_at);
@@ -248,6 +329,7 @@ export async function inspectFailures(env, request = fetch) {
   let servers;
   const results = [];
   const configuredIds = [env.COOLIFY_WEB_UUID, env.COOLIFY_APP_UUID, env.COOLIFY_API_UUID];
+  const webCancelledDeploymentIds = [];
 
   const coolifyVersion = async () => {
     try {
@@ -367,6 +449,9 @@ export async function inspectFailures(env, request = fetch) {
       for (const entry of rows.slice(0, 3)) {
         const item = deploymentShape(entry, env.EXPECTED_MAIN_SHA);
         const deploymentId = entry?.deployment_uuid ?? entry?.uuid;
+        if (index === 0 && item.status === "cancelled" && item.source === "api" && validId(deploymentId)) {
+          webCancelledDeploymentIds.push(deploymentId);
+        }
         if (item.revision === "current" && validId(deploymentId)) {
           try {
             const detail = await get("deployments/" + deploymentId);
@@ -406,6 +491,15 @@ export async function inspectFailures(env, request = fetch) {
         : "unavailable";
       results.push({ domain, status });
     }
+  }
+
+  if (webCancelledDeploymentIds.length > 0 && results[0]) {
+    results[0].audit_events = await auditCancellationEvidence(
+      endpoint,
+      env.COOLIFY_TOKEN,
+      webCancelledDeploymentIds,
+      request,
+    );
   }
 
   return results;
