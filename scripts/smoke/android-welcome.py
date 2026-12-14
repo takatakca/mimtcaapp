@@ -25,7 +25,7 @@ def adb(*args):
     return subprocess.check_output(["adb", *args], timeout=20)
 
 
-def handle_launcher_dialog(nodes):
+def handle_launcher_dialog(nodes, allow_wait=True):
     """Wait only for a known Android system launcher dialog, never a MIMT error."""
     if not any(el.get("package") == "android" and el.get("text") in {
         "Quickstep isn't responding", "Quickstep isn’t responding",
@@ -35,21 +35,25 @@ def handle_launcher_dialog(nodes):
         return False
     wait = next((el for el in nodes if el.get("package") == "android"
                  and el.get("text") == "Wait" and el.get("enabled") == "true"), None)
-    if wait is not None:
+    if allow_wait and wait is not None:
         press(wait)
     print("Waiting for the Android launcher")
     return True
 
 
-def wait_for_area_input(attempts=6):
+def wait_for_area_input(attempts=6, retry_delay=1, capture_failure=True, allow_launcher_wait=True):
     """Allow bounded UI transitions; never select an ambiguous or foreign input."""
     reason = "no UI snapshot"
+    launcher_wait_attempted = False
     for attempt in range(attempts):
         try:
             adb("shell", "uiautomator", "dump", "/sdcard/mimt-ui.xml")
             root = ET.fromstring(adb("exec-out", "cat", "/sdcard/mimt-ui.xml"))
             nodes = list(root.iter("node"))
-            if handle_launcher_dialog(nodes):
+            if handle_launcher_dialog(
+                nodes, allow_wait=allow_launcher_wait and not launcher_wait_attempted
+            ):
+                launcher_wait_attempted = True
                 reason = "Android launcher dialog"
             else:
                 inputs = [n for n in nodes if n.get("package") == PACKAGE
@@ -59,15 +63,18 @@ def wait_for_area_input(attempts=6):
                 reason = f"{len(inputs)} MIMT EditText nodes"
         except (ET.ParseError, subprocess.SubprocessError) as error:
             reason = type(error).__name__
-        if attempt + 1 < attempts:
-            time.sleep(1)
+        if attempt + 1 < attempts and retry_delay > 0:
+            time.sleep(retry_delay)
     print(f"Area input discovery failed after {attempts} attempts: {reason}")
-    capture("unexpected-area-input")
+    if capture_failure:
+        capture("unexpected-area-input")
     raise RuntimeError(f"Expected one native area code input ({reason})")
 
 
 def locate(labels, scroll=False):
     """Read the current Android UI, never press guessed coordinates or a provider button."""
+    launcher_wait_attempted = False
+    launcher_dialog_active = False
     for _ in range(20):
         try:
             adb("shell", "uiautomator", "dump", "/sdcard/mimt-ui.xml")
@@ -77,9 +84,12 @@ def locate(labels, scroll=False):
             nodes = list(root.iter("node"))
             # A cold AOSP launcher can miss its first frame on a hosted CPU. Allow only
             # Android's own launcher or System UI to finish. Never suppress a MIMT error.
-            if handle_launcher_dialog(nodes):
+            if handle_launcher_dialog(nodes, allow_wait=not launcher_wait_attempted):
+                launcher_wait_attempted = True
+                launcher_dialog_active = True
                 time.sleep(3)
                 continue
+            launcher_dialog_active = False
             if any("MIMT" in el.get("text", "") for el in nodes):
                 deny = next((el for el in nodes if el.get("package") in {
                     "com.google.android.permissioncontroller", "com.android.permissioncontroller"
@@ -105,8 +115,11 @@ def locate(labels, scroll=False):
                     adb("shell", "input", "swipe", x, str((top+bottom)//2 if labels[0] in BACK.values() else bottom - (bottom-top)//5),
                         x, str(bottom - 20 if labels[0] in BACK.values() else top + (bottom-top)//3), "450")
         except (ET.ParseError, subprocess.SubprocessError):
-            pass
+            launcher_dialog_active = False
         time.sleep(1)
+    if launcher_dialog_active:
+        capture("android-launcher-anr")
+        raise RuntimeError("Android system launcher remained unresponsive after bounded UI polls")
     capture("unexpected-screen")
     raise RuntimeError(f"No MIMT control with one of the expected labels: {labels}")
 
@@ -165,20 +178,43 @@ def change_area(lang):
 
 def inventory_evidence(lang, code):
     heading = RESULTS[lang].replace("514", code)
-    locate([heading])
-    # A service outage must never be mistaken for empty inventory.
-    for _ in range(12):
-        time.sleep(1)
-        locate([heading])
-        tree = ET.fromstring(adb("exec-out", "cat", "/sdcard/mimt-ui.xml"))
-        state, count = availability_state(tree.iter("node"), code)
-        if state != "loading":
-            break
+    state, count = "loading", 0
+    nodes = []
+    launcher_wait_attempted = False
+    launcher_dialog_active = False
+    # Inspect the terminal state before requiring a results heading: unavailable and
+    # empty inventory have explicit, different messages and are not successful inventory.
+    for attempt in range(12):
+        try:
+            adb("shell", "uiautomator", "dump", "/sdcard/mimt-ui.xml")
+            root = ET.fromstring(adb("exec-out", "cat", "/sdcard/mimt-ui.xml"))
+            nodes = list(root.iter("node"))
+            if handle_launcher_dialog(nodes, allow_wait=not launcher_wait_attempted):
+                launcher_wait_attempted = True
+                launcher_dialog_active = True
+            else:
+                launcher_dialog_active = False
+                state, count = availability_state(nodes, code)
+                if state != "loading":
+                    break
+        except (ET.ParseError, subprocess.SubprocessError):
+            state = "loading"
+            launcher_dialog_active = False
+        if attempt + 1 < 12:
+            time.sleep(1)
     if state == "loading":
         capture("unexpected-screen")
+        if launcher_dialog_active:
+            raise RuntimeError("Android system launcher remained unresponsive during guest inventory search")
         raise RuntimeError("No terminal area-code search state")
+    labels = {node.get(k, "") for node in nodes if node.get("package") == PACKAGE
+              for k in ("text", "content-desc")}
+    if state == "inventory" and heading not in labels:
+        capture("unexpected-screen")
+        raise RuntimeError("Guest inventory results heading is missing")
     print("Guest search", code + ", visible matches:", count, "state:", state)
     capture("area-" + code + "-" + lang)
+    return state, count
 
 
 def wait_for_area_value(expected, attempts=6):
@@ -197,6 +233,31 @@ def wait_for_area_value(expected, attempts=6):
     )
 
 
+def wait_for_area_ready(expected_values, attempts=6):
+    """Wait for the unique native field to retain focus and the exact prior prefix."""
+    reason = "area input is not focused"
+    for attempt in range(attempts):
+        try:
+            entry = wait_for_area_input(
+                attempts=1, retry_delay=0, capture_failure=False,
+                allow_launcher_wait=attempt == 0
+            )
+        except RuntimeError as error:
+            reason = str(error)
+        else:
+            observed = entry.get("text", "")
+            if entry.get("focused") == "true" and observed in expected_values:
+                return entry
+            if entry.get("focused") != "true":
+                reason = "area input is not focused"
+            else:
+                reason = f"area input has unexpected prefix {observed!r}"
+        if attempt + 1 < attempts:
+            time.sleep(0.5)
+    capture("unexpected-area-input")
+    raise RuntimeError(f"Area input not ready before keyevent ({reason})")
+
+
 def type_area(value):
     # Reproduce the Android first-layout select-all regression, asserting each digit.
     if value not in {"51", "999", "438"}:
@@ -206,9 +267,10 @@ def type_area(value):
         raise RuntimeError("Expected empty area code input")
     press(entry)
     time.sleep(1)
-    if wait_for_area_input().get("focused") != "true":
-        raise RuntimeError("Area input did not get focus")
     for i, digit in enumerate(value):
+        expected = ("", "514") if i == 0 else (value[:i],)
+        # A stale/unfocused field must never receive the next digit.
+        wait_for_area_ready(expected)
         adb("shell", "input", "keyevent", "KEYCODE_" + digit)
         wait_for_area_value(value[:i+1])
 
