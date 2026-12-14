@@ -1,3 +1,14 @@
+## MIMT — actions propriétaire/opérateur — 14 décembre 2026
+
+- **P0 Coolify/VPS1 :** inspection privée des trois apps (mimt-web, mimt-app, mimt-api), queue, logs expurgés, SHA source, digest image, runtime, proxy/TLS et métriques. Host-status attempt 11 : web current unknown; historiques failed/finished pour app/API. Le classifier n'a reçu aucun log exploitable.
+- **P0 API O-14 :** confirmer la publication manuelle de l'API et configurer SMTP dans le coffre privé Coolify si nécessaire. Valeurs jamais copiées dans GitHub/Drive/chat; aucun courriel envoyé dans cette tâche.
+- **P0 backup :** configurer l'accès privé au stockage hors hôte puis restaurer une vraie sauvegarde sur environnement isolé; un drill synthétique ne suffit pas.
+- **P0 téléphonie :** vérifier Twilio/Verify/Canada Voice et le diagnostic authentifié; un appel non urgent exige une autorisation/participation distincte et six preuves. Jamais 9-1-1.
+- **P1 stores :** signatures officielles, comptes de distribution, appareil Huawei et Fire réels, réception ADM/HMS; aucun secret fournisseur dans GitHub/Drive.
+- **P1 auth TAKATAK :** confirmer l'issuer, merged JWKS publisher/URL, KIDs, client IDs, redirects, nonce et phone scope pour #212 + TAK Auth #3.
+- **P1 commercial :** décider du libellé de disponibilité MIMT Affaires et de toute éventuelle offre multi-postes; aucun prix modifié.
+- **P1 conformité :** Loi 25/ÉFVP, CRTC et 9-1-1 avant lancement.
+
 ## MIMT — gestes réservés au propriétaire/opérateur — 14 décembre 2026
 
 - **Coolify/VPS (P0)** : vérifier en privé les déploiements mimt-web, mimt-app, mimt-api : build logs, queue, source SHA, image digest, runtime, proxy/TLS et ressources. Host-status #49304278431 attempt 7 : services running mais web a un deploy in_progress + deux failed; app un failed + deux finished; API un failed + un failed + un finished. Le classifier #49318670045 attempt 3 voit des logs vides (0 catégorie); fournir la cause depuis la console privée avant toute action.
