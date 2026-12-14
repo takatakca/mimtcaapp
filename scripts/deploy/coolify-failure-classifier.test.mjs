@@ -99,7 +99,7 @@ function response(body, status = 200) {
   };
 }
 
-test("audit correlation matches cancelled deployment UUIDs without exposing actor or metadata", async () => {
+test("audit correlation matches cancelled deployment UUIDs and compares token IDs without disclosure", async () => {
   const ids = ["web-123", "app-123", "api-123"];
   const domains = ["mimt.ca", "app.mimt.ca", "api.mimt.ca"];
   const deploymentId = "dep-web-cancelled";
@@ -150,22 +150,39 @@ test("audit correlation matches cancelled deployment UUIDs without exposing acto
       assert.equal(parsed.searchParams.get("source"), "all");
       return response({
         current_page: 1,
-        total: 1,
-        data: [{
-          id: 991,
-          event: "api.deployment.cancelled",
-          source: "api",
-          action: "cancelled",
-          actor_type: "api_token",
-          actor_name: "Private Operator Name",
-          actor_email: "private@example.invalid",
-          actor_token_name: "MIMT production token",
-          resource_type: "deployment",
-          resource_uuid: deploymentId,
-          description: "Cancelled by private operator",
-          metadata: { token: "DO-NOT-LEAK", ip: "192.0.2.10" },
-          created_at: "2026-12-14T17:34:49Z",
-        }],
+        total: 2,
+        data: [
+          {
+            id: 991,
+            event: "api.deployment.cancelled",
+            source: "api",
+            action: "cancelled",
+            actor_type: "api_token",
+            actor_id: 8,
+            actor_name: "Private Operator Name",
+            actor_email: "private@example.invalid",
+            actor_token_id: 991,
+            actor_token_name: "MIMT production token",
+            resource_type: "deployment",
+            resource_uuid: deploymentId,
+            description: "Cancelled by private operator",
+            metadata: { token: "DO-NOT-LEAK", ip: "192.0.2.10" },
+            created_at: "2026-12-14T17:34:49Z",
+          },
+          {
+            id: 992,
+            event: "ui.deployment.cancelled",
+            source: "ui",
+            action: "cancelled",
+            actor_type: "api_token",
+            actor_token_id: 992,
+            actor_token_name: "Another production token",
+            resource_type: "deployment",
+            resource_uuid: deploymentId,
+            description: "Cancelled in UI",
+            created_at: "2026-12-14T17:34:50Z",
+          },
+        ],
       });
     }
     throw Error("unexpected URL " + url);
@@ -176,7 +193,7 @@ test("audit correlation matches cancelled deployment UUIDs without exposing acto
     GITHUB_REF: "refs/heads/diag/mimt-coolify-failure-classifier-20261214-gpt56",
     EXPECTED_MAIN_SHA: sha,
     COOLIFY_URL: "https://coolify.invalid",
-    COOLIFY_TOKEN: "TOKEN_SENTINEL",
+    COOLIFY_TOKEN: "991|TOKEN_SENTINEL",
     COOLIFY_WEB_UUID: ids[0],
     COOLIFY_APP_UUID: ids[1],
     COOLIFY_API_UUID: ids[2],
@@ -184,18 +201,28 @@ test("audit correlation matches cancelled deployment UUIDs without exposing acto
 
   const result = await inspectFailures(env, request);
   assert.equal(result[0].audit_events.status, "matched");
-  assert.equal(result[0].audit_events.matched_events.length, 1);
+  assert.equal(result[0].audit_events.matched_events.length, 2);
   assert.deepEqual(result[0].audit_events.matched_events[0], {
     at: "2026-12-14T17:34:49.000Z",
     event: "api.deployment.cancelled",
     source: "api",
     action: "cancelled",
     actor_type: "api_token",
+    actor_token_match: "current-token",
+  });
+  assert.deepEqual(result[0].audit_events.matched_events[1], {
+    at: "2026-12-14T17:34:50.000Z",
+    event: "ui.deployment.cancelled",
+    source: "ui",
+    action: "cancelled",
+    actor_type: "api_token",
+    actor_token_match: "different-token",
   });
   const serialized = JSON.stringify(result);
   for (const forbidden of [
     deploymentId, "Private Operator Name", "private@example.invalid",
-    "MIMT production token", "DO-NOT-LEAK", "192.0.2.10", "TOKEN_SENTINEL",
+    "MIMT production token", "Another production token", "DO-NOT-LEAK",
+    "192.0.2.10", "TOKEN_SENTINEL", "991", "992",
   ]) assert.equal(serialized.includes(forbidden), false);
   assert.ok(calls.some(call => call.url.includes("/api/v1/audit-events?")));
 });
