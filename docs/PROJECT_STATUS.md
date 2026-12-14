@@ -1,6 +1,6 @@
 ## MIMT — état actuel — 14 décembre 2026, 00 h 25 HNE
 
-<badge>NON TERMINÉ — 100 % LIVE non démontré</badge>
+**NON TERMINÉ — 100 % LIVE non démontré**
 
 - `main=1cbdef3902c1a21004d92962f4171579007b37c4`; CI push #49197169785 SUCCESS.
 - PR #204 OPEN/DRAFT/mergeable, HEAD `03ebdeb6e95bed16164a57c27dd02bcf6c229df1`. CI #49212846529 SUCCESS 2/2, e2e compris. Mobile #49212846538 : 15 SUCCESS (APK debug + iOS Simulator + lancements Android); publication test SKIPPED. Aucun artefact signé ni magasin.
