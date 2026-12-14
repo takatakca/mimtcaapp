@@ -37,6 +37,22 @@ test("a healthy API serving old code is still not deployed", async () => {
   const result = await verifyLiveSurfaces(fullSha, mock({ api: { ...ready, build: { commit: "6aa4cc758591" } } }).fetchImpl);
   assert.equal(result.results[2].reason, "Stale deployment");
 });
+
+test("an unready API is diagnosed before a stale release SHA", async () => {
+  const result = await verifyLiveSurfaces(fullSha, mock({
+    api: { ...ready, db: "down", build: { commit: "6aa4cc758591" } },
+  }).fetchImpl);
+  assert.equal(result.results[2].reason, "API readiness or providers not healthy");
+  assert.equal(result.results[2].status, 200);
+});
+
+test("an API with an outdated schema is diagnosed before a stale release SHA", async () => {
+  const result = await verifyLiveSurfaces(fullSha, mock({
+    api: { ...ready, schema: "outdated", build: { commit: "6aa4cc758591" } },
+  }).fetchImpl);
+  assert.equal(result.results[2].reason, "API readiness or providers not healthy");
+  assert.equal(result.results[2].status, 200);
+});
 test("the API needs a current schema and active configured providers", async () => {
   const result = await verifyLiveSurfaces(fullSha, mock({ api: { ...ready, schema: "outdated", twilio: false } }).fetchImpl);
   assert.equal(result.results[2].reason, "API readiness or providers not healthy");
@@ -113,3 +129,49 @@ test("malformed JSON does not erase an already observed HTTP response", async ()
   assert.match(formatProbeEvidence(proof.results[0]), /state=FAIL http=200 actual=not-observed reason=Invalid JSON response/);
   assert.doesNotMatch(formatProbeEvidence(proof.results[0]), /private details/);
 });
+
+const strictTargets = ["https://mimt.ca/mimt-release.json", "https://app.mimt.ca/mimt-release.json", "https://api.mimt.ca/readyz", "https://api.mimt.ca/healthz"];
+function strictFake(failedTarget = null, status = 200) {
+  return async (url, opts) => {
+    assert.equal(opts.method, "GET");
+    assert.equal(opts.redirect, "error");
+    const body = url.endsWith("mimt-release.json") ? { commit: fullSha } : { ok: true, db: "up", schema: "current", twilio: true, stripe: true, build: { commit: fullSha.slice(0, 12) } };
+    const responseStatus = url === failedTarget ? status : 200;
+    const headers = { "content-type": "application/json" };
+    if ([300, 301, 302].includes(responseStatus)) headers.location = "https://attacker.example/redirect";
+    if ([204, 205, 304].includes(responseStatus)) return new Response(null, { status: responseStatus, headers });
+    return new Response(JSON.stringify(body), { status: responseStatus, headers });
+  };
+}
+test("valid HTTP 200 with expected proof succeeds on all four probes", async () => {
+  assert.equal((await verifyLiveSurfaces(fullSha, strictFake())).ok, true);
+});
+for (const [index, target] of strictTargets.entries()) {
+  for (const status of [201, 202, 206]) {
+    test(`rejects HTTP ${status} for ${target} even with matching proof`, async () => {
+      const proof = await verifyLiveSurfaces(fullSha, strictFake(target, status));
+      assert.equal(proof.ok, false);
+      assert.equal(proof.results[index].ok, false);
+      assert.equal(proof.results[index].status, status);
+      assert.equal(proof.results[index].reason, `HTTP ${status}`);
+      assert.match(formatProbeEvidence(proof.results[index]), new RegExp(`state=FAIL http=${status}`));
+      assert.equal(proof.results.filter((row) => row.ok).length, 3);
+    });
+  }
+}
+
+
+const additionalNon200Statuses = [204, 205, 299, 300, 301, 302, 304, 400, 418, 429, 500, 599];
+for (const [index, target] of strictTargets.entries()) {
+  for (const status of additionalNon200Statuses) {
+    test(`rejects non-200 HTTP ${status} for ${target} even when a body resembles current release evidence`, async () => {
+      const proof = await verifyLiveSurfaces(fullSha, strictFake(target, status));
+      assert.equal(proof.ok, false);
+      assert.equal(proof.results[index].ok, false);
+      assert.equal(proof.results[index].status, status);
+      assert.equal(proof.results[index].reason, `HTTP ${status}`);
+      assert.match(formatProbeEvidence(proof.results[index]), new RegExp(`state=FAIL http=${status}`));
+      assert.equal(proof.results.filter((row) => row.ok).length, 3);
+    });
+  }
+}
