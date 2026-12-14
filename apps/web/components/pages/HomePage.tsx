@@ -469,7 +469,7 @@ const EN: Copy = {
   h1b: "from {lock} a month.",
   h1c: "",
   leadStrong: "Calls and texts on your phone and your computer.",
-  lead: "With a number, over Wi‑Fi or data, at home or abroad. Pick it below: it is held for you for 10 minutes.",
+  lead: "With a number, over Wi‑Fi or data, at home or abroad. If a number is available, your selection is held for 10 minutes.",
   ctaWeb: "Open the web app",
   heroLink: "start in the web app",
   ticks: ["Canadian number", "On mobile and desktop", "No contract"],
