@@ -1,23 +1,16 @@
-## MIMT — relève de finalisation — 13 décembre 2026, 21 h 10 HNE
+## MIMT — gestes propriétaire / opérateur — 14 décembre 2026, 00 h 25 HNE
 
-- Reprise des notes et du dernier état exact; dépôt `takatakca/mimtcaapp`; `main=dfb36dad51a7d15a5f073ae7527843e92200aad4`.
-- PR #200 fusionnée (`1781604c`): CI #49134410874 SUCCESS 2/2; Mobile #49134410914 SUCCESS sur Android, iOS Simulator, six profils compagnons et huit lancements. `publish-android-test` SKIPPED; artefacts de test uniquement, pas de signatures ou de soumissions magasin.
-- PR #202 fusionnée (`dfb36dad`): CI #49195261880 SUCCESS 2/2 sur le HEAD exact `d84b7b27`. Vérificateur GET-only désormais horodaté, PASS/FAIL/UNVERIFIED, SHA attendu/observé, HTTP et motif neutralisé; quatre tests ajoutés. Fusion ≠ LIVE.
-- CI push main #49196000686 SUCCESS. Build mobile main #49195976840 en cours au dernier contrôle.
-- Auto deploy website #49196253547: release-candidate SUCCESS; confirm-website IN_PROGRESS au dernier contrôle. Ne pas déclarer le site déployé avant la conclusion et la preuve du SHA servi.
-- PR #203 contient le runbook Coolify lecture seule et la relève; CI #49196206854 SUCCESS 2/2 au dernier contrôle initial, mais la tête peut changer avec cette mise à jour documentaire. Revalider la CI de la tête finale avant fusion.
-- Live: page HTML mimt.ca lisible, mais app.mimt.ca et les manifestes / healthz / readyz sont inaccessibles au lecteur Web. Curl GET-only a échoué DNS (exit 6, aucun HTTP observé). Donc 3/3 SHA LIVE NON PROUVÉS; aucune conclusion de panne basée sur HTTP 000.
-- Fongo: benchmark officiel Fongo Works (Pro 10 $/mois, numéro local additionnel 2,50 $/mois) et page de statut par composant; diagnostic distinct par composant implémenté dans #202. Aucun changement de prix MIMT.
-- Gates ouverts: Coolify privé et images/queues/proxy/503; publication API O-14 + configuration SMTP privée; Twilio/Verify Canada-Voice et appel réel non urgent autorisé + six preuves; restauration réelle hors hôte; signatures, QA physique, push fermé et soumissions stores; revue Loi 25/ÉFVP, CRTC et 9-1-1. Incident #128 reste OPEN.
-- Contraintes: aucun courriel, appel réel, paiement/achat, reset, déconnexion, secret affiché, soumission magasin ni action sur inntime.ca. Verdict: NON TERMINÉ À 100 % LIVE.
+1. **P0 Coolify, lecture seule :** ouvrir le contexte navigateur d'origine et relever les ressources mimt-api, mimt-web et mimt-app : état, dépôt/branche/SHA, image/digest, file/builds, logs expurgés, proxy/TLS/503, ressources VPS1, DB/schema, sauvegarde et rollback. Ne pas redémarrer, déployer ni restaurer.
+2. **API #205 :** fournir les résultats distincts GET /healthz et /readyz (HTTP + champs DB/schema) et identifier la cause du 503. L'incident reste OPEN; le texte « base de données en ligne » est statique.
+3. **O-14 :** décider explicitement si l'API doit être publiée; configurer les variables SMTP privées dans le coffre Coolify si approuvé. Ne jamais mettre de valeurs dans GitHub/Drive/chat; aucun email ne sera envoyé dans cette tâche.
+4. **Twilio :** session admin pour diagnostic complet du partenaire (ligne, état, webhook, route, groupe et membres consentants), Verify Canada/Voice; six preuves corrélées uniquement lors d'un appel non urgent expressément autorisé. Jamais 9-1-1.
+5. **Sauvegarde :** fournir un accès sécurisé à une sauvegarde réelle hors hôte et à un environnement isolé pour restauration de preuve. Le drill synthétique n'est pas une restauration réelle.
+6. **Mobile/stores :** comptes, identité, clés de signature, QA sur appareils physiques, push et fiches; aucune soumission sans approbation explicite.
+7. **Conformité :** fermer Loi 25/ÉFVP, CRTC et avis/limites 9-1-1 avant lancement.
 
-### Gestes réservés à l'opérateur / propriétaire
-1. Coolify: vérifier en lecture seule mimt-web/app/api, domaine, dépôt, branche, SHA source, digest/image active, files, logs et proxy/TLS/503; aucune action serveur sans accès autorisé.
-2. O-14: décider et exécuter la publication API manuelle; poser la configuration SMTP privée dans le coffre Coolify. Ne jamais inscrire les valeurs dans GitHub/Drive/chat. Aucun email ne sera envoyé dans cette tâche.
-3. Twilio: vérifier console Voice/Status, Verify Canada/Voice et diagnostic authentifié; aucun appel réel sans consentement explicite par appel; jamais 9-1-1.
-4. Backup: restaurer une sauvegarde réelle hors hôte sur environnement isolé et vérifier les migrations; drill synthétique ≠ preuve.
-5. Stores: comptes, identité, signature, fiches et QA appareils réels; aucun upload/soumission sans autorisation.
-6. Juridique: Loi 25/ÉFVP, CRTC et limites 9-1-1 avant lancement.
+État courant : main `1cbdef3902c1a21004d92962f4171579007b37c4`; PR #204 OPEN/DRAFT (CI 2/2, mobile 15 SUCCESS, aucun publish signé); #205 OPEN (API 503); dernier uptime 2/3 UP, SHA runtime 0/3 certifié. MIMT NON TERMINÉ À 100 % LIVE.
+
+Aucun secret, email, appel, SMS/OTP, paiement, achat, reset, déconnexion, déploiement, fusion ou action inntime.ca dans cette passe.
 
 ## Actions propriétaire restantes — état relu 2026-12-12 ~08:5x EST
 
