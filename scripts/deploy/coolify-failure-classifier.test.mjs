@@ -166,6 +166,8 @@ test("current deployment detail, queue and server telemetry stay GET-only and sa
           is_sentinel_enabled: true,
           concurrent_builds: 2,
           deployment_queue_limit: 10,
+          dynamic_timeout: 1299,
+          server_role: "deployment",
           sentinel_token: "SENTINELSECRET",
         },
       });
@@ -210,6 +212,8 @@ test("current deployment detail, queue and server telemetry stay GET-only and sa
   assert.equal(result[0].server.proxy_type, "traefik");
   assert.equal(result[0].server.reachable, true);
   assert.equal(result[0].server.usable, true);
+  assert.equal(result[0].server.deployment_timeout_seconds, 1299);
+  assert.equal(result[0].server.server_role, "deployment");
 
   const serialized = JSON.stringify(result);
   for (const forbidden of [
@@ -301,6 +305,119 @@ test("latest terminal API deployment exposes only sanitized timing and queue sta
 
   const serialized = JSON.stringify(result);
   for (const forbidden of [deploymentId, "DO-NOT-LEAK", "TOKEN_SENTINEL"]) {
+    assert.equal(serialized.includes(forbidden), false);
+  }
+});
+
+
+test("server telemetry maps an application through server resources when deployment detail omits server_id", async () => {
+  const ids = ["web-123", "app-123", "api-123"];
+  const deploymentId = "dep-current-no-server-id";
+  const serverUuid = "server-123";
+  const calls = [];
+
+  const request = async (url, options) => {
+    calls.push({ url, method: options?.method, redirect: options?.redirect });
+    assert.equal(options?.method, "GET");
+    assert.equal(options?.redirect, "error");
+    const path = new URL(url).pathname + new URL(url).search;
+
+    for (const [index, id] of ids.entries()) {
+      if (path === "/api/v1/applications/" + id) {
+        return response({
+          uuid: id,
+          name: ["mimt-web", "mimt-app", "mimt-api"][index],
+          git_repository: "https://github.com/takatakca/mimtcaapp",
+          git_branch: "main",
+          fqdn: "https://" + ["mimt.ca", "app.mimt.ca", "api.mimt.ca"][index],
+          status: "running:healthy",
+        });
+      }
+      if (path === "/api/v1/deployments/applications/" + id + "?skip=0&take=3") {
+        return response(index === 0 ? [{
+          status: "cancelled",
+          commit: sha,
+          is_api: true,
+          deployment_uuid: deploymentId,
+        }] : [{
+          status: "finished",
+          commit: old,
+          is_webhook: true,
+          deployment_uuid: "dep-old-" + index,
+        }]);
+      }
+    }
+
+    if (path === "/api/v1/deployments/" + deploymentId) {
+      return response({
+        status: "cancelled",
+        commit: sha,
+        is_api: true,
+        deployment_uuid: deploymentId,
+        created_at: "2026-12-14T17:03:09Z",
+        updated_at: "2026-12-14T17:34:48Z",
+        current_process_id: "",
+        docker_registry_image_tag: "",
+        logs: "",
+      });
+    }
+    if (path === "/api/v1/deployments") return response([]);
+    if (path === "/api/v1/servers") return response([{ id: 77, uuid: serverUuid }]);
+    if (path === "/api/v1/servers/" + serverUuid + "/resources") {
+      return response([{ id: 11, uuid: ids[0], name: "mimt-web", type: "application", status: "running" }]);
+    }
+    if (path === "/api/v1/servers/" + serverUuid) {
+      return response({
+        uuid: serverUuid,
+        proxy_type: "traefik",
+        settings: {
+          is_reachable: true,
+          is_usable: true,
+          is_metrics_enabled: true,
+          is_sentinel_enabled: false,
+          dynamic_timeout: 1299,
+          concurrent_builds: 2,
+          deployment_queue_limit: 25,
+          server_role: "deployment",
+        },
+      });
+    }
+    if (path === "/api/v1/servers/" + serverUuid + "/metrics?minutes=10&types=cpu,memory,disk") {
+      return response({
+        cpu: [[1, 22.2]],
+        memory: [[1, 48.5]],
+        disk: [[1, 71.1]],
+      });
+    }
+    throw Error("unexpected URL " + url);
+  };
+
+  const env = {
+    GITHUB_REPOSITORY: "takatakca/mimtcaapp",
+    GITHUB_EVENT_NAME: "push",
+    GITHUB_REF: "refs/heads/diag/mimt-coolify-failure-classifier-20261214-gpt56",
+    EXPECTED_MAIN_SHA: sha,
+    COOLIFY_URL: "https://coolify.invalid",
+    COOLIFY_TOKEN: "TOKEN_SENTINEL",
+    COOLIFY_WEB_UUID: ids[0],
+    COOLIFY_APP_UUID: ids[1],
+    COOLIFY_API_UUID: ids[2],
+  };
+
+  const result = await inspectFailures(env, request);
+  const terminal = result[0].deployments[0].terminal;
+  assert.equal(terminal.status, "cancelled");
+  assert.equal(terminal.elapsed_seconds, 1899);
+  assert.equal(terminal.queue_state, "not-listed");
+  assert.equal(result[0].server.deployment_timeout_seconds, 1299);
+  assert.equal(result[0].server.server_role, "deployment");
+  assert.equal(result[0].server.metrics_10m.cpu.latest_pct, 22.2);
+  assert.equal(result[0].server.metrics_10m.memory.latest_pct, 48.5);
+  assert.equal(result[0].server.metrics_10m.disk.latest_pct, 71.1);
+  assert.ok(calls.some(call => call.url.endsWith("/servers/" + serverUuid + "/resources")));
+
+  const serialized = JSON.stringify(result);
+  for (const forbidden of [serverUuid, "TOKEN_SENTINEL", deploymentId]) {
     assert.equal(serialized.includes(forbidden), false);
   }
 });
