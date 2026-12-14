@@ -143,7 +143,7 @@ function normalizeAuditEvents(body) {
   return [];
 }
 
-function safeAuditEvent(event) {
+function safeAuditEvent(event, currentTokenId) {
   const sources = new Set(["api", "ui", "mcp", "webhook", "system", "scheduler"]);
   const actors = new Set(["api_token", "user", "mcp", "webhook", "system", "scheduler"]);
   const knownEvents = new Set([
@@ -159,12 +159,18 @@ function safeAuditEvent(event) {
     source: sources.has(event?.source) ? event.source : "other",
     action: event?.action === "cancelled" ? "cancelled" : "other",
     actor_type: actors.has(event?.actor_type) ? event.actor_type : "unknown",
+    actor_token_match: typeof event?.actor_token_id === "number" || typeof event?.actor_token_id === "string"
+      ? currentTokenId
+        ? String(event.actor_token_id) === currentTokenId ? "current-token" : "different-token"
+        : "token-id-unavailable"
+      : "unavailable",
   };
 }
 
 async function auditCancellationEvidence(endpoint, token, deploymentIds, request) {
   const targets = new Set(deploymentIds.filter(validId));
   if (targets.size === 0) return { status: "not-needed", matched_events: [] };
+  const tokenId = typeof token === "string" && token.includes("|") ? token.split("|", 1)[0] : null;
   const matches = [];
   let scanned = 0;
   let total = null;
@@ -201,7 +207,7 @@ async function auditCancellationEvidence(endpoint, token, deploymentIds, request
     scanned += rows.length;
     if (Number.isInteger(body?.total) && body.total >= 0 && body.total <= 1000000) total = body.total;
     for (const row of rows) {
-      if (targets.has(row?.resource_uuid)) matches.push(safeAuditEvent(row));
+      if (targets.has(row?.resource_uuid)) matches.push(safeAuditEvent(row, tokenId));
     }
     if (matches.length > 0 || rows.length < 100 || (total !== null && page * 100 >= total)) break;
   }
