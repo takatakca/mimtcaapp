@@ -238,3 +238,46 @@ PR #207 HEAD 48e5da0a36c3a2f214d8428c366a3fa91d75aff0. Run #49244354904 is now I
 PR #207 HEAD **48e5da0a36c3a2f214d8428c366a3fa91d75aff0**; exact-head run **#49244354904 COMPLETED / SUCCESS 2/2**. Job check SUCCESS; e2e SUCCESS. The check job passed dependency install, shared build, Android evidence, push isolation, production API release-gate hermetic tests, Coolify compatibility, three SHA verifier fakes, off-host-backup safeguard fakes, typecheck, pnpm test, Web build, Webphone build, deploy-safety/handoff checks, Apache SPA routing and Apache config packaging. E2E Playwright/Chromium SUCCESS. Artifact upload was SKIPPED; no release artifact or store submission is claimed. This validates the branch CI only.
 
 PR #207 remains OPEN/DRAFT, stacked on #206; no merge, retarget, deployment or production change. Project remains NO-GO 100% LIVE because current public exact-SHA probes returned no HTTP/TLS/SHA from this runtime (DNS exit 6), Coolify authenticated read-only inspection is still operator-held, and PostgreSQL 17 validation on exact main plus off-host backup/restore proof remain absent.
+
+
+## ADDENDUM — fleet pass de continuation, 14 décembre 2026, 09:08 UTC
+
+### État public revalidé dans cette passe
+
+**Verdict : NO-GO — 100 % LIVE non certifié.** Main inchangé : 1cbdef3902c1a21004d92962f4171579007b37c4; CI push #49197169785 SUCCESS 2/2.
+
+Nouvelles lectures publiques via le lecteur Web :
+- https://mimt.ca/ est lisible et affiche le titre « MIMT | Numéro de téléphone virtuel canadien ». Le HTML public conserve encore l'ancienne phrase non conditionnelle « Choisissez-le ci-dessous : il est réservé 10 minutes pour vous » (ligne 24) et la ligne de parcours « cliquez sur le numéro qui vous plaît : il est réservé 10 minutes » (ligne 259). La FAQ dit séparément de vérifier disponibilité et montant dans l'app (lignes 398–405) et confirme que le transfert n'est pas encore ouvert (420–422). Ceci est du HTML public, pas une preuve de SHA.
+- app.mimt.ca/, les deux manifestes /mimt-release.json, api.mimt.ca/readyz et /healthz ne sont pas accessibles au lecteur Web. Cela ne fournit aucun code HTTP et ne permet pas de conclure 404/503.
+- La publication site #49197494719 reste FAILURE : 120/120 confirmations ont observé l'ancien SHA 685b527c2862afc380aedd8150d92b33f2a5b00a, au lieu du SHA main 1cbdef3902c1a21004d92962f4171579007b37c4. Aucun déploiement récent réussi n'a été établi.
+- Dernier Uptime sur le SHA main : #49214880197, job SUCCESS au sens du workflow, mais 2/3 services UP; api.mimt.ca a produit trois HTTP 503 puis DOWN. Aucun run schedule plus récent n'a été retourné pour ce SHA. Issue #205 reste OPEN. La note propriétaire #7688132652 précise que le libellé « base de données en ligne » est statique : la route fautive (/healthz ou /readyz), l'état DB/schema et la cause du 503 ne sont pas mesurés.
+- Résultat de ce contrôle : aucun SHA public 3/3 certifié; aucun HTTP/TLS/SHA mesuré par le lecteur sur les quatre endpoints. Ne pas confondre HTML lisible ou job Uptime vert avec release LIVE.
+
+### PR #204–#211 — HEAD et CI après corrections
+
+Toutes restent OPEN/DRAFT; aucun merge ni approbation n'a été fait.
+- #204 03ebdeb6e95bed16164a57c27dd02bcf6c229df1 — CI #49212846529 SUCCESS 2/2; Mobile #49212846538 SUCCESS (15 jobs); publish-android-test SKIPPED, donc aucun binaire signé ni soumission.
+- #206 5ddbb620f8a41e6f6a7bb3362517705bad36439d — CI #49221791880 SUCCESS 2/2; PR documentaire active, base de #207. Cette branche n'a pas été modifiée par cette passe.
+- #207 fad79a2a4df326eabd2f37ce745ff6d0343a8039 — CI exacte #49250080489 SUCCESS 2/2. La copie des pages ville FR/EN conditionne maintenant le hold de 10 min à un numéro affiché disponible ET à la confirmation serveur. Ajout du cas négatif exact : lien skip-link avec href=/elsewhere et lien séparé href=#contenu; contrôles focus, hidden/inert, reduced-motion et builds restent verts. PR toujours empilée sur #206.
+- #208 ee8afcab5b1bf083c528c515bb936681f7defa13 — CI #49223579221 SUCCESS 2/2; PostgreSQL #49223579318 SUCCESS 2/2 sur le HEAD PR seulement, pas sur main.
+- #209 e3e93acf2101af3a8f047cd86809d717dd3dc16d — CI exacte #49250341366 SUCCESS 2/2. Snapshot public : fraîcheur recalculée à la lecture, expiration des caches après 20 min, fail-closed sur timestamps futurs/invalides ou structures altérées; CLI vérifie SHA fourni = HEAD local = main distant avant les sondes et revalide après les sondes. Quatre cibles seulement; aucune page publique ni workflow de publication ajouté. PR reste DRAFT.
+- #210 d855771ffb48b663700c4ef73db0f9f89e88b46a — CI #49236108071 SUCCESS 2/2; correction FR/EN de la promesse du hold sur l'accueil et des métadonnées Montréal. Aucun avis de revue propriétaire enregistré.
+- #211 0c0a9364bd494893f25a384d5f1c50634ee63b3c — CI #49232319733 SUCCESS 2/2; HTTP 200 strict sur les quatre cibles. Aucun avis de revue propriétaire enregistré.
+
+La page d'accueil publique conserve encore l'ancien texte; #210 n'est pas fusionnée. La copie ville #207 et le snapshot #209 ne sont pas LIVE. Ne pas fusionner #207 tant que sa base #206 et l'ordre d'intégration sont décidés.
+
+### Gates exacts encore ouverts
+
+1. **Coolify / API #205 :** aucun accès authentifié lecture seule disponible ici. L'opérateur doit relever séparément /healthz et /readyz, ressources mimt-web, mimt-app, mimt-api, VPS1, image/digest, queues, logs expurgés, proxy/TLS, DB/schema et métriques. Pas de restart/deploy/rollback.
+2. **PostgreSQL :** aucun workflow_dispatch de verify-standalone-postgres.yml sur main exact; le seul run vert #49223579318 est attaché à #208. Exécuter PG17 jetable sur main exact seulement par opérateur autorisé; aucune DB production touchée.
+3. **Release SHA :** aucun run de vérification 3/3 récent; les manifestes et endpoints ne sont pas accessibles via le lecteur. Après diagnostic et autorisation distincte de récupération, exiger HTTP 200 et SHA exact sur vitrine/app/API readiness à T0/T+5/T+15, plus liveness séparée.
+4. **Backups :** la preuve réelle du 25 octobre ne couvre que les copies locales; backup/restore hors hôte actuel toujours non prouvé. Drill isolé réel requis.
+5. **Téléphonie / fournisseurs :** O-14 publication API et SMTP privé restent propriétaires; Twilio/Verify Canada-Voice, diagnostic authentifié et six preuves corrélées d'un appel non urgent expressément autorisé manquent. Aucun email, SMS/OTP ou appel réel effectué; jamais de test 9-1-1.
+6. **Mobile / magasins :** CI mobile seulement; signatures release, QA physique, push fermé, fiches finales et soumissions manquent. Aucun achat ou upload.
+7. **Conformité :** revue Loi 25/ÉFVP, CRTC et 9-1-1 encore ouverte.
+
+Issue #128 et #205 restent OPEN. #189/#190 sont déjà CLOSED/MERGED et ne sont pas des PR ouvertes actuelles. Les PR #210/#211 ont zéro revue propriétaire enregistrée. Aucune action sur inntime.ca.
+
+### Restrictions de cette passe
+
+Aucun merge, deploy, workflow dispatch, restart, rollback, migration, changement de DB/secret/DNS, achat/paiement, email ou message externe, appel/SMS/OTP, reset, logout, soumission magasin ou mutation production. Notes mises à jour uniquement sur cette branche documentaire et la fiche maître Drive.
