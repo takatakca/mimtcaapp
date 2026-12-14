@@ -1,3 +1,31 @@
+## 2026-12-14 14:29 UTC (09:29 HNE) — MIMT successor — preuve LIVE fraîche + audit ADM/HMS
+
+Référence de production : `takatakca/mimtcaapp` main = `1cbdef3902c1a21004d92962f4171579007b37c4`.
+
+### LIVE — disponibilité ≠ version publiée
+- Uptime #49304267195, dernière tentative, job 151715997999, 14:20:24–14:20:27 UTC : `mimt.ca`, `app.mimt.ca` et `api.mimt.ca` UP; services down = 0.
+- Verify MIMT live release SHAs #49304272027, tentative 5, job 151722500780, preuve `2026-12-14T14:29:32.999Z`, attendu main `1cbdef39...` :
+  - `mimt.ca` HTTP 200 mais SHA `685b527c2862afc380aedd8150d92b33f2a5b00a` — stale.
+  - `app.mimt.ca` HTTP 200 mais SHA `d9d078014527aa9c1ac0c159c63fc2882ea6e62c` — stale.
+  - API release/readiness et `/healthz` HTTP 503 HTML — readiness inconnue.
+  - Résultat : 0/3 surfaces sur le main courant.
+- Un GET direct précédent avait momentanément obtenu `/readyz` HTTP 200, DB `up`, schema `current`, build `d9d078014527`; la vérification 14:29 retrouve HTTP 503. L'uptime 14:20 ne prouve donc ni la stabilité API ni la parité SHA.
+- Coolify read-only #49304278431, job 151708497740, 14:10:27 UTC : web `failed/failed/finished`; app `failed/finished/finished`; API `failed/failed/finished`; révisions `other/unspecified`. Aucun déploiement observé ne prouve main `1cbdef39`.
+- Le navigateur connecté n'a pas de contexte d'origine et aucun accès Coolify déjà authentifié n'est disponible dans cette session. Les détails source SHA/queue/image digest/logs expurgés/proxy/VPS1 restent à inspecter par un opérateur autorisé en lecture seule.
+
+### Push natif ADM/HMS — audit source
+- PR #155 et PR #189 sont fusionnées; sources Kotlin et plugin Expo de préparation existent.
+- `apps/mobile/app.config.ts` ne référence pas `withNativePushPreparation.js`; les modules ne sont donc pas enregistrés dans le prebuild actuel. L'acquisition ADM/HMS reste no-op.
+- ADM : service de callback absent; JAR ADM sous licence et `api_key.txt` requis.
+- HMS : service natif met en file jeton/données, mais le JS ne vide pas cette file ni n'affiche les notifications; `agconnect-services.json` et plugin AGConnect/AGCP requis.
+- Aucun build fournisseur compilé, aucun appareil Fire/Huawei testé, aucune réception d'appel certifiée, aucune soumission magasin. Les tests Node actuels ne couvrent que les transformations isolées du plugin.
+
+### Prochaine étape
+1. Opérateur autorisé : inspecter en lecture seule les déploiements Coolify échoués (source SHA, queue, image/digest, logs expurgés, proxy/TLS, VPS1); aucune mutation implicite.
+2. Après diagnostic et autorisation distincte de récupération : obtenir HTTP 200 + SHA exact main 3/3 à T0/T+5/T+15 et /healthz + /readyz valides.
+3. Propriétaire : fournir/configurer hors Git les éléments officiels ADM/HMS et les appareils de QA; seulement ensuite câbler le plugin, compiler et tester chaque cible.
+4. Branche de travail documentaire `docs/mimt-native-push-audit-20261214`, empilée sur PR #206; aucune modification fonctionnelle, fusion ou action de production effectuée.
+
 ## MIMT — contrôle LIVE et hébergement frais — 14 décembre 2026, 07 h 43 HNE (12 h 43 UTC)
 
 **Périmètre :** relecture de workflows manuels GET-only sur le main exact et mise à jour documentaire. Aucun déploiement, redémarrage, rollback, merge, achat, paiement, courriel, appel, SMS/OTP, reset ou déconnexion.
