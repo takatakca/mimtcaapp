@@ -99,6 +99,161 @@ function response(body, status = 200) {
   };
 }
 
+test("audit correlation matches cancelled deployment UUIDs without exposing actor or metadata", async () => {
+  const ids = ["web-123", "app-123", "api-123"];
+  const domains = ["mimt.ca", "app.mimt.ca", "api.mimt.ca"];
+  const deploymentId = "dep-web-cancelled";
+  const calls = [];
+  const request = async (url, options) => {
+    calls.push({ url, method: options?.method, redirect: options?.redirect });
+    assert.equal(options?.method, "GET");
+    assert.equal(options?.redirect, "error");
+    const parsed = new URL(url);
+    const pathAndQuery = parsed.pathname + parsed.search;
+    for (let index = 0; index < ids.length; index++) {
+      if (parsed.pathname === "/api/v1/applications/" + ids[index]) {
+        return response({
+          uuid: ids[index],
+          name: ["mimt-web", "mimt-app", "mimt-api"][index],
+          git_repository: "takatakca/mimtcaapp",
+          git_branch: "main",
+          fqdn: "https://" + domains[index],
+          status: "running:healthy",
+        });
+      }
+      if (parsed.pathname === "/api/v1/deployments/applications/" + ids[index]) {
+        return response(index === 0 ? [{
+          status: "cancelled",
+          is_api: true,
+          deployment_uuid: deploymentId,
+        }] : []);
+      }
+    }
+    if (parsed.pathname === "/api/v1/deployments/" + deploymentId) {
+      return response({
+        status: "cancelled",
+        is_api: true,
+        deployment_uuid: deploymentId,
+        created_at: "2026-12-14T17:03:09Z",
+        updated_at: "2026-12-14T17:34:48Z",
+        current_process_id: "",
+        docker_registry_image_tag: "",
+        logs: "",
+      });
+    }
+    if (pathAndQuery === "/api/v1/deployments") return response([]);
+    if (pathAndQuery === "/api/v1/servers") return response([]);
+    if (pathAndQuery.includes("/api/v1/audit-events?")) {
+      assert.equal(parsed.searchParams.get("per_page"), "100");
+      assert.equal(parsed.searchParams.get("page"), "1");
+      assert.equal(parsed.searchParams.get("action"), "cancelled");
+      assert.equal(parsed.searchParams.get("source"), "all");
+      return response({
+        current_page: 1,
+        total: 1,
+        data: [{
+          id: 991,
+          event: "api.deployment.cancelled",
+          source: "api",
+          action: "cancelled",
+          actor_type: "api_token",
+          actor_name: "Private Operator Name",
+          actor_email: "private@example.invalid",
+          actor_token_name: "MIMT production token",
+          resource_type: "deployment",
+          resource_uuid: deploymentId,
+          description: "Cancelled by private operator",
+          metadata: { token: "DO-NOT-LEAK", ip: "192.0.2.10" },
+          created_at: "2026-12-14T17:34:49Z",
+        }],
+      });
+    }
+    throw Error("unexpected URL " + url);
+  };
+  const env = {
+    GITHUB_REPOSITORY: "takatakca/mimtcaapp",
+    GITHUB_EVENT_NAME: "push",
+    GITHUB_REF: "refs/heads/diag/mimt-coolify-failure-classifier-20261214-gpt56",
+    EXPECTED_MAIN_SHA: sha,
+    COOLIFY_URL: "https://coolify.invalid",
+    COOLIFY_TOKEN: "TOKEN_SENTINEL",
+    COOLIFY_WEB_UUID: ids[0],
+    COOLIFY_APP_UUID: ids[1],
+    COOLIFY_API_UUID: ids[2],
+  };
+
+  const result = await inspectFailures(env, request);
+  assert.equal(result[0].audit_events.status, "matched");
+  assert.equal(result[0].audit_events.matched_events.length, 1);
+  assert.deepEqual(result[0].audit_events.matched_events[0], {
+    at: "2026-12-14T17:34:49.000Z",
+    event: "api.deployment.cancelled",
+    source: "api",
+    action: "cancelled",
+    actor_type: "api_token",
+  });
+  const serialized = JSON.stringify(result);
+  for (const forbidden of [
+    deploymentId, "Private Operator Name", "private@example.invalid",
+    "MIMT production token", "DO-NOT-LEAK", "192.0.2.10", "TOKEN_SENTINEL",
+  ]) assert.equal(serialized.includes(forbidden), false);
+  assert.ok(calls.some(call => call.url.includes("/api/v1/audit-events?")));
+});
+
+test("audit correlation reports permission denial without leaking the response body", async () => {
+  const ids = ["web-123", "app-123", "api-123"];
+  const request = async (url, options) => {
+    assert.equal(options?.method, "GET");
+    assert.equal(options?.redirect, "error");
+    const parsed = new URL(url);
+    for (let index = 0; index < ids.length; index++) {
+      if (parsed.pathname === "/api/v1/applications/" + ids[index]) {
+        return response({
+          uuid: ids[index],
+          name: ["mimt-web", "mimt-app", "mimt-api"][index],
+          git_repository: "takatakca/mimtcaapp",
+          git_branch: "main",
+          fqdn: "https://" + ["mimt.ca", "app.mimt.ca", "api.mimt.ca"][index],
+          status: "running:healthy",
+        });
+      }
+      if (parsed.pathname === "/api/v1/deployments/applications/" + ids[index]) {
+        return response(index === 0 ? [{
+          status: "cancelled",
+          is_api: true,
+          deployment_uuid: "dep-web-cancelled",
+        }] : []);
+      }
+    }
+    if (parsed.pathname === "/api/v1/deployments/dep-web-cancelled") {
+      return response({ status: "cancelled", is_api: true, deployment_uuid: "dep-web-cancelled" });
+    }
+    if (parsed.pathname === "/api/v1/deployments" || parsed.pathname === "/api/v1/servers") return response([]);
+    if (parsed.pathname === "/api/v1/audit-events") {
+      return response({ message: "Only team admins and owners can view audit logs. PRIVATE-DENIAL-DETAIL" }, 403);
+    }
+    throw Error("unexpected URL " + url);
+  };
+  const env = {
+    GITHUB_REPOSITORY: "takatakca/mimtcaapp",
+    GITHUB_EVENT_NAME: "push",
+    GITHUB_REF: "refs/heads/diag/mimt-coolify-failure-classifier-20261214-gpt56",
+    EXPECTED_MAIN_SHA: sha,
+    COOLIFY_URL: "https://coolify.invalid",
+    COOLIFY_TOKEN: "TOKEN_SENTINEL",
+    COOLIFY_WEB_UUID: ids[0],
+    COOLIFY_APP_UUID: ids[1],
+    COOLIFY_API_UUID: ids[2],
+  };
+  const result = await inspectFailures(env, request);
+  assert.equal(result[0].audit_events.status, "HTTP 403");
+  assert.equal(result[0].audit_events.matched_events.length, 0);
+  const serialized = JSON.stringify(result);
+  assert.equal(serialized.includes("PRIVATE-DENIAL-DETAIL"), false);
+  assert.equal(serialized.includes("TOKEN_SENTINEL"), false);
+});
+
+
 
 test("current deployment detail, queue and server telemetry stay GET-only and sanitized", async () => {
   const ids = ["web-123", "app-123", "api-123"];
