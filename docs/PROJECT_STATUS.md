@@ -1,17 +1,18 @@
-## MIMT — relève de finalisation — 13 décembre 2026, 21 h 10 HNE
+## MIMT — état actuel — 14 décembre 2026, 00 h 25 HNE
 
-- Reprise des notes et du dernier état exact; dépôt `takatakca/mimtcaapp`; `main=dfb36dad51a7d15a5f073ae7527843e92200aad4`.
-- PR #200 fusionnée (`1781604c`): CI #49134410874 SUCCESS 2/2; Mobile #49134410914 SUCCESS sur Android, iOS Simulator, six profils compagnons et huit lancements. `publish-android-test` SKIPPED; artefacts de test uniquement, pas de signatures ou de soumissions magasin.
-- PR #202 fusionnée (`dfb36dad`): CI #49195261880 SUCCESS 2/2 sur le HEAD exact `d84b7b27`. Vérificateur GET-only désormais horodaté, PASS/FAIL/UNVERIFIED, SHA attendu/observé, HTTP et motif neutralisé; quatre tests ajoutés. Fusion ≠ LIVE.
-- CI push main #49196000686 SUCCESS. Build mobile main #49195976840 en cours au dernier contrôle.
-- Auto deploy website #49196253547: release-candidate SUCCESS; confirm-website IN_PROGRESS au dernier contrôle. Ne pas déclarer le site déployé avant la conclusion et la preuve du SHA servi.
-- PR #203 contient le runbook Coolify lecture seule et la relève; CI #49196206854 SUCCESS 2/2 au dernier contrôle initial, mais la tête peut changer avec cette mise à jour documentaire. Revalider la CI de la tête finale avant fusion.
-- Live: page HTML mimt.ca lisible, mais app.mimt.ca et les manifestes / healthz / readyz sont inaccessibles au lecteur Web. Curl GET-only a échoué DNS (exit 6, aucun HTTP observé). Donc 3/3 SHA LIVE NON PROUVÉS; aucune conclusion de panne basée sur HTTP 000.
-- Fongo: benchmark officiel Fongo Works (Pro 10 $/mois, numéro local additionnel 2,50 $/mois) et page de statut par composant; diagnostic distinct par composant implémenté dans #202. Aucun changement de prix MIMT.
-- Gates ouverts: Coolify privé et images/queues/proxy/503; publication API O-14 + configuration SMTP privée; Twilio/Verify Canada-Voice et appel réel non urgent autorisé + six preuves; restauration réelle hors hôte; signatures, QA physique, push fermé et soumissions stores; revue Loi 25/ÉFVP, CRTC et 9-1-1. Incident #128 reste OPEN.
-- Contraintes: aucun courriel, appel réel, paiement/achat, reset, déconnexion, secret affiché, soumission magasin ni action sur inntime.ca. Verdict: NON TERMINÉ À 100 % LIVE.
+<badge>NON TERMINÉ — 100 % LIVE non démontré</badge>
 
-Priorité de reprise : terminer la confirmation du site sur le SHA courant; relancer la vérification 3/3 uniquement par le workflow autorisé lorsqu'il sera disponible; ne jamais confondre HTML lisible, uptime, CI verte ou fusion avec version publiée. Les blocages privés et owner-gated ci-dessus restent des critères de sortie.
+- `main=1cbdef3902c1a21004d92962f4171579007b37c4`; CI push #49197169785 SUCCESS.
+- PR #204 OPEN/DRAFT/mergeable, HEAD `03ebdeb6e95bed16164a57c27dd02bcf6c229df1`. CI #49212846529 SUCCESS 2/2, e2e compris. Mobile #49212846538 : 15 SUCCESS (APK debug + iOS Simulator + lancements Android); publication test SKIPPED. Aucun artefact signé ni magasin.
+- Auto deploy website #49197494719 FAILURE : ancien SHA `685b527c` servi au lieu de `1cbdef39`; suivi #49213223102 SKIPPED.
+- Dernier Uptime #49214880197 : mimt.ca et app.mimt.ca UP; API 503 trois fois puis DOWN. Incident #205 OPEN. Aucun run Uptime plus récent retrouvé à 05:25 UTC.
+- Les sondes HTTP directes n'ont pas fourni de réponse HTTP exploitable (HTTP 000 / DNS ou timeout). Le HTML de la page d'accueil est lisible par le lecteur Web, mais app.mimt.ca et les manifestes/health endpoints ne le sont pas. SHA runtime 0/3 certifié.
+- Cause API, route healthz/readyz, DB, proxy et Coolify non vérifiés. Le texte « base de données en ligne » de #205 est statique.
+- Blocage : pas d'accès opérateur Coolify en lecture seule dans le contexte navigateur d'origine. Pas de session admin MIMT/Twilio.
+
+Prochaine étape : inspection Coolify en lecture seule par l'opérateur habilité; GET séparés /healthz et /readyz; ensuite workflows de vérification existants et SHA 3/3 T0/T+5/T+15. Puis inventaire 514/438, diagnostic Twilio et gates propriétaire. Ne pas fermer #128/#205, fusionner #204 ou déclencher un déploiement.
+
+Gates restants : O-14/SMTP privé, Twilio/Verify et appel réel non urgent autorisé + six preuves, restauration hors hôte, signatures/appareils/stores, conformité Loi 25/ÉFVP/CRTC/9-1-1. Aucun courriel, appel, achat, paiement, reset, déconnexion, secret, fusion, rerun, déploiement, soumission ou modification de production. inntime.ca intact.
 
 ## 2026-12-13 • État de la publication MIMT en lecture seule
 
