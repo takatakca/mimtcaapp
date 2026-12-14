@@ -19,7 +19,7 @@ function fakeIdp(idToken: () => Promise<string>, tokenStatus = 200) {
   return vi.fn(async (url: string | URL | Request, _init?: RequestInit) => {
     const u = String(url);
     if (u.endsWith("/.well-known/openid-configuration")) {
-      return Response.json({ token_endpoint: `${ISSUER}/oauth/token`, jwks_uri: `${ISSUER}/jwks` });
+      return Response.json({ issuer: ISSUER, token_endpoint: `${ISSUER}/oauth/token`, jwks_uri: `${ISSUER}/jwks` });
     }
     if (u === `${ISSUER}/oauth/token`) return Response.json({ id_token: await idToken() }, { status: tokenStatus });
     return new Response("not found", { status: 404 });
