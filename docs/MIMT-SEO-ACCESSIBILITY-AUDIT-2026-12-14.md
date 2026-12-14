@@ -6,6 +6,13 @@ Audit source effectué sur `main=1cbdef3902c1a21004d92962f4171579007b37c4`, avec
 
 Le projet demeure **NON CERTIFIÉ 100 % LIVE** : issue #205 OPEN; la dernière mesure d'uptime consignée (#49214880197) avait deux surfaces UP et l'API en HTTP 503; les sondes directes les plus récentes consignées à 05:36:52 UTC ont rendu HTTP 000 (DNS/timeout), et aucun SHA runtime 3/3 n'est certifié. Coolify n'a pas été inspecté, faute de contexte navigateur opérateur.
 
+## Données et migrations — preuve isolée, pas production
+
+- Workflow PostgreSQL #49071422065 SUCCESS sur le commit `c9f166b6` (PostgreSQL 17.12 éphémère). Les journaux confirment 41 migrations privées appliquées et vérifiées; suite API/PostgreSQL : 108 fichiers de test, 1 339 tests passés, 0 échoué, 0 ignoré.
+- Le contrôle de schéma réapplique les 41 migrations une seconde fois (idempotence), vérifie plus de 30 tables publiques, les rôles `anon` et `authenticated` non-login, et le nombre d'entrées de `mimt_schema_migrations`.
+- Comparaison `c9f166b6...main=1cbdef39` : 4 commits d'avance, aucun fichier `apps/api`, migration SQL, code DB ou bootstrap SQL modifié. Le résultat est donc encore pertinent pour le contrat DB du code, mais ce n'est pas une exécution sur le SHA exact de main.
+- Aucun accès en lecture à la DB de production ni restauration réelle hors hôte démontrés. Le dernier état MIMT indique des sauvegardes synthétiques; elles ne prouvent ni archive réelle ni restauration. Le connecteur disponible n'expose pas `workflow_dispatch`; l'exécution exacte-main reste une action opérateur.
+
 ## Mobile — preuve exacte, portée limitée
 
 - Workflow Mobile #49212846538 sur la tête exacte de PR #204 (`03ebdeb6e95bed16164a57c27dd02bcf6c229df1`) : 15 jobs SUCCESS, dont sept lancements Android, sept builds APK debug/test et le simulateur iOS.
@@ -26,18 +33,19 @@ Le projet demeure **NON CERTIFIÉ 100 % LIVE** : issue #205 OPEN; la dernière m
 
 - La PR #63 (« page-by-page audit ») a été fusionnée le 26 octobre 2026 (merge `4ed91869a71ffc5a925e0c976086bb021bb78553`): sémantique du carrousel, liens textuels soulignés et bannière de consentement compacte.
 - Le Shell courant fournit le lien « Aller au contenu / Skip to content » et une cible `main#contenu` focusable. `globals.css` définit `:focus-visible` et `prefers-reduced-motion: reduce`. Le contrôle d'export de PR #207 vérifie ces éléments sur chaque page HTML et dans le CSS généré; il conserve aussi les contrôles existants de langue, H1 et attributs alt.
-- Contraste calculé pour quelques paires de tokens de base de `globals.css` : encre/ blanc 17,92:1; bleu de marque/blanc 5,41:1; blanc/minuit 18,17:1; argent/minuit 10,94:1; cyan/minuit 9,53:1. Ce calcul ne couvre pas toutes les combinaisons ni tous les états interactifs.
+- Contraste calculé pour quelques paires de tokens de base de `globals.css` (fond `--white=#f5f8fc`) : encre/blanc 16,83:1; bleu de marque/blanc 5,07:1; blanc/minuit 18,17:1; argent/minuit 10,94:1; cyan/minuit 9,53:1. Ces paires dépassent le seuil WCAG AA 4,5:1 pour le texte normal, mais ce calcul ne couvre pas toutes les combinaisons ni tous les états interactifs. Référence : https://www.w3.org/WAI/WCAG21/Understanding/contrast-minimum.html.
 - La page d'accessibilité déclare déjà que le sélecteur de numéros et la démo IA vocale sont plus difficiles avec un lecteur d'écran. Le code natif contient des usages de `accessibilityLabel`, mais aucune suite axe-core ou certification VoiceOver/TalkBack sur appareils physiques n'a été trouvée dans le dépôt. WCAG 2.1 AA demeure un objectif, pas une certification acquise.
 
 ## Concurrence — Fongo
 
 Sources officielles consultées le 14 décembre :
-- Fongo Mobile annonce un numéro local gratuit, les appels Canada et les messages entre utilisateurs Fongo; les SMS vers les numéros externes relèvent d'options payantes : https://www.fongo.com/services/fongo-mobile/
-- Fongo Works présente une offre gratuite jusqu'à six membres avec accueil automatisé, messagerie vocale et fonctions d'appels; son offre Pro démarre à 10 $/mois et étend les fonctions et le nombre d'extensions : https://www.fongo.com/services/fongo-works/
+- Fongo Mobile annonce un numéro local gratuit, les appels Canada illimités et la messagerie entre utilisateurs Fongo; les SMS vers les numéros mobiles externes passent par un add-on payant (à partir de 2,79 $ pour un mois) : https://www.fongo.com/services/fongo-mobile/
+- Fongo Works Free inclut un numéro local, les appels Canada, l'accueil automatisé, la messagerie vocale, le transfert et jusqu'à six membres. Fongo Works Pro est annoncé à partir de 10 $/mois par compte et étend notamment les extensions jusqu'à 15, les appels US, textos, hunt groups, fax et application desktop : https://www.fongo.com/services/fongo-works/
 
 Comparaison de périmètre à partir de `packages/shared/src/plans.ts` :
-- MIMT Gratuit : pas de numéro téléphonique public; 120 minutes app-à-app. Essentiel : 12,99 $ CAD/mois; Premium : 29,99 $ CAD/mois; Affaires : 34,99 $ CAD/ligne/mois; Affaires Pro : 44,99 $ CAD/ligne/mois.
-- Fongo a un avantage de prix d'entrée clair (numéro local gratuit pour Mobile et une offre Works gratuite). MIMT ne doit pas laisser croire que son forfait Gratuit inclut un numéro PSTN. Positionnement différenciant à démontrer, sans promesse de disponibilité : français d'abord au Québec, expérience bilingue, offres par ligne et IA sur consentement. La fiabilité de l'inventaire et l'activation doivent être prouvées en LIVE avant d'être utilisées comme avantage concurrentiel.
+- MIMT Gratuit : `hasNumber=false`, 120 minutes app-à-app; aucun numéro PSTN. Essentiel : 12,99 $ CAD/mois; Premium : 29,99 $ CAD/mois; Affaires : 34,99 $ CAD/ligne/mois; Affaires Pro : 44,99 $ CAD/ligne/mois.
+- Fongo a un avantage de prix d'entrée net : numéro local gratuit pour Mobile et offre Works gratuite pour une petite équipe. Le prix Pro Works est par compte alors que les offres Affaires MIMT sont par ligne; ne pas comparer les montants sans préciser l'unité et les fonctions incluses.
+- Positionnement MIMT à démontrer, sans promesse de disponibilité : français d'abord au Québec, expérience bilingue, offres par ligne, quotas PSTN/app-à-app clairement expliqués et fonctions IA selon consentement. La fiabilité de l'inventaire et l'activation doivent être prouvées en LIVE avant d'être utilisées comme avantage concurrentiel.
 
 ## Prochaines actions
 
