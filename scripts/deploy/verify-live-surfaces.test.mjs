@@ -106,3 +106,10 @@ test("probe evidence preserves exact observed SHA and liveness on success", asyn
   assert.match(formatProbeEvidence(proof.results[0]), new RegExp("state=PASS http=200 actual=" + fullSha + " reason=none"));
   assert.match(formatProbeEvidence(proof.results[3]), /state=PASS http=200 actual=ok reason=none/);
 });
+
+test("malformed JSON does not erase an already observed HTTP response", async () => {
+  const proof = await verifyLiveSurfaces(fullSha, async () => new Response("{private details", { status: 200, headers: { "content-type": "application/json" } }));
+  assert.equal(proof.results[0].status, 200);
+  assert.match(formatProbeEvidence(proof.results[0]), /state=FAIL http=200 actual=not-observed reason=Invalid JSON response/);
+  assert.doesNotMatch(formatProbeEvidence(proof.results[0]), /private details/);
+});
