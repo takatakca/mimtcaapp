@@ -120,7 +120,11 @@ function strictFake(failedTarget = null, status = 200) {
     assert.equal(opts.method, "GET");
     assert.equal(opts.redirect, "error");
     const body = url.endsWith("mimt-release.json") ? { commit: fullSha } : { ok: true, db: "up", schema: "current", twilio: true, stripe: true, build: { commit: fullSha.slice(0, 12) } };
-    return Response.json(body, { status: url === failedTarget ? status : 200 });
+    const responseStatus = url === failedTarget ? status : 200;
+    const headers = { "content-type": "application/json" };
+    if ([300, 301, 302].includes(responseStatus)) headers.location = "https://attacker.example/redirect";
+    if ([204, 205, 304].includes(responseStatus)) return new Response(null, { status: responseStatus, headers });
+    return new Response(JSON.stringify(body), { status: responseStatus, headers });
   };
 }
 test("valid HTTP 200 with expected proof succeeds on all four probes", async () => {
@@ -129,6 +133,22 @@ test("valid HTTP 200 with expected proof succeeds on all four probes", async () 
 for (const [index, target] of strictTargets.entries()) {
   for (const status of [201, 202, 206]) {
     test(`rejects HTTP ${status} for ${target} even with matching proof`, async () => {
+      const proof = await verifyLiveSurfaces(fullSha, strictFake(target, status));
+      assert.equal(proof.ok, false);
+      assert.equal(proof.results[index].ok, false);
+      assert.equal(proof.results[index].status, status);
+      assert.equal(proof.results[index].reason, `HTTP ${status}`);
+      assert.match(formatProbeEvidence(proof.results[index]), new RegExp(`state=FAIL http=${status}`));
+      assert.equal(proof.results.filter((row) => row.ok).length, 3);
+    });
+  }
+}
+
+
+const additionalNon200Statuses = [204, 205, 299, 300, 301, 302, 304, 400, 418, 429, 500, 599];
+for (const [index, target] of strictTargets.entries()) {
+  for (const status of additionalNon200Statuses) {
+    test(`rejects non-200 HTTP ${status} for ${target} even when a body resembles current release evidence`, async () => {
       const proof = await verifyLiveSurfaces(fullSha, strictFake(target, status));
       assert.equal(proof.ok, false);
       assert.equal(proof.results[index].ok, false);
