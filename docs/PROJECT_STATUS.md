@@ -1,3 +1,17 @@
+## MIMT — état vérifié — 14 décembre 2026, 10:52 HNE
+
+| Axe | État |
+|---|---|
+| Main | 1cbdef3902c1a21004d92962f4171579007b37c4 |
+| Mobile candidat PR #204 | CI PASS; matrice 15/15 PASS sur HEAD 03ebdeb6 |
+| Huawei / Amazon APK | SHA et config validés; install/cold-launch AOSP PASS; debug/test only |
+| PR #213 mobile | FAILURE global; 8 builds PASS, APKPure/Uptodown UI smoke seuls en échec; correction existante #204 |
+| ADM/HMS push | NON certifié : SDK/config/callback/bridge/device gates ouverts |
+| LIVE | NO-GO : Verify attempt 11 = 0/3 release SHA exact; /healthz HTTP 200 |
+| Coolify | Applications running; déploiements échoués/en cours; logs des échecs vides, cause non classifiable |
+| Concurrent | Fongo Mobile + Works analysé; fort avantage prix entrée/PME; MIMT différenciation fonctionnelle encore à prouver LIVE |
+
+Ne pas confondre succès de compilation/émulateur avec disponibilité LIVE, signature store, appareil réel, push ou appel réel. Aucun merge/déploiement/publication effectué.
 ## MIMT — relève de finalisation — 13 décembre 2026, 21 h 10 HNE
 
 - Reprise des notes et du dernier état exact; dépôt `takatakca/mimtcaapp`; `main=dfb36dad51a7d15a5f073ae7527843e92200aad4`.
