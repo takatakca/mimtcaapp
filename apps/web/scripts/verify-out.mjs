@@ -5,6 +5,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { PLANS, formatCad } from "@mimt/shared";
+import { accessibilityCssErrors, accessibilityHtmlErrors } from "./accessibility-contract.mjs";
 
 const out = fileURLToPath(new URL("../out/", import.meta.url));
 const errors = [];
@@ -35,10 +36,7 @@ if (!/script-src[^;]*https:\/\/pagead2\.googlesyndication\.com/.test(htaccess)) 
 const cssFiles = walk(out).filter((f) => f.endsWith(".css"));
 const css = cssFiles.map((f) => readFileSync(f, "utf8")).join("\n");
 if (!cssFiles.length) fail("no generated CSS assets for accessibility checks");
-if (!/:focus-visible\s*{[^}]*outline\s*:/s.test(css)) fail("generated CSS has no visible :focus-visible outline");
-if (!/@media\s*\(\s*prefers-reduced-motion\s*:\s*reduce\s*\)/.test(css) || !/animation\s*:\s*none/.test(css)) {
-  fail("generated CSS does not preserve the prefers-reduced-motion override");
-}
+for (const error of accessibilityCssErrors(css)) fail(`generated CSS: ${error}`);
 
 const sitemap = existsSync(join(out, "sitemap.xml")) ? readFileSync(join(out, "sitemap.xml"), "utf8") : "";
 const site = (sitemap.match(/<loc>(https?:\/\/[^/<]+)\//) ?? [])[1] ?? "https://mimt.ca";
@@ -61,8 +59,7 @@ for (const url of locs) {
     continue;
   }
   const html = readFileSync(file, "utf8");
-  if (!html.includes('class="skip-link"') || !html.includes('href="#contenu"')) fail(`${path}: missing skip-to-content link`);
-  if (!html.includes('id="contenu"') || !html.includes('tabindex="-1"')) fail(`${path}: missing focusable main-content target`);
+  for (const error of accessibilityHtmlErrors(html)) fail(`${path}: ${error}`);
   const en = path.startsWith("/en/");
   if (!html.includes(`<html lang="${en ? "en-CA" : "fr-CA"}"`)) fail(`${path}: wrong or missing <html lang>`);
   if (!html.includes(`<link rel="canonical" href="${url}"`)) fail(`${path}: canonical is not ${url}`);
