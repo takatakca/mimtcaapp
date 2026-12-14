@@ -97,3 +97,125 @@ function response(body, status = 200) {
     async json() { return body; },
   };
 }
+
+
+test("current deployment detail, queue and server telemetry stay GET-only and sanitized", async () => {
+  const ids = ["web-123", "app-123", "api-123"];
+  const deploymentId = "dep-current-1";
+  const serverUuid = "server-123";
+  const calls = [];
+
+  const request = async (url, options) => {
+    calls.push({ url, method: options?.method, redirect: options?.redirect });
+    assert.equal(options?.method, "GET");
+    assert.equal(options?.redirect, "error");
+    const path = new URL(url).pathname + new URL(url).search;
+
+    for (const [index, id] of ids.entries()) {
+      if (path === "/api/v1/applications/" + id) {
+        return response({
+          uuid: id,
+          name: ["mimt-web", "mimt-app", "mimt-api"][index],
+          git_repository: "https://github.com/takatakca/mimtcaapp",
+          git_branch: "main",
+          fqdn: "https://" + ["mimt.ca", "app.mimt.ca", "api.mimt.ca"][index],
+          status: "running:healthy",
+          settings: { is_force_https_enabled: true, traefik_certificate_resolver: "resolver-secret-name" },
+        });
+      }
+      if (path === "/api/v1/deployments/applications/" + id + "?skip=0&take=3") {
+        return response(index === 0 ? [{
+          status: "in_progress:build",
+          commit: sha,
+          is_api: true,
+          deployment_uuid: deploymentId,
+        }] : [{
+          status: "finished",
+          commit: old,
+          is_webhook: true,
+          deployment_uuid: "dep-old-" + index,
+        }]);
+      }
+    }
+
+    if (path === "/api/v1/deployments/" + deploymentId) {
+      return response({
+        status: "in_progress:build",
+        commit: sha,
+        is_api: true,
+        deployment_uuid: deploymentId,
+        current_process_id: "private-process-id",
+        docker_registry_image_tag: "registry.invalid/private/app@sha256:" + "c".repeat(64),
+        logs: "failed to solve build; secret=SUPERPRIVATE; No space left on device",
+        server_id: 77,
+      });
+    }
+    if (path === "/api/v1/deployments") return response([{ deployment_uuid: deploymentId }]);
+    if (path === "/api/v1/servers") return response([{ id: 77, uuid: serverUuid, name: "SECRET-SERVER", ip: "10.0.0.1" }]);
+    if (path === "/api/v1/servers/" + serverUuid) {
+      return response({
+        uuid: serverUuid,
+        name: "SECRET-SERVER",
+        ip: "10.0.0.1",
+        proxy_type: "traefik",
+        high_disk_usage_notification_sent: false,
+        settings: {
+          is_reachable: true,
+          is_usable: true,
+          is_metrics_enabled: true,
+          is_sentinel_enabled: true,
+          concurrent_builds: 2,
+          deployment_queue_limit: 10,
+          sentinel_token: "SENTINELSECRET",
+        },
+      });
+    }
+    if (path === "/api/v1/servers/" + serverUuid + "/metrics?minutes=10&types=cpu,memory,disk") {
+      return response({
+        cpu: [[1, 12.3], [2, 45.6]],
+        memory: [{ timestamp: 1, percentage: 34.5 }],
+        disk: [{ timestamp: 1, usage_percent: 67.8 }],
+      });
+    }
+    throw Error("unexpected URL " + url);
+  };
+
+  const env = {
+    GITHUB_REPOSITORY: "takatakca/mimtcaapp",
+    GITHUB_EVENT_NAME: "push",
+    GITHUB_REF: "refs/heads/diag/mimt-coolify-failure-classifier-20261214-gpt56",
+    EXPECTED_MAIN_SHA: sha,
+    COOLIFY_URL: "https://coolify.invalid",
+    COOLIFY_TOKEN: "TOKEN_SENTINEL",
+    COOLIFY_WEB_UUID: ids[0],
+    COOLIFY_APP_UUID: ids[1],
+    COOLIFY_API_UUID: ids[2],
+  };
+
+  const result = await inspectFailures(env, request);
+  const current = result[0].deployments[0].current;
+  assert.equal(result[0].deployments[0].status, "in_progress");
+  assert.equal(current.status, "in_progress");
+  assert.equal(current.revision, "current");
+  assert.equal(current.source, "api");
+  assert.equal(current.current_process, "present");
+  assert.equal(current.image_reference, "digest-present");
+  assert.equal(current.queue_state, "active");
+  assert.equal(current.log.categories.disk_full > 0, true);
+  assert.deepEqual(result[0].server.metrics_10m, {
+    cpu: { samples: 2, latest_pct: 45.6 },
+    memory: { samples: 1, latest_pct: 34.5 },
+    disk: { samples: 1, latest_pct: 67.8 },
+  });
+  assert.equal(result[0].server.proxy_type, "traefik");
+  assert.equal(result[0].server.reachable, true);
+  assert.equal(result[0].server.usable, true);
+
+  const serialized = JSON.stringify(result);
+  for (const forbidden of [
+    deploymentId, serverUuid, "SECRET-SERVER", "10.0.0.1", "SUPERPRIVATE", "SENTINELSECRET",
+    "private-process-id", "registry.invalid", "resolver-secret-name",
+  ]) assert.equal(serialized.includes(forbidden), false);
+
+  assert.ok(calls.length >= 10);
+});
