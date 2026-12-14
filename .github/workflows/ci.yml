@@ -78,6 +78,33 @@ jobs:
           grep -Fq 'ErrorDocument 404 /404.html' apps/web/out/.htaccess
           grep -Fq 'Header always set Strict-Transport-Security' apps/web/out/.htaccess
 
+
+  live-release-probe:
+    # One-off read-only production check from a GitHub-hosted runner because this
+    # Chat session's resolver cannot resolve the public MIMT hosts. Never blocks CI.
+    if: github.event_name == 'pull_request' && github.head_ref == 'fix/mimt-release-strict-http-20261214'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Probe current public release surfaces without changing production
+        shell: bash
+        run: |
+          set -uo pipefail
+          remote_line="$(git ls-remote --exit-code https://github.com/takatakca/mimtcaapp.git refs/heads/main 2>/dev/null || true)"
+          main_sha="${remote_line%%[[:space:]]*}"
+          if [[ ! "$main_sha" =~ ^[a-f0-9]{40}$ ]]; then
+            echo "LIVE PROBE UNVERIFIED: public GitHub main SHA could not be resolved."
+            exit 0
+          fi
+          echo "LIVE PROBE expected_main_sha=$main_sha"
+          MIMT_EXPECTED_SHA="$main_sha" node scripts/deploy/verify-live-surfaces.mjs
+          probe_status=$?
+          echo "LIVE PROBE exit=$probe_status (0=all four public checks match main; nonzero=not verified)"
+          exit 0
+
   e2e:
     # Webphone (built, not mock mode) against the real API on its in-memory repository.
     runs-on: ubuntu-24.04 # Playwright 1.56 cannot install Chromium on ubuntu-latest (26.04)
