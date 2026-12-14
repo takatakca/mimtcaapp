@@ -336,7 +336,6 @@ test("server telemetry maps an application through server resources when deploym
       if (path === "/api/v1/deployments/applications/" + id + "?skip=0&take=3") {
         return response(index === 0 ? [{
           status: "cancelled",
-          commit: sha,
           is_api: true,
           deployment_uuid: deploymentId,
         }] : [{
