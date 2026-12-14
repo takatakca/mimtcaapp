@@ -1,4 +1,5 @@
-2026-12-13 | ChatGPT GPT-6.2 | fix/mimt-live-evidence-20261213 → PR #202 DRAFT | tests ciblés CI 49195187025 SUCCESS, CI globale à vérifier sur tête finale | Rapport HTTP/SHA/motif horodaté, mesure impossible distincte d'un échec ; #128 | Revalider CI du HEAD final ; opérateur Coolify, preuve 3/3 et gates réels ; ne pas fusionner sans autorisation.
+2026-12-13 21:06 HNE | ChatGPT GPT-6.2 | finalisation MIMT | en cours • main dfb36dad | PR #200 fusionnée (CI + mobile 15/15, test Uptodown); PR #202 fusionnée (CI 2/2); diagnostic GET-only horodaté; benchmark Fongo vérifié | PR #201 runbook à rebaser; site/API/app non certifiés 3/3 LIVE; gates Coolify, SMTP, Twilio/Verify, backup réel, stores/appareils et conformité ouverts; aucun courriel/appel/paiement/reset/déconnexion; inntime.ca exclu.
+2026-12-14 | ChatGPT GPT-6.2 | fix/mimt-live-evidence-20261213 → PR #202 merged dfb36dad | CI 49195261880 SUCCESS 2/2 on d84b7b27; GET-only diagnostic now on main; no deployment implied | PASS/FAIL/UNVERIFIED, UTC timestamps, expected/observed SHA, HTTP and sanitized reason; Fongo status-component benchmark | Recheck main CI and live SHA 3/3; operator gates remain open.
 
 2026-12-13 | OpenAI Codex | codex/mimt-etat-publication-20261213 | suivi en lecture seule | État des publications des trois applications MIMT | Confirmer la révision publique séparément.
 
