@@ -107,3 +107,17 @@ Sources : https://mimt.ca/affaires/ et https://mimt.ca/aide/.
 
 ### Conclusion stratégique
 Fongo a un avantage net sur le coût d'entrée individuel et l'ancrage prix PME. La comparaison PME reste non équivalente (compte/extension Fongo vs ligne MIMT). MIMT ne devrait pas tenter de battre le gratuit sans modèle de coûts; sa différenciation potentielle est le français d'abord, les règles horaires du Québec, la séparation des lignes personnelles/professionnelles, les fonctions de réceptionniste, la messagerie d'affaires et l'IA avec consentement. Ne pas présenter ces fonctions comme pleinement LIVE tant que les services, appels, notifications et appareils ne sont pas certifiés. Priorité : clarifier la disponibilité réelle sur /affaires et /aide, puis décider du positionnement et d'une éventuelle offre équipe. Aucun prix MIMT modifié.
+
+
+## Signal communautaire — Reddit (anecdotique, non représentatif) — 14 décembre 2026
+
+Les discussions canadiennes consultées montrent un signal mitigé sur l'usage de Fongo comme ligne principale : certains utilisateurs disent s'en servir depuis des années à faible coût ou comme numéro de secours; d'autres rapportent des appels qui se coupent, une application qui tarde à répondre ou une qualité variable à l'étranger. Une discussion de novembre 2026 rapporte même des appels coupés à la prise d'appel, tandis qu'une autre personne dit que son service fonctionne bien depuis plusieurs années. Ces témoignages ne sont ni des mesures de disponibilité ni un échantillon statistique.
+
+Les discussions sur les codes de vérification confirment surtout le risque de dépendre d'un numéro VoIP pour les banques et services en ligne : des utilisateurs signalent que les SMS de vérification sont parfois acceptés avec l'option payante, mais que certains short codes restent incompatibles. Cela concorde avec la réserve officielle de Fongo, qui ne garantit pas la réception de tous les short codes. MIMT ne doit pas promettre la réception universelle d'OTP sans essais authentifiés par fournisseur et opérateur.
+
+Sources communautaires :
+- https://www.reddit.com/r/digitalnomad/comments/1rcujwz/canadian_nomads_i_need_a_better_alternative_to/ (février 2026; appels parfois interrompus, service jugé acceptable comme solution à bas coût par d'autres répondants).
+- https://www.reddit.com/r/Rogers/comments/1xy5a97/have_anyone_used_fongo/ (novembre 2026; usages de renvoi et de 2FA, avec prudence sur SMS VoIP).
+- https://www.reddit.com/r/mobilecanada/comments/1viit92/keep_canadian_number/ (août 2026; expérience mixte à l'étranger, texting payant et 2FA).
+
+Implication produit : MIMT doit se différencier non seulement par les fonctions mais par des preuves mesurées de stabilité d'appel, reprise après perte réseau, livraison SMS par opérateur, compatibilité des short codes et qualité du support. Ne pas reprendre les plaintes Reddit comme faits établis sur Fongo ni comme preuve que MIMT est meilleur; elles définissent les tests comparatifs à réaliser sur appareils et réseaux réels.
