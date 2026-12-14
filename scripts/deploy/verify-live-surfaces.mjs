@@ -66,9 +66,19 @@ export async function verifyLiveSurfaces(expectedSha, fetchImpl = fetch) {
   return { expected, ok: results.every((r) => r.ok), results };
 }
 
+/** Render a bounded, sanitized probe evidence line without conflating unavailable measurements and HTTP failures. */
+export function formatProbeEvidence(result) {
+  const status = Number.isInteger(result.status) ? String(result.status) : "not-observed";
+  const actual = result.actual === "ok" ? "ok" : safeCommit(result.actual, 40) ?? safeCommit(result.actual, 12) ?? "not-observed";
+  const state = result.ok ? "PASS" : result.status === null ? "UNVERIFIED" : "FAIL";
+  return `EVIDENCE ${result.name}: state=${state} http=${status} actual=${actual} reason=${result.reason ?? "none"}`;
+}
+
 if (process.argv[1] && import.meta.url === "file://" + process.argv[1]) {
   verifyLiveSurfaces(process.env.MIMT_EXPECTED_SHA).then((proof) => {
+    console.log("EVIDENCE completed_at_utc=" + new Date().toISOString() + " expected_sha=" + proof.expected);
     for (const r of proof.results) {
+      console.log(formatProbeEvidence(r));
       console.log((r.ok ? "PASS" : "FAIL") + " " + r.name + ": " + (r.actual ?? r.reason));
       if (!r.ok) console.error("::error::" + r.name + " has not proven the current main release: " + r.reason);
     }
