@@ -33,7 +33,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
   // Expo evaluates this file without resolving imports from src. Read at call time for multi-store builds.
   const channel = env.STORE_TARGET;
   const distributionChannel =
-    channel === "amazon" || channel === "huawei" || channel === "samsung" || channel === "apkpure" || channel === "aptoide"
+    channel === "amazon" || channel === "huawei" || channel === "samsung" || channel === "apkpure" || channel === "aptoide" || channel === "uptodown"
       ? channel
       : "play";
   const storeTarget = distributionChannel === "amazon" || distributionChannel === "huawei" ? distributionChannel : "play";

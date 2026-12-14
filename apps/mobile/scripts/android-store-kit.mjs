@@ -10,7 +10,7 @@ const mobile = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const store = resolve(mobile, "../../docs/store");
 const { build } = JSON.parse(readFileSync(join(mobile, "eas.json"), "utf8"));
 const { locales, channels, ...common } = JSON.parse(readFileSync(join(store, "android-listings.json"), "utf8"));
-const stores = ["play", "amazon", "huawei", "samsung", "apkpure", "aptoide"];
+const stores = ["play", "amazon", "huawei", "samsung", "apkpure", "aptoide", "uptodown"];
 assert.deepEqual(Object.keys(channels).sort(), [...stores].sort());
 assert.equal(common.package, "ca.mimt.app");
 const files = new Map();
@@ -62,7 +62,7 @@ for (const channel of stores) {
     for (const [name, text] of Object.entries(fieldsToExport)) files.set(base + "/" + name + ".txt", text);
   }
   const assets = channel === "amazon" ? ["fire-icon-114.png", "fire-icon-512.png"]
-    : ["play", "aptoide"].includes(channel) ? ["play-icon-512.png", "play-feature-graphic.png"] : ["play-icon-512.png"];
+    : ["play", "aptoide", "uptodown"].includes(channel) ? ["play-icon-512.png", "play-feature-graphic.png"] : ["play-icon-512.png"];
   manifest.stores[channel] = { label, url, profile, type, listings, candidateAssets: assets.map((a) => "assets/" + a) };
 }
 files.set("manifest.json", JSON.stringify(manifest, null, 2) + "\n");
@@ -77,4 +77,4 @@ if (process.argv[2]) {
     writeFileSync(file, content, { flag: "wx" });
   }
 }
-console.log("6 profils, 12 fiches FR/EN et 4 visuels validés. Captures natives et signatures à fournir.");
+console.log("7 profils, 14 fiches FR/EN et 4 visuels validés. Captures natives et signatures à fournir.");

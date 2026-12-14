@@ -7,7 +7,7 @@ export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDR
 if [[ ! -w /dev/kvm ]]; then sudo setfacl -m "u:$(id -un):rw" /dev/kvm; fi
 case "${1:?channel}" in
   amazon|huawei) tag=default ;; # stock Android without Google Play services
-  play|apkpure|aptoide|samsung) tag=google_apis ;;
+  play|apkpure|aptoide|uptodown|samsung) tag=google_apis ;;
   *) exit 2 ;;
 esac
 image="system-images;android-35;$tag;x86_64"

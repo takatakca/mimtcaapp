@@ -1,5 +1,11 @@
 # MIMT : sauvegardes PostgreSQL et exercice de restauration
 
+## Exercice de restauration sur données synthétiques — 12 décembre 2026
+
+Sur une PR, le workflow [Backup restore drill](../.github/workflows/backup-restore-drill.yml) utilise PostgreSQL 17 jetable. Il lance `bash scripts/db/test-restore-fixture.sh` avec la base locale de l’exercice. Le script génère une archive personnalisée de test et deux copies SQL altérées. L’une perd la valeur témoin, l’autre remplace la migration la plus récente en conservant le même nombre de lignes. Chaque copie doit échouer pour la raison attendue. La dernière restauration utilise l’archive originale.
+
+Le mode `--fixture` de `scripts/db/restore-drill.sh` exige la liste exacte de `MIGRATION_ORDER` et un seul utilisateur témoin `Drill` de langue `fr-CA`. Le mode habituel des sauvegardes réelles conserve ses propres critères. Un résultat vert sur la PR couvre uniquement des données générées. Pour le suivi [#128](https://github.com/takatakca/mimtcaapp/issues/128), il faut aussi consigner la date de l’objet hors hôte et le succès de l’étape de restauration réelle sur une base jetable, sans publier de données ni de secrets.
+
 ## État réel vérifié — 25 octobre 2026
 
 - Accès Coolify MIMT rétabli via la session du propriétaire. Ressource privée `mimt-prod-postgres`, base ciblée **`mimt_production`** uniquement.
