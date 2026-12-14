@@ -1,3 +1,5 @@
+2026-12-13 | ChatGPT GPT-6.2 | fix/mimt-live-evidence-20261213 → PR #202 DRAFT | tests ciblés CI 49195187025 SUCCESS, CI globale à vérifier sur tête finale | Rapport HTTP/SHA/motif horodaté, mesure impossible distincte d'un échec ; #128 | Revalider CI du HEAD final ; opérateur Coolify, preuve 3/3 et gates réels ; ne pas fusionner sans autorisation.
+
 2026-12-13 | OpenAI Codex | codex/mimt-etat-publication-20261213 | suivi en lecture seule | État des publications des trois applications MIMT | Confirmer la révision publique séparément.
 
 2026-12-13 | OpenAI Codex | codex/mimt-inventaire-exact-20261213 | correctifs en validation | Conserver le premier chiffre Android et protéger les aperçus publics pendant la transition de version | Refaire les essais Android et vérifier les trois versions. Aucun envoi Play.

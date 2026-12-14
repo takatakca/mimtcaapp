@@ -34,12 +34,14 @@ export async function verifyLiveSurfaces(expectedSha, fetchImpl = fetch) {
   if (!expected) throw new Error("A complete 40-hex main SHA is required; release verification refused.");
 
   const results = await Promise.all(TARGETS.map(async ({ name, url, type }) => {
+    let observedStatus = null;
     try {
       const response = await fetchImpl(url, {
         method: "GET", redirect: "error", cache: "no-store",
         headers: { Accept: "application/json", "Cache-Control": "no-cache" },
         signal: AbortSignal.timeout(12_000),
       });
+      observedStatus = response.status;
       if (!response.ok) {
         const reason = type !== "manifest" && response.status === 503 ? await apiUnavailableReason(response) : "HTTP " + response.status;
         return { name, ok: false, status: response.status, reason };
@@ -60,15 +62,25 @@ export async function verifyLiveSurfaces(expectedSha, fetchImpl = fetch) {
       return { name, ok: true, status: response.status, actual };
     } catch (error) {
       // Never output provider credentials, full response bodies, phone numbers or secrets.
-      return { name, ok: false, status: null, reason: error instanceof SyntaxError ? "Invalid JSON response" : "Network or TLS request failed" };
+      return { name, ok: false, status: observedStatus, reason: error instanceof SyntaxError ? "Invalid JSON response" : observedStatus === null ? "Network or TLS request failed" : "Response read failed" };
     }
   }));
   return { expected, ok: results.every((r) => r.ok), results };
 }
 
+/** Render a bounded, sanitized probe evidence line without conflating unavailable measurements and HTTP failures. */
+export function formatProbeEvidence(result) {
+  const status = Number.isInteger(result.status) ? String(result.status) : "not-observed";
+  const actual = result.actual === "ok" ? "ok" : safeCommit(result.actual, 40) ?? safeCommit(result.actual, 12) ?? "not-observed";
+  const state = result.ok ? "PASS" : result.status === null ? "UNVERIFIED" : "FAIL";
+  return `EVIDENCE ${result.name}: state=${state} http=${status} actual=${actual} reason=${result.reason ?? "none"}`;
+}
+
 if (process.argv[1] && import.meta.url === "file://" + process.argv[1]) {
   verifyLiveSurfaces(process.env.MIMT_EXPECTED_SHA).then((proof) => {
+    console.log("EVIDENCE completed_at_utc=" + new Date().toISOString() + " expected_sha=" + proof.expected);
     for (const r of proof.results) {
+      console.log(formatProbeEvidence(r));
       console.log((r.ok ? "PASS" : "FAIL") + " " + r.name + ": " + (r.actual ?? r.reason));
       if (!r.ok) console.error("::error::" + r.name + " has not proven the current main release: " + r.reason);
     }
