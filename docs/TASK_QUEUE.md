@@ -1,17 +1,13 @@
-## MIMT — relève de finalisation — 13 décembre 2026, 21 h 10 HNE
+## MIMT — file priorisée — 14 décembre 2026, 00 h 25 HNE
 
-- Reprise des notes et du dernier état exact; dépôt `takatakca/mimtcaapp`; `main=dfb36dad51a7d15a5f073ae7527843e92200aad4`.
-- PR #200 fusionnée (`1781604c`): CI #49134410874 SUCCESS 2/2; Mobile #49134410914 SUCCESS sur Android, iOS Simulator, six profils compagnons et huit lancements. `publish-android-test` SKIPPED; artefacts de test uniquement, pas de signatures ou de soumissions magasin.
-- PR #202 fusionnée (`dfb36dad`): CI #49195261880 SUCCESS 2/2 sur le HEAD exact `d84b7b27`. Vérificateur GET-only désormais horodaté, PASS/FAIL/UNVERIFIED, SHA attendu/observé, HTTP et motif neutralisé; quatre tests ajoutés. Fusion ≠ LIVE.
-- CI push main #49196000686 SUCCESS. Build mobile main #49195976840 en cours au dernier contrôle.
-- Auto deploy website #49196253547: release-candidate SUCCESS; confirm-website IN_PROGRESS au dernier contrôle. Ne pas déclarer le site déployé avant la conclusion et la preuve du SHA servi.
-- PR #203 contient le runbook Coolify lecture seule et la relève; CI #49196206854 SUCCESS 2/2 au dernier contrôle initial, mais la tête peut changer avec cette mise à jour documentaire. Revalider la CI de la tête finale avant fusion.
-- Live: page HTML mimt.ca lisible, mais app.mimt.ca et les manifestes / healthz / readyz sont inaccessibles au lecteur Web. Curl GET-only a échoué DNS (exit 6, aucun HTTP observé). Donc 3/3 SHA LIVE NON PROUVÉS; aucune conclusion de panne basée sur HTTP 000.
-- Fongo: benchmark officiel Fongo Works (Pro 10 $/mois, numéro local additionnel 2,50 $/mois) et page de statut par composant; diagnostic distinct par composant implémenté dans #202. Aucun changement de prix MIMT.
-- Gates ouverts: Coolify privé et images/queues/proxy/503; publication API O-14 + configuration SMTP privée; Twilio/Verify Canada-Voice et appel réel non urgent autorisé + six preuves; restauration réelle hors hôte; signatures, QA physique, push fermé et soumissions stores; revue Loi 25/ÉFVP, CRTC et 9-1-1. Incident #128 reste OPEN.
-- Contraintes: aucun courriel, appel réel, paiement/achat, reset, déconnexion, secret affiché, soumission magasin ni action sur inntime.ca. Verdict: NON TERMINÉ À 100 % LIVE.
+1. **P0 — incident API #205 :** obtenir l'accès opérateur Coolify en lecture seule dans le contexte navigateur d'origine. Inspecter mimt-api, mimt-web/app, logs/queues, proxy/TLS, image/digest, VPS1, DB/schema, sauvegarde et rollback; ne rien redémarrer, déployer ou restaurer.
+2. **Diagnostic HTTP :** faire des GET séparés /healthz et /readyz, conserver HTTP + corps JSON expurgé, identifier route et état DB/schema. Le log actuel ne distingue pas les routes et le texte « DB en ligne » de #205 est statique.
+3. **Preuve publication :** après diagnostic et récupération autorisée, utiliser les workflows existants mimt-host-status.yml et verify-live-shas.yml; vérifier le SHA exact main sur mimt.ca, app.mimt.ca et api.mimt.ca, puis stabilité T0/T+5/T+15. Aucun dispatch n'est disponible dans le connecteur actuel.
+4. **Inventaire :** lorsque l'API répond, contrôler strictement 514 et 438, sans fallback ni réservation; distinguer 503 fournisseur indisponible d'un résultat vide. Ne consigner aucun numéro E.164.
+5. **PR #204 :** garder OPEN/DRAFT. CI #49212846529 2/2 et Mobile #49212846538 15 SUCCESS, mais les builds sont debug/simulateur, publication SKIPPED, et les réserves de revue/appareils physiques restent ouvertes. Pas de fusion sans décision.
+6. **Gates propriétaire :** O-14/API + SMTP privé; Twilio admin/Verify et six preuves d'un appel non urgent explicitement autorisé; restauration réelle hors hôte; signatures, appareils, push/stores; Loi 25/ÉFVP, CRTC et 9-1-1.
 
-File priorisée : (1) récupérer la conclusion finale de #49196253547 et noter la version web observée; (2) attendre la CI sur le HEAD final de #203 puis fusionner le runbook si verte; (3) vérifier les trois SHA et readiness avec un canal réseau autorisé; (4) laisser #128 ouvert jusqu'aux gestes opérateur et validations réelles. Ne pas faire de test téléphonique ni d'envoi d'email sans mandat individuel.
+Aucun correctif de surveillance en double : les essais synthétiques 9/9 et 5/5 sont déjà consignés; attendre coordination/revue avant modification. #128 et #205 restent OPEN. Aucun email, SMS/OTP, appel, achat, paiement, reset, déconnexion, secret, rerun, merge, déploiement, soumission magasin ou modification production.
 
 ## 2026-12-13 • État de la publication MIMT en lecture seule
 
