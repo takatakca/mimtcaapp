@@ -334,7 +334,13 @@ export async function inspectFailures(env, request = fetch) {
           }
         } else if ((item.status === "failed" || item.status === "cancelled" || item.status === "canceled") && validId(deploymentId)) {
           try {
-            item.failure = classifyFailure(await get("deployments/" + deploymentId));
+            const detail = await get("deployments/" + deploymentId);
+            item.failure = classifyFailure(detail);
+            if (index === 0 && item.source === "api") {
+              item.terminal = safeCurrentDetail(detail, env.EXPECTED_MAIN_SHA);
+              item.terminal.queue_state = await activeQueueState(deploymentId);
+              server ??= await serverTelemetry(detail);
+            }
           } catch (error) {
             item.failure = { status: [400,401,403,404,429,500,502,503,504].includes(error?.status) ? "HTTP " + error.status : "unavailable" };
           }
