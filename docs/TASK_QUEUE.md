@@ -1,3 +1,14 @@
+## Priorités de reprise après l'audit indépendant — 14 décembre 2026, 01:19 HNE
+
+1. **Main exact / PostgreSQL** — un opérateur autorisé doit lancer `verify-standalone-postgres.yml` sur `1cbdef3902c1a21004d92962f4171579007b37c4`, PostgreSQL 17 jetable, 2/2, zéro skip. Aucun workflow_dispatch n'est exposé par le connecteur GitHub; ne pas inventer une action ni déclencher de rerun.
+2. **Coolify en lecture seule** — opérateur habilité : inspecter `mimt-web`, `mimt-app`, `mimt-api`, image/digest, queues/build, proxy/TLS, VPS1, logs expurgés, DB/schema, backups/rollback. Pas de restart, deploy ou rollback sans autorisation distincte. Ne pas boucler sur le 503.
+3. **Preuve LIVE** — après diagnostic et récupération expressément autorisée : vérifier les deux manifestes et les trois SHA exacts du main courant, `/readyz` et `/healthz` séparément, HTTP 200, puis T0/T+5/T+15. À ce jour 0/3 SHA certifiés.
+4. **PR #210** — propriétaire de la branche : corriger le texte anglais qui conserve la promesse non conditionnelle, faire correspondre le test FR/EN, relire les logs du `pnpm test` en échec puis recertifier HEAD. Ne pas modifier cette PR dans cette passe.
+5. **PR #209** — conserver DRAFT. CI #49225234969 2/2; faire revue sécurité/produit, valider fraîcheur recalculée à l'affichage, accessibilité FR/EN, infrastructure indépendante de l'API et source d'incidents publique avant toute page ou publication. Pas de workflow public ajouté.
+6. **MIMT Affaires** — faire confirmer par le propriétaire les quotas (1 000 vs 300 minutes sortantes) puis aligner /affaires et /aide. Le service et les prix restent proposés, non offerts.
+7. **Téléphonie/stores/conformité** — O-14/API + SMTP privé sans envoi; Twilio Verify/Voice/855 et six preuves d'appel non urgent avec consentement explicite (jamais 9-1-1); restauration hors hôte réelle; signature et QA appareils, push natif, comptes et soumissions stores; Loi 25/ÉFVP, CRTC et divulgations 9-1-1.
+8. **Suivi** — garder #128 et #205 ouverts jusqu'aux preuves réelles. Ne pas modifier les branches #204/#206/#207/#208/#209/#210 suivies dans d'autres sessions.
+
 ## MIMT — relève de finalisation — 13 décembre 2026, 21 h 10 HNE
 
 - Reprise des notes et du dernier état exact; dépôt `takatakca/mimtcaapp`; `main=dfb36dad51a7d15a5f073ae7527843e92200aad4`.
