@@ -1,3 +1,41 @@
+## MIMT — reprise successor et état final vérifié — 14 décembre 2026
+
+**Main de référence :** `1cbdef3902c1a21004d92962f4171579007b37c4`.
+
+### Production / convergence
+- Verify #49304272027, attempt 15, job 151813549800, preuve 2026-12-14T16:26:54.640Z : mimt.ca HTTP 200 mais SHA `685b527c2862afc380aedd8150d92b33f2a5b00a`; app.mimt.ca HTTP 200 mais SHA `d9d078014527aa9c1ac0c159c63fc2882ea6e62c`; api.mimt.ca HTTP 200 mais SHA `d9d078014527`; les trois sont antérieurs au main. /healthz HTTP 200 ok. Résultat **0/3 SHA exacts**.
+- Host-status #49304278431, attempt 11, job 151813885908, 2026-12-14T16:27:31Z : web current=unknown avec deux échecs historiques; app un failed et deux finished; API un failed/unspecified, un failed/other, un finished/other. Le succès du diagnostic GET-only ne donne pas la cause.
+- Le classificateur #215 (#49318670045 attempt 3) ne reçoit pas de journaux exploitables : zéro catégorie. Cause Coolify non établie. Les derniers auto-deploys #49329093742 et #49328531679 sont SKIPPED. Aucun nouveau déploiement.
+- Pas d'accès Coolify/VPS privé ou de contexte navigateur d'origine disponible; aucun connecteur Coolify. Ne pas interpréter une sonde DNS locale échouée comme panne distante.
+
+### PR / code — têtes exactes vérifiées
+- #204 `03ebdeb6e95bed16164a57c27dd02bcf6c229df1` : CI #49212846529 SUCCESS; Mobile #49212846538 SUCCESS 15/15; publication Android SKIPPED. Correction du smoke natif; PR OPEN/DRAFT, aucun merge.
+- #213 `c80ba9ad0d9aefdabf47e2f081dcc267323fd3bd` : CI #49313836384 SUCCESS; Mobile #49313836632 FAILURE 13/15, 8/8 builds et 5/7 launches; APKPure/Uptodown en échec sur l'ancien smoke. Le correctif est déjà prouvé sur #204; #213 est empilée sur #206 et ne doit pas recevoir un correctif dupliqué.
+- #215 `746e18e3d76a57fb5fec4c61d22b9c281b332a7e` : CI #49318765122 SUCCESS; diagnostic GET-only/non-divulgation réussi, mais logs Coolify vides.
+- #216 documentation : CI #49328458594 SUCCESS sur la tête antérieure `58685015e1eaf15bcba19f03cf9bcd8ec9af8611`; cette relève ajoute le benchmark Fongo et l'état actuel, donc une nouvelle CI sera exigée sur la tête mise à jour.
+- #208 : CI #49223579221 et PostgreSQL #49223579318 SUCCESS sur la tête PR, pas sur main exact.
+- #209 : CI #49250341366 SUCCESS. #211 : CI #49287579376 SUCCESS.
+- #212 : CI #49302898141 et PostgreSQL #49302898125 SUCCESS; PR non-DRAFT, mais jumelée à la PR #3 de `takatakca/mimt`. Ne pas fusionner/déployer seule : issuer/JWKS fusionné, KIDs, client IDs, redirects, nonce et politique de portée téléphonique restent à confirmer.
+- #206/#207/#210 restent des branches de contenu/documentation actives; ne pas écraser leurs changements.
+- Rectification : les anciennes PR #189 et #190 sont CLOSED/MERGED depuis le 12 décembre; elles ne sont plus des holds ouverts.
+
+### Portes non fermées
+- API : auto-déploiement volontairement désactivé (O-14). Publication manuelle et configuration SMTP privée restent réservées au propriétaire. Aucun courriel ne sera envoyé.
+- Coolify : inspection privée des logs expurgés, queue, SHA source, digest/image, runtime, proxy/TLS et ressources avant récupération.
+- Backup : vraie restauration hors hôte encore non démontrée; un drill synthétique n'est pas une restauration réelle.
+- Téléphonie : console Twilio, diagnostic authentifié, Verify Canada/Voice et six preuves corrélées d'un appel non urgent autorisé; aucun appel/SMS/OTP exécuté.
+- Stores : artefacts #204 debug/test, pas de packages magasin signés; appareils Huawei/Fire physiques, signatures, consoles et push ADM/HMS non certifiés.
+- ADM/HMS : SDK/JAR, clés/configs fournisseurs, callback/bridge JS et essais physiques manquants.
+- Conformité : Loi 25/ÉFVP, CRTC et 9-1-1 à valider.
+
+### Concurrent direct et cohérence commerciale
+Fongo Mobile et Fongo Works ont été revalidés sur les pages officielles. Fongo est plus fort sur le prix d'entrée personnel et sur le prix affiché par compte pour les PME. Les extensions Fongo ne sont toutefois pas équivalentes à des lignes MIMT indépendantes. La page MIMT Affaires juxtapose « standard en 5 minutes / en ligne » et « demander une démo dès qu'il sera prêt »; elle présente les prix comme proposés pour le lancement. Aligner la promesse publique et l'état réel avant toute certification commerciale. Aucun prix MIMT modifié.
+
+### Décision et prochaine action
+Aucune fusion, aucun deploy, restart, rollback, upload store ou modification Coolify n'a été fait. Le mandat global de finalisation ne remplace pas les validations et holds spécifiques consignés pour les PR DRAFT, l'API, les secrets et les tests télécom. Prochain pas : opérateur inspecte Coolify en lecture seule; après correction autorisée, déployer selon le plan (site/app automatiques, API manuelle après O-14), puis prouver 3/3 SHA exacts et health/readiness à T0/T+5/T+15. Réexaminer les PR vertes sur leur tête exacte et obtenir l'accord de fusion individuel avant toute mutation de main.
+
+Aucun courriel, achat/paiement, reset, logout, secret/code, appel/SMS/OTP, publication magasin ou action externe.
+
 ## MIMT — relève successor — 14 décembre 2026, 10:52 HNE
 
 - Main exact : 1cbdef3902c1a21004d92962f4171579007b37c4.
