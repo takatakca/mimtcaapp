@@ -1,6 +1,6 @@
 ## Audit SEO/accessibilité additionnel — 14 décembre 2026
 
-- PR #207 OPEN/DRAFT, empilée sur #206; code source uniquement, pas sur `main`, pas déployé. CI #49223132430 SUCCESS 2/2 sur le head code `26449eda86ca24a6cabb80e6f4b629484093ca8c`; le commit d'audit documentaire suivant est postérieur et doit être revalidé.
+- PR #207 OPEN/DRAFT, empilée sur #206; code source uniquement, pas sur `main`, pas déployé. CI #49223132430 SUCCESS 2/2 sur le head code `26449eda86ca24a6cabb80e6f4b629484093ca8c`; commits documentaires ultérieurs seulement, sans changement de code. Run #49223674357 annulé pendant leur synchronisation.
 - Copie des cinq pages de ville × FR/EN corrigée : plus de promesse d'activation immédiate non prouvée; maintien de la réservation de 10 minutes et invitation à vérifier l'état d'activation dans le compte.
 - Vérificateur d'export renforcé : fausses promesses d'activation, lien skip-to-content, cible main focusable, focus-visible et prefers-reduced-motion. Tests ajoutés pour le contenu local, le 9-1-1 et le sitemap.
 - Sitemap : pas de `lastModified` artificiel à chaque build pour les routes statiques; dates de contenu conservées pour les guides.
