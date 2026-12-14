@@ -60,6 +60,30 @@ function rulesIn(source) {
   return rules;
 }
 
+function topLevelRules(source) {
+  const rules = [];
+  let cursor = 0;
+  while (cursor < source.length) {
+    while (cursor < source.length && /[\s;]/.test(source[cursor])) cursor++;
+    if (cursor >= source.length) break;
+    const open = source.indexOf("{", cursor);
+    if (open < 0) break;
+    const header = source.slice(cursor, open).trim();
+    let depth = 1;
+    let close = open + 1;
+    for (; close < source.length && depth > 0; close++) {
+      if (source[close] === "{") depth++;
+      else if (source[close] === "}") depth--;
+    }
+    if (depth !== 0) break;
+    if (header && !header.startsWith("@")) {
+      rules.push({ selectors: header.split(",").map((s) => s.trim()), declarations: declarations(source.slice(open + 1, close - 1)) });
+    }
+    cursor = close;
+  }
+  return rules;
+}
+
 function mediaContents(css, mediaPattern) {
   const contents = [];
   const pattern = /@media\s*\([^{}]*\)\s*\{/gi;
@@ -85,7 +109,7 @@ function isNone(value) {
 
 export function accessibilityCssErrors(css) {
   const source = css.replace(/\/\*[\s\S]*?\*\//g, " ");
-  const rules = rulesIn(source);
+  const rules = topLevelRules(source);
   const errors = [];
   const focus = rules.find((rule) => rule.selectors.includes(":focus-visible"));
   const outline = focus?.declarations.get("outline") ?? "";
