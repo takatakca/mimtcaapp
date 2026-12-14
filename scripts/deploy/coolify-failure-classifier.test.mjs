@@ -95,6 +95,7 @@ function response(body, status = 200) {
     ok: status >= 200 && status < 300,
     status,
     async json() { return body; },
+    async text() { return typeof body === "string" ? body : JSON.stringify(body); },
   };
 }
 
@@ -150,6 +151,7 @@ test("current deployment detail, queue and server telemetry stay GET-only and sa
         server_id: 77,
       });
     }
+    if (path === "/api/v1/version") return response('"v4.7.1"');
     if (path === "/api/v1/deployments") return response([{ deployment_uuid: deploymentId }]);
     if (path === "/api/v1/servers") return response([{ id: 77, uuid: serverUuid, name: "SECRET-SERVER", ip: "10.0.0.1" }]);
     if (path === "/api/v1/servers/" + serverUuid) {
@@ -214,6 +216,7 @@ test("current deployment detail, queue and server telemetry stay GET-only and sa
   assert.equal(result[0].server.usable, true);
   assert.equal(result[0].server.deployment_timeout_seconds, 1299);
   assert.equal(result[0].server.server_role, "deployment");
+  assert.equal(result[0].server.coolify_version, "v4.7.1");
 
   const serialized = JSON.stringify(result);
   for (const forbidden of [
@@ -362,6 +365,7 @@ test("server telemetry maps an application through server resources when deploym
       });
     }
     if (path === "/api/v1/deployments") return response([]);
+    if (path === "/api/v1/version") return response("Not Found", 404);
     if (path === "/api/v1/servers") return response([{ id: 77, uuid: serverUuid }]);
     if (path === "/api/v1/servers/" + serverUuid + "/resources") {
       return response([{ id: 11, uuid: ids[0], name: "mimt-web", type: "application", status: "running" }]);
@@ -411,6 +415,7 @@ test("server telemetry maps an application through server resources when deploym
   assert.equal(terminal.queue_state, "not-listed");
   assert.equal(result[0].server.deployment_timeout_seconds, 1299);
   assert.equal(result[0].server.server_role, "deployment");
+  assert.equal(result[0].server.coolify_version, "HTTP 404");
   assert.equal(result[0].server.metrics_10m.cpu.latest_pct, 22.2);
   assert.equal(result[0].server.metrics_10m.memory.latest_pct, 48.5);
   assert.equal(result[0].server.metrics_10m.disk.latest_pct, 71.1);
