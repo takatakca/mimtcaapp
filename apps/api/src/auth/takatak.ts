@@ -89,7 +89,7 @@ export class TakatakOidc implements TakatakClient {
       redirect: "error",
       cache: "no-store",
     });
-    if (!res.ok) throw new HttpError(502, "idp_unavailable", "TAKATAK discovery failed");
+    if (res.status !== 200) throw new HttpError(502, "idp_unavailable", "TAKATAK discovery failed");
     let raw: unknown;
     try {
       raw = await res.json();
@@ -119,7 +119,11 @@ export class TakatakOidc implements TakatakClient {
         cooldownDuration: 30_000,
         cacheMaxAge: 600_000,
         timeoutDuration: 5000,
-        [customFetch]: (resource, options) => this.fetchImpl(resource, { ...options, cache: "no-store", redirect: "manual" }),
+        [customFetch]: async (resource, options) => {
+          const response = await this.fetchImpl(resource, { ...options, cache: "no-store", redirect: "manual" });
+          if (response.status !== 200) throw new Error("TAKATAK JWKS endpoint must return HTTP 200");
+          return response;
+        },
       });
     }
     return this.jwks;
@@ -145,7 +149,7 @@ export class TakatakOidc implements TakatakClient {
       headers.authorization = "Basic " + Buffer.from(`${encodeURIComponent(clientId)}:${encodeURIComponent(this.config.TAKATAK_CLIENT_SECRET)}`).toString("base64");
     }
     const res = await this.fetchImpl(discovery.token_endpoint, { method: "POST", headers, body: form, signal: AbortSignal.timeout(8000), redirect: "error", cache: "no-store" });
-    if (!res.ok) throw unauthorized("TAKATAK rejected the authorization code");
+    if (res.status !== 200) throw unauthorized("TAKATAK rejected the authorization code");
     const tokens = (await res.json()) as { id_token?: string };
     if (!tokens.id_token) throw unauthorized("TAKATAK returned no ID token");
 
