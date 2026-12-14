@@ -1,3 +1,12 @@
+## État de déploiement MIMT — contrôle 14 décembre 2026, 01:19 HNE
+
+- main exact : `1cbdef3902c1a21004d92962f4171579007b37c4`; CI push #49197169785 SUCCESS 2/2.
+- Auto deploy #49225671109 et #49225723970 : SKIPPED; étapes release-candidate et confirm-website SKIPPED. Aucun déploiement prouvé par ces exécutions.
+- Uptime #49214880197 (dernier signal distant disponible) : vitrine et app UP, API trois HTTP 503; #205 OPEN. L'ancien texte « DB online » est une description statique, pas un champ mesuré. /healthz et /readyz doivent être sondés séparément.
+- Manifestes publics et API endpoints non accessibles via le lecteur web à ce contrôle; aucun code HTTP/TLS/SHA mesuré. 0/3 SHA LIVE certifiés. La page d'accueil et la FAQ HTML sont lisibles; cela ne prouve pas la version attendue.
+- Prochain contrôle : opérateur habilité, lecture seule Coolify sur trois ressources et VPS1, logs expurgés, proxy/TLS, image/digest, queues, DB/schema et backups. Après récupération approuvée seulement : GET /readyz + /healthz distincts, deux manifestes, SHA exact 3/3 à T0/T+5/T+15.
+- Aucun rerun/dispatch, secret, restart, merge, deploy, rollback ou action en production réalisé.
+
 ## MIMT — relève de finalisation — 13 décembre 2026, 21 h 10 HNE
 
 - Reprise des notes et du dernier état exact; dépôt `takatakca/mimtcaapp`; `main=dfb36dad51a7d15a5f073ae7527843e92200aad4`.
