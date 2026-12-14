@@ -159,7 +159,7 @@ function suppressesOutline(values) {
   const outline = values.get("outline") ?? "";
   if (/\bnone\b/i.test(outline) || /^0(?:px|rem|em|pt)?(?:\s|$)/i.test(outline.trim()) || isTransparent(outline)) return true;
   if (isNone(values.get("outline-style")) || isZeroLength(values.get("outline-width"))) return true;
-  if (isTransparent(values.get("outline-color")) || isTransparent(values.get("color"))) return true;
+  if (isTransparent(values.get("outline-color"))) return true;
   return false;
 }
 

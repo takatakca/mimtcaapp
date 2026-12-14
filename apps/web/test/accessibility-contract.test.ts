@@ -135,3 +135,9 @@ test("rejects motion re-enabled by a more-specific reduced-motion rule", () => {
   const reenabled = validCss.replace("  }\n", "    .animated { animation: pulse 1s; }\n  }\n");
   assert.ok(accessibilityCssErrors(reenabled).some((error) => error.includes("must not re-enable animation")));
 });
+
+
+test("rejects an outline removed even when a box-shadow is present", () => {
+  const shadowOnly = validCss + "\n.card:focus-visible { outline: none; box-shadow: 0 0 0 3px cyan; }";
+  assert.ok(accessibilityCssErrors(shadowOnly).some((error) => error.includes("no :focus-visible rule may suppress")));
+});
