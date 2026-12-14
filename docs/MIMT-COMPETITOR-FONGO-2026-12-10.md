@@ -45,3 +45,47 @@ Cette amélioration ne lève pas les gates de lancement télécom :
 - restauration d'une vraie sauvegarde de production.
 
 Ne pas déclarer MIMT 100 % LIVE tant que ces éléments ne sont pas prouvés.
+
+
+## Mise à jour concurrentielle — 14 décembre 2026 — Fongo Mobile et Fongo Works
+
+### Périmètre et sources
+Fongo est le concurrent direct le plus proche sur les deux segments MIMT : Fongo Mobile pour le deuxième numéro personnel et Fongo Works pour la téléphonie des petites équipes. Relevé des pages officielles et de la fiche canadienne App Store consultées le 14 décembre 2026. Aucun compte concurrent créé, achat, abonnement ou essai d'appel; aucune mesure de qualité réseau.
+
+Sources officielles :
+- Fongo Mobile : https://www.fongo.com/services/fongo-mobile/
+- Fongo Plus et prix : https://www.fongo.com/services/fongo-mobile/fongo-plus/
+- Add-ons de textos : https://www.fongo.com/services/fongo-mobile/unlimited-texting-add-ons/
+- Fiche App Store Canada : https://apps.apple.com/ca/app/fongo-call-text/id473770452
+- Fongo Works : https://www.fongo.com/services/fongo-works/
+- Fonctionnalités et prix Works : https://www.fongo.com/services/fongo-works/features/
+- Numéros supplémentaires Works : https://www.fongo.com/services/fongo-works/features/additional-phone-numbers/
+- Tarifs MIMT : https://mimt.ca/forfaits/
+- MIMT Affaires : https://mimt.ca/aide/ et https://mimt.ca/telephonie-ip-affaires/
+
+### Fongo Mobile — segment personnel
+- Offre de base gratuite : numéro canadien, appels illimités vers le Canada, messages illimités entre membres Fongo, messagerie vocale visuelle, affichage d'appel, attente, renvoi, conférence, transfert, réception de fax et groupes Fongo.
+- Les textos vers les autres réseaux exigent un add-on : Canada 2,79 $/mois ou 17,99 $/an; Global 3,99 $/mois ou 27,99 $/an. Les MMS directs vers les non-membres exigent l'add-on textos et Fongo Plus; sans Plus, les images sont partagées sous forme de lien média.
+- Fongo Plus : 9,99 $/mois ou 84,99 $/an; ajoute notamment appels illimités vers les États-Unis contigus et territoires canadiens, options de messagerie, réduction des publicités, voicemail-to-email, renvoi amélioré et protection du numéro contre l'inactivité.
+- La fiche App Store Canada affiche 4,6/5 sur environ 64 000 évaluations et la version 2026.12.1 du 3 décembre 2026. Ce signal de présence/distribution n'est pas une mesure indépendante de qualité d'appel.
+
+### Fongo Works — segment PME
+- Gratuit : numéro local, appels Canada, réceptionniste automatique, jusqu'à 6 membres/extensions, app mobile, messagerie vocale, renvoi vers cellulaire, routage clavier, musique d'attente et réglages d'appels.
+- Pro : 10 $ CA/mois par compte jusqu'à 15 membres/extensions. Ajoute appels US, textos, hunt groups, accueils et musique personnalisés, journaux d'appels, fax, app desktop, personnalisation du Caller ID et plus.
+- Numéro local additionnel : 2,50 $/mois. La tarification Pro est par compte, pas par ligne individuelle.
+
+### Écart concurrentiel MIMT
+- **Particulier — désavantage prix/entrée :** le Gratuit MIMT est sans numéro public et limite les appels/textos au réseau MIMT; Essentiel coûte 12,99 $/mois pour un numéro et 60 minutes sortantes, 120 entrantes et 150 textos. Fongo offre le numéro et les appels Canada gratuitement, puis monétise les textos hors réseau. Fongo est donc nettement plus fort pour l'utilisateur qui cherche d'abord un deuxième numéro peu coûteux.
+- **PME — pression tarifaire forte :** MIMT Affaires est affiché à 34,99 $/ligne/mois et Affaires Pro à 44,99 $/ligne/mois; Fongo Works Pro est 10 $/compte/mois pour 15 extensions. Ce n'est pas une comparaison équivalente : une extension Works n'est pas nécessairement une ligne indépendante MIMT, et les volumes/fonctions ne sont pas identiques. Mais l'écart d'ancrage de prix est important.
+- **Différenciation possible MIMT :** expérience français d'abord et bilingue, jours fériés québécois, numéros personnels et d'entreprise, SMS/MMS directs, suivi de messages vocaux/transcription et réceptionniste IA avec consentement. Ces avantages sont des fonctions annoncées ou présentes dans le code; ils ne doivent pas être présentés comme disponibles en production tant que la preuve LIVE, les appels, les notifications et la QA physique ne sont pas terminés.
+- Fongo Mobile et Fongo Works sont des produits et comptes séparés. Une expérience unifiée MIMT avec identité multi-entreprises pourrait être différenciante si elle est réellement opérationnelle et démontrée.
+
+### Recommandations produit (aucune décision de prix appliquée)
+1. Ne pas essayer de battre Fongo sur « numéro gratuit + appels Canada illimités » sans modèle de coûts et capacité télécom prouvés.
+2. Rendre la valeur d'Essentiel et Premium immédiatement compréhensible : quotas précis, numéro, historique, voicemail, MMS, transcription et contrôle de confidentialité; montrer le coût total et les limites avant inscription.
+3. Pour Affaires, vendre le résultat (accueil bilingue Québec, horaires/fériés, messages depuis le numéro d'affaires, suivi et consentement IA) et tester un prix d'équipe/forfait multi-lignes plutôt qu'un simple prix par ligne — décision à réserver au propriétaire.
+4. Priorité opérationnelle avant toute campagne : prouver disponibilité/notifications sur appareils réels, appels et SMS réels autorisés, portage, 9-1-1, confidentialité/Loi 25 et convergence des trois SHA LIVE. Les fonctions différenciantes non activées ne compensent pas une production non certifiée.
+
+### Limites
+Les tarifs et fonctionnalités sont ceux affichés publiquement au moment du relevé; les taxes, promotions et achats intégrés peuvent varier. Aucun compte Fongo n'a été testé et aucune qualité d'appel n'a été mesurée. La comparaison MIMT décrit l'offre publique et le code disponible, pas une certification de disponibilité de production.
+
