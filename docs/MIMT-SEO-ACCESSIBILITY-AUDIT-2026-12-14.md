@@ -2,7 +2,7 @@
 
 ## Périmètre et verdict
 
-Audit source effectué sur `main=1cbdef3902c1a21004d92962f4171579007b37c4`, avec relecture de la relève du 14 décembre et des workflows exact-SHA. Correctifs de confiance éditoriale, sitemap et garde d'accessibilité préparés sur `fix/mimt-city-activation-seo-a11y-20261214`, PR #207 empilée sur la PR documentaire #206. **Aucun merge ni déploiement.** Ces changements ne sont pas encore sur `main` ni en production.
+Audit source effectué sur `main=1cbdef3902c1a21004d92962f4171579007b37c4`, avec relecture de la relève du 14 décembre et des workflows exact-SHA. Correctifs de confiance éditoriale, sitemap et garde d'accessibilité préparés sur `fix/mimt-city-activation-seo-a11y-20261214`, PR #207 DRAFT empilée sur la PR documentaire #206. CI #49223132430 SUCCESS 2/2 sur le head code `26449eda86ca24a6cabb80e6f4b629484093ca8c`; les commits suivants ne changent que la documentation. Run #49223674357 a été annulé pendant la synchronisation documentaire. **Aucun merge ni déploiement.** Ces changements ne sont pas encore sur `main` ni en production.
 
 Le projet demeure **NON CERTIFIÉ 100 % LIVE** : issue #205 OPEN; la dernière mesure d'uptime consignée (#49214880197) avait deux surfaces UP et l'API en HTTP 503; les sondes directes les plus récentes consignées à 05:36:52 UTC ont rendu HTTP 000 (DNS/timeout), et aucun SHA runtime 3/3 n'est certifié. Coolify n'a pas été inspecté, faute de contexte navigateur opérateur.
 
@@ -49,8 +49,8 @@ Comparaison de périmètre à partir de `packages/shared/src/plans.ts` :
 
 ## Prochaines actions
 
-1. Vérifier CI de PR #207 sur sa tête exacte; corriger toute régression avant revue.
-2. Conserver #204/#206/#207 en brouillon/non fusionnés jusqu'à décision du propriétaire.
+1. Faire relire PR #207; CI #49223132430 a validé les corrections de code sur `26449eda`; les commits suivants sont documentaires seulement. Conserver #207 en DRAFT.
+2. Conserver #204/#206/#207 non fusionnés jusqu'à décision du propriétaire; après fusion de #206 seulement, retarget/rebase #207 vers main et revérifier.
 3. Reprendre le P0 réel : exécution opérateur du workflow PostgreSQL isolé sur le `main` exact (le connecteur ne permet pas workflow_dispatch), puis accès Coolify en lecture seule, diagnostic séparé `/healthz` et `/readyz`, restauration réelle hors hôte et preuve SHA 3/3 T0/T+5/T+15.
 4. Obtenir ensuite les gates propriétaire pour Twilio/Verify, appels de test non urgents consentis, SMTP privé, signature/appareils/stores et validation Loi 25/ÉFVP/CRTC/9-1-1.
 
