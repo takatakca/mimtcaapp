@@ -1,3 +1,13 @@
+## MIMT — preuve de déploiement — 14 décembre 2026
+
+- Référence main : `1cbdef3902c1a21004d92962f4171579007b37c4`.
+- Verify #49304272027 attempt 15 : mimt.ca HTTP 200 sur `685b527c2862afc380aedd8150d92b33f2a5b00a`; app.mimt.ca HTTP 200 sur `d9d078014527aa9c1ac0c159c63fc2882ea6e62c`; api.mimt.ca HTTP 200 sur `d9d078014527`; tous antérieurs au main. /healthz 200 ok. **0/3 SHA exacts.**
+- Host-status #49304278431 attempt 11 : web current unknown; app et API ont des déploiements failed/finished; aucune cause racine.
+- Classifier #49318670045 attempt 3 : aucun log exploitable, 0 catégorie. Ne pas conclure à un manque de disque, mémoire, build ou DB sans preuve privée.
+- Auto deploy #49329093742 et #49328531679 : SKIPPED. Aucun nouveau déploiement exécuté par cette reprise.
+- API auto-deploy volontairement OFF (O-14). Une publication API ne doit pas être supposée à partir d'un push main.
+- Prochaine preuve : après correction opérateur autorisée, vérifier SHA web/app/API et health/readiness à T0, T+5, T+15. Pas de redéploiement aveugle.
+
 ## MIMT — relève de finalisation — 13 décembre 2026, 21 h 10 HNE
 
 - Reprise des notes et du dernier état exact; dépôt `takatakca/mimtcaapp`; `main=dfb36dad51a7d15a5f073ae7527843e92200aad4`.
