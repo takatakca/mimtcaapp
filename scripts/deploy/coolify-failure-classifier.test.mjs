@@ -355,6 +355,7 @@ test("server telemetry maps an application through server resources when deploym
         deployment_uuid: deploymentId,
         created_at: "2026-12-14T17:03:09Z",
         updated_at: "2026-12-14T17:34:48Z",
+        server_id: 999,
         current_process_id: "",
         docker_registry_image_tag: "",
         logs: "",
