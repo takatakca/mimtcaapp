@@ -165,8 +165,42 @@ describe("TAKATAK endpoint origins", () => {
     await expect(allowed.exchange()).resolves.toMatchObject({ globalUserId: "gu_edge" });
   });
 
-  it("rejects an allowlist entry written with a trailing slash at load time, with an explicit message", () => {
-    expect(() => loadConfig({ NODE_ENV: "test", TAKATAK_ALLOWED_ENDPOINT_ORIGINS: "https://auth.idp.example/" }))
-      .toThrow(/bare HTTPS origins only/);
+  it("accepts an allowlist origin written with a terminating slash, upper-case host or explicit :443, in canonical form", () => {
+    const config = loadConfig({
+      NODE_ENV: "test",
+      TAKATAK_ALLOWED_ENDPOINT_ORIGINS: "https://auth.idp.example/, HTTPS://Keys.IDP.example, https://jwks.idp.example:443/, https://alt.idp.example:8443/",
+    });
+    expect(config.TAKATAK_ALLOWED_ENDPOINT_ORIGINS).toEqual([
+      "https://auth.idp.example",
+      "https://keys.idp.example",
+      "https://jwks.idp.example",
+      "https://alt.idp.example:8443",
+    ]);
+  });
+
+  it("still refuses, at load time, an entry that is not a bare HTTPS origin", () => {
+    for (const value of [
+      "https://auth.idp.example/path",
+      "https://auth.idp.example/path/",
+      "https://auth.idp.example//",
+      "http://auth.idp.example/",
+      "https://user:pass@auth.idp.example/",
+      "https://auth.idp.example/?query=1",
+      "https://auth.idp.example/#fragment",
+      "auth.idp.example",
+    ]) {
+      expect(() => loadConfig({ NODE_ENV: "test", TAKATAK_ALLOWED_ENDPOINT_ORIGINS: value }), value)
+        .toThrow(/bare HTTPS origins only/);
+    }
+  });
+
+  it("matches endpoints against an allowlist origin that was written with a terminating slash", async () => {
+    const f = await fixture({
+      configured: "https://idp.example",
+      discoveryIssuer: "https://idp.example",
+      tokenEndpoint: "https://auth.idp.example/oauth/token",
+      config: { TAKATAK_ALLOWED_ENDPOINT_ORIGINS: "https://auth.idp.example/" },
+    });
+    await expect(f.exchange()).resolves.toMatchObject({ globalUserId: "gu_edge" });
   });
 });

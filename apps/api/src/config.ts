@@ -16,6 +16,24 @@ const csv = (fallback: string[]) =>
     .optional()
     .transform((v) => (v ? v.split(",").map((s) => s.trim()).filter(Boolean) : fallback));
 
+/**
+ * A bare HTTPS origin, possibly written with a terminating "/", an upper-case host or an explicit
+ * default port, in its canonical form ("https://keys.example/" -> "https://keys.example"). Anything
+ * else (path, http, credentials, query, fragment, not a URL) is returned unchanged so that the
+ * validation below still refuses it with an explicit message.
+ */
+const canonicalOrigin = (value: string): string => {
+  try {
+    const url = new URL(value);
+    if (url.protocol === "https:" && url.pathname === "/" && !url.search && !url.hash && !url.username && !url.password) {
+      return url.origin;
+    }
+  } catch {
+    // Not a URL: left as is for the validation to refuse.
+  }
+  return value;
+};
+
 const EnvSchema = z
   .object({
     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
@@ -71,8 +89,8 @@ const EnvSchema = z
 
     TAKATAK_ISSUER: optional,
     TAKATAK_JWKS_URL: optional,
-    /** Additional HTTPS origins explicitly approved for TAKATAK token/JWKS endpoints. */
-    TAKATAK_ALLOWED_ENDPOINT_ORIGINS: csv([]),
+    /** Additional HTTPS origins explicitly approved for TAKATAK token/JWKS endpoints (canonical form). */
+    TAKATAK_ALLOWED_ENDPOINT_ORIGINS: csv([]).transform((origins) => origins.map(canonicalOrigin)),
     TAKATAK_CLIENT_ID: optional,
     TAKATAK_CLIENT_SECRET: optional,
     TAKATAK_REDIRECT_URIS: csv([]),
