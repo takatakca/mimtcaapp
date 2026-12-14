@@ -262,15 +262,31 @@ export async function inspectFailures(env, request = fetch) {
     return activeDeploymentIds.has(deploymentId) ? "active" : "not-listed";
   };
 
-  const serverTelemetry = async detail => {
-    if (!Number.isInteger(detail?.server_id)) return { status: "unavailable" };
+  const serverTelemetry = async (detail, applicationUuid) => {
     try {
       servers ??= normalizeServers(await get("servers"));
-      const matches = servers.filter(server => server?.id === detail.server_id && validId(server?.uuid));
-      if (matches.length !== 1) return { status: "unavailable" };
-      const serverId = matches[0].uuid;
-      const server = await get("servers/" + serverId);
+      let serverUuid;
+      if (Number.isInteger(detail?.server_id)) {
+        const matches = servers.filter(server => server?.id === detail.server_id && validId(server?.uuid));
+        if (matches.length !== 1) return { status: "server_id_unmatched" };
+        serverUuid = matches[0].uuid;
+      } else if (validId(applicationUuid)) {
+        const candidates = servers.filter(server => validId(server?.uuid));
+        if (candidates.length === 0 || candidates.length > 20) return { status: "server_resource_scan_unavailable" };
+        const matches = [];
+        for (const candidate of candidates) {
+          const resources = normalizeResources(await get("servers/" + candidate.uuid + "/resources"));
+          if (resources.some(resource => resource?.uuid === applicationUuid)) matches.push(candidate);
+        }
+        if (matches.length !== 1) return { status: matches.length > 1 ? "server_resource_match_ambiguous" : "server_resource_not_mapped" };
+        serverUuid = matches[0].uuid;
+      } else {
+        return { status: "server_mapping_unavailable" };
+      }
+
+      const server = await get("servers/" + serverUuid);
       const settings = server?.settings ?? {};
+      const role = String(settings.server_role ?? "").toLowerCase();
       const summary = {
         reachable: safeBool(settings.is_reachable),
         usable: safeBool(settings.is_usable),
@@ -278,11 +294,13 @@ export async function inspectFailures(env, request = fetch) {
         high_disk_warning: safeBool(server?.high_disk_usage_notification_sent),
         metrics_enabled: safeBool(settings.is_metrics_enabled),
         sentinel_enabled: safeBool(settings.is_sentinel_enabled),
+        deployment_timeout_seconds: safeSmallInt(settings.dynamic_timeout),
         concurrent_builds: safeSmallInt(settings.concurrent_builds),
         deployment_queue_limit: safeSmallInt(settings.deployment_queue_limit),
+        server_role: ["deployment", "build", "both"].includes(role) ? role : "unknown",
       };
       try {
-        summary.metrics_10m = metricSummary(await get("servers/" + serverId + "/metrics?minutes=10&types=cpu,memory,disk"));
+        summary.metrics_10m = metricSummary(await get("servers/" + serverUuid + "/metrics?minutes=10&types=cpu,memory,disk"));
       } catch (error) {
         summary.metrics_10m = { status: [400,401,403,404,429,500,502,503,504].includes(error?.status) ? "HTTP " + error.status : "unavailable" };
       }
@@ -328,7 +346,7 @@ export async function inspectFailures(env, request = fetch) {
             const detail = await get("deployments/" + deploymentId);
             item.current = safeCurrentDetail(detail, env.EXPECTED_MAIN_SHA);
             item.current.queue_state = await activeQueueState(deploymentId);
-            if (index === 0) server = await serverTelemetry(detail);
+            if (index === 0) server = await serverTelemetry(detail, app.uuid);
           } catch (error) {
             item.current = { status: [400,401,403,404,429,500,502,503,504].includes(error?.status) ? "HTTP " + error.status : "unavailable" };
           }
@@ -339,7 +357,7 @@ export async function inspectFailures(env, request = fetch) {
             if (index === 0 && item.source === "api") {
               item.terminal = safeCurrentDetail(detail, env.EXPECTED_MAIN_SHA);
               item.terminal.queue_state = await activeQueueState(deploymentId);
-              server ??= await serverTelemetry(detail);
+              server ??= await serverTelemetry(detail, app.uuid);
             }
           } catch (error) {
             item.failure = { status: [400,401,403,404,429,500,502,503,504].includes(error?.status) ? "HTTP " + error.status : "unavailable" };
