@@ -1,3 +1,21 @@
+## MIMT — relève 13 décembre 2026, ~22 h 28 HNE — PR #204 Aptoide
+
+Résultats complets du run Mobile #49201780231 sur le code HEAD 95325628c34d778f00e30219da60918ed72ca51c :
+- CI #49201780308 SUCCESS 2/2.
+- Android APK, six builds compagnons et iOS Simulator build SUCCESS.
+- Lancements Android principal, APKPure, Uptodown, Samsung, Amazon, Huawei SUCCESS (6/7). Aptoide FAILURE, job 151367284892.
+- Capture artifact 16713179730, unexpected-screen.png inspectée : champ indicatif contient « 5 », clavier numérique visible; message « Complétez les trois chiffres ». Trace : check_keypad -> type_area("51") -> « Android did not retain every digit ». Le champ a été détecté, mais le second chiffre n'était pas présent dans le snapshot après 550 ms. Des dialogues de lenteur launcher/permissions ont été vus. Ne pas supprimer l'assertion, ne pas renvoyer le chiffre.
+- Fix préparé sur la branche : après chaque keyevent, attendre la valeur exacte attendue avec polling borné (6 snapshots, intervalle 500 ms); aucune nouvelle frappe. En absence de valeur exacte, capture + échec avec valeur attendue/observée. Tests hermétiques couvrent valeur transitoirement périmée, perte persistante et émission d'une seule frappe par chiffre.
+- Le run #49201780231 est terminé FAILURE à cause d'Aptoide; iOS simulator build SUCCESS. PR #204 reste DRAFT; aucun merge, deploy, upload store ni publication.
+
+LIVE inchangé : main 1cbdef39; CI main SUCCESS; Auto deploy #49197494719 FAILURE (120/120 ancien SHA 685b527c). Site racine HTML lisible; app.mimt.ca retourne titre « MIMT Web » sans contenu exploitable; manifestes et API health/ready non certifiés. Guest search 514/438 UNAVAILABLE, pas EMPTY. Coolify/O-14/SMTP/Twilio/backup réel/signature/store/QA physique/conformité exigent Matt/opérateur. Aucun courriel, achat, paiement, appel, SMS, OTP, reset, déconnexion, secret, soumission store ou action sur inntime.ca.
+
+Prochaine action : vérifier 8 tests hermétiques et lancer la nouvelle CI + Mobile sur le nouveau HEAD; exiger Aptoide PASS et conserver les 6 autres profils + iOS. Si Aptoide échoue encore, inspecter capture/logs; ne jamais relâcher l'assertion. Garder PR DRAFT et #128 OPEN.
+
+## MIMT — relève 13 décembre 2026, 21 h 55 HNE
+
+Priorité précédente exécutée : Auto deploy #49197494719 FAILURE, 120/120 observations de 685b527c au lieu du main 1cbdef3902c1a21004d92962f4171579007b37c4 ; timeout recovery et fenêtre épuisée à 02:50:10 UTC. Job https://github.com/takatakca/mimtcaapp/actions/runs/49197494719/job/151346910727. Les quatre GET publics de 02:53 UTC n’ont donné aucun HTTP (DNS local), donc app/API et convergence non certifiées. Aucun changement serveur. Travail indépendant : correctif du smoke Android APKPure (#49195976840 job 151348513886), attente bornée de 6 lectures du champ natif, gestion limitée au dialogue du launcher Android, capture et échec si champ absent/ambigu persistant, vérifications strictes focus/chiffres conservées. 8 tests hermétiques locaux PASS sur fonctions copiées ; fixture poussée identique au blob local b97c4c86f1e172f58e2af38e5780446006b2b605. CI ajoutée, preuve émulateur sur HEAD final encore requise. Branche fix/mimt-android-area-smoke-20261213 uniquement, aucun merge ni déploiement. Prochaine priorité unique indépendante : obtenir et lire la conclusion de la CI et du lancement APKPure de la PR sur HEAD exact ; si échec, diagnostiquer sans désactiver les assertions. Coolify reste réservé à l’opérateur habilité : mimt-web/app/api, build/image/digest, file, proxy, métriques VPS1 et sauvegarde/rollback. #128 ouvert. Aucun courriel, reset, paiement, achat ou publication.
+
 ## MIMT — relève de finalisation — 13 décembre 2026, 21 h 10 HNE
 
 - Reprise des notes et du dernier état exact; dépôt `takatakca/mimtcaapp`; `main=dfb36dad51a7d15a5f073ae7527843e92200aad4`.

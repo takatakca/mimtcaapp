@@ -23,6 +23,8 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @mimt/shared build
+      - name: Verify native area-input smoke checks with hermetic UI snapshots
+        run: python3 scripts/smoke/android-welcome-test.py
       - name: Check Android package evidence
         run: node --test apps/mobile/scripts/check-android-artifact.node-test.mjs
       - name: Verify native push source staging and target isolation
@@ -90,7 +92,26 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @mimt/shared build
-      - run: pnpm --filter @mimt/e2e exec playwright install --with-deps chromium
+      - name: Install Chromium while isolating the blocked Microsoft apt feed
+        shell: bash
+        run: |
+          set -euo pipefail
+          # GitHub's ubuntu-24.04 image may contain a Microsoft package feed that returns
+          # HTTP 403. Playwright only needs Ubuntu's Chromium dependencies here.
+          # Disable only matching apt source files for this ephemeral install, then restore them.
+          mapfile -t microsoft_sources < <(sudo grep -rl 'packages.microsoft.com' /etc/apt/sources.list /etc/apt/sources.list.d 2>/dev/null || true)
+          restore_sources() {
+            for source in "${microsoft_sources[@]}"; do
+              if [[ -f "${source}.mimt-disabled" ]]; then
+                sudo mv "${source}.mimt-disabled" "$source"
+              fi
+            done
+          }
+          trap restore_sources EXIT
+          for source in "${microsoft_sources[@]}"; do
+            sudo mv "$source" "${source}.mimt-disabled"
+          done
+          pnpm --filter @mimt/e2e exec playwright install --with-deps chromium
       - run: pnpm --filter @mimt/e2e e2e
       - if: failure()
         uses: actions/upload-artifact@v4

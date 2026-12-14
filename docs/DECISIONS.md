@@ -1,3 +1,7 @@
+## 2026-12-13 — Android area-code input synchronization
+
+Aptoide companion launch showed a transient/late UI value: after a key event the field still read « 5 » at the 550 ms snapshot, so the next digit was not verified. Do not weaken exact-prefix assertions and do not resend a key (a delayed first event could duplicate it). After each keyevent, poll the exact expected prefix for at most six snapshots at 500 ms intervals. If still stale, capture the screen and fail with expected/observed values. Hermetic tests cover stale-then-correct, persistent loss, and one keyevent per digit. Keep PR #204 DRAFT until CI and all emulator profiles pass.
+
 ## 2026-12-13 • État de la publication MIMT en lecture seule
 
 La vérification de 39995e2 a trouvé trois versions antérieures. Sur la base 7487ef5, le flux manuel mimt-host-status.yml est limité à main. Il affiche pour chaque domaine MIMT jusqu’à trois états d’hébergement, la correspondance de version et le type de déclenchement. Le script scripts/deploy/host-status.mjs ne divulgue ni identifiant d’application, ni journal, ni configuration. Cinq essais locaux sans réseau. Confirmer ensuite les versions publiques avec verify-live-shas.yml. Aucun redéploiement ni envoi Play par ce flux. Signé par OpenAI Codex.
