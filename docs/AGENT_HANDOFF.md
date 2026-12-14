@@ -2,7 +2,9 @@
 
 Cette passe complémentaire ne remplace pas le P0 LIVE : la prochaine priorité opérationnelle demeure le diagnostic PostgreSQL isolé exact-main puis l'inspection Coolify read-only pour l'incident #205. Aucun changement de production n'a été fait.
 
-- PR #207 OPEN/DRAFT, branche `fix/mimt-city-activation-seo-a11y-20261214`, empilée sur PR #206; CI exacte en attente. Ne pas fusionner avant #206; retarget/rebase si #206 est fusionnée.
+- Données : run PostgreSQL #49071422065 SUCCESS sur `c9f166b6`, 41 migrations, 1 339 tests, 0 échec/0 test ignoré; réapplication idempotente et contrôles de schéma/rôles réussis. `c9f166b6...main` = 4 commits, aucun fichier API/migration/DB touché. Preuve utile mais non exacte-main; aucune DB de production ni restauration réelle vérifiée. Le connecteur n'expose pas `workflow_dispatch`.
+
+- PR #207 OPEN/DRAFT, branche `fix/mimt-city-activation-seo-a11y-20261214`, empilée sur PR #206; CI #49223132430 SUCCESS 2/2 sur le head code `26449eda86ca24a6cabb80e6f4b629484093ca8c`. Le dernier commit d'audit documentaire est postérieur et n'a pas modifié le code; revalider le head final. Ne pas fusionner avant #206; retarget/rebase si #206 est fusionnée.
 - Cinq pages de ville × FR/EN : la promesse « s'active tout de suite / turns on right away » est remplacée par la vérification de l'état d'activation dans le compte. La réservation de 10 minutes demeure; aucun délai d'activation n'est garanti.
 - `verify-out.mjs` bloque désormais les variantes d'activation immédiate et vérifie sur chaque page exportée le lien de saut, la cible main focusable, le focus visible et la réduction des animations. Tests FR/EN, 9-1-1 et sitemap ajoutés.
 - Sitemap : les routes statiques ne sont plus marquées modifiées à chaque build; les dates des guides restent basées sur leur champ `updated`.
