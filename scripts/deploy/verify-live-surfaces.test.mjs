@@ -37,6 +37,22 @@ test("a healthy API serving old code is still not deployed", async () => {
   const result = await verifyLiveSurfaces(fullSha, mock({ api: { ...ready, build: { commit: "6aa4cc758591" } } }).fetchImpl);
   assert.equal(result.results[2].reason, "Stale deployment");
 });
+
+test("an unready API is diagnosed before a stale release SHA", async () => {
+  const result = await verifyLiveSurfaces(fullSha, mock({
+    api: { ...ready, db: "down", build: { commit: "6aa4cc758591" } },
+  }).fetchImpl);
+  assert.equal(result.results[2].reason, "API readiness or providers not healthy");
+  assert.equal(result.results[2].status, 200);
+});
+
+test("an API with an outdated schema is diagnosed before a stale release SHA", async () => {
+  const result = await verifyLiveSurfaces(fullSha, mock({
+    api: { ...ready, schema: "outdated", build: { commit: "6aa4cc758591" } },
+  }).fetchImpl);
+  assert.equal(result.results[2].reason, "API readiness or providers not healthy");
+  assert.equal(result.results[2].status, 200);
+});
 test("the API needs a current schema and active configured providers", async () => {
   const result = await verifyLiveSurfaces(fullSha, mock({ api: { ...ready, schema: "outdated", twilio: false } }).fetchImpl);
   assert.equal(result.results[2].reason, "API readiness or providers not healthy");
