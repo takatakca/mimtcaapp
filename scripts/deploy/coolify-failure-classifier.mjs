@@ -128,11 +128,25 @@ function safeImageState(value) {
   return /(?:@|\b)sha256:[0-9a-f]{32,}/i.test(value) ? "digest-present" : "tag-present";
 }
 
+function safeTimestamp(value) {
+  if (typeof value !== "string") return null;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date.toISOString();
+}
+
 function safeCurrentDetail(detail, expected) {
+  const created_at = safeTimestamp(detail?.created_at);
+  const updated_at = safeTimestamp(detail?.updated_at);
+  const elapsed_seconds = created_at && updated_at
+    ? Math.max(0, Math.round((Date.parse(updated_at) - Date.parse(created_at)) / 1000))
+    : null;
   return {
     status: safeDeploymentStatus(detail?.status),
     revision: revisionShape(detail?.commit, expected),
     source: sourceShape(detail),
+    created_at,
+    updated_at,
+    elapsed_seconds,
     current_process: typeof detail?.current_process_id === "string" && detail.current_process_id.trim() ? "present" : "absent",
     image_reference: safeImageState(detail?.docker_registry_image_tag ?? detail?.docker_registry_image_name),
     restart_only: detail?.restart_only === true,
