@@ -1,3 +1,16 @@
+## MIMT — relève successor — 14 décembre 2026, 10:52 HNE
+
+- Main exact : 1cbdef3902c1a21004d92962f4171579007b37c4.
+- Travail indépendant terminé : matrice mobile complète sur PR #204 exact HEAD 03ebdeb6e95bed16164a57c27dd02bcf6c229df1. CI #49212846529 SUCCESS; Mobile #49212846538 SUCCESS, 15/15 build/launch jobs (Android, iOS Simulator, six cibles compagnons, sept lancements Android).
+- Huawei test APK #16717753147 SHA-256 f9913d4516e617a1fe19dab5a13611e2cf8d360f5c11e3b7eac74297410a584d; Amazon #16717999657 SHA-256 702eb019c9cf801be2257ba642a768b9b54d3bc89c4cd7f82877b120c758ba3d. Vérification ZIP/SHA locale, apksigner/aapt/Expo config, install et cold-launch AOSP Android 35 PASS. Debug/test seulement; aucun package store signé.
+- PR #213 mobile #49313836632 FAILURE sur HEAD c80ba9ad0d9aefdabf47e2f081dcc267323fd3bd : 8/8 builds PASS; 5/7 launches PASS; APKPure et Uptodown échouent uniquement sur l'ancienne découverte du champ natif. La correction est déjà présente et prouvée sur PR #204; pas de correctif dupliqué. PR #204 reste DRAFT/non fusionnée.
+- Pas de push natif Huawei/Amazon certifié : androidPush=false/FCM=false; plugin native push staged/non câblé; ADM JAR/api_key/callback et HMS AGConnect/AGCP/pont JS + appareils réels manquants.
+- Analyse Fongo Mobile + Fongo Works actualisée dans docs/MIMT-COMPETITOR-FONGO-2026-12-10.md. Fongo gagne le prix d'entrée (numéro/appels Canada gratuits) et le prix PME (Works Pro 10 $/compte/15 extensions); MIMT doit défendre ses workflows bilingues Québec, messages d'affaires, transcription/IA et unité multi-entreprises, sans les présenter comme LIVE tant que non prouvés.
+- Production reste NO-GO. Verify #49304272027 attempt 11, job 151786252786, evidence 15:52:02.613Z : mimt.ca HTTP 200 SHA 685b527c... stale; app.mimt.ca HTTP 200 SHA d9d07801... stale; api.mimt.ca HTTP 200 SHA d9d07801... stale; /healthz HTTP 200. 0/3 exact main.
+- Host-status #49304278431 attempt 7 : applications running; web has a current deployment in_progress and two failed; app one failed/two finished; API one failed/one failed/one finished. Classifier #49318670045 attempt 3 SUCCESS, tests 2/2, but logs for failed deployments empty and 0 categories matched. Operator must inspect private Coolify build logs/queue/image/runtime. No blind redeploy/restart/rollback.
+- Aucun merge, deploy, restart, rollback, courriel, achat, paiement, reset/logout, secret, publication magasin, action BesoinAvocat ou soumission Revenu Québec.
+
+Prochain pas indépendant : laisser PR #204 DRAFT jusqu'à décision de fusion; côté serveur, demander à l'opérateur Coolify les logs privés/build/digest et la raison des échecs; ensuite refaire Verify exact-main 3/3 et health/readiness. Voir PR documentaire #216 pour la preuve et l'analyse Fongo.
 ## MIMT — relève de finalisation — 13 décembre 2026, 21 h 10 HNE
 
 - Reprise des notes et du dernier état exact; dépôt `takatakca/mimtcaapp`; `main=dfb36dad51a7d15a5f073ae7527843e92200aad4`.
