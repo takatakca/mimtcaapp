@@ -1,6 +1,7 @@
 // Fail-closed accessibility contract checks for the exported MIMT website.
 function attribute(tag, name) {
-  const match = tag.match(new RegExp(\`(?:^|\\s)\${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))\`, "i"));
+  const pattern = "(?:^|\\s)" + name + "\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)'|([^\\s>]+))";
+  const match = tag.match(new RegExp(pattern, "i"));
   return match ? (match[1] ?? match[2] ?? match[3] ?? "") : null;
 }
 
