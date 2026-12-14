@@ -1,0 +1,43 @@
+name: MIMT Coolify failure classifier (read only)
+
+on:
+  push:
+    branches:
+      - diag/mimt-coolify-failure-classifier-20261214-gpt56
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mimt-coolify-failure-classifier
+  cancel-in-progress: true
+
+jobs:
+  classify:
+    if: github.repository == 'takatakca/mimtcaapp'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Prove the classifier is non-disclosing and GET-only
+        run: node --test scripts/deploy/coolify-failure-classifier.test.mjs
+
+      - name: Resolve the authorized current main without changing it
+        shell: bash
+        run: |
+          set -euo pipefail
+          expected="$(git ls-remote --exit-code https://github.com/takatakca/mimtcaapp.git refs/heads/main | cut -f1)"
+          test "$expected" != ""
+          echo "EXPECTED_MAIN_SHA=$expected" >> "$GITHUB_ENV"
+
+      - name: Classify recent Coolify deployment failures without raw logs
+        env:
+          COOLIFY_URL: ${{ secrets.COOLIFY_URL }}
+          COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
+          COOLIFY_API_UUID: ${{ secrets.COOLIFY_API_UUID }}
+          COOLIFY_WEB_UUID: ${{ vars.COOLIFY_WEB_UUID }}
+          COOLIFY_APP_UUID: ${{ vars.COOLIFY_APP_UUID }}
+        run: node scripts/deploy/coolify-failure-classifier.mjs
