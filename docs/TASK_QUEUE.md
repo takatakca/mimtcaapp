@@ -1,3 +1,14 @@
+## MIMT — file de tâches priorisée — 14 décembre 2026
+
+1. **P0 — opérateur Coolify/VPS :** inspecter en privé mimt-web, mimt-app et mimt-api; relever queue, build logs expurgés, SHA source, digest/image, état runtime, proxy/TLS et ressources. Le classifier #215 n'a obtenu aucun log exploitable. Aucun restart/rollback/redeploy aveugle.
+2. **P0 — convergence LIVE :** dernière preuve #49304272027 attempt 15 = HTTP 200 sur les trois services mais 0/3 SHA exact-main; /healthz 200. Après correction autorisée, certifier les trois SHA et /healthz + /readyz à T0/T+5/T+15.
+3. **P0 — API/O-14 :** l'API est volontairement hors auto-deploy. Publication manuelle et SMTP privé exigent la décision et la saisie du propriétaire. Aucun email envoyé dans cette reprise.
+4. **P1 — mobile :** #204 15/15 PASS sur son HEAD, reste DRAFT; aucune signature store ni QA Huawei/Fire physique. #213 garde son échec APKPure/Uptodown sur ancien smoke; correctif déjà dans #204, pas de duplication.
+5. **P1 — PRs vertes :** #208/#209/#211/#215 sont vertes sur leurs HEAD de PR mais pas fusionnées; vérifier les bases et les conflits de CI partagée avant toute intégration. #212 doit être jumelée à TAK Auth #3 et reste bloquée par les validations d'identité/JWKS.
+6. **P1 — contenu commercial :** réconcilier les messages « en ligne / en 5 minutes » avec la demande de démo et le statut « dès qu'il sera prêt » sur /affaires. Ne pas annoncer l'offre Affaires comme LIVE sans preuve.
+7. **P2 — Fongo :** conserver la comparaison officielle Mobile/Works; aucun prix ou forfait MIMT changé.
+8. **P0 propriétaire :** vraie restauration hors hôte, Twilio/Verify et six preuves non urgentes autorisées, signatures/stores/QA physique, ADM/HMS et conformité Loi 25/CRTC/9-1-1.
+
 ## MIMT — file de tâches actualisée — 14 décembre 2026, 10:52 HNE
 
 1. **P0 — Coolify/VPS opérateur (lecture privée)** : host-status #49304278431 attempt 7 voit les trois applications running mais déploiements web/app/API échoués ou en cours. Classifier #49318670045 attempt 3 ne peut pas catégoriser : logs vides, 0 catégorie. Lire build logs, queue, source SHA, image/digest, runtime, proxy/TLS et ressources; aucun restart/rollback/redeploy aveugle.
