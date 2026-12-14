@@ -141,3 +141,12 @@ test("rejects an outline removed even when a box-shadow is present", () => {
   const shadowOnly = validCss + "\n.card:focus-visible { outline: none; box-shadow: 0 0 0 3px cyan; }";
   assert.ok(accessibilityCssErrors(shadowOnly).some((error) => error.includes("no :focus-visible rule may suppress")));
 });
+
+
+test("rejects a real-looking skip link pointing elsewhere while a separate anchor targets main", () => {
+  const html = validHtml.replace(
+    '<a class="skip-link" href="#contenu">Skip to content</a>',
+    '<a class="skip-link" href="/elsewhere">Skip to content</a>\n<a href="#contenu">Another link</a>',
+  );
+  assert.ok(accessibilityHtmlErrors(html).some((error) => error.includes("real <a.skip-link")));
+});

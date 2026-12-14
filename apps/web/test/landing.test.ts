@@ -60,7 +60,7 @@ test("city pages do not promise instant activation and direct users to confirmed
       const how = copy.sections.find((section) => section.h2 === (lang === "fr" ? "Comment ça fonctionne" : "How it works"));
       if (!how?.p) throw new Error("Missing how-it-works copy: " + key + "/" + lang);
       assert.doesNotMatch(how.p, instant, key + "/" + lang);
-      assert.match(how.p, lang === "fr" ? /réservé pendant 10 minutes/i : /held for 10 minutes/i, key + "/" + lang);
+      assert.match(how.p, lang === "fr" ? /numéro affiché comme disponible.*confirmation de la réservation.*pendant 10 minutes/i : /number shown as available.*hold confirmation.*holds it for 10 minutes/i, key + "/" + lang);
       assert.match(how.p, lang === "fr" ? /état de l'activation dans votre compte/i : /check your account for activation status/i, key + "/" + lang);
     }
   }
