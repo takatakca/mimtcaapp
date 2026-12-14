@@ -25,6 +25,47 @@ def adb(*args):
     return subprocess.check_output(["adb", *args], timeout=20)
 
 
+def handle_launcher_dialog(nodes):
+    """Wait only for a known Android system launcher dialog, never a MIMT error."""
+    if not any(el.get("package") == "android" and el.get("text") in {
+        "Quickstep isn't responding", "Quickstep isn’t responding",
+        "System UI isn't responding", "System UI isn’t responding",
+        "Pixel Launcher isn't responding", "Pixel Launcher isn’t responding",
+    } for el in nodes):
+        return False
+    wait = next((el for el in nodes if el.get("package") == "android"
+                 and el.get("text") == "Wait" and el.get("enabled") == "true"), None)
+    if wait is not None:
+        press(wait)
+    print("Waiting for the Android launcher")
+    return True
+
+
+def wait_for_area_input(attempts=6):
+    """Allow bounded UI transitions; never select an ambiguous or foreign input."""
+    reason = "no UI snapshot"
+    for attempt in range(attempts):
+        try:
+            adb("shell", "uiautomator", "dump", "/sdcard/mimt-ui.xml")
+            root = ET.fromstring(adb("exec-out", "cat", "/sdcard/mimt-ui.xml"))
+            nodes = list(root.iter("node"))
+            if handle_launcher_dialog(nodes):
+                reason = "Android launcher dialog"
+            else:
+                inputs = [n for n in nodes if n.get("package") == PACKAGE
+                          and n.get("class") == "android.widget.EditText"]
+                if len(inputs) == 1:
+                    return inputs[0]
+                reason = f"{len(inputs)} MIMT EditText nodes"
+        except (ET.ParseError, subprocess.SubprocessError) as error:
+            reason = type(error).__name__
+        if attempt + 1 < attempts:
+            time.sleep(1)
+    print(f"Area input discovery failed after {attempts} attempts: {reason}")
+    capture("unexpected-area-input")
+    raise RuntimeError(f"Expected one native area code input ({reason})")
+
+
 def locate(labels, scroll=False):
     """Read the current Android UI, never press guessed coordinates or a provider button."""
     for _ in range(20):
@@ -36,18 +77,9 @@ def locate(labels, scroll=False):
             nodes = list(root.iter("node"))
             # A cold AOSP launcher can miss its first frame on a hosted CPU. Allow only
             # Android's own launcher or System UI to finish. Never suppress a MIMT error.
-            if any(el.get("package") == "android" and el.get("text") in {
-                "Quickstep isn't responding", "Quickstep isn’t responding",
-                "System UI isn't responding", "System UI isn’t responding",
-                "Pixel Launcher isn't responding", "Pixel Launcher isn’t responding",
-            } for el in nodes):
-                wait = next((el for el in nodes if el.get("package") == "android"
-                             and el.get("text") == "Wait" and el.get("enabled") == "true"), None)
-                if wait is not None:
-                    press(wait)
-                    print("Waiting for the Android launcher")
-                    time.sleep(3)
-                    continue
+            if handle_launcher_dialog(nodes):
+                time.sleep(3)
+                continue
             if any("MIMT" in el.get("text", "") for el in nodes):
                 deny = next((el for el in nodes if el.get("package") in {
                     "com.google.android.permissioncontroller", "com.android.permissioncontroller"
@@ -153,25 +185,17 @@ def type_area(value):
     # Reproduce the Android first-layout select-all regression, asserting each digit.
     if value not in {"51", "999", "438"}:
         raise ValueError("Only area code samples")
-    def field():
-        adb("shell", "uiautomator", "dump", "/sdcard/mimt-ui.xml")
-        root = ET.fromstring(adb("exec-out", "cat", "/sdcard/mimt-ui.xml"))
-        inputs = [n for n in root.iter("node") if n.get("package") == PACKAGE
-                  and n.get("class") == "android.widget.EditText"]
-        if len(inputs) != 1:
-            raise RuntimeError("Expected one native area code input")
-        return inputs[0]
-    entry = field()
+    entry = wait_for_area_input()
     if entry.get("text", "") not in ("", "514"):
         raise RuntimeError("Expected empty area code input")
     press(entry)
     time.sleep(1)
-    if field().get("focused") != "true":
+    if wait_for_area_input().get("focused") != "true":
         raise RuntimeError("Area input did not get focus")
     for i, digit in enumerate(value):
         adb("shell", "input", "keyevent", "KEYCODE_" + digit)
         time.sleep(.55)
-        if field().get("text") != value[:i+1]:
+        if wait_for_area_input().get("text") != value[:i+1]:
             capture("unexpected-screen")
             raise RuntimeError("Android did not retain every digit")
 
