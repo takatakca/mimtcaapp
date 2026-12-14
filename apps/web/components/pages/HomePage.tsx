@@ -392,7 +392,7 @@ const FR: Copy = {
   h1b: "dès {lock} par mois.",
   h1c: "",
   leadStrong: "Appels et textos sur votre cellulaire et votre ordinateur.",
-  lead: "Avec un numéro, par Wi‑Fi ou données, ici comme en voyage. Choisissez-le ci-dessous : il est réservé 10 minutes pour vous.",
+  lead: "Avec un numéro, par Wi‑Fi ou données, ici comme en voyage. Si un numéro est disponible, son choix est réservé pendant 10 minutes.",
   ctaWeb: "Ouvrir l'app Web",
   heroLink: "commencer dans l'app Web",
   ticks: ["Numéro canadien", "Sur téléphone et ordinateur", "Sans contrat"],
