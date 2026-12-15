@@ -1,3 +1,9 @@
+## 15 décembre 2026 UTC — Reprise de la vitrine et preuves de publication
+
+1. Vérifier la CI de `codex/mimt-recovery-sha-20261215` et la présence de l’identifiant numérique dans la source Coolify autorisée.
+2. Corréler les délais de 05 h 12 à 05 h 17 UTC avec les métriques du serveur, les journaux du proxy et les builds. Répéter les quatre GET à T, T+5 et T+15 sur un même SHA.
+3. Garder #128 ouvert et laisser les autorisations télécom, la restauration hors hôte, les appareils et la conformité dans la [liste de lancement](MIMT-LAUNCH.md).
+
 ## MIMT — relève de finalisation — 13 décembre 2026, 21 h 10 HNE
 
 - Reprise des notes et du dernier état exact; dépôt `takatakca/mimtcaapp`; `main=dfb36dad51a7d15a5f073ae7527843e92200aad4`.

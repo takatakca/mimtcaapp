@@ -1,3 +1,7 @@
+## 15 décembre 2026 UTC — Reprise de la vitrine et preuves de publication
+
+[#128](https://github.com/takatakca/mimtcaapp/issues/128) reste ouvert. Sur `31d97be6`, CI verte, confirmation automatique échouée. Lecture directe conforme à 05 h 11 UTC, délais expirés à 05 h 16, nouvelle lecture conforme à 05 h 19. [Détails et limites](runbooks/mimt-reprise-web.md). Le lancement télécom reste bloqué.
+
 ## MIMT — relève de finalisation — 13 décembre 2026, 21 h 10 HNE
 
 - Reprise des notes et du dernier état exact; dépôt `takatakca/mimtcaapp`; `main=dfb36dad51a7d15a5f073ae7527843e92200aad4`.

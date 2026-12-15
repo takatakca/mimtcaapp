@@ -1,111 +1,148 @@
 import { execFileSync } from "node:child_process";
+import { appendFileSync } from "node:fs";
+import { pathToFileURL } from "node:url";
 import { deploymentList } from "./coolify-deployments.mjs";
+import { matches } from "./host-status.mjs";
 
 const repository = "takatakca/mimtcaapp";
 const publicOrigin = "https://mimt.ca";
-const expected = process.env.RELEASE_SHA;
-const apiOrigin = process.env.COOLIFY_URL;
-const token = process.env.COOLIFY_TOKEN;
+const sha40 = value => typeof value === "string" && /^[a-f0-9]{40}$/.test(value);
+const validUuid = value => typeof value === "string" && /^[a-z0-9-]{6,80}$/i.test(value);
+const validId = value => typeof value === "number"
+  ? Number.isSafeInteger(value) && value > 0
+  : typeof value === "string" && /^[1-9][0-9]*$/.test(value);
+const unverified = reason => ({ state: "UNVERIFIED", reason });
 
-function stillCurrent() {
-  const remote = execFileSync("git", ["ls-remote", "--exit-code", "https://github.com/" + repository + ".git", "refs/heads/main"], { encoding: "utf8", timeout: 25_000 });
-  return remote.split("\t", 1)[0] === expected;
+// GET /deployments lists current work. A name, a UUID alias or a short SHA cannot
+// establish which revision is building. Ambiguity must never authorize another build.
+export function classifyActiveDeployments(body, application, expectedSha) {
+  if (!sha40(expectedSha) || !validId(application?.id)) {
+    return unverified("missing_expected_sha_or_application_id");
+  }
+  const rows = deploymentList(body);
+  if (!rows || (!Array.isArray(body) && (
+    ("data" in body && "deployments" in body) ||
+    (("data" in body || "deployments" in body) && Object.keys(body).some(k => /^\d+$/.test(k))) ||
+    body.next_page_url || body.total > rows.length
+  ))) return unverified("unrecognized_deployments_response");
+
+  const active = [];
+  for (const row of rows) {
+    if (!validId(row?.application_id)) return unverified("deployment_application_id_missing");
+    const target = String(row.application_id) === String(application.id);
+    const uuids = [row.application_uuid, row.application?.uuid, row.resource_uuid].filter(v => v != null);
+    if (uuids.some(id => (id === application.uuid) !== target) ||
+        (!target && row.application_name === "mimt-web")) {
+      return unverified("deployment_identity_conflict");
+    }
+    if (target) active.push(row);
+  }
+  if (!active.length) return { state: "NO_ACTIVE_DEPLOYMENT" };
+  if (active.some(row => !sha40(row.commit))) return unverified("active_deployment_commit_missing_or_invalid");
+  if (active.some(row => row.commit !== expectedSha)) return unverified("active_deployment_commit_mismatch");
+  return { state: "ALREADY_DEPLOYING_CURRENT_SHA" };
 }
 
-async function api(base, path, method = "GET") {
-  const response = await fetch(base + path, {
-    method,
-    headers: { Authorization: "Bearer " + token, Accept: "application/json" },
-    redirect: "error",
-    signal: AbortSignal.timeout(18_000),
+export async function queueRecoveryIfSafe({ body, application, expectedSha, stillCurrent, enqueue }) {
+  const decision = classifyActiveDeployments(body, application, expectedSha);
+  if (decision.state !== "NO_ACTIVE_DEPLOYMENT") return decision;
+  if (!validUuid(application.uuid)) return unverified("invalid_target");
+  if (await stillCurrent() !== true) return { state: "SUPERSEDED" };
+  const response = await enqueue({ applicationUuid: application.uuid, force: false });
+  const accepted = Array.isArray(response?.deployments) && response.deployments.some(item =>
+    item?.resource_uuid === application.uuid &&
+    typeof item.deployment_uuid === "string" && item.deployment_uuid.trim().length > 0);
+  return accepted ? { state: "RECOVERY_QUEUED" } : unverified("coolify_queue_ack_missing");
+}
+
+function remoteMain() {
+  const output = execFileSync("git", ["ls-remote", "--exit-code", "https://github.com/" + repository + ".git", "refs/heads/main"],
+    { encoding: "utf8", timeout: 25_000, stdio: "pipe" });
+  const sha = output.split("\t", 1)[0];
+  if (!sha40(sha)) throw Error("Invalid remote revision");
+  return sha;
+}
+
+async function findApplication(api, pinned) {
+  if (!pinned) {
+    try {
+      const apps = await api("/applications");
+      const candidates = apps.filter(app => app?.name === "mimt-web" && matches(app, 0));
+      return candidates.length === 1 ? candidates[0] : null;
+    } catch (error) {
+      if (error.status !== 500) throw error;
+    }
+    const resources = await api("/resources");
+    const candidates = resources.filter(r => r?.name === "mimt-web");
+    if (candidates.length !== 1) return null;
+    pinned = candidates[0].uuid;
+  }
+  if (!validUuid(pinned)) return null;
+  const app = await api("/applications/" + pinned);
+  return app?.uuid === pinned && app.name === "mimt-web" && matches(app, 0) ? app : null;
+}
+
+async function recover(env, request, readMain) {
+  const expectedSha = env.RELEASE_SHA;
+  if (!sha40(expectedSha)) return unverified("invalid_release_sha");
+  const stillCurrent = () => readMain() === expectedSha;
+  if (!stillCurrent()) return { state: "SUPERSEDED" };
+
+  const response = await request(publicOrigin + "/mimt-release.json?release=" + expectedSha, {
+    method: "GET", redirect: "error", cache: "no-store", signal: AbortSignal.timeout(10_000),
   });
-  if (!response.ok) {
-    const error = new Error("Coolify returned HTTP " + response.status + " for " + method + " " + path.split("?")[0]);
-    error.status = response.status;
-    throw error;
-  }
-  return response.json();
+  // An error page, redirect or partial response is not evidence of a stale build.
+  if (response.status !== 200) return unverified("manifest_unavailable");
+  const commit = (await response.json())?.commit;
+  if (!sha40(commit)) return unverified("invalid_manifest");
+  if (commit === expectedSha) return { state: "ALREADY_PUBLISHED" };
+
+  if (!env.COOLIFY_URL || !env.COOLIFY_TOKEN) return unverified("configuration_missing");
+  const url = new URL(env.COOLIFY_URL);
+  if (url.protocol !== "https:" || url.username || url.password || url.search || url.hash ||
+      !["/", "/api/v1", "/api/v1/"].includes(url.pathname)) return unverified("invalid_api_origin");
+  const api = async (path, method = "GET") => {
+    const result = await request(url.origin + "/api/v1" + path, {
+      method, redirect: "error", signal: AbortSignal.timeout(18_000),
+      headers: { Authorization: "Bearer " + env.COOLIFY_TOKEN, Accept: "application/json" },
+    });
+    if (result.status !== 200 && !(method === "POST" && [201, 202].includes(result.status))) {
+      throw Object.assign(Error("Provider response unavailable"), { status: result.status });
+    }
+    return result.json();
+  };
+  const application = await findApplication(api, env.COOLIFY_WEB_UUID);
+  if (!application) return unverified("target_not_confirmed");
+  return queueRecoveryIfSafe({
+    body: await api("/deployments"), application, expectedSha, stillCurrent,
+    enqueue: ({ applicationUuid, force }) => api("/deploy?uuid=" + encodeURIComponent(applicationUuid) + "&force=" + force, "POST"),
+  });
 }
 
-function validId(id) {
-  return typeof id === "string" && /^[a-z0-9-]{6,80}$/i.test(id);
-}
-
-async function applications(base) {
-  const pinned = process.env.COOLIFY_WEB_UUID;
-  if (pinned) {
-    if (!validId(pinned)) throw new Error("Invalid COOLIFY_WEB_UUID.");
-    return [await api(base, "/applications/" + pinned)];
-  }
+// Only controlled values cross the Actions boundary. Do not log provider response
+// fields, malformed JSON, subprocess diagnostics, request URLs or error messages.
+export async function runRecovery(env, { request = fetch, readMain = remoteMain, log = console.log, append = appendFileSync } = {}) {
+  let result;
   try {
-    return await api(base, "/applications");
+    result = await recover(env, request, readMain);
   } catch (error) {
-    if (error.status !== 500) throw error;
-    console.log("Coolify's application index returned HTTP 500. Trying the resource index.");
+    const status = error?.status;
+    result = unverified([400, 401, 403, 404, 429, 500, 502, 503, 504].includes(status)
+      ? "coolify_http_" + status : "request_or_response_error");
   }
-  const resources = await api(base, "/resources");
-  const matches = resources.filter((value) => value.name === "mimt-web" && validId(value.uuid));
-  if (matches.length !== 1) throw new Error("Could not identify one mimt-web resource.");
-  return [await api(base, "/applications/" + matches[0].uuid)];
+  const { state, reason } = result;
+  if (env.GITHUB_OUTPUT) append(env.GITHUB_OUTPUT, "state=" + state + "\n");
+  log("RECOVERY_STATE=" + state + "; reason=" + (reason ?? "none"));
+  if (state === "UNVERIFIED") log("::warning::Recovery unverified. Public confirmation is still required.");
+  return result;
 }
 
-async function main() {
-  if (!/^[a-f0-9]{40}$/.test(expected ?? "")) throw new Error("Expected a CI-verified commit.");
-  if (!stillCurrent()) return console.log("Main advanced. Coolify recovery skipped.");
-
-  const publicResponse = await fetch(publicOrigin + "/mimt-release.json?release=" + expected, { signal: AbortSignal.timeout(10_000) });
-  if (publicResponse.ok && (await publicResponse.json()).commit === expected) {
-    return console.log("MIMT.CA already serves the expected commit.");
+if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
+  try {
+    const result = await runRecovery(process.env);
+    if (result.state === "UNVERIFIED") process.exitCode = 1;
+  } catch {
+    console.error("::warning::RECOVERY_STATE=UNVERIFIED; reason=output_error");
+    process.exitCode = 1;
   }
-
-  if (!token || !apiOrigin) throw new Error("COOLIFY_URL and COOLIFY_TOKEN are required for recovery.");
-  const url = new URL(apiOrigin);
-  if (url.protocol !== "https:" || url.username || url.password || url.search || url.hash) {
-    throw new Error("The Coolify API requires a trusted HTTPS URL without embedded credentials.");
-  }
-  const base = url.href.replace(/\/$/, "").replace(/\/api\/v1$/, "") + "/api/v1";
-  const apps = await applications(base);
-  const candidates = apps.filter((app) => {
-    const domain = String(app.fqdn).split(",").map((item) => item.trim().replace(/\/$/, ""));
-    const source = String(app.git_repository).replace(/\.git$/, "").replace(/\/$/, "");
-    return app.name === "mimt-web" && domain.includes(publicOrigin) &&
-      (source === repository || source === "https://github.com/" + repository || source === "git@github.com:" + repository) &&
-      app.git_branch === "main";
-  });
-  if (candidates.length !== 1) throw new Error("Could not identify exactly one Coolify mimt-web application for the expected domain, repository and branch.");
-  const id = candidates[0].uuid;
-  if (!validId(id)) throw new Error("Invalid Coolify application identifier.");
-
-  const deploymentsBody = await api(base, "/deployments");
-  const running = deploymentList(deploymentsBody);
-  if (!running) {
-    console.log(
-      "Unexpected /deployments response shape: " +
-        (deploymentsBody && typeof deploymentsBody === "object"
-          ? "object with keys [" + Object.keys(deploymentsBody).slice(0, 8).join(", ") + "]"
-          : typeof deploymentsBody),
-    );
-    throw new Error("Cannot check Coolify's running deployment list.");
-  }
-  if (running.some((entry) => String(entry.application_id) === String(candidates[0].id) || entry.application_name === candidates[0].name ||
-    entry.application?.uuid === id || entry.application_uuid === id || entry.resource_uuid === id)) {
-    return console.log("mimt-web is already deploying.");
-  }
-  if (!stillCurrent()) return console.log("Main advanced. Coolify recovery skipped.");
-  const result = await api(base, "/deploy?uuid=" + encodeURIComponent(id) + "&force=false", "POST");
-  if (!result.deployments?.some((item) => item.resource_uuid === id && item.deployment_uuid)) {
-    throw new Error("Coolify did not confirm a deployment for mimt-web.");
-  }
-  console.log("Coolify accepted a deployment for mimt-web. Public verification is still required.");
 }
-
-main().catch((error) => {
-  console.error(error.message);
-  if (error.status === 401 || error.status === 403) {
-    // GitHub annotation: visible on the run page even when the website is published by Coolify's own push build.
-    console.log("::error title=COOLIFY_TOKEN rejected::Coolify answered HTTP " + error.status +
-      ". The GitHub secret COOLIFY_TOKEN is revoked, expired or lacks read and deploy permission. " +
-      "Owner: create a new Coolify API token (read + deploy) and replace the COOLIFY_TOKEN repository secret.");
-  }
-  process.exitCode = 1;
-});
