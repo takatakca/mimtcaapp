@@ -79,12 +79,24 @@ jobs:
           node-version: 22
       - name: Trigger Coolify deploy
         env:
+          GH_TOKEN: ${{ github.token }}
           COOLIFY_URL: ${{ secrets.COOLIFY_URL }}
           COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
           COOLIFY_API_UUID: ${{ secrets.COOLIFY_API_UUID }}
         run: |
-          curl -fsS -X POST "${COOLIFY_URL%/}/api/v1/deploy?uuid=${COOLIFY_API_UUID}&force=false" \
-            -H "Authorization: Bearer ${COOLIFY_TOKEN}"
+          set -euo pipefail
+          current="$(gh api "repos/${GITHUB_REPOSITORY}/branches/main" --jq '.commit.sha')"
+          if [[ "$GITHUB_SHA" != "$current" ]]; then
+            echo "::error::Main changed after CI approval. API release cancelled."
+            exit 1
+          fi
+          # Never print the provider response or forward credentials to a redirect.
+          status="$(curl -fs --proto '=https' --connect-timeout 8 --max-time 25 -o /dev/null -w '%{http_code}' -X POST "${COOLIFY_URL%/}/api/v1/deploy?uuid=${COOLIFY_API_UUID}&force=false" \
+            -H "Authorization: Bearer ${COOLIFY_TOKEN}")" || status=unverified
+          if [[ ! "$status" =~ ^2[0-9]{2}$ ]]; then
+            echo "::error::Coolify request unconfirmed. Check the API queue before retrying."
+            exit 1
+          fi
 
       # A queued deployment or a 200 healthcheck is NOT proof the running API matches this revision.
       # This verifier never places calls or uses partner credentials.

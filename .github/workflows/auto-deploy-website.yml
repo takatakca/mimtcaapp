@@ -87,37 +87,53 @@ jobs:
       # Coolify starts building on the push itself (GitHub webhook), independently of the recovery step above.
       # The wait is the same whether or not recovery succeeded: on 2026-12-05 a rejected COOLIFY_TOKEN (HTTP 401)
       # cut the wait to 3 minutes, the job failed on 44763291 and c62835cf, and mimt.ca still published both
-      # commits later (re-run 47532515804 attempt 2 green). Up to 30 minutes covers a slow vps1 build.
+      # commits later (re-run 47532515804 attempt 2 green). The 31d97be build took nearly 39 minutes.
       # A newer push to main ends the wait without failing: its own CI run confirms the newer commit.
       - name: Confirm published website content, revision and reject old provider content
         if: steps.release-gate.outputs.publish == 'true'
         shell: bash
         env:
           RELEASE_SHA: ${{ github.event.workflow_run.head_sha }}
-          RECOVERY_OUTCOME: ${{ steps.recover-web.outcome }}
+          RECOVERY_STATE: ${{ steps.recover-web.outputs.state }}
         run: |
           set -euo pipefail
           attempts=120
-          if [[ "$RECOVERY_OUTCOME" == "failure" ]]; then
-            echo "::warning::Coolify recovery failed (see the previous step). Waiting for Coolify's own push build of mimt-web."
-          fi
+          case "$RECOVERY_STATE" in
+            ALREADY_PUBLISHED) echo "::notice::Manifest matched. Checking public content." ;;
+            ALREADY_DEPLOYING_CURRENT_SHA) echo "::notice::Exact revision in progress. Waiting for public verification." ;;
+            RECOVERY_QUEUED) echo "::notice::Queue request acknowledged. Waiting for public verification." ;;
+            SUPERSEDED) echo "::notice::Release superseded. Rechecking main." ;;
+            *) echo "::warning::Recovery unverified. Waiting for independent public confirmation." ;;
+          esac
+
+          # Accept only complete, direct HTTP 200 responses. Never echo untrusted
+          # manifest text into an Actions command, even on the timeout path.
+          fetch_public() {
+            local status
+            status="$(curl -sS --connect-timeout 8 --max-time 20 --header 'Cache-Control: no-cache' \
+              --output "$2" --write-out '%{http_code}' "$1" 2>/dev/null)" && [[ "$status" == 200 ]]
+          }
+          html="$RUNNER_TEMP/mimt-home.html"
+          manifest="$RUNNER_TEMP/mimt-release.json"
           for ((attempt=1; attempt<=attempts; attempt++)); do
-            html="$(curl -fsSL --connect-timeout 8 --max-time 20 "https://mimt.ca/?release=${RELEASE_SHA}" 2>/dev/null || true)"
-            manifest="$(curl -fsSL --connect-timeout 8 --max-time 20 "https://mimt.ca/mimt-release.json?release=${RELEASE_SHA}" 2>/dev/null || true)"
-            if [[ "$html" == *"Votre numéro canadien"* ]] &&
-               ! grep -Eiq 'Fongo (Mobile|Works|Internet|World|Home Phone)|Waterloo, Ontario|About Fongo' <<<"$html" &&
-               jq -e --arg expected "$RELEASE_SHA" '.commit == $expected' <<<"$manifest" >/dev/null 2>&1; then
-              echo "Published MIMT French website at the expected CI-validated commit: $RELEASE_SHA."
-              exit 0
+            served=unverified
+            if fetch_public "https://mimt.ca/mimt-release.json?release=${RELEASE_SHA}" "$manifest"; then
+              served="$(jq -ser 'select(length == 1) | .[0].commit | strings | select(length == 40 and test("^[0-9a-f]{40}$"))' "$manifest" 2>/dev/null)" || served=unverified
             fi
             current="$(git ls-remote --exit-code "https://github.com/${GITHUB_REPOSITORY}.git" refs/heads/main | cut -f1)"
             if [[ "$current" != "$RELEASE_SHA" ]]; then
-              echo "::notice::main moved on to ${current}; its own CI run confirms the newer website."
+              echo "::notice::main moved on. Its own CI run confirms the newer website."
               exit 0
             fi
-            served="$(jq -r '.commit // "none"' <<<"$manifest" 2>/dev/null || echo none)"
+            if [[ "$served" == "$RELEASE_SHA" ]] &&
+               fetch_public "https://mimt.ca/?release=${RELEASE_SHA}" "$html" &&
+               grep -Fq 'Votre numéro canadien' "$html" &&
+               ! grep -Eiq 'Fongo (Mobile|Works|Internet|World|Home Phone)|Waterloo, Ontario|About Fongo' "$html"; then
+              echo "Published MIMT French website at the expected CI-validated commit: $RELEASE_SHA."
+              exit 0
+            fi
             echo "Attempt ${attempt}/${attempts}: mimt.ca serves commit ${served}, waiting for ${RELEASE_SHA}."
-            sleep 15
+            if (( attempt < attempts )); then sleep 20; fi
           done
           echo "::error::mimt.ca did not serve ${RELEASE_SHA} within the release verification window. Check the mimt-web deployment in Coolify (build log, then https://mimt.ca/mimt-release.json)."
           exit 1
