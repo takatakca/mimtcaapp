@@ -4,7 +4,9 @@ Le verrou de revue résout 38 des 46 alertes de l’audit initial. Les 2 hautes 
 
 ## 15 décembre 2026 UTC — Reprise de la vitrine et preuves de publication
 
-[#128](https://github.com/takatakca/mimtcaapp/issues/128) reste ouvert. Sur `31d97be6`, CI verte, confirmation automatique échouée. Lecture directe conforme à 05 h 11 UTC, délais expirés à 05 h 16, nouvelle lecture conforme à 05 h 19. [Détails et limites](runbooks/mimt-reprise-web.md). Le lancement télécom reste bloqué.
+[#128](https://github.com/takatakca/mimtcaapp/issues/128) reste ouvert. Sur `31d97be6`, CI verte, confirmation automatique échouée. Lecture directe conforme à 05 h 11 UTC, délais expirés à 05 h 16, lectures conformes à 05 h 19, 05 h 24 et 05 h 26. [Détails et limites](runbooks/mimt-reprise-web.md). Le lancement télécom reste bloqué.
+
+La série de 05 h 19, 05 h 24 et 05 h 34 UTC confirme les trois révisions sur le même `main`. Le trou de mesure de la première série reste ouvert. CI de #217 verte sur `6f75476c` avant le complément du diagnostic en lecture seule.
 
 ## MIMT — relève de finalisation — 13 décembre 2026, 21 h 10 HNE
 

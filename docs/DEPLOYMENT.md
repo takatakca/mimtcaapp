@@ -4,7 +4,9 @@ Aucune modification de production. Après une intégration autorisée, reconstru
 
 ## 15 décembre 2026 UTC — Reprise de la vitrine et preuves de publication
 
-[Procédure en vigueur sur cette branche](runbooks/mimt-reprise-web.md). Coolify sert les deux sites. La CI de `31d97be6` a réussi, la confirmation [49427777596](https://github.com/takatakca/mimtcaapp/actions/runs/49427777596) a expiré avant la fin du build. Le workflow manuel traite seulement l’API. Les anciennes références FTPS sont historiques.
+[Procédure en vigueur sur cette branche](runbooks/mimt-reprise-web.md). Coolify sert les deux sites. La CI de `31d97be6` a réussi, la confirmation [49427777596](https://github.com/takatakca/mimtcaapp/actions/runs/49427777596) a expiré avant la fin du build. Le workflow manuel traite seulement l’API. Coolify indique également un déclenchement API par push sur ce SHA. Vérifier les deux mécanismes avant fusion. Les anciennes références FTPS sont historiques.
+
+Dans le diagnostic en lecture seule, privilégier `COOLIFY_API_UUID` si défini. À défaut, exiger une ressource unique et la correspondance du domaine, du dépôt, de la branche et de l’UUID. Ne jamais transmettre les valeurs. Les [paramètres de compilation AdSense](MIMT-LAUNCH.md) des deux sites sont distincts.
 
 ## MIMT — relève de finalisation — 13 décembre 2026, 21 h 10 HNE
 
