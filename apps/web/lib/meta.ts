@@ -154,8 +154,8 @@ export const PAGE_META: Record<RouteKey, Record<Lang, { title: string; descripti
     },
   },
   cityMontreal: {
-    fr: { title: "Numéro virtuel Montréal (514, 438)", description: "Un numéro de Montréal (514, 438, 263) dans une app : appels et textos par Wi‑Fi ou données, sur cellulaire et ordinateur. Réservez-le en ligne." },
-    en: { title: "Virtual number in Montréal (514, 438)", description: "A Montréal number (514, 438, 263) in an app: calls and texts over Wi‑Fi or data, on your phone and computer. Reserve it online." },
+    fr: { title: "Numéro virtuel Montréal (514, 438)", description: "Découvrez les indicatifs de Montréal (514, 438, 263) dans une app : appels et textos par Wi‑Fi ou données, sur cellulaire et ordinateur." },
+    en: { title: "Virtual number in Montréal (514, 438)", description: "Explore Montréal area codes (514, 438, 263) in an app for calls and texts over Wi‑Fi or data, on your phone and computer." },
   },
   cityQuebec: {
     fr: { title: "Numéro virtuel à Québec (418, 581)", description: "Un numéro local de Québec (418, 581, 367) dans une app : appels et textos par Wi‑Fi ou données. Fait au Québec, en français d'abord." },
