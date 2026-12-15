@@ -1,3 +1,7 @@
+## 15 décembre 2026 UTC — Santé du tableau de bord interne
+
+La page Santé pouvait afficher « EN LIGNE » pour un objet JSON vide et reproduire les diagnostics de l’API. Le correctif est en revue. Le rendu local et les contrôles d’accès passent. La préproduction avec un rôle personnel réel, le SSO et la surveillance indépendante restent à valider.
+
 ## 15 décembre 2026 UTC — Dépendances et artefacts du portail
 
 Le verrou de revue résout 38 des 46 alertes de l’audit initial. Les 2 hautes et 6 modérées restantes appartiennent à la chaîne mobile. Le portail de revue ne produit plus de cartes de source publiques. [Résultats locaux et limites](runbooks/mimt-dependances.md).

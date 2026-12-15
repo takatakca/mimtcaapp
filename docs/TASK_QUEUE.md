@@ -1,3 +1,7 @@
+## 15 décembre 2026 UTC — Santé du tableau de bord interne
+
+Vérifier la CI du correctif de Santé après #217 et #218. Rejouer les commandes du [guide](../apps/dashboard/README.md). En préproduction privée, confirmer les rôles, la révocation de session et le comportement si la route antifraude échoue. Planifier le SSO avant toute extension d’accès.
+
 ## 15 décembre 2026 UTC — Dépendances et artefacts du portail
 
 1. Relire les conclusions CI, PostgreSQL et Mobile sur le commit de revue. Intégrer après #217 et refaire les contrôles sur la base définitive.
