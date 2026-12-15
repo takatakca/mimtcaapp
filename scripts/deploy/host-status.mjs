@@ -19,11 +19,16 @@ export function summary(body, expected) {
   }));
 }
 
+function hasDomain(app, index) {
+  return sites[index] !== undefined && typeof app?.fqdn === "string" &&
+    app.fqdn.split(",").some(d => d.trim().replace(/\/$/, "") === "https://" + sites[index]);
+}
+
 // Only an exact match of the MIMT domain, repository and main branch is eligible.
 export function matches(app, index) {
-  return !!app && sites[index] !== undefined && validId(app.uuid) &&
-    app.git_branch === "main" && String(app.fqdn).split(",").some(d => d.trim().replace(/\/$/, "") === "https://" + sites[index]) &&
-    /^(?:https:\/\/github\.com\/|git@github\.com:)?takatakca\/mimtcaapp(?:\.git)?\/?$/.test(String(app.git_repository));
+  return hasDomain(app, index) && validId(app.uuid) && app.git_branch === "main" &&
+    typeof app.git_repository === "string" &&
+    /^(?:https:\/\/github\.com\/|git@github\.com:)?takatakca\/mimtcaapp(?:\.git)?\/?$/.test(app.git_repository);
 }
 
 export async function inspect(env, request = fetch) {
@@ -38,7 +43,7 @@ export async function inspect(env, request = fetch) {
       method: "GET", redirect: "error", signal: AbortSignal.timeout(18000),
       headers: { Accept: "application/json", Authorization: "Bearer " + env.COOLIFY_TOKEN },
     });
-    if (!r.ok) throw Object.assign(Error("Provider unavailable"), { status: r.status });
+    if (r.status !== 200) throw Object.assign(Error("Provider unavailable"), { status: r.status });
     return r.json();
   };
   let resources;
@@ -49,7 +54,11 @@ export async function inspect(env, request = fetch) {
       let id = configured;
       if (!id) {
         resources ??= await get("resources");
-        const rows = resources.filter(r => r.name === names[index] && validId(r.uuid));
+        // The API display name can differ from "mimt-api". This discovery is
+        // read-only. Require one candidate, then validate the exact UUID,
+        // production domain, repository and branch on its application detail.
+        const rows = resources.filter(r => r?.name === names[index] ||
+          (r?.type === "application" && hasDomain(r, index)));
         if (rows.length === 1) id = rows[0].uuid;
       }
       if (!validId(id)) { result.push({ domain, status: "no unique MIMT target" }); continue; }

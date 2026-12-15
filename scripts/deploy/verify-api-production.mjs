@@ -1,6 +1,10 @@
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+// Only locally generated diagnostics may enter Actions logs. Fetch errors and
+// JSON parser errors can contain response bodies, credentials or request URLs.
+class ProofError extends Error {}
+
 const API_ORIGIN = "https://api.mimt.ca";
 const DEFAULT_ATTEMPTS = 40;
 const POLL_MS = 15_000;
@@ -17,7 +21,7 @@ export async function verifyApiRelease({
   pollMs = POLL_MS,
   sleep = (ms) => new Promise((ok) => setTimeout(ok, ms)),
 } = {}) {
-  if (!/^[a-f0-9]{40}$/i.test(expectedSha ?? "")) throw new Error("RELEASE_SHA must be a full Git commit SHA.");
+  if (typeof expectedSha !== "string" || !/^[a-f0-9]{40}$/i.test(expectedSha)) throw new Error("RELEASE_SHA must be a full Git commit SHA.");
   if (!Number.isSafeInteger(attempts) || attempts < 1 || attempts > DEFAULT_ATTEMPTS) throw new Error("Invalid poll count.");
 
   const expected = expectedSha.slice(0, 12).toLowerCase();
@@ -32,27 +36,27 @@ export async function verifyApiRelease({
   for (let i = 1; i <= attempts; i++) {
     try {
       const health = await get("/healthz");
-      if (!health.ok || (await health.json()).ok !== true) throw new Error("healthz not healthy");
+      if (health.status !== 200 || (await health.json()).ok !== true) throw new ProofError("healthz not healthy");
       const response = await get("/readyz");
-      if (!response.ok) throw new Error("readyz HTTP " + response.status);
+      if (response.status !== 200) throw new ProofError("readyz HTTP " + response.status);
       const data = await response.json();
-      if (data.ok !== true || data.db !== "up" || data.schema !== "current") throw new Error("database/schema not ready");
-      if (data.twilio !== true || data.stripe !== true) throw new Error("Twilio or Stripe not configured");
+      if (data.ok !== true || data.db !== "up" || data.schema !== "current") throw new ProofError("database/schema not ready");
+      if (data.twilio !== true || data.stripe !== true) throw new ProofError("Twilio or Stripe not configured");
       if (data.build?.commit !== expected) {
-        const served = /^[a-f0-9]{7,12}$/i.test(data.build?.commit ?? "") ? data.build.commit : "unknown";
-        throw new Error("stale API build: serves " + served + ", expected " + expected);
+        const served = typeof data.build?.commit === "string" && /^[a-f0-9]{7,12}$/i.test(data.build.commit) ? data.build.commit : "unknown";
+        throw new ProofError("stale API build: serves " + served + ", expected " + expected);
       }
       ready = data;
       break;
     } catch (error) {
-      reason = error instanceof Error ? error.message : "unknown";
+      reason = error instanceof ProofError ? error.message : "network or invalid response";
       if (i < attempts) {
         console.log("API release proof retry " + i + "/" + attempts + ": " + reason);
         if (pollMs > 0) await sleep(pollMs);
       }
     }
   }
-  if (!ready) throw new Error("API release not verified after " + attempts + " attempts: " + reason);
+  if (!ready) throw new ProofError("API release not verified after " + attempts + " attempts: " + reason);
 
   // Reject an UNSIGNED Twilio request before any voice handler can run.
   // No CallSid, To, From or phone number: this can never create a real call.
@@ -62,14 +66,14 @@ export async function verifyApiRelease({
     body: "",
   });
   if (unsignedVoice.status !== 403) {
-    throw new Error("Unsigned Twilio voice webhook was not rejected (HTTP " + unsignedVoice.status + ").");
+    throw new ProofError("Unsigned Twilio voice webhook was not rejected (HTTP " + unsignedVoice.status + ").");
   }
 
   // Partner auth must be enabled, but a request with NO key must be rejected.
   // 404 means PARTNERS is off; 200 would expose partner data.
   const unauthenticatedPartner = await get("/v1/partner/members");
   if (unauthenticatedPartner.status !== 401) {
-    throw new Error("Partner route authentication/enablement failed (HTTP " + unauthenticatedPartner.status + ").");
+    throw new ProofError("Partner route authentication/enablement failed (HTTP " + unauthenticatedPartner.status + ").");
   }
   return { commit: expected, schema: ready.schema, twilio: ready.twilio, stripe: ready.stripe, webhookSignatureGuard: true, partnerAuthenticationGuard: true };
 }
@@ -78,7 +82,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   verifyApiRelease({ expectedSha: process.env.RELEASE_SHA })
     .then((proof) => console.log("Production API verified (no live call was placed): " + JSON.stringify(proof)))
     .catch((error) => {
-      console.error("::error::" + (error instanceof Error ? error.message : String(error)));
+      console.error("::error::" + (error instanceof ProofError ? error.message : "API verification could not complete."));
       process.exitCode = 1;
     });
 }

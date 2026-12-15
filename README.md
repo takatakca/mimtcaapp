@@ -3,7 +3,7 @@
 **Votre numéro canadien, partout.** Appels, textos, messagerie vocale et téléphonie d'affaires par Internet (VoIP), au Québec et au Canada.
 Un membre de l'écosystème **GROUPE TAKATAK** ([takatak.ca](https://takatak.ca)).
 
-> Statut au 14 octobre 2026 : **pré-lancement**. Le site vitrine `https://mimt.ca` est public et l'API PostgreSQL avait été déclarée prête le 11 octobre ; le lancement des services télécom n'est **pas** autorisé. Le portail Web et les intégrations Twilio, 9-1-1, paiements, sauvegardes et conformité doivent être validés séparément. Voir `docs/MIMT-LAUNCH.md` et l'issue #5.
+> **Pré-lancement**. Le site, le portail et l’API peuvent être accessibles pendant la préparation des services. La téléphonie reste soumise aux [contrôles de lancement](docs/MIMT-LAUNCH.md). Suivre [l’incident de disponibilité et de versions #128](https://github.com/takatakca/mimtcaapp/issues/128).
 
 ## Contenu du dépôt
 
@@ -52,8 +52,9 @@ Liste du propriétaire pour le lancement : [docs/MIMT-LAUNCH.md](docs/MIMT-LAUNC
 
 **Relève permanente :** [état](docs/PROJECT_STATUS.md) · [tâches](docs/TASK_QUEUE.md) · [transfert d'agent](docs/AGENT_HANDOFF.md) · [déploiement](docs/DEPLOYMENT.md) · [décisions](docs/DECISIONS.md).
 
-- **Site vitrine** : chaque CI réussie sur `main` déclenche `.github/workflows/auto-deploy-website.yml` (FTPS vers la racine du compte dédié à mimt.ca), puis une vérification HTTP publique. Les secrets GitHub `MOCHAHOST_FTP_SERVER`, `MOCHAHOST_FTP_USERNAME` et `MOCHAHOST_FTP_PASSWORD` doivent correspondre à ce compte. Un transfert est **réussi** uniquement si l'action et la vérification en direct passent.
-- **Portail Web et API** : publication manuelle `Actions → Deploy → Run workflow`, portée `webphone` ou `api`. Le portail utilise un compte FTPS séparé ; un hôte inexistant retourne une erreur DNS explicite. Le workflow vérifie aussi les liens profonds SPA après publication.
+- **Site et portail** — Coolify construit les deux sites depuis la branche `main`. Le workflow `Auto deploy MIMT website` confirme la vitrine après CI. Une reprise éventuelle cible uniquement `mimt-web`. Voir [la procédure de vérification](docs/runbooks/mimt-reprise-web.md).
+- **API** — Le workflow manuel `Deploy` propose uniquement la portée `api`. Vérifier les conditions d’autorisation, la CI et la version de production avant toute action. Pour une simple mesure, utiliser `Verify MIMT live release SHAs` sur le dernier `main`.
+
 - **Sécurité** : la publication du site n'active pas l'inscription télécom, l'appel RTPC, le 9-1-1 ni la facturation. Les autorisations et tests opérationnels restent obligatoires avant ouverture.
 
 ---
