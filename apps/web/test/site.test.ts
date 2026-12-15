@@ -209,3 +209,18 @@ test("Google Agenda add-on: price from the shared catalog on /forfaits and /affa
     assert.doesNotMatch(src, /3,95|3\.95/, page);
   }
 });
+
+test("homepage number hold copy is conditional on inventory availability in French and English", () => {
+  const home = readFileSync(join(web, "components", "pages", "HomePage.tsx"), "utf8");
+  assert.match(home, /Si un numéro est disponible, son choix est réservé pendant 10 minutes/);
+  assert.match(home, /If a number is available, your selection is held for 10 minutes/);
+  assert.doesNotMatch(home, /Choisissez-le ci-dessous : il est réservé 10 minutes|Pick it below: it is held for you for 10 minutes/);
+});
+
+test("Montréal search metadata does not promise online reservation", () => {
+  const meta = readFileSync(join(web, "lib", "meta.ts"), "utf8");
+  const city = meta.slice(meta.indexOf("cityMontreal:"), meta.indexOf("cityQuebec:"));
+  assert.match(city, /Découvrez les indicatifs de Montréal/);
+  assert.match(city, /Explore Montréal area codes/);
+  assert.doesNotMatch(city, /Réservez-le en ligne|Reserve it online/);
+});
