@@ -1,6 +1,6 @@
 ## 15 décembre 2026 UTC — Reprise de la vitrine et preuves de publication
 
-1. Vérifier la CI de `codex/mimt-recovery-sha-20261215` et la présence de l’identifiant numérique dans la source Coolify autorisée.
+1. Vérifier la CI de `codex/mimt-recovery-sha-20261215` après corroboration de l’identifiant numérique par les trois entrées de l’historique Coolify. Confirmer le mode de reconstruction API avant fusion.
 2. Corréler les délais de 05 h 12 à 05 h 17 UTC avec les métriques du serveur, les journaux du proxy et les builds. Répéter les quatre GET à T, T+5 et T+15 sur un même SHA.
 3. Garder #128 ouvert et laisser les autorisations télécom, la restauration hors hôte, les appareils et la conformité dans la [liste de lancement](MIMT-LAUNCH.md).
 

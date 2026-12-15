@@ -13,6 +13,8 @@ La version attendue est le commit [31d97be625747a37a0e8b5f159f791a1f22f57d9](htt
 | 05 h 16 min 30 s à 05 h 17 min 12 s | Délais expirés sans réponse HTTP depuis le poste de contrôle. | Stabilité non démontrée. Aucune cause établie. |
 | 05 h 19 min 09 s | Nouvelle lecture positive des deux manifestes, de la santé et de la disponibilité sur la même révision. | Reprendre le suivi de stabilité. [Incident ouvert](https://github.com/takatakca/mimtcaapp/issues/128). |
 
+Le contrôle de 05 h 26 min 30 s a de nouveau confirmé les trois versions et les deux réponses API sur le même commit. L’échec intermédiaire de 05 h 16 reste enregistré. Les 88 pages du sitemap ont répondu 200 avec titre, H1, zone principale, URL canonique et variantes de langue après deux reprises liées à des délais. Les 18 ressources JS/CSS directement référencées ont répondu 200. Ces lectures réparties dans le temps ne garantissent aucune disponibilité continue.
+
 ## Contrôle en lecture seule
 
 1. Comparer `git ls-remote origin refs/heads/main` à la révision de la CI réussie. Arrêter la vérification d’une révision dépassée.
@@ -36,7 +38,9 @@ Les workflows de confirmation peuvent déclencher une construction. Pour une sim
 | `SUPERSEDED` | La branche a avancé. Suivre la nouvelle CI. |
 | `UNVERIFIED` | Donnée ambiguë, accès indisponible, erreur ou accusé manquant. Vérifier la file avant toute nouvelle demande. Une perte de réponse après envoi peut masquer une tâche déjà créée. |
 
-Le détail de l’application lu à 05 h 11 n’exposait pas de champ numérique `id`. Si cette source est utilisée et que l’identifiant manque, la reprise reste volontairement bloquée. Confirmer avec l’opérateur que le compte de déploiement peut relier de façon fiable `id` et `application_id`. Ne déduire aucune identité d’un nom ou d’un SHA partiel.
+Le 15 décembre à 05 h 25 UTC, les deux réponses des applications Coolify omettaient `id`. Le relevé en lecture seule a établi que la ressource de même UUID, type, nom et domaine possédait un identifiant numérique concordant avec `application_id` pour les trois entrées récentes de l’historique de cette application. La reprise peut donc établir cette correspondance en lecture seule. Sans correspondance unique et historique cohérent, elle s’arrête avant la demande. L’historique sert uniquement à confirmer l’identité. Seul `/deployments` indique les travaux actifs.
+
+La lecture des trois historiques à 05 h 24 UTC donne aussi une publication de l’API déclenchée par un push, terminée à 00 h 45 min 36 s sur `31d97be6`. Contrôler l’automatisation de l’hébergeur avant toute fusion, même documentaire. Le caractère manuel du workflow GitHub API ne suffit pas à écarter une reconstruction chez l’hébergeur.
 
 Sur cette branche, la confirmation vérifie jusqu’à 120 fois le manifeste avec 20 secondes entre essais, dans la limite de 45 minutes du job. Elle contrôle le contenu français et exclut l’ancien fournisseur. Hors révision dépassée, l’absence de preuve fait échouer le job. Vérifier le dernier `main` avant toute action API séparée. Une fusion ne vaut pas autorisation d’ouverture télécom.
 

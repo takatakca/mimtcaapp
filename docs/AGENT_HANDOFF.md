@@ -1,6 +1,6 @@
 ## 15 décembre 2026 UTC — Reprise de la vitrine et preuves de publication
 
-Base publiée `31d97be625747a37a0e8b5f159f791a1f22f57d9`, CI [49427347247](https://github.com/takatakca/mimtcaapp/actions/runs/49427347247) réussie. Sur `codex/mimt-recovery-sha-20261215`, voir [le diagnostic et les commandes](runbooks/mimt-reprise-web.md). Scripts de reprise, preuve API, workflows CI, site et API, instructions de publication mis à jour. 76 tests de scripts, 32 scénarios Chromium et 1 339 tests API sous PostgreSQL 17 réussis localement. Aucune publication. Vérifier les contrôles au SHA de revue, puis l’identité numérique exposée par Coolify avant intégration.
+Base publiée `31d97be625747a37a0e8b5f159f791a1f22f57d9`, CI [49427347247](https://github.com/takatakca/mimtcaapp/actions/runs/49427347247) réussie. Sur `codex/mimt-recovery-sha-20261215`, voir [le diagnostic et les commandes](runbooks/mimt-reprise-web.md). Scripts de reprise, preuve API, workflows CI, site et API, instructions de publication mis à jour. 78 tests de scripts, 32 scénarios Chromium et 1 339 tests API sous PostgreSQL 17 réussis localement. Aucune publication. La [CI 49470529464](https://github.com/takatakca/mimtcaapp/actions/runs/49470529464) est verte sur `fd5341c09c9425681a2b6bb13a064a858fca59ef`. Confirmer la nouvelle CI après le complément d’identité de #217, vérifié sur des réponses simulées et par rapprochement en lecture seule.
 
 ## MIMT — relève de finalisation — 13 décembre 2026, 21 h 10 HNE
 

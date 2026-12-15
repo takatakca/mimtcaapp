@@ -180,3 +180,39 @@ test("invalid origins and superseded releases stop before any authenticated requ
   assert.equal(advanced.result.state, "SUPERSEDED");
   assert.equal(advanced.requests.length, 0);
 });
+
+const withoutId = { ...application, id: undefined };
+const resource = { ...application, type: "application" };
+const history = { deployments: [{ application_name: application.name, application_id: "42", status: "finished", commit: previousSha }] };
+
+test("a redacted application ID requires a unique resource confirmed by scoped history", async () => {
+  const trace = await simulate([stale, reply([withoutId]), reply([resource]), reply(history), reply([]), reply(ack)]);
+  assert.equal(trace.result.state, "RECOVERY_QUEUED");
+  assert.equal(trace.posts.length, 1);
+  assert.deepEqual(trace.requests.slice(1, 5).map(r => r.path), [
+    "/api/v1/applications", "/api/v1/resources", "/api/v1/deployments/applications/web-123?skip=0&take=3", "/api/v1/deployments",
+  ]);
+  const pinned = await simulate([stale, reply(withoutId), reply([resource]), reply(history), reply([deployment])],
+    { env: { COOLIFY_WEB_UUID: application.uuid } });
+  assert.equal(pinned.result.state, "ALREADY_DEPLOYING_CURRENT_SHA");
+  assert.deepEqual(pinned.posts, []);
+  const fallback = await simulate([stale, reply({}, 500), reply([resource]), reply(withoutId), reply(history), reply([{ ...deployment, commit: previousSha }])]);
+  assert.equal(fallback.result.reason, "active_deployment_commit_mismatch");
+  assert.deepEqual(fallback.posts, []);
+});
+test("missing, duplicate or conflicting resource evidence never enables recovery", async () => {
+  for (const records of [[], [resource, resource], ...[{ id: null }, { id: "x" }, { fqdn: "https://wrong.invalid" },
+    { type: "database" }, { name: "other" }, { uuid: "different" }].map(p => [{ ...resource, ...p }])]) {
+    const trace = await simulate([stale, reply([withoutId]), reply(records), reply(history), reply([]), reply(ack)]);
+    assert.equal(trace.result.state, "UNVERIFIED");
+    assert.equal(trace.requests.length, 3);
+  }
+  for (const rows of [[], null, [{}], [{ application_id: 42, application_name: "other" }],
+    [...history.deployments, { application_name: application.name, application_id: "43" }]]) {
+    const trace = await simulate([stale, reply([withoutId]), reply([resource]), reply(rows), reply([]), reply(ack)]);
+    assert.equal(trace.result.state, "UNVERIFIED");
+    assert.equal(trace.requests.length, 4);
+  }
+  await refuse([{ ...deployment, application_name: "other" }]);
+  await refuse([{ ...deployment, status: "finished" }]);
+});
