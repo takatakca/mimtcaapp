@@ -1,11 +1,9 @@
 # MIMT : liste de lancement (propriétaire)
 
-Une seule liste pour mettre MIMT en ligne. Chaque case est une action **du propriétaire** (comptes, secrets, contrats) : le code est prêt. Les secrets se mettent dans Coolify ou GitHub, jamais dans le code, un courriel ou le clavardage.
+Cette liste couvre les décisions du propriétaire, les intégrations et les essais à terminer. Protéger les secrets dans Coolify ou GitHub. Une vérification de disponibilité ne donne aucune autorisation de lancement.
 
-État vérifié dans GitHub au 2026-10-14 : le site vitrine `mimt.ca` est public et sa première publication **automatique** après CI (run 38609788525) a réussi, avec transfert FTPS et contrôle HTTP. La dernière tentative de publier `app.mimt.ca` (run 38116824409) a échoué sur `MOCHAHOST_APP_FTP_SERVER` : erreur DNS `ENOTFOUND`. La disponibilité externe de `app.mimt.ca` et de `api.mimt.ca` n'est pas re-certifiée par ces contrôles. La base PostgreSQL privée avait passé le test `/readyz` le 11 octobre.
-
-Documents détaillés (ne pas recopier ici) :
-- [PRODUCTION-RECOVERY-2026-10-10.md](PRODUCTION-RECOVERY-2026-10-10.md) : cPanel, DNS, Coolify, vérifications.
+Documents de référence
+- [Vérification de la version en ligne et reprise de la vitrine](runbooks/mimt-reprise-web.md).
 - [MIMT-SELFHOSTED-POSTGRES-RECOVERY.md](MIMT-SELFHOSTED-POSTGRES-RECOVERY.md) : base PostgreSQL privée et migrations.
 - [MIMT-AI.md](MIMT-AI.md), [MIMT-RESALE.md](MIMT-RESALE.md), [MIMT-REGULATORY.md](MIMT-REGULATORY.md).
 
@@ -13,7 +11,7 @@ Documents détaillés (ne pas recopier ici) :
 
 - [ ] Coolify → MIMT → `mimt-prod-postgres` : vérifier ~1 Go de mémoire libre, ~20 Go de disque, un volume persistant, pas de port public, puis démarrer.
 - [ ] Mettre `DATABASE_URL` (URL interne de cette ressource) et, si TLS, `DATABASE_SSL_CA_PEM` dans l'app API.
-- [ ] Appliquer les migrations une seule fois (migrateur `migrateStandalone`, ordre 0001 → 0010). Le guide est dans MIMT-SELFHOSTED-POSTGRES-RECOVERY.md.
+- [ ] Vérifier le registre et les empreintes des migrations selon `MIGRATION_ORDER` dans `apps/api/src/jobs/migrateStandalone.ts`. Suivre le guide autonome avant toute migration de production.
 - [x] Vérifier `https://api.mimt.ca/readyz` → `ok: true`, `db: "up"` (confirmé le 2026-10-11).
 - [ ] Sauvegardes planifiées et une restauration testée.
 
@@ -64,11 +62,9 @@ Noms seulement. Les valeurs viennent de chaque fournisseur.
 
 ## 5. Sites web
 
-- [ ] DNS : mimt.ca, app.mimt.ca (MochaHost) et api.mimt.ca (serveur Coolify), certificats TLS valides.
-- [x] **Site vitrine** : GitHub `main` → CI réussie → `Auto deploy MIMT website` → compilation Next.js → FTP relatif `./` → vérification HTTP. Première publication automatique confirmée [run 38609788525](https://github.com/takatakca/mimtcaapp/actions/runs/38609788525). Le workflow ne touche ni à l'API ni aux comptes télécom.
-- [ ] **Portail Web** : corriger dans les secrets GitHub `MOCHAHOST_APP_FTP_SERVER` (un **nom d'hôte DNS existant**, sans `ftp://`, port, espace ni chemin). Le serveur fourni à la dernière exécution n'était pas résolvable. Le compte FTPS doit pointer directement vers la racine de `app.mimt.ca`, distincte de `mimt.ca`. Ensuite GitHub → Actions → **Deploy** → Run workflow → `webphone`, chemin `./`. Le workflow contrôle désormais aussi les routes `/connexion` et `/messages` (règles Apache) et refuse les hôtes FTPS invalides avant de compiler.
-- [ ] **API** : garder un déploiement manuel (`Deploy`, portée `api`) jusqu'à la validation séparée des flux Twilio/9-1-1 et des paiements. Surveiller `/healthz` et `/readyz` ; une CI réussie n'est pas une preuve de conformité ou de mise en service.
-- [ ] Vérifier que `app.mimt.ca` sert le `index.html`, le `.htaccess`, les fichiers JS/CSS, les liens profonds et des certificats TLS valides après réparation FTPS.
+- [ ] Confirmer les certificats et le routage de mimt.ca, app.mimt.ca et api.mimt.ca sur Coolify.
+- [ ] Valider la vitrine et le portail selon [la procédure de preuve](runbooks/mimt-reprise-web.md). Vérifier les deux manifestes, les pages FR/EN, les liens profonds et les fichiers JS/CSS.
+- [ ] **API** — Vérifier la révision, la base et le schéma. Le flux GitHub `Deploy` concerne uniquement l’API. Confirmer aussi le mode de déploiement côté hébergeur. Valider séparément Twilio, le 9-1-1 et les paiements.
 - [ ] Remplacer chaque `[À confirmer par MIMT]` du site (responsable des renseignements personnels, raison sociale, durées de conservation, centre 9-1-1, dates de mise à jour). Les chercher dans `apps/web`.
 - [ ] Faire relire par un avocat les pages 9-1-1, confidentialité, conditions et plaintes (marquées « à valider par l'avocat »), ainsi que les constantes du Code sur les services sans fil et du Code sur l'Internet.
 - [ ] Entente écrite pour le transfert de données IA hors Québec (Loi 25) avant d'activer l'IA : le site s'y engage.
@@ -128,10 +124,10 @@ Le code est prêt : les annonces ne s'affichent qu'au forfait gratuit et à Esse
 
 - [ ] Créer le compte AdSense avec le compte Google de MIMT (bénéficiaire = raison sociale, paiement en CAD, renseignements fiscaux).
 - [ ] AdSense → Sites → ajouter **mimt.ca** (le domaine racine; app.mimt.ca est couvert comme sous-domaine). Méthode de validation : **ads.txt**.
-- [ ] GitHub → Settings → Secrets and variables → Actions → **Variables** : `ADSENSE_CLIENT` = `ca-pub-…` (16 chiffres). Le prochain déploiement du site publie automatiquement `https://mimt.ca/ads.txt` (`google.com, pub-…, DIRECT, f08c47fec0942fa0`). Aucun ads.txt n'est publié sans cette variable, et aucun n'est mis sur app.mimt.ca : AdSense lit celui du domaine racine. (`ADSENSE_PUBLISHER_ID` peut remplacer `ADSENSE_CLIENT` pour ads.txt si besoin.)
+- [ ] Pour la vitrine, vérifier le compte propriétaire et le fichier public [ads.txt](https://mimt.ca/ads.txt) du domaine racine. [Le générateur](../apps/web/lib/adsTxt.ts) utilise par défaut l’identifiant public MIMT et accepte une surcharge `NEXT_PUBLIC_ADSENSE_PUBLISHER_ID` à la compilation dans Coolify. Une valeur invalide arrête le build. Vérifier le fichier publié après la prochaine livraison autorisée.
 - [ ] Attendre l'approbation du site (quelques jours à quelques semaines). Risque à connaître : app.mimt.ca est derrière une connexion et marqué `noindex`; si AdSense refuse (« contenu insuffisant » ou « écran sans contenu d'éditeur »), configurer l'accès du robot d'exploration aux pages connectées (AdSense → Compte → Accès et autorisation → Accès du robot d'exploration) ou passer à Google Ad Manager.
 - [ ] AdSense → Annonces → Par bloc d'annonces → Annonces display : créer « MIMT Web bannière » (horizontal, adaptatif) et « MIMT Web barre latérale » (carré, adaptatif). Copier les `data-ad-slot`.
-- [ ] Variables GitHub : `ADSENSE_SLOT_BANNER` (obligatoire pour afficher des annonces) et `ADSENSE_SLOT_SIDEBAR` (facultative). Puis Actions → **Deploy** → `webphone` (et `website` si ads.txt n'est pas encore publié).
+- [ ] Pour le portail, vérifier séparément les variables de compilation publiques de Coolify `VITE_ADSENSE_CLIENT`, `VITE_ADSENSE_SLOT_BANNER` et, si nécessaire, `VITE_ADSENSE_SLOT_SIDEBAR`. L’absence du client ou de la bannière désactive les annonces du portail. Le workflow manuel `Deploy` concerne seulement l’API. Suivre la [procédure de vérification](runbooks/mimt-reprise-web.md) après la prochaine livraison autorisée.
 - [ ] AdSense → Confidentialité et messages : activer le message pour l'EEE, le Royaume-Uni et la Suisse (CMP certifiée Google) ou y restreindre les annonces; garder les annonces non personnalisées par défaut au Québec.
 - [ ] Mettre à jour la politique de confidentialité (Google comme fournisseur publicitaire hors Québec, témoins, retrait) et l'EFVP Loi 25 pour Google.
 - [ ] Vérifier en direct avec un compte gratuit : `https://app.mimt.ca/messages` affiche « Publicité », aucune erreur CSP dans la console, rien sur `/compte` ni pendant un appel; un compte Premium n'en voit aucune.
