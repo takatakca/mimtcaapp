@@ -1,3 +1,9 @@
+## 15 décembre 2026 UTC — Santé du tableau de bord interne
+
+La branche `codex/mimt-dashboard-readiness-20261215` part de [#218](https://github.com/takatakca/mimtcaapp/pull/218), dernier commit de cette base vérifié sur GitHub `49bde352deea4682216a11ff2765ae83aac97e8b` (CI 49470800070 réussie). `apps/dashboard/app/sante/page.tsx` vérifie d’abord le droit d’accès. `lib/readiness.ts` refuse les réponses ambiguës et ne conserve aucun texte brut. Tests dans `apps/dashboard/test/`, procédure dans le README et CI mise à jour.
+
+Node 22.24.0, pnpm 10.28.0, installation figée, typecheck, build, cinq tests et parcours serveur réussis. Chromium local a aussi vérifié six renvois anonymes, deux refus de session et sept réponses synthétiques. Aucun jeton réel. Aucune publication. Vérifier la CI de la nouvelle tête et intégrer la dernière version de #217 avant revue finale. Le tableau reste privé. En exploitation, le serveur utilise `MIMT_API_URL` et les droits de l’API relèvent de `CATALOG_ADMIN_USER_IDS`.
+
 ## 15 décembre 2026 UTC — Dépendances et artefacts du portail
 
 Branche `codex/mimt-deps-20261215` sur [#217](https://github.com/takatakca/mimtcaapp/pull/217) à `fd5341c09c9425681a2b6bb13a064a858fca59ef`. Les manifestes pnpm, le verrou, les tests et la configuration Vite changent. [Bilan des versions, tests et risques résiduels](runbooks/mimt-dependances.md). CI de #217 en cours lors de la préparation, à relire sur chaque tête. Les versions publiques restent à vérifier dans #128. Aucun déploiement ni signature.

@@ -1,3 +1,7 @@
+## 15 décembre 2026 UTC — Santé du tableau de bord interne
+
+Aucune mise en production du tableau de bord. Le dernier contrôle de `main` donne `31d97be625747a37a0e8b5f159f791a1f22f57d9`. Les mesures publiques de 05 h 19, 05 h 24 et 05 h 34 UTC concordent pour les trois services. La perte de réponses vers 05 h 16 reste à expliquer. Examiner les déclencheurs Coolify sur push avant toute fusion. Le contrôle interne de Santé ne remplace pas les manifestes publics ni les essais de téléphonie.
+
 ## 15 décembre 2026 UTC — Dépendances et artefacts du portail
 
 Aucune modification de production. Après une intégration autorisée, reconstruire les images et le portail avec le verrou figé. Vérifier l’absence de fichiers `.map` dans `apps/webphone/dist` et de commentaires `sourceMappingURL` dans les JS. Contrôler séparément les versions en ligne selon [le guide](runbooks/mimt-reprise-web.md).
