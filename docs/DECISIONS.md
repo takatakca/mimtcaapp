@@ -2,6 +2,8 @@
 
 Pour #128, seul un manifeste antérieur valide, une cible unique, une file sans tâche pour cette application et une dernière lecture inchangée de `main` permettent une demande non forcée. Si la fiche ne fournit aucun identifiant numérique, la ressource et son historique doivent le confirmer avant toute décision. La confirmation publique exige deux réponses HTTP 200 directes. La cadence de 20 secondes sur 120 essais tient compte du build de 38 min 42 s observé le 15 décembre. Aucune relance depuis cette branche de revue.
 
+La correspondance du domaine peut servir à trouver un candidat pour la lecture seule, jamais à autoriser une écriture. Toute page incomplète, erreur enveloppée ou confirmation multiple laisse la reprise non vérifiée.
+
 ## 2026-12-13 • État de la publication MIMT en lecture seule
 
 La vérification de 39995e2 a trouvé trois versions antérieures. Sur la base 7487ef5, le flux manuel mimt-host-status.yml est limité à main. Il affiche pour chaque domaine MIMT jusqu’à trois états d’hébergement, la correspondance de version et le type de déclenchement. Le script scripts/deploy/host-status.mjs ne divulgue ni identifiant d’application, ni journal, ni configuration. Cinq essais locaux sans réseau. Confirmer ensuite les versions publiques avec verify-live-shas.yml. Aucun redéploiement ni envoi Play par ce flux. Signé par OpenAI Codex.

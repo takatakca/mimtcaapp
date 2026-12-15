@@ -13,6 +13,19 @@ const validId = value => typeof value === "number"
   : typeof value === "string" && /^[1-9][0-9]*$/.test(value);
 const unverified = reason => ({ state: "UNVERIFIED", reason });
 
+// Only a complete page can authorize a request. Unknown wrappers, pagination
+// markers and error payloads with an empty data array are ambiguous.
+function completeQueue(body, rows) {
+  if (!rows) return false;
+  if (Array.isArray(body) || Object.keys(body).every(k => /^\d+$/.test(k))) return true;
+  const key = Array.isArray(body.data) ? "data" : "deployments";
+  const allowed = [key, "total", "count", "current_page", "last_page", "next_page_url", "prev_page_url"];
+  return Object.keys(body).every(k => allowed.includes(k)) &&
+    ["count", "total"].every(k => !(k in body) || body[k] === rows.length) &&
+    ["current_page", "last_page"].every(k => !(k in body) || body[k] === 1) &&
+    body.next_page_url == null && body.prev_page_url == null;
+}
+
 // GET /deployments lists current work. A name, a UUID alias or a short SHA cannot
 // establish which revision is building. Ambiguity must never authorize another build.
 export function classifyActiveDeployments(body, application, expectedSha) {
@@ -20,11 +33,7 @@ export function classifyActiveDeployments(body, application, expectedSha) {
     return unverified("missing_expected_sha_or_application_id");
   }
   const rows = deploymentList(body);
-  if (!rows || (!Array.isArray(body) && (
-    ("data" in body && "deployments" in body) ||
-    (("data" in body || "deployments" in body) && Object.keys(body).some(k => /^\d+$/.test(k))) ||
-    body.next_page_url || body.total > rows.length
-  ))) return unverified("unrecognized_deployments_response");
+  if (!completeQueue(body, rows)) return unverified("unrecognized_deployments_response");
 
   const active = [];
   for (const row of rows) {
@@ -54,7 +63,7 @@ export async function queueRecoveryIfSafe({ body, application, expectedSha, stil
   if (!validUuid(application.uuid)) return unverified("invalid_target");
   if (await stillCurrent() !== true) return { state: "SUPERSEDED" };
   const response = await enqueue({ applicationUuid: application.uuid, force: false });
-  const accepted = Array.isArray(response?.deployments) && response.deployments.some(item =>
+  const accepted = Array.isArray(response?.deployments) && response.deployments.length === 1 && response.deployments.every(item =>
     item?.resource_uuid === application.uuid &&
     typeof item.deployment_uuid === "string" && item.deployment_uuid.trim().length > 0);
   return accepted ? { state: "RECOVERY_QUEUED" } : unverified("coolify_queue_ack_missing");

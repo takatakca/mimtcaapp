@@ -216,3 +216,16 @@ test("missing, duplicate or conflicting resource evidence never enables recovery
   await refuse([{ ...deployment, application_name: "other" }]);
   await refuse([{ ...deployment, status: "finished" }]);
 });
+
+test("empty data with errors or uncertain pagination cannot authorize a build", async () => {
+  for (const extra of [{ error: "private" }, { ok: false }, { total: "unknown" }, { count: 1 }, { current_page: 2 },
+    { last_page: 3 }, { prev_page_url: "previous" }, { meta: { has_more: true } }, { links: { next: "next" } }]) {
+    await refuse({ data: [], ...extra });
+  }
+  assert.equal(classify({ data: [], total: 0, current_page: 1, last_page: 1, next_page_url: null }).state, "NO_ACTIVE_DEPLOYMENT");
+});
+
+test("extra deployment records do not confirm a single recovery acknowledgment", async () => {
+  const result = await decide([], { enqueue: () => ({ deployments: [...ack.deployments, { resource_uuid: "other" }] }) });
+  assert.equal(result.result.state, "UNVERIFIED");
+});

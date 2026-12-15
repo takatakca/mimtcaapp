@@ -1,5 +1,7 @@
 # Vérifier la publication et diagnostiquer la reprise de mimt.ca
 
+Le second relevé, à 05 h 19 min 08 s, 05 h 24 min 09 s et 05 h 34 min 08 s UTC, donne quatre réponses HTTP 200 aux trois instants et les révisions de `31d97be6`. Le contrôle sur un autre réseau et la corrélation avec les métriques d’hébergement restent nécessaires.
+
 ## Incident #128, 15 décembre 2026 UTC
 
 La version attendue est le commit [31d97be625747a37a0e8b5f159f791a1f22f57d9](https://github.com/takatakca/mimtcaapp/commit/31d97be625747a37a0e8b5f159f791a1f22f57d9). Le correctif de cette branche reste à intégrer et n’a provoqué aucune publication.
