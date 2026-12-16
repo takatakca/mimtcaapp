@@ -24,6 +24,7 @@ export function RootHtml({ lang, children }: { lang: "fr-CA" | "en-CA"; children
       <head>
         {/* Marks JS as available before first paint, so scroll-reveal never hides content without JS. */}
         <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js')" }} />
+        <meta name="facebook-domain-verification" content="vl2v1jsz1d7cpls3q2xmt0yylhg0bd" />
         {ADSENSE_CLIENT ? <meta name="google-adsense-account" content={ADSENSE_CLIENT} /> : null}
         {/* Consent Mode defaults, then AdSense / GA4 / Google Ads (lib/tags.ts). */}
         <script dangerouslySetInnerHTML={{ __html: tagBootstrap(TAGS) }} />
