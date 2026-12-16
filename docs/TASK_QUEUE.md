@@ -1,3 +1,9 @@
+## 15 décembre 2026 UTC — Dépendances et artefacts du portail
+
+1. Relire les conclusions CI, PostgreSQL et Mobile sur le commit de revue. Intégrer après #217 et refaire les contrôles sur la base définitive.
+2. Traiter les avis Expo auprès des dépendances parentes, revérifier les liens entrants et les sept cibles. Confirmer la réception sur appareils physiques avant toute soumission.
+3. Relire le dernier état de #128 avant toute publication et contrôler les artefacts réellement servis.
+
 ## 15 décembre 2026 UTC — Reprise de la vitrine et preuves de publication
 
 1. Vérifier la CI de `codex/mimt-recovery-sha-20261215` après corroboration de l’identifiant numérique par les trois entrées de l’historique Coolify. Confirmer le mode de reconstruction API avant fusion.

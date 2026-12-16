@@ -1,3 +1,7 @@
+## 15 décembre 2026 UTC — Dépendances et artefacts du portail
+
+Aucune modification de production. Après une intégration autorisée, reconstruire les images et le portail avec le verrou figé. Vérifier l’absence de fichiers `.map` dans `apps/webphone/dist` et de commentaires `sourceMappingURL` dans les JS. Contrôler séparément les versions en ligne selon [le guide](runbooks/mimt-reprise-web.md).
+
 ## 15 décembre 2026 UTC — Reprise de la vitrine et preuves de publication
 
 [Procédure en vigueur sur cette branche](runbooks/mimt-reprise-web.md). Coolify sert les deux sites. La CI de `31d97be6` a réussi, la confirmation [49427777596](https://github.com/takatakca/mimtcaapp/actions/runs/49427777596) a expiré avant la fin du build. Le workflow manuel traite seulement l’API. Coolify indique également un déclenchement API par push sur ce SHA. Vérifier les deux mécanismes avant fusion. Les anciennes références FTPS sont historiques.

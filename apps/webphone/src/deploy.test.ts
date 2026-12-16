@@ -2,7 +2,7 @@
 // Apache config (public/.htaccess) and the release manifest that the deploy workflow verifies.
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { releaseCommit } from "../vite.config";
+import config, { releaseCommit } from "../vite.config";
 
 const htaccess = readFileSync(new URL("../public/.htaccess", import.meta.url), "utf8");
 const csp = (htaccess.match(/Header always set Content-Security-Policy "([^"]+)"/) ?? [])[1] ?? "";
@@ -100,4 +100,8 @@ describe("mimt-release.json commit", () => {
   it("falls back to the local git revision (or 'unknown'), never an empty string", () => {
     expect(releaseCommit({})).toMatch(/^([0-9a-f]{40}|unknown)$/);
   });
+});
+
+it("does not bundle source maps with the public webphone", () => {
+  expect(config.build?.sourcemap).toBe(false);
 });
