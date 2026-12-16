@@ -1,3 +1,29 @@
+## 2026-12-16 12:16 HNE — reprise GPT-6.2, publication vitrine en cours
+
+État relu sur GitHub et dans la fiche maître Drive avant intervention. Main courant : `656534ddef04be94fb14b7974157ffb784a0c9d1`; CI main #49840641043 SUCCESS. #218 est fusionnée; #221 est documentaire; #222 ajoute une seule balise meta non visuelle dans `apps/web/lib/root-layout.tsx`. Le compare `83f14ec7663d...` → main compte 3 commits et seulement deux chemins modifiés : cette balise (+1) et le document Play; aucun fichier de prix, API ou application modifié dans ce delta. Aucun prix n'a été modifié.
+
+PREUVE LIVE / ÉTAT PENDANT :
+- Auto deploy website #49841252031, tentative 2, tête 656534dd. `release-candidate` SUCCESS; job `confirm-website` #153612978283 commencé à 16:55:52Z, étape de confirmation publique toujours IN_PROGRESS au dernier relevé. L'étape de récupération est terminée, mais son journal de sortie n'est pas encore disponible; ne pas inférer que la récupération a publié.
+- Verify #49849339223, terminé à 16:41:47Z : échec strict 1/3. mimt.ca HTTP 200 sert 83f14ec7663d...; app.mimt.ca HTTP 200 sert 3d7222d351b5...; api.mimt.ca/readyz HTTP 200 sert 83f14ec7663d; /healthz PASS. Les trois SHA ne sont pas 656534dd.
+- Uptime #49849343599 SUCCESS : mimt.ca, app.mimt.ca et api.mimt.ca UP; services down = 0. Uptime ne prouve pas le SHA.
+- Accès direct externe de cet environnement : lecteur Web inaccessible et curl a échoué à résoudre les trois hôtes (HTTP 000, DNS exit 6); cela n'est pas une preuve de panne. Utiliser les journaux GitHub Actions comme preuve publique primaire.
+- Le delta de code depuis 83f14ec7 ne touche que la vitrine par une balise meta; aucun redéploiement API/app ne doit être déclenché pour forcer artificiellement un SHA commun. La vérification globale 3/3 reste en échec tant que chaque surface ne sert pas le SHA complet attendu; le statut de chaque composant doit rester distinct.
+
+AUTRES CHANTIERS :
+- PR #223 OPEN/DRAFT, tête 75dd1d4c, CI #49850004260 SUCCESS. Mobile #49850004159 encore IN_PROGRESS; un job companion Amazon a échoué sur un ANR du launcher Android, avant l'étape d'indicatif. Le diff inclut un fichier compilé `scripts/smoke/__pycache__/android-welcome.cpython-313.pyc` à retirer avant fusion. Aucun changement apporté à cette PR.
+- PR #220 demeure OPEN/DRAFT et owner-gated; aucune lecture/écriture de configuration ou de secrets OIDC, aucune attestation inventée.
+- Élément carte réseau mimt.ca en attente chez Claude : non touché.
+
+GARDES :
+Aucun merge, déploiement manuel, redémarrage, rollback, appel réel, SMS, courriel, achat, paiement, annulation, reset, déconnexion, modification de données métier, prix ou secret. Aucun geste Matt/propriétaire n'est simulé.
+
+PROCHAINE ACTION :
+Attendre la conclusion de la confirmation déjà en cours #49841252031; lire son journal terminal et vérifier que mimt.ca sert le manifeste SHA complet 656534dd et le contenu français attendu. Ensuite actualiser l'état des trois surfaces sans redéployer API/app; conserver #128 ouvert pour les gestes Matt/propriétaire (OIDC, Twilio/855, SMTP, sauvegarde hors hôte, signatures/appareils et conformité).
+
+Signé : OpenAI ChatGPT GPT-6.2 — suivi technique MIMT, 2026-12-16 12:16 HNE.
+
+---
+
 ## 15 décembre 2026 UTC — Dépendances et artefacts du portail
 
 Branche `codex/mimt-deps-20261215` sur [#217](https://github.com/takatakca/mimtcaapp/pull/217) à `fd5341c09c9425681a2b6bb13a064a858fca59ef`. Les manifestes pnpm, le verrou, les tests et la configuration Vite changent. [Bilan des versions, tests et risques résiduels](runbooks/mimt-dependances.md). CI de #217 en cours lors de la préparation, à relire sur chaque tête. Les versions publiques restent à vérifier dans #128. Aucun déploiement ni signature.
