@@ -73,6 +73,7 @@ test("download prompt: mobile sheet waits for half of the page, exit intent is t
 });
 
 test("plan card prices and limits come from PLANS", () => {
+  assert.equal(PLANS.free.monthlyPriceCents, 0, "the Free plan remains genuinely free");
   for (const code of Object.keys(PLANS) as PlanCode[]) {
     const p = PLANS[code];
     for (const lang of ["fr", "en"] as const) {
