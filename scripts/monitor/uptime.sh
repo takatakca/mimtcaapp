@@ -16,16 +16,42 @@ get() { curl -fsS --connect-timeout 10 --max-time 20 -H "Cache-Control: no-cache
 check_site() { get "https://mimt.ca/?uptime=$RANDOM" >/dev/null && [[ "$(get "https://mimt.ca/ads.txt?uptime=$RANDOM")" == "$ADS_LINE" ]]; }
 # Count matches so grep drains the response. An early exit can give curl SIGPIPE under pipefail.
 check_app() { get "https://app.mimt.ca/?uptime=$RANDOM" | grep -ic "MIMT" >/dev/null; }
+# Keep route evidence separate, even if the first request fails. Never log response bodies.
+probe_api() {
+  local route="$1" predicate="$2" response rc code body
+  response=$(curl -sS --connect-timeout 10 --max-time 20 -H "Cache-Control: no-cache" \
+    -w '\n%{http_code}' "https://api.mimt.ca/$route" 2>/dev/null)
+  rc=$?
+  code="${response##*$'\n'}"
+  if [[ "$response" != *$'\n'* || ! "$code" =~ ^[0-9]{3}$ ]]; then code=000; fi
+  if (( rc != 0 )); then
+    printf 'FAIL api.mimt.ca/%s HTTP %s curl_exit=%s (transport; response not validated)\n' "$route" "$code" "$rc"
+    return 1
+  fi
+  if [[ "$code" != 200 ]]; then
+    printf 'FAIL api.mimt.ca/%s HTTP %s (expected 200; response not validated)\n' "$route" "$code"
+    return 1
+  fi
+  body="${response%$'\n'*}"
+  if ! jq -e -s "length == 1 and (.[0] | $predicate)" <<< "$body" >/dev/null 2>&1; then
+    printf 'FAIL api.mimt.ca/%s HTTP %s (invalid or unexpected readiness/health response)\n' "$route" "$code"
+    return 1
+  fi
+  printf 'PASS api.mimt.ca/%s HTTP %s (response validated)\n' "$route" "$code"
+}
+
 check_api() {
-  get https://api.mimt.ca/healthz | jq -e '.ok == true' >/dev/null &&
-    get https://api.mimt.ca/readyz | jq -e '.ok == true and .db == "up" and .schema == "current"' >/dev/null
+  local failed=0
+  probe_api healthz '.ok == true' || failed=1
+  probe_api readyz '.ok == true and .db == "up" and .schema == "current"' || failed=1
+  return "$failed"
 }
 
 # name|function|what is checked
 SERVICES=(
   "mimt.ca|check_site|https://mimt.ca/ répond et ads.txt contient la ligne AdSense exacte"
   "app.mimt.ca|check_app|https://app.mimt.ca/ répond"
-  "api.mimt.ca|check_api|https://api.mimt.ca/healthz et /readyz (base de données en ligne)"
+  "api.mimt.ca|check_api|GET /healthz et /readyz séparés; disponibilité DB et schéma attendus sur /readyz, non confirmés si ce contrôle échoue"
 )
 
 run_check() {
@@ -70,8 +96,8 @@ for entry in "${SERVICES[@]}"; do
     gh issue create --label incident --title "Panne: $name" \
       --body "**$name est en panne** depuis $now (après $ATTEMPTS essais à ${PAUSE} s d'intervalle).
 
-Vérifié : $what.
-Exécution : $run_url
+Contrôle attendu : $what.
+Résultats mesurés dans les journaux de l'exécution : $run_url
 
 Cette fiche se ferme toute seule quand le service répond de nouveau." >/dev/null && echo "      issue opened" || {
       echo "::error::Unable to open outage issue for $name." >&2
