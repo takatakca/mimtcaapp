@@ -1,3 +1,7 @@
+## 2026-12-17 • Claude (session 013t9Luz) • domaines injoignables, moniteur réparé en PR
+
+Tâche : revérifier le direct. Dernier commit principal : `8167f76`. Constat : mimt.ca, app.mimt.ca et api.mimt.ca injoignables depuis GitHub (Verify 49996653227 / 49996879805, « Network or TLS request failed ») depuis ~02:55 UTC ; dernier 3/3 prouvé le 15 déc. (`31d97be6`). Cause moniteur muet : `scripts/monitor/uptime.sh` en mode 100644 depuis le port #225, d'où exit 126 ; correctif PR #228 (CI verte, à fusionner). Accès requis (noms seulement) : console Coolify de vps1, DNS et certificats des trois domaines. Action exacte : fusionner #228, relancer Uptime, rétablir les domaines, relancer Verify. Aucun redéploiement, courriel, achat, compte, déconnexion ni reset.
+
 ## 15 décembre 2026 UTC — Dépendances et artefacts du portail
 
 Branche `codex/mimt-deps-20261215` sur [#217](https://github.com/takatakca/mimtcaapp/pull/217) à `fd5341c09c9425681a2b6bb13a064a858fca59ef`. Les manifestes pnpm, le verrou, les tests et la configuration Vite changent. [Bilan des versions, tests et risques résiduels](runbooks/mimt-dependances.md). CI de #217 en cours lors de la préparation, à relire sur chaque tête. Les versions publiques restent à vérifier dans #128. Aucun déploiement ni signature.

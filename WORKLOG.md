@@ -1,3 +1,5 @@
+2026-12-17 | claude (MIMT, session 013t9Luz) | claude/finalisation-179713902611340 | blocked: hôte/DNS/TLS (propriétaire) | Les trois domaines injoignables depuis GitHub depuis ~02:55 UTC (Verify 49996653227 et 49996879805 UNVERIFIED) ; le moniteur Uptime ne l'a pas signalé car uptime.sh avait perdu son bit exécutable (PR #228, CI verte) | Matt : fusionner #228, relancer Uptime, vérifier Coolify/vps1, DNS, TLS, puis Verify.
+
 2026-12-17 | claude (MIMT, session 013t9Luz) | claude/fix-uptime-exec-bit-20261217 → PR | PR ouverte | Uptime en échec (exit 126, « Permission denied ») : le port #225 de #208 a fait passer scripts/monitor/uptime.sh de 100755 à 100644 ; bit restauré + garde CI | Fusionner après CI ; puis relancer Uptime. Aussi : mimt.ca, app et api injoignables depuis GitHub à 06:59 UTC (Verify 49996653227, « Network or TLS request failed ») : hôte/DNS/TLS, propriétaire.
 
 2026-12-15 | OpenAI Codex | codex/mimt-deps-20261215 | done • branche de revue | 46 → 8 alertes pnpm, aucune critique, cartes de source désactivées, 1 339 tests PostgreSQL, 32 parcours Chromium et deux exports Expo réussis | Vérifier CI et traiter les huit avis mobiles avant publication.
