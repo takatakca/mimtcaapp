@@ -48,6 +48,10 @@ jobs:
           for file in AGENTS.md WORKLOG.md docs/PROJECT_STATUS.md docs/TASK_QUEUE.md docs/AGENT_HANDOFF.md docs/DEPLOYMENT.md docs/DECISIONS.md; do
             test -s "$file"
           done
+          # Workflows call these scripts directly: a lost executable bit ends the run with exit 126 (Uptime, 2026-12-17).
+          for script in scripts/monitor/uptime.sh scripts/db/test-postgres.sh; do
+            test -x "$script" || { echo "::error::$script must be executable (git update-index --chmod=+x)"; exit 1; }
+          done
           grep -Fq 'release-candidate:' .github/workflows/auto-deploy-website.yml
           grep -Fq 'id: release-gate' .github/workflows/auto-deploy-website.yml
           grep -Fq 'mimt-release.json' .github/workflows/auto-deploy-website.yml
