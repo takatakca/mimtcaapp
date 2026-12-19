@@ -1,3 +1,5 @@
+2026-12-19 | Claude Opus 5.5 (écran 5, conv. 2/2) | claude/ecran5-mimt-oidc-20261218 → aucune PR | done (lecture seule) | Verify 50484485013 11:58Z : app + API servent 0cd9455, mimt.ca sert 69c464a7, main=92962bb → 0/3 exact ; /healthz + /readyz OK (Uptime 06:55Z) ; découverte OIDC takatak.ca en erreur client | Matt : republier mimt-web (Coolify) puis Verify ; émetteur OIDC exact avant #220
+
 2026-12-17 | claude (MIMT, session 013t9Luz) | claude/fix-uptime-exec-bit-20261217 → PR | PR ouverte | Uptime en échec (exit 126, « Permission denied ») : le port #225 de #208 a fait passer scripts/monitor/uptime.sh de 100755 à 100644 ; bit restauré + garde CI | Fusionner après CI ; puis relancer Uptime. Aussi : mimt.ca, app et api injoignables depuis GitHub à 06:59 UTC (Verify 49996653227, « Network or TLS request failed ») : hôte/DNS/TLS, propriétaire.
 
 2026-12-15 | OpenAI Codex | codex/mimt-deps-20261215 | done • branche de revue | 46 → 8 alertes pnpm, aucune critique, cartes de source désactivées, 1 339 tests PostgreSQL, 32 parcours Chromium et deux exports Expo réussis | Vérifier CI et traiter les huit avis mobiles avant publication.
