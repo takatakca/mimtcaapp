@@ -11,6 +11,16 @@ Signé : OpenAI ChatGPT GPT-6.2 — 2026-12-16.
 
 ---
 
+## 15 décembre 2026 UTC — Santé du tableau de bord interne
+
+La branche `codex/mimt-dashboard-readiness-20261215` part de [#218](https://github.com/takatakca/mimtcaapp/pull/218), dernier commit de cette base vérifié sur GitHub `49bde352deea4682216a11ff2765ae83aac97e8b` (CI 49470800070 réussie). `apps/dashboard/app/sante/page.tsx` vérifie d’abord le droit d’accès. `lib/readiness.ts` refuse les réponses ambiguës et ne conserve aucun texte brut. Tests dans `apps/dashboard/test/`, procédure dans le README et CI mise à jour.
+
+Node 22.24.0, pnpm 10.28.0, installation figée, typecheck, build, cinq tests et parcours serveur réussis. Chromium local a aussi vérifié six renvois anonymes, deux refus de session et sept réponses synthétiques. Aucun jeton réel. Aucune publication. Vérifier la CI de la nouvelle tête et intégrer la dernière version de #217 avant revue finale. Le tableau reste privé. En exploitation, le serveur utilise `MIMT_API_URL` et les droits de l’API relèvent de `CATALOG_ADMIN_USER_IDS`.
+
+## Compléments historiques conservés de la branche #219
+
+Base publiée `31d97be625747a37a0e8b5f159f791a1f22f57d9`, CI [49427347247](https://github.com/takatakca/mimtcaapp/actions/runs/49427347247) réussie. Sur `codex/mimt-recovery-sha-20261215`, voir [le diagnostic et les commandes](runbooks/mimt-reprise-web.md). Scripts de reprise, preuve API, workflows CI, site et API, instructions de publication mis à jour. 76 tests de scripts, 32 scénarios Chromium et 1 339 tests API sous PostgreSQL 17 réussis localement. Aucune publication. Vérifier les contrôles au SHA de revue, puis l’identité numérique exposée par Coolify avant intégration.
+
 ## 19 décembre 2026 HNE — Réservations sur conflit, Codex
 
 [PR #231](https://github.com/takatakca/mimtcaapp/pull/231) — Le sélecteur web distingue recherche et libération. Le retour vérifie la réservation par GET avant de proposer le lien vers l’application. Tests Chromium FR/EN dans public-forms.spec.ts. Ne pas cumuler les changements API de #232.

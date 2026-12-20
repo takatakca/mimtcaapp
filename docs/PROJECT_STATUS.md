@@ -11,6 +11,14 @@ Signé : OpenAI ChatGPT GPT-6.2 — 2026-12-16.
 
 ---
 
+## 15 décembre 2026 UTC — Santé du tableau de bord interne
+
+La page Santé pouvait afficher « EN LIGNE » pour un objet JSON vide et reproduire les diagnostics de l’API. Le correctif est en revue. Le rendu local et les contrôles d’accès passent. La préproduction avec un rôle personnel réel, le SSO et la surveillance indépendante restent à valider.
+
+## Compléments historiques conservés de la branche #219
+
+[#128](https://github.com/takatakca/mimtcaapp/issues/128) reste ouvert. Sur `31d97be6`, CI verte, confirmation automatique échouée. Lecture directe conforme à 05 h 11 UTC, délais expirés à 05 h 16, nouvelle lecture conforme à 05 h 19. [Détails et limites](runbooks/mimt-reprise-web.md). Le lancement télécom reste bloqué.
+
 ## 19 décembre 2026 HNE — Réservations, Codex
 
 [PR #231](https://github.com/takatakca/mimtcaapp/pull/231) — API adf03019 vérifiée sur PostgreSQL 17, 1 354 tests sans omission. Versions observées à 22 h 09 HNE, vitrine 69c464a7, application et API 0cd94551. À 22 h 08, recherche publique 514 vide et 12 résultats distincts pour le 438. Aucun numéro réservé.
