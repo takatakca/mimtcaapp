@@ -1,6 +1,39 @@
+## 2026-12-16 — Affichage public du forfait gratuit : correction en brouillon, aucune publication
+
+Le contrôle de la vitrine a révélé des montants publics numériques pour le forfait Gratuit : page /forfaits (via `price()`), FAQ FR/EN, `llms.txt`, JSON-LD (Offer à 0.00) et texte source des cartes OG. La branche `codex/mimt-no-public-zero-price-20261216` prépare uniquement le libellé « Gratuit / Free » et la mention « avec publicités / with ads ». Les valeurs de `PLANS`, les prix payants, taxes et calculs ne changent pas. Le forfait reste réellement gratuit; aucun tarif client payant n'est modifié.
+
+**Blocages avant fusion/publication :**
+- Les PNG `apps/web/public/og/plans-fr.png` et `plans-en.png` sont des artefacts commités et doivent être régénérés à partir de `apps/web/scripts/og-cards.mjs`; ils n'ont pas encore été remplacés dans cette branche.
+- La modification des cartes de prix/FAQ est visible. Brouillon seulement; Matt doit approuver explicitement chaque élément visuel avant fusion et toute publication. Aucun déploiement, merge ou prix modifié.
+- CI doit être relue sur la tête finale. Ne pas confondre le code source OG modifié avec les PNG publics déjà commités.
+
+Signé : OpenAI ChatGPT GPT-6.2 — 2026-12-16.
+
+---
+
+## 15 décembre 2026 UTC — Santé du tableau de bord interne
+
+La branche `codex/mimt-dashboard-readiness-20261215` part de [#218](https://github.com/takatakca/mimtcaapp/pull/218), dernier commit de cette base vérifié sur GitHub `49bde352deea4682216a11ff2765ae83aac97e8b` (CI 49470800070 réussie). `apps/dashboard/app/sante/page.tsx` vérifie d’abord le droit d’accès. `lib/readiness.ts` refuse les réponses ambiguës et ne conserve aucun texte brut. Tests dans `apps/dashboard/test/`, procédure dans le README et CI mise à jour.
+
+Node 22.24.0, pnpm 10.28.0, installation figée, typecheck, build, cinq tests et parcours serveur réussis. Chromium local a aussi vérifié six renvois anonymes, deux refus de session et sept réponses synthétiques. Aucun jeton réel. Aucune publication. Vérifier la CI de la nouvelle tête et intégrer la dernière version de #217 avant revue finale. Le tableau reste privé. En exploitation, le serveur utilise `MIMT_API_URL` et les droits de l’API relèvent de `CATALOG_ADMIN_USER_IDS`.
+
+## Compléments historiques conservés de la branche #219
+
+Base publiée `31d97be625747a37a0e8b5f159f791a1f22f57d9`, CI [49427347247](https://github.com/takatakca/mimtcaapp/actions/runs/49427347247) réussie. Sur `codex/mimt-recovery-sha-20261215`, voir [le diagnostic et les commandes](runbooks/mimt-reprise-web.md). Scripts de reprise, preuve API, workflows CI, site et API, instructions de publication mis à jour. 76 tests de scripts, 32 scénarios Chromium et 1 339 tests API sous PostgreSQL 17 réussis localement. Aucune publication. Vérifier les contrôles au SHA de revue, puis l’identité numérique exposée par Coolify avant intégration.
+
+## 19 décembre 2026 HNE — Réservations sur conflit, Codex
+
+[PR #231](https://github.com/takatakca/mimtcaapp/pull/231) — Le sélecteur web distingue recherche et libération. Le retour vérifie la réservation par GET avant de proposer le lien vers l’application. Tests Chromium FR/EN dans public-forms.spec.ts. Ne pas cumuler les changements API de #232.
+
+Base `92962bbdf0124f02933e5a91f249e886aefefddc`, branche `codex/mimt-reservations-20261219`. Correctif privé vérifié par empreinte et appliqué aux dépôts numberHolds, à la route numberPicker et aux deux suites Vitest. Un refus 409 de B doit conserver A et son échéance. Cas supplémentaires avec deux connexions, conflit entre visiteurs et échec SQL à la réinsertion. La clé reste liée à l’IP et au processus. Aucun changement de fournisseur, de schéma ou de paiement. Vérifier CI, Chromium et PostgreSQL 17 sur le commit candidat. Seule une base jetable convient à TEST_DATABASE_URL. Aucune publication. Suivi dans [#128](https://github.com/takatakca/mimtcaapp/issues/128).
+
 ## 15 décembre 2026 UTC — Dépendances et artefacts du portail
 
 Branche `codex/mimt-deps-20261215` sur [#217](https://github.com/takatakca/mimtcaapp/pull/217) à `fd5341c09c9425681a2b6bb13a064a858fca59ef`. Les manifestes pnpm, le verrou, les tests et la configuration Vite changent. [Bilan des versions, tests et risques résiduels](runbooks/mimt-dependances.md). CI de #217 en cours lors de la préparation, à relire sur chaque tête. Les versions publiques restent à vérifier dans #128. Aucun déploiement ni signature.
+
+## 19 décembre 2026 HNE — Restauration synthétique, Codex
+
+Branche `codex/mimt-restore-holds-20261219`, base `92962bbd`. Les trois scripts de l’exercice et [le guide](MIMT-BACKUPS.md) couvrent maintenant les empreintes et l’unicité des numéros. Syntaxe bash vérifiée. Attendre le job Backup restore drill sur la PR. DRILL_DATABASE_URL vise uniquement le PostgreSQL 17 jetable de CI. Aucun secret de sauvegarde requis.
 
 ## 15 décembre 2026 UTC — Reprise de la vitrine et preuves de publication
 

@@ -1,6 +1,37 @@
+## 2026-12-16 — Affichage public du forfait gratuit : correction en brouillon, aucune publication
+
+Le contrôle de la vitrine a révélé des montants publics numériques pour le forfait Gratuit : page /forfaits (via `price()`), FAQ FR/EN, `llms.txt`, JSON-LD (Offer à 0.00) et texte source des cartes OG. La branche `codex/mimt-no-public-zero-price-20261216` prépare uniquement le libellé « Gratuit / Free » et la mention « avec publicités / with ads ». Les valeurs de `PLANS`, les prix payants, taxes et calculs ne changent pas. Le forfait reste réellement gratuit; aucun tarif client payant n'est modifié.
+
+**Blocages avant fusion/publication :**
+- Les PNG `apps/web/public/og/plans-fr.png` et `plans-en.png` sont des artefacts commités et doivent être régénérés à partir de `apps/web/scripts/og-cards.mjs`; ils n'ont pas encore été remplacés dans cette branche.
+- La modification des cartes de prix/FAQ est visible. Brouillon seulement; Matt doit approuver explicitement chaque élément visuel avant fusion et toute publication. Aucun déploiement, merge ou prix modifié.
+- CI doit être relue sur la tête finale. Ne pas confondre le code source OG modifié avec les PNG publics déjà commités.
+
+Signé : OpenAI ChatGPT GPT-6.2 — 2026-12-16.
+
+---
+
+## 15 décembre 2026 UTC — Santé du tableau de bord interne
+
+La page Santé pouvait afficher « EN LIGNE » pour un objet JSON vide et reproduire les diagnostics de l’API. Le correctif est en revue. Le rendu local et les contrôles d’accès passent. La préproduction avec un rôle personnel réel, le SSO et la surveillance indépendante restent à valider.
+
+## Compléments historiques conservés de la branche #219
+
+[#128](https://github.com/takatakca/mimtcaapp/issues/128) reste ouvert. Sur `31d97be6`, CI verte, confirmation automatique échouée. Lecture directe conforme à 05 h 11 UTC, délais expirés à 05 h 16, nouvelle lecture conforme à 05 h 19. [Détails et limites](runbooks/mimt-reprise-web.md). Le lancement télécom reste bloqué.
+
+## 19 décembre 2026 HNE — Réservations, Codex
+
+[PR #231](https://github.com/takatakca/mimtcaapp/pull/231) — API adf03019 vérifiée sur PostgreSQL 17, 1 354 tests sans omission. Versions observées à 22 h 09 HNE, vitrine 69c464a7, application et API 0cd94551. À 22 h 08, recherche publique 514 vide et 12 résultats distincts pour le 438. Aucun numéro réservé.
+
+[Uptime à 21 h](https://github.com/takatakca/mimtcaapp/actions/runs/50567847455) confirme la disponibilité des trois services et HTTP 200 sur healthz et readyz. Le [contrôle des versions](https://github.com/takatakca/mimtcaapp/actions/runs/50489856544) de 7 h 54 indiquait 0/3 sur 92962bbd. Le correctif de réservation est isolé pour revue. Aucun déploiement, aucune certification télécom.
+
 ## 15 décembre 2026 UTC — Dépendances et artefacts du portail
 
 Le verrou de revue résout 38 des 46 alertes de l’audit initial. Les 2 hautes et 6 modérées restantes appartiennent à la chaîne mobile. Le portail de revue ne produit plus de cartes de source publiques. [Résultats locaux et limites](runbooks/mimt-dependances.md).
+
+## 19 décembre 2026 HNE — Exercice de restauration, Codex
+
+Le candidat [de restauration](MIMT-BACKUPS.md) qualifie le jeu synthétique. Une restauration hors hôte d’une copie réelle demeure à prouver. Aucun effet en production.
 
 ## 15 décembre 2026 UTC — Reprise de la vitrine et preuves de publication
 

@@ -1,8 +1,47 @@
+## 2026-12-16 — Affichage public du forfait gratuit : correction en brouillon, aucune publication
+
+Le contrôle de la vitrine a révélé des montants publics numériques pour le forfait Gratuit : page /forfaits (via `price()`), FAQ FR/EN, `llms.txt`, JSON-LD (Offer à 0.00) et texte source des cartes OG. La branche `codex/mimt-no-public-zero-price-20261216` prépare uniquement le libellé « Gratuit / Free » et la mention « avec publicités / with ads ». Les valeurs de `PLANS`, les prix payants, taxes et calculs ne changent pas. Le forfait reste réellement gratuit; aucun tarif client payant n'est modifié.
+
+**Blocages avant fusion/publication :**
+- Les PNG `apps/web/public/og/plans-fr.png` et `plans-en.png` sont des artefacts commités et doivent être régénérés à partir de `apps/web/scripts/og-cards.mjs`; ils n'ont pas encore été remplacés dans cette branche.
+- La modification des cartes de prix/FAQ est visible. Brouillon seulement; Matt doit approuver explicitement chaque élément visuel avant fusion et toute publication. Aucun déploiement, merge ou prix modifié.
+- CI doit être relue sur la tête finale. Ne pas confondre le code source OG modifié avec les PNG publics déjà commités.
+
+Signé : OpenAI ChatGPT GPT-6.2 — 2026-12-16.
+
+---
+
+## Prochaines étapes — branche de correction du 0 $ public
+1. Exécuter CI complète sur la tête finale de la branche; corriger les régressions sans toucher aux prix.
+2. Régénérer et remplacer les PNG OG plans-fr/plans-en à partir du script modifié; vérifier dimensions et contenu.
+3. Obtenir l'approbation explicite de Matt pour chaque changement visuel (carte prix, FAQ, carte OG). Ne pas fusionner ni publier avant ces accords.
+4. Après approbation seulement, relire main/CI et préparer une publication autorisée; vérifier que le prix réel Gratuit et tous les prix payants restent inchangés.
+
+---
+
+## 15 décembre 2026 UTC — Santé du tableau de bord interne
+
+Vérifier la CI du correctif de Santé après #217 et #218. Rejouer les commandes du [guide](../apps/dashboard/README.md). En préproduction privée, confirmer les rôles, la révocation de session et le comportement si la route antifraude échoue. Planifier le SSO avant toute extension d’accès.
+
+## Compléments historiques conservés de la branche #219
+
+1. Vérifier la CI de `codex/mimt-recovery-sha-20261215` et la présence de l’identifiant numérique dans la source Coolify autorisée.
+
+## 19 décembre 2026 HNE — P0 réservations, Codex
+
+[PR #231](https://github.com/takatakca/mimtcaapp/pull/231) — Rejouer les quatre jobs après la modification web. Contrôler le retour au premier choix, les refus 409, la lecture indisponible et l’expiration.
+
+Sur le brouillon `codex/mimt-reservations-20261219`, valider le typage, les tests API sans omission sous PostgreSQL 17 et les parcours Chromium. Vérifier en recette avec deux visiteurs que le conflit laisse le premier choix intact. Conserver le gel de production et le suivi [#128](https://github.com/takatakca/mimtcaapp/issues/128).
+
 ## 15 décembre 2026 UTC — Dépendances et artefacts du portail
 
 1. Relire les conclusions CI, PostgreSQL et Mobile sur le commit de revue. Intégrer après #217 et refaire les contrôles sur la base définitive.
 2. Traiter les avis Expo auprès des dépendances parentes, revérifier les liens entrants et les sept cibles. Confirmer la réception sur appareils physiques avant toute soumission.
 3. Relire le dernier état de #128 avant toute publication et contrôler les artefacts réellement servis.
+
+## 19 décembre 2026 HNE — P0 restauration, Codex
+
+Vérifier sur le brouillon de restauration le rejet des cinq copies altérées et le succès de l’archive témoin. L’opérateur doit ensuite documenter séparément la fraîcheur et la relecture d’une copie réelle hors hôte. Voir [le guide](MIMT-BACKUPS.md).
 
 ## 15 décembre 2026 UTC — Reprise de la vitrine et preuves de publication
 

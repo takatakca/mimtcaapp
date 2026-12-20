@@ -1,3 +1,24 @@
+## 2026-12-16 — Affichage public du forfait gratuit : correction en brouillon, aucune publication
+
+Le contrôle de la vitrine a révélé des montants publics numériques pour le forfait Gratuit : page /forfaits (via `price()`), FAQ FR/EN, `llms.txt`, JSON-LD (Offer à 0.00) et texte source des cartes OG. La branche `codex/mimt-no-public-zero-price-20261216` prépare uniquement le libellé « Gratuit / Free » et la mention « avec publicités / with ads ». Les valeurs de `PLANS`, les prix payants, taxes et calculs ne changent pas. Le forfait reste réellement gratuit; aucun tarif client payant n'est modifié.
+
+**Blocages avant fusion/publication :**
+- Les PNG `apps/web/public/og/plans-fr.png` et `plans-en.png` sont des artefacts commités et doivent être régénérés à partir de `apps/web/scripts/og-cards.mjs`; ils n'ont pas encore été remplacés dans cette branche.
+- La modification des cartes de prix/FAQ est visible. Brouillon seulement; Matt doit approuver explicitement chaque élément visuel avant fusion et toute publication. Aucun déploiement, merge ou prix modifié.
+- CI doit être relue sur la tête finale. Ne pas confondre le code source OG modifié avec les PNG publics déjà commités.
+
+Signé : OpenAI ChatGPT GPT-6.2 — 2026-12-16.
+
+---
+
+## 15 décembre 2026 UTC — Santé du tableau de bord interne
+
+Séparer la disponibilité API/base de données des preuves de version et de fonctionnement télécom. Afficher un état inconnu si la réponse est ambiguë. Lire les données publiques sans identifiant après vérification des droits du personnel. Conserver les diagnostics techniques hors du HTML et tester la page construite avec une API locale.
+
+## Compléments historiques conservés de la branche #219
+
+Pour #128, seul un manifeste antérieur valide, une cible unique, une file sans tâche pour cette application et une dernière lecture inchangée de `main` permettent une demande non forcée. La confirmation publique exige deux réponses HTTP 200 directes. La cadence de 20 secondes sur 120 essais tient compte du build de 38 min 42 s observé le 15 décembre. Aucune relance depuis cette branche de revue.
+
 ## 15 décembre 2026 UTC — Dépendances et artefacts du portail
 
 Utiliser Vitest 4.1.12 et le couple compatible WebSocket 8.23.2 / Fastify WebSocket 11.3.8. Conserver les assertions d’authentification. Éviter les substitutions ESM ou de version majeure incompatibles avec Expo. La livraison du portail exclut les cartes de source du répertoire statique.

@@ -30,8 +30,8 @@ const CARDS = {
     en: ["Your number.", "Anywhere.", "A Canadian number in an app: calls and texts over Wi‑Fi, on your phone and computer."],
   },
   plans: {
-    fr: ["Forfaits clairs.", "Dès 0 $.", "Gratuit, Verrouillage du numéro, Premium et Affaires. Toutes les limites affichées."],
-    en: ["Clear plans.", "From $0.", "Free, Number Lock, Premium and Business. Every limit shown up front."],
+    fr: ["Forfaits clairs.", "Forfait gratuit.", "Gratuit, Verrouillage du numéro, Premium et Affaires. Toutes les limites affichées."],
+    en: ["Clear plans.", "Free plan.", "Free, Number Lock, Premium and Business. Every limit shown up front."],
   },
   business: {
     fr: ["Téléphonie d'affaires.", "Sans matériel.", "Postes, accueil bilingue, réceptionniste IA, fériés du Québec. Prix par ligne."],

@@ -1735,6 +1735,7 @@ html[data-sheet] .mobile-cta {
   color: var(--white);
   font-variant-numeric: tabular-nums;
 }
+.picker__change,
 .picker__release {
   display: block;
   margin-top: 12px;
