@@ -204,4 +204,3 @@ describe("TAKATAK endpoint origins", () => {
     await expect(f.exchange()).resolves.toMatchObject({ globalUserId: "gu_edge" });
   });
 });
-
