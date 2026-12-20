@@ -19,7 +19,15 @@ export const LIVE_HOLD_STATES: ReadonlySet<NumberHoldStatus> = new Set(["held", 
 
 export interface NumberHoldRepository {
   /** Expires stale live holds on this number, then takes a new one. Null when someone else holds it. */
-  create(h: { e164: string; tokenHash: string; ipHash: string; expiresAt: Date; now: Date }): Promise<NumberHoldRow | null>;
+  create(h: {
+    e164: string;
+    tokenHash: string;
+    ipHash: string;
+    expiresAt: Date;
+    now: Date;
+    /** Atomically replace other live held rows for this visitor only on success. Never replace checkout. */
+    replaceHeld?: boolean;
+  }): Promise<NumberHoldRow | null>;
   get(id: string): Promise<NumberHoldRow | null>;
   /** Numbers among `e164s` with a live, unexpired hold. */
   liveHeld(e164s: readonly string[], now: Date): Promise<Set<string>>;

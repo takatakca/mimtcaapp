@@ -1,3 +1,9 @@
+## 19 décembre 2026 HNE — P0 réservations, Codex
+
+[PR #231](https://github.com/takatakca/mimtcaapp/pull/231) — Rejouer les quatre jobs après la modification web. Contrôler le retour au premier choix, les refus 409, la lecture indisponible et l’expiration.
+
+Sur le brouillon `codex/mimt-reservations-20261219`, valider le typage, les tests API sans omission sous PostgreSQL 17 et les parcours Chromium. Vérifier en recette avec deux visiteurs que le conflit laisse le premier choix intact. Conserver le gel de production et le suivi [#128](https://github.com/takatakca/mimtcaapp/issues/128).
+
 ## 15 décembre 2026 UTC — Dépendances et artefacts du portail
 
 1. Relire les conclusions CI, PostgreSQL et Mobile sur le commit de revue. Intégrer après #217 et refaire les contrôles sur la base définitive.

@@ -295,6 +295,76 @@ for (const lang of ["fr", "en"] as const) {
     });
   }
 
+  test(`replacement ${lang} — preserve the original choice on conflict and verify it before handoff`, async ({ page, context }) => {
+    await serveExport(context, []);
+    const root = origin + "/v1/public/numbers/";
+    const a = "+15145550101", b = "+14385550102";
+    const first = { id: "a1234567-1234-4abc-8def-123456789abc", e164: a, status: "held", expiresAt: new Date(Date.now() + 590_000).toISOString() };
+    const second = { ...first, id: "b1234567-1234-4abc-8def-123456789abc", e164: b };
+    let attempts = 0;
+    const calls: string[] = [];
+    await context.route(root + "search?*", (route) => {
+      const code = new URL(route.request().url()).searchParams.get("areaCode");
+      return route.fulfill({ json: { areaCodes: [code], numbers: [{ e164: code === "514" ? a : b }] } });
+    });
+    await context.route(root + "holds", (route) => {
+      const e164 = route.request().postDataJSON().e164;
+      calls.push("pick " + e164);
+      if (e164 === b && ++attempts === 1) return route.fulfill({ status: 409, json: { error: "number_held" } });
+      return route.fulfill({ status: 201, json: e164 === a ? { ...first, token: "A".repeat(32) } : { ...second, token: "B".repeat(32) } });
+    });
+    let reads = 0;
+    await context.route(root + "holds/*", (route) => {
+      const req = route.request();
+      calls.push(req.method());
+      if (req.method() !== "GET" || req.url() !== root + "holds/" + first.id || req.headers()["x-hold-token"] !== "A".repeat(32)) {
+        return route.fulfill({ status: 400, json: {} });
+      }
+      reads++;
+      if (reads === 1) return route.fulfill({ status: 503, json: {} });
+      if (reads === 2) return route.fulfill({ json: second });
+      if (reads === 4) return route.fulfill({ json: { ...first, status: "expired" } });
+      return route.fulfill({ json: first });
+    });
+    await page.addInitScript(() => {
+      localStorage.setItem("mimt.promo.v1", new Date().toISOString());
+      localStorage.setItem("mimt-ads-consent", "denied");
+    });
+    await page.goto(origin + (fr ? "/?plan=premium#numero" : "/en/?plan=premium#numero"));
+    const picker = page.locator("#numero");
+    const change = picker.getByRole("button", { name: fr ? "Choisir un autre numéro" : "Pick another number", exact: true });
+    const resume = picker.getByRole("button", { name: fr ? /^Revenir au / : /^Return to / });
+    const go = picker.locator(".picker__go");
+    const choose = async (area: string) => {
+      await picker.getByRole("button", { name: area, exact: true }).click();
+      await picker.locator(".picker__item").click();
+    };
+    await expect(picker.getByRole("status")).toContainText("Premium");
+    await choose("514");
+    const linkA = `https://app.mimt.ca/numero#hold=${first.id}&t=${"A".repeat(32)}&plan=premium`;
+    await expect(go).toHaveAttribute("href", linkA);
+    await change.click();
+    await choose("438");
+    await expect(picker.locator(".picker__status--error")).toContainText(fr ? "pris" : "taken");
+    for (let i = 0; i < 2; i++) {
+      await resume.click();
+      await expect(picker.locator(".picker__status--error")).toContainText(fr ? "Impossible" : "Could not");
+      await expect(go).toHaveCount(0);
+    }
+    await resume.click();
+    await expect(go).toHaveAttribute("href", linkA);
+    await change.click();
+    await resume.click();
+    await expect(picker.locator(".picker__status--error")).toContainText(fr ? "plus disponible" : "no longer available");
+    await expect(resume).toHaveCount(0);
+    await expect(go).toHaveCount(0);
+    await choose("514");
+    await change.click();
+    await choose("438");
+    await expect(go).toHaveAttribute("href", `https://app.mimt.ca/numero#hold=${second.id}&t=${"B".repeat(32)}&plan=premium`);
+    expect(calls).toEqual(["pick " + a, "pick " + b, "GET", "GET", "GET", "GET", "pick " + a, "pick " + b]);
+  });
+
   test(`number hold ${lang} — reject proxy errors, unusable holds and duplicate submissions`, async ({ page, context }) => {
     await serveExport(context, []);
     const errors: string[] = [];
