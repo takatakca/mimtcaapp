@@ -74,12 +74,17 @@ export function accessibilityHtmlErrors(html) {
 
 function declarations(body) {
   const values = new Map();
+  const importantProperties = new Set();
   for (const declaration of body.split(";")) {
     const colon = declaration.indexOf(":");
     if (colon < 0) continue;
     const property = declaration.slice(0, colon).trim().toLowerCase();
+    if (!property) continue;
     const value = declaration.slice(colon + 1).trim().toLowerCase();
-    if (property) values.set(property, value.replace(/\s*!important\s*$/, "").trim());
+    const important = /\s*!important\s*$/.test(value);
+    if (!important && importantProperties.has(property)) continue;
+    if (important) importantProperties.add(property);
+    values.set(property, value.replace(/\s*!important\s*$/, "").trim());
   }
   return values;
 }
@@ -112,7 +117,8 @@ function topLevelRules(source) {
     }
     if (depth !== 0) break;
     if (header && !header.startsWith("@")) {
-      rules.push({ selectors: header.split(",").map((s) => s.trim()), declarations: declarations(source.slice(open + 1, close - 1)) });
+      const body = source.slice(open + 1, close - 1);
+      rules.push({ selectors: header.split(",").map((s) => s.trim()), body, declarations: declarations(body) });
     }
     cursor = close;
   }
@@ -216,12 +222,17 @@ export function accessibilityCssErrors(css) {
     errors.push("a :focus rule must not suppress an outline that can also apply to keyboard-visible focus");
   }
 
-  const skipFocus = rules.find((rule) => rule.selectors.some((selector) =>
-    [".skip-link:focus", ".skip-link:focus-visible"].includes(selector),
-  ));
-  const skipTop = Number.parseFloat(skipFocus?.declarations.get("top") ?? "");
-  if (!skipFocus || !Number.isFinite(skipTop) || skipTop <= 0 ||
-      skipFocus.declarations.get("display") === "none" || skipFocus.declarations.get("visibility") === "hidden") {
+  // Both focus selectors match keyboard focus and have the same specificity.
+  // Resolve their declarations in source order before checking the final position.
+  const skipFocus = declarations(rules
+    .filter((rule) => rule.selectors.some((selector) =>
+      [".skip-link:focus", ".skip-link:focus-visible"].includes(selector),
+    ))
+    .map((rule) => rule.body)
+    .join(";"));
+  const skipTop = Number.parseFloat(skipFocus.get("top") ?? "");
+  if (!Number.isFinite(skipTop) || skipTop <= 0 ||
+      skipFocus.get("display") === "none" || skipFocus.get("visibility") === "hidden") {
     errors.push("skip link must be moved into view and remain visible when focused");
   }
 

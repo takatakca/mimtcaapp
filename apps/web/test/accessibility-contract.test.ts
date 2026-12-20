@@ -150,3 +150,22 @@ test("rejects a real-looking skip link pointing elsewhere while a separate ancho
   );
   assert.ok(accessibilityHtmlErrors(html).some((error) => error.includes("real <a.skip-link")));
 });
+
+test("rejects a later rule that moves the focused skip link out of view or hides it", () => {
+  const moved = validCss + "\n.skip-link:focus-visible { top: -60px; }";
+  const hidden = validCss + "\n.skip-link:focus { visibility: hidden; }";
+  for (const css of [moved, hidden]) {
+    assert.ok(accessibilityCssErrors(css).some((error) => error.includes("moved into view")));
+  }
+});
+
+test("uses the effective skip-link focus declarations across rules", () => {
+  const split = validCss.replace(
+    ".skip-link:focus { top: 12px; }",
+    ".skip-link:focus { color: white; } .skip-link:focus-visible { top: 12px; }",
+  );
+  const important = validCss.replace("top: 12px", "top: 12px !important") +
+    "\n.skip-link:focus-visible { top: -60px; }";
+  assert.deepEqual(accessibilityCssErrors(split), []);
+  assert.deepEqual(accessibilityCssErrors(important), []);
+});
