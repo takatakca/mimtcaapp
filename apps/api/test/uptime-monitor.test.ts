@@ -21,11 +21,20 @@ const curl = [
   '      *) echo "MIMT" ;;',
   '    esac ;;',
   '  *"/ads.txt"*) echo "google.com, pub-4518068873401341, DIRECT, f08c47fec0942fa0" ;;',
-  '  *"/healthz"*) echo \'{"ok":true}\' ;;',
+  '  *"/healthz"*)',
+  '    case "$MOCK_HEALTH" in',
+  '      http503) printf "private_fixture_body\\n503" ;;',
+  '      dns) printf "\\n000"; exit 6 ;;',
+  '      truncated) printf \'{"ok":true}\\n200\'; exit 18 ;;',
+  '      redirect) printf \'{"ok":true}\\n302\' ;;',
+  '      multiple) printf \'{"ok":false}\\n{"ok":true}\\n200\' ;;',
+  '      *) printf \'{"ok":true}\\n200\' ;;',
+  '    esac ;;',
   '  *"/readyz"*)',
-  '    if [[ "$MOCK_SCHEMA_OUTDATED" == "1" ]]; then echo \'{"ok":true,"db":"up","schema":"outdated"}\';',
-  '    elif [[ "$MOCK_DOWN_API" == "1" ]]; then exit 22;',
-  '    else echo \'{"ok":true,"db":"up","schema":"current"}\'; fi ;;',
+  '    if [[ "$MOCK_SCHEMA_OUTDATED" == "1" ]]; then printf \'{"ok":true,"db":"up","schema":"outdated"}\\n200\';',
+  '    elif [[ "$MOCK_DOWN_API" == "1" ]]; then printf "private_fixture_body\\n503";',
+  '    elif [[ "$MOCK_INVALID_READY" == "1" ]]; then printf "private_fixture_body\\n200";',
+  '    else printf \'{"ok":true,"db":"up","schema":"current"}\\n200\'; fi ;;',
   '  *) echo "MIMT" ;;',
   'esac',
 ].join("\n");
@@ -83,6 +92,34 @@ describe("uptime monitoring with hermetic curl / GitHub fakes", () => {
     expect(result.status).toBe(0);
     expect(result.stdout).toContain("DOWN  api.mimt.ca");
     expect(result.stdout).toContain("services down: 1");
+  });
+  it.each([
+    ["http503", "HTTP 503"],
+    ["dns", "HTTP 000 curl_exit=6"],
+    ["truncated", "HTTP 200 curl_exit=18"],
+    ["redirect", "HTTP 302"],
+    ["multiple", "invalid or unexpected"],
+  ])("probes readiness even if health fails (%s)", (mode, reason) => {
+    const result = monitor({ DRY_RUN: "1", MOCK_HEALTH: mode });
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain("FAIL api.mimt.ca/healthz HTTP");
+    expect(result.stdout).toContain(reason);
+    expect(result.stdout).toContain("PASS api.mimt.ca/readyz HTTP 200");
+    expect(result.stdout).toContain("services down: 1");
+    expect(result.stdout + result.stderr).not.toContain("private_fixture_body");
+  });
+  it("reports readiness HTTP 503 separately without printing its body", () => {
+    const result = monitor({ DRY_RUN: "1", MOCK_DOWN_API: "1" });
+    expect(result.stdout).toContain("PASS api.mimt.ca/healthz HTTP 200");
+    expect(result.stdout).toContain("FAIL api.mimt.ca/readyz HTTP 503");
+    expect(result.stdout + result.stderr).not.toContain("private_fixture_body");
+    expect(result.stdout).not.toContain("base de données en ligne");
+  });
+  it("rejects malformed readiness JSON without exposing its body", () => {
+    const result = monitor({ DRY_RUN: "1", MOCK_INVALID_READY: "1" });
+    expect(result.stdout).toContain("FAIL api.mimt.ca/readyz HTTP 200");
+    expect(result.stdout).toContain("services down: 1");
+    expect(result.stdout + result.stderr).not.toContain("private_fixture_body");
   });
   it("keeps successful outage notification green", () => {
     const result = monitor({ MOCK_DOWN_API: "1" });
