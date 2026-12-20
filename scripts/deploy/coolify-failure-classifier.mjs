@@ -218,7 +218,7 @@ async function auditCancellationEvidence(endpoint, token, deploymentIds, request
     const currentPage = body?.current_page;
     const lastPage = body?.last_page;
     if (!rows || rows.length > pageSize || (currentPage !== undefined && currentPage !== page) ||
-        (lastPage !== undefined && (!Number.isSafeInteger(lastPage) || lastPage < 1))) {
+        (lastPage !== undefined && (!Number.isSafeInteger(lastPage) || lastPage < page))) {
       return finish("invalid-response");
     }
     scanned += rows.length;
@@ -228,8 +228,11 @@ async function auditCancellationEvidence(endpoint, token, deploymentIds, request
     }
     // A match can precede other target events. Use the provider's page bounds
     // and construct the next GET on the configured origin.
-    const atEnd = lastPage !== undefined ? page >= lastPage
+    const atEnd = lastPage !== undefined ? page === lastPage
       : total !== null ? scanned >= total : rows.length < pageSize;
+    if (total !== null && (scanned > total || atEnd !== (scanned === total))) {
+      return finish("invalid-response");
+    }
     if (atEnd) return finish(undefined, true);
     if (rows.length === 0) return finish("invalid-response");
   }

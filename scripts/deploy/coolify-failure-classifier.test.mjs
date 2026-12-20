@@ -340,6 +340,41 @@ test("does not count a repeat of a previous cancellation page", async () => {
   assert.equal(web.audit_events.matched_events.length, 1);
 });
 
+test("does not report a complete scan when the terminal page falls short of its total", async () => {
+  const pages = [
+    { body: { current_page: 1, per_page: 2, last_page: 2, total: 4,
+      data: [auditEvent("deployment-first"), auditEvent("unrelated-deployment")] } },
+    { body: { current_page: 2, per_page: 2, last_page: 2, total: 4,
+      data: [auditEvent("deployment-second", true)] } },
+  ];
+  const { env, request, requested } = auditPaginationFixture(pages);
+  const [web] = await inspectFailures(env, request);
+  assert.deepEqual(requested, [1, 2]);
+  assert.equal(web.audit_events.status, "invalid-response");
+  assert.equal(web.audit_events.scan_complete, false);
+  assert.equal(web.audit_events.scanned_events, 3);
+  assert.equal(web.audit_events.total_events, 4);
+  assert.deepEqual(web.audit_events.matched_events.map(event => event.event),
+    ["api.deployment.cancelled", "ui.deployment.cancelled"]);
+  assert.doesNotMatch(JSON.stringify(web),
+    /PRIVATE-OPERATOR|PRIVATE-METADATA|PAGE_TOKEN_SENTINEL|deployment-first|deployment-second/);
+});
+
+test("does not report a complete scan after the last page moves behind the requested page", async () => {
+  const pages = [
+    { body: { current_page: 1, per_page: 2, last_page: 2, total: 3,
+      data: [auditEvent("deployment-first"), auditEvent("unrelated-deployment")] } },
+    { body: { current_page: 2, per_page: 2, last_page: 1, total: 2, data: [] } },
+  ];
+  const { env, request, requested } = auditPaginationFixture(pages);
+  const [web] = await inspectFailures(env, request);
+  assert.deepEqual(requested, [1, 2]);
+  assert.equal(web.audit_events.status, "invalid-response");
+  assert.equal(web.audit_events.scan_complete, false);
+  assert.equal(web.audit_events.scanned_events, 2);
+  assert.equal(web.audit_events.matched_events.length, 1);
+});
+
 test("audit correlation reports permission denial without leaking the response body", async () => {
   const ids = ["web-123", "app-123", "api-123"];
   const request = async (url, options) => {
