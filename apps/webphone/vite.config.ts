@@ -37,7 +37,8 @@ export default defineConfig({
   preview: { port: 4174 },
   build: {
     outDir: "dist",
-    sourcemap: true,
+    // Static hosting publishes every file in dist, including hidden source maps.
+    sourcemap: false,
     chunkSizeWarningLimit: 900,
     rollupOptions: {
       output: { manualChunks: { twilio: ["@twilio/voice-sdk"], react: ["react", "react-dom", "react-router"] } },

@@ -30,13 +30,17 @@ jobs:
       - name: Verify production API release gates with hermetic HTTP fakes
         run: node --test scripts/deploy/verify-api-production.test.mjs
       - name: Verify Coolify deployment response compatibility
-        run: node --test scripts/deploy/coolify-deployments.test.mjs scripts/deploy/host-status.test.mjs
+        run: node --test scripts/deploy/coolify-deployments.test.mjs scripts/deploy/host-status.test.mjs scripts/deploy/recover-mimt-web.test.mjs scripts/deploy/confirm-release.test.mjs
       - name: Verify all three live release SHA checks with hermetic HTTP fakes
-        run: node --test scripts/deploy/verify-live-surfaces.test.mjs
+        run: node --test scripts/deploy/verify-live-surfaces.test.mjs scripts/deploy/public-status-snapshot.test.mjs
       - name: Check MIMT off-host backup safeguards with hermetic fakes
         run: bash scripts/db/test-backup-mimt.sh
       - run: pnpm typecheck
       - run: pnpm test
+      - name: Build and verify the staff dashboard with a local API fixture
+        run: |
+          pnpm --filter @mimt/dashboard build
+          pnpm --filter @mimt/dashboard test:smoke
       - run: pnpm --filter @mimt/web build
       - run: pnpm --filter @mimt/webphone build
       - name: Preserve deploy safety and project handoff contract
@@ -45,6 +49,10 @@ jobs:
           set -euo pipefail
           for file in AGENTS.md WORKLOG.md docs/PROJECT_STATUS.md docs/TASK_QUEUE.md docs/AGENT_HANDOFF.md docs/DEPLOYMENT.md docs/DECISIONS.md; do
             test -s "$file"
+          done
+          # Workflows call these scripts directly: a lost executable bit ends the run with exit 126 (Uptime, 2026-12-17).
+          for script in scripts/monitor/uptime.sh scripts/db/test-postgres.sh; do
+            test -x "$script" || { echo "::error::$script must be executable (git update-index --chmod=+x)"; exit 1; }
           done
           grep -Fq 'release-candidate:' .github/workflows/auto-deploy-website.yml
           grep -Fq 'id: release-gate' .github/workflows/auto-deploy-website.yml

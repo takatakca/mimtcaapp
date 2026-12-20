@@ -34,3 +34,19 @@ pnpm --filter @mimt/dashboard dev
 
 Any Node host (Coolify, Vercel…). Set `MIMT_API_URL`. `next build` / `next start`.
 Keep it behind staff-only access: the app is only as safe as the token in the cookie.
+
+## Interpréter et tester la page Santé
+
+L’accès à `/v1/admin/fraud` doit être confirmé avant la lecture publique et sans jeton de `/readyz`. « EN LIGNE » exige une réponse JSON directe HTTP 200, `ok: true`, `db: "up"`, `schema: "current"`, sans erreur ni migrations signalées. Un refus explicite du service donne « INDISPONIBLE ». Tout résultat ambigu donne « NON VÉRIFIÉ ». Le texte brut des diagnostics ne doit pas apparaître à l’écran. Une panne de la route antifraude peut empêcher le rendu de la page entière. Surveiller aussi les services depuis un réseau indépendant.
+
+Cet indicateur ne valide pas la version publiée, les fournisseurs, les appels, les SMS ni la facturation.
+
+Depuis la racine, avec Node 22 à jour et les dépendances du verrou, exécuter les essais de contrat et le parcours HTTP sur deux serveurs locaux. Aucune session réelle ni aucun secret ne sont requis.
+
+```bash
+pnpm --filter @mimt/dashboard test
+pnpm --filter @mimt/dashboard build
+pnpm --filter @mimt/dashboard test:smoke
+```
+
+La CI vérifie les six pages protégées sans session, les refus 401 et 403 et sept réponses de disponibilité. Conserver le tableau de bord dans un réseau réservé au personnel et prévoir le remplacement de la saisie manuelle du jeton par le SSO.

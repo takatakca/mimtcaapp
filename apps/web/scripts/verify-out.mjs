@@ -141,7 +141,7 @@ for (const [path, lang] of [["forfaits/index.html", "fr"], ["en/plans/index.html
   if (!existsSync(f)) continue;
   const html = readFileSync(f, "utf8").replace(/&nbsp;|\u00a0|\u202f/g, " ");
   for (const p of Object.values(PLANS)) {
-    const amount = formatCad(p.monthlyPriceCents, lang).replace(/\u00a0|\u202f/g, " ");
+    const amount = (p.monthlyPriceCents === 0 ? (lang === "fr" ? "Gratuit" : "Free") : formatCad(p.monthlyPriceCents, lang)).replace(/\u00a0|\u202f/g, " ");
     if (!html.includes(amount)) fail(`/${path}: price ${amount} of ${p.code} not shown`);
   }
 }
