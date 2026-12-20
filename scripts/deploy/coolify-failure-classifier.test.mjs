@@ -227,6 +227,119 @@ test("audit correlation matches cancelled deployment UUIDs and compares token ID
   assert.ok(calls.some(call => call.url.includes("/api/v1/audit-events?")));
 });
 
+function auditPaginationFixture(pages) {
+  const ids = ["web-123", "app-123", "api-123"];
+  const domains = ["mimt.ca", "app.mimt.ca", "api.mimt.ca"];
+  const targets = ["deployment-first", "deployment-second"];
+  const requested = [];
+  const request = async (url, options) => {
+    const parsed = new URL(url);
+    assert.equal(parsed.origin, "https://coolify.invalid");
+    assert.equal(options.method, "GET");
+    assert.equal(options.redirect, "error");
+    const app = ids.findIndex(id => parsed.pathname === "/api/v1/applications/" + id);
+    if (app >= 0) return response({
+      uuid: ids[app], git_repository: "takatakca/mimtcaapp", git_branch: "main",
+      fqdn: "https://" + domains[app], status: "running:healthy",
+    });
+    const deployments = ids.findIndex(id => parsed.pathname === "/api/v1/deployments/applications/" + id);
+    if (deployments >= 0) return response(deployments === 0 ? targets.map(id => ({
+      status: "cancelled", is_api: true, deployment_uuid: id,
+    })) : [{ status: "finished", commit: old }]);
+    if (targets.some(id => parsed.pathname === "/api/v1/deployments/" + id)) return response({ logs: "" });
+    if (["/api/v1/deployments", "/api/v1/servers"].includes(parsed.pathname)) return response([]);
+    assert.equal(parsed.pathname, "/api/v1/audit-events");
+    assert.equal(parsed.searchParams.get("per_page"), "100");
+    assert.equal(parsed.searchParams.get("action"), "cancelled");
+    assert.equal(parsed.searchParams.get("source"), "all");
+    const page = Number(parsed.searchParams.get("page"));
+    requested.push(page);
+    const fixture = pages[page - 1];
+    assert.ok(fixture, "audit requested an unexpected page");
+    return response(fixture.body, fixture.status);
+  };
+  const env = {
+    GITHUB_REPOSITORY: "takatakca/mimtcaapp",
+    GITHUB_EVENT_NAME: "push",
+    GITHUB_REF: "refs/heads/diag/mimt-coolify-failure-classifier-20261214-gpt56",
+    EXPECTED_MAIN_SHA: sha,
+    COOLIFY_URL: "https://coolify.invalid",
+    COOLIFY_TOKEN: "991|PAGE_TOKEN_SENTINEL",
+    COOLIFY_WEB_UUID: ids[0], COOLIFY_APP_UUID: ids[1], COOLIFY_API_UUID: ids[2],
+  };
+  return { env, request, requested };
+}
+
+function auditEvent(resource_uuid, second = false) {
+  return {
+    resource_uuid, actor_token_id: 991, actor_type: "api_token", action: "cancelled",
+    event: second ? "ui.deployment.cancelled" : "api.deployment.cancelled",
+    source: second ? "ui" : "api", created_at: "2026-12-14T17:34:49Z",
+    actor_name: "PRIVATE-OPERATOR", metadata: { token: "PRIVATE-METADATA" },
+  };
+}
+
+test("reads later cancellation pages after an earlier match and a short provider page", async () => {
+  const pages = [
+    { body: { current_page: 1, per_page: 2, last_page: 2, total: 3,
+      next_page_url: "https://private-url.invalid/do-not-follow",
+      data: [auditEvent("deployment-first"), auditEvent("unrelated-deployment")] } },
+    { body: { current_page: 2, per_page: 2, last_page: 2, total: 3,
+      next_page_url: null, data: [auditEvent("deployment-second", true)] } },
+  ];
+  const { env, request, requested } = auditPaginationFixture(pages);
+  const [web] = await inspectFailures(env, request);
+  assert.deepEqual(requested, [1, 2]);
+  assert.equal(web.audit_events.scanned_events, 3);
+  assert.equal(web.audit_events.scan_complete, true);
+  assert.deepEqual(web.audit_events.matched_events.map(event => event.event),
+    ["api.deployment.cancelled", "ui.deployment.cancelled"]);
+  for (const forbidden of ["private-url.invalid", "deployment-first", "deployment-second",
+    "PRIVATE-OPERATOR", "PRIVATE-METADATA", "PAGE_TOKEN_SENTINEL"]) {
+    assert.equal(JSON.stringify(web).includes(forbidden), false);
+  }
+});
+
+test("the three-page limit is explicit when more cancellation history exists", async () => {
+  const pages = [1, 2, 3].map(page => ({ body: {
+    current_page: page, per_page: 1, last_page: 4, total: 4, data: [auditEvent("unrelated-deployment")],
+  } }));
+  const { env, request, requested } = auditPaginationFixture(pages);
+  const [web] = await inspectFailures(env, request);
+  assert.deepEqual(requested, [1, 2, 3]);
+  assert.equal(web.audit_events.status, "no-matching-event-in-scanned-pages");
+  assert.equal(web.audit_events.scanned_events, 3);
+  assert.equal(web.audit_events.scan_complete, false);
+});
+
+test("keeps earlier sanitized evidence if a later cancellation page is unavailable", async () => {
+  const pages = [
+    { body: { current_page: 1, per_page: 1, total: 3, data: [auditEvent("deployment-first")] } },
+    { status: 403, body: { error: "PRIVATE-DENIAL-DETAIL" } },
+  ];
+  const { env, request, requested } = auditPaginationFixture(pages);
+  const [web] = await inspectFailures(env, request);
+  assert.deepEqual(requested, [1, 2]);
+  assert.equal(web.audit_events.status, "HTTP 403");
+  assert.equal(web.audit_events.scanned_events, 1);
+  assert.equal(web.audit_events.scan_complete, false);
+  assert.equal(web.audit_events.matched_events.length, 1);
+  assert.equal(JSON.stringify(web).includes("PRIVATE-DENIAL-DETAIL"), false);
+});
+
+test("does not count a repeat of a previous cancellation page", async () => {
+  const repeated = { body: {
+    current_page: 1, per_page: 1, last_page: 2, total: 2, data: [auditEvent("deployment-first")],
+  } };
+  const { env, request, requested } = auditPaginationFixture([repeated, repeated]);
+  const [web] = await inspectFailures(env, request);
+  assert.deepEqual(requested, [1, 2]);
+  assert.equal(web.audit_events.status, "invalid-response");
+  assert.equal(web.audit_events.scanned_events, 1);
+  assert.equal(web.audit_events.scan_complete, false);
+  assert.equal(web.audit_events.matched_events.length, 1);
+});
+
 test("audit correlation reports permission denial without leaking the response body", async () => {
   const ids = ["web-123", "app-123", "api-123"];
   const request = async (url, options) => {

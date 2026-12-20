@@ -140,7 +140,7 @@ function normalizeAuditEvents(body) {
     if (Array.isArray(body.data)) return body.data;
     if (Array.isArray(body.events)) return body.events;
   }
-  return [];
+  return null;
 }
 
 function safeAuditEvent(event, currentTokenId) {
@@ -174,13 +174,24 @@ async function auditCancellationEvidence(endpoint, token, deploymentIds, request
   const matches = [];
   let scanned = 0;
   let total = null;
+  const pageSize = 100;
   const maxPages = 3;
+  const finish = (
+    status = matches.length ? "matched" : "no-matching-event-in-scanned-pages",
+    complete = false,
+  ) => ({
+    status,
+    scanned_events: scanned,
+    total_events: total,
+    scan_complete: complete,
+    matched_events: matches.slice(0, 10),
+  });
 
   for (let page = 1; page <= maxPages; page++) {
     let response;
     try {
       response = await request(
-        endpoint.origin + "/api/v1/audit-events?per_page=100&page=" + page + "&action=cancelled&source=all",
+        endpoint.origin + "/api/v1/audit-events?per_page=" + pageSize + "&page=" + page + "&action=cancelled&source=all",
         {
           method: "GET",
           redirect: "error",
@@ -189,35 +200,40 @@ async function auditCancellationEvidence(endpoint, token, deploymentIds, request
         },
       );
     } catch {
-      return { status: "unavailable", scanned_events: scanned, matched_events: [] };
+      return finish("unavailable");
     }
     if (!response.ok) {
       const status = [400, 401, 403, 404, 429, 500, 502, 503, 504].includes(response.status)
         ? "HTTP " + response.status
         : "unavailable";
-      return { status, scanned_events: scanned, matched_events: [] };
+      return finish(status);
     }
     let body;
     try {
       body = await response.json();
     } catch {
-      return { status: "invalid-response", scanned_events: scanned, matched_events: [] };
+      return finish("invalid-response");
     }
     const rows = normalizeAuditEvents(body);
+    const currentPage = body?.current_page;
+    const lastPage = body?.last_page;
+    if (!rows || rows.length > pageSize || (currentPage !== undefined && currentPage !== page) ||
+        (lastPage !== undefined && (!Number.isSafeInteger(lastPage) || lastPage < 1))) {
+      return finish("invalid-response");
+    }
     scanned += rows.length;
     if (Number.isInteger(body?.total) && body.total >= 0 && body.total <= 1000000) total = body.total;
     for (const row of rows) {
       if (targets.has(row?.resource_uuid)) matches.push(safeAuditEvent(row, tokenId));
     }
-    if (matches.length > 0 || rows.length < 100 || (total !== null && page * 100 >= total)) break;
+    // A match can precede other target events. Use the provider's page bounds
+    // and construct the next GET on the configured origin.
+    const atEnd = lastPage !== undefined ? page >= lastPage
+      : total !== null ? scanned >= total : rows.length < pageSize;
+    if (atEnd) return finish(undefined, true);
+    if (rows.length === 0) return finish("invalid-response");
   }
-
-  return {
-    status: matches.length > 0 ? "matched" : "no-matching-event-in-scanned-pages",
-    scanned_events: scanned,
-    total_events: total,
-    matched_events: matches.slice(0, 10),
-  };
+  return finish();
 }
 
 
