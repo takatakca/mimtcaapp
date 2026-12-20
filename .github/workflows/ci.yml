@@ -37,6 +37,10 @@ jobs:
         run: bash scripts/db/test-backup-mimt.sh
       - run: pnpm typecheck
       - run: pnpm test
+      - name: Build and verify the staff dashboard with a local API fixture
+        run: |
+          pnpm --filter @mimt/dashboard build
+          pnpm --filter @mimt/dashboard test:smoke
       - run: pnpm --filter @mimt/web build
       - run: pnpm --filter @mimt/webphone build
       - name: Preserve deploy safety and project handoff contract

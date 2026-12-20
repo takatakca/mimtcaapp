@@ -1,3 +1,4 @@
+2026-12-15 | OpenAI Codex | codex/mimt-dashboard-readiness-20261215 | done • branche de revue | Indicateur strict sans diagnostic brut, cinq tests de contrat et quinze scénarios HTTP locaux | Vérifier la CI de la branche, maintenir l’accès réservé au personnel.
 2026-12-20 | Taktak Codex écran 12 | PR #209 | brouillon | Journaux réconciliés, contrôles de main conservés et 14 tests de statut ajoutés à la commande de vérification. | Vérifier la CI et attendre la décision de publication.
 
 2026-12-19 | Codex | codex/mimt-reservations-20261219 → PR #231 | PR #231 | Sélecteur FR/EN, réservation conservée sur 409, sélection concurrente, rollback PostgreSQL | Vérifier les jobs natifs sur la tête du brouillon avant revue. Aucune publication.
