@@ -16,6 +16,24 @@ const csv = (fallback: string[]) =>
     .optional()
     .transform((v) => (v ? v.split(",").map((s) => s.trim()).filter(Boolean) : fallback));
 
+/**
+ * A bare HTTPS origin, possibly written with a terminating "/", an upper-case host or an explicit
+ * default port, in its canonical form ("https://keys.example/" -> "https://keys.example"). Anything
+ * else (path, http, credentials, query, fragment, not a URL) is returned unchanged so that the
+ * validation below still refuses it with an explicit message.
+ */
+const canonicalOrigin = (value: string): string => {
+  try {
+    const url = new URL(value);
+    if (url.protocol === "https:" && url.pathname === "/" && !url.search && !url.hash && !url.username && !url.password) {
+      return url.origin;
+    }
+  } catch {
+    // Not a URL: left as is for the validation to refuse.
+  }
+  return value;
+};
+
 const EnvSchema = z
   .object({
     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
@@ -71,6 +89,8 @@ const EnvSchema = z
 
     TAKATAK_ISSUER: optional,
     TAKATAK_JWKS_URL: optional,
+    /** Additional HTTPS origins explicitly approved for TAKATAK token/JWKS endpoints (canonical form). */
+    TAKATAK_ALLOWED_ENDPOINT_ORIGINS: csv([]).transform((origins) => origins.map(canonicalOrigin)),
     TAKATAK_CLIENT_ID: optional,
     TAKATAK_CLIENT_SECRET: optional,
     TAKATAK_REDIRECT_URIS: csv([]),
@@ -289,6 +309,36 @@ const EnvSchema = z
       if (env.SMTP_HOST && /[\s/:]/.test(env.SMTP_HOST)) {
         ctx.addIssue({ code: "custom", path: ["SMTP_HOST"], message: "SMTP_HOST must be a bare hostname" });
       }
+    }
+    if (env.TAKATAK_ISSUER) {
+      let valid = false;
+      try {
+        const url = new URL(env.TAKATAK_ISSUER);
+        valid = url.protocol === "https:" && !url.username && !url.password && !url.search && !url.hash;
+      } catch {
+        valid = false;
+      }
+      if (!valid) ctx.addIssue({ code: "custom", path: ["TAKATAK_ISSUER"], message: "TAKATAK_ISSUER must be a clean HTTPS URL" });
+    }
+    if (env.TAKATAK_JWKS_URL) {
+      let valid = false;
+      try {
+        const url = new URL(env.TAKATAK_JWKS_URL);
+        valid = url.protocol === "https:" && !url.username && !url.password && !url.hash;
+      } catch {
+        valid = false;
+      }
+      if (!valid) ctx.addIssue({ code: "custom", path: ["TAKATAK_JWKS_URL"], message: "TAKATAK_JWKS_URL must be an HTTPS URL without credentials or fragment" });
+    }
+    for (const origin of env.TAKATAK_ALLOWED_ENDPOINT_ORIGINS) {
+      let valid = false;
+      try {
+        const url = new URL(origin);
+        valid = url.protocol === "https:" && url.origin === origin && url.pathname === "/" && !url.search && !url.hash && !url.username && !url.password;
+      } catch {
+        valid = false;
+      }
+      if (!valid) ctx.addIssue({ code: "custom", path: ["TAKATAK_ALLOWED_ENDPOINT_ORIGINS"], message: "Use comma-separated bare HTTPS origins only (no path, credentials, query or fragment)" });
     }
     if (env.NODE_ENV !== "production") return;
     if (env.DATABASE_URL) {
