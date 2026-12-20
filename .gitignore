@@ -12,3 +12,7 @@ android/
 coverage/
 .DS_Store
 .claude/worktrees/
+
+# Python bytecode (never commit)
+__pycache__/
+*.pyc
