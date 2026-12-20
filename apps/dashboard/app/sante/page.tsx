@@ -1,39 +1,37 @@
-import { apiGet, apiGetPublic } from "@/lib/api";
+import { apiGet, apiUrl } from "@/lib/api";
+import { readReadiness } from "@/lib/readiness";
 import { fmtDate } from "@/lib/types";
 import type { FraudResponse } from "@/lib/types";
 import { DataTable, KpiCard, PageTitle, Section } from "@/components/ui";
 
-interface Readyz {
-  ok?: boolean;
-  status?: string;
-  schema?: string;
-  [k: string]: unknown;
-}
+const reasons = {
+  database: "Base de données indisponible.",
+  schema: "Schéma de la base de données à vérifier.",
+  service: "L’API indique qu’elle n’est pas prête.",
+};
 
 export default async function SantePage() {
-  const [readyz, fraud] = await Promise.all([
-    apiGetPublic<Readyz>("/readyz").catch((e: Error) => ({ ok: false, error: e.message })),
-    apiGet<FraudResponse>("/v1/admin/fraud?limit=50"),
-  ]);
-  const healthy = (readyz as { ok?: boolean }).ok !== false && (readyz as { error?: string }).error === undefined;
+  // Confirm staff access before requesting or rendering the public status.
+  const fraud = await apiGet<FraudResponse>("/v1/admin/fraud?limit=50");
+  const readiness = await readReadiness(apiUrl());
   return (
     <>
       <PageTitle title="Santé" sub="État de l'API et événements antifraude récents." />
       <div className="kpi-grid">
         <KpiCard
           label="API"
-          value={healthy ? <span className="pill ok">EN LIGNE</span> : <span className="pill bad">HORS LIGNE</span>}
-          hint={(readyz as { schema?: string }).schema ? `schéma : ${(readyz as { schema?: string }).schema}` : undefined}
+          value={readiness.kind === "ready" ? (
+            <span className="pill ok">EN LIGNE</span>
+          ) : readiness.kind === "unavailable" ? (
+            <span className="pill bad">INDISPONIBLE</span>
+          ) : (
+            <span className="pill warn">NON VÉRIFIÉ</span>
+          )}
+          hint={readiness.kind === "ready" ? "Base accessible, schéma à jour." :
+            readiness.kind === "unavailable" ? reasons[readiness.reason] : "Impossible de confirmer la disponibilité de l’API."}
         />
         <KpiCard label="Événements antifraude" value={fraud.events.length} hint="50 derniers" />
       </div>
-      {!healthy ? (
-        <Section title="Détail /readyz">
-          <pre className="card" style={{ maxWidth: "100%", overflow: "auto" }}>
-            {JSON.stringify(readyz, null, 2)}
-          </pre>
-        </Section>
-      ) : null}
       <Section title="Par règle">
         <DataTable
           headers={["Règle", "Nombre"]}

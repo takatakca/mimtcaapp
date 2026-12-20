@@ -21,13 +21,6 @@ export async function apiGet<T>(path: string, init?: { token?: string }): Promis
   return (await res.json()) as T;
 }
 
-/** Public health endpoint: no token needed. */
-export async function apiGetPublic<T>(path: string): Promise<T> {
-  const res = await fetch(`${API_URL}${path}`, { cache: "no-store" });
-  if (!res.ok) throw new Error(`API ${res.status} sur ${path}`);
-  return (await res.json()) as T;
-}
-
 export function apiUrl(): string {
   return API_URL;
 }

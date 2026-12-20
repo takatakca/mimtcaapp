@@ -82,7 +82,7 @@ export function breadcrumbLd(lang: Lang, key: RouteKey): JsonLdObject | null {
   };
 }
 
-/** One Offer per plan. Prices: CAD before taxes, straight from PLANS. */
+/** One Offer per paid plan. The free plan is described in copy, not as a numeric $0 offer. */
 export function planOfferLd(code: PlanCode, lang: Lang): JsonLdObject {
   const fr = lang === "fr";
   const p = PLANS[code];
@@ -125,7 +125,7 @@ export function planOfferLd(code: PlanCode, lang: Lang): JsonLdObject {
 
 export function serviceLd(lang: Lang, line: "mobile" | "business"): JsonLdObject {
   const fr = lang === "fr";
-  const codes: PlanCode[] = line === "mobile" ? ["free", "lock", "premium"] : ["business", "business_pro"];
+  const codes: PlanCode[] = line === "mobile" ? ["lock", "premium"] : ["business", "business_pro"];
   const route = line === "mobile" ? ROUTES.plans[lang] : ROUTES.business[lang];
   return {
     "@type": "Service",
@@ -171,7 +171,7 @@ export function faqPageLd(lang: Lang, items: FaqItem[], page: RouteKey = "help")
  */
 export function softwareApplicationLd(lang: Lang): JsonLdObject {
   const fr = lang === "fr";
-  const codes: PlanCode[] = ["free", "lock", "premium"];
+  const codes: PlanCode[] = ["lock", "premium"];
   return {
     "@type": "SoftwareApplication",
     "@id": `${SITE_URL}/#app`,

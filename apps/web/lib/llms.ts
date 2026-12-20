@@ -10,7 +10,7 @@ const cad = (cents: number) => `CAD ${(cents / 100).toFixed(2)}`;
 function planLine(code: PlanCode): string {
   const p = PLANS[code];
   const c = p.caps;
-  const price = p.monthlyPriceCents === 0 ? "CAD 0 (free, with ads)" : `${cad(p.monthlyPriceCents)}${p.perLine ? " per line" : ""} per month`;
+  const price = p.monthlyPriceCents === 0 ? "Free (with ads)" : `${cad(p.monthlyPriceCents)}${p.perLine ? " per line" : ""} per month`;
   const yearly = p.yearlyPriceCents ? ` or ${cad(p.yearlyPriceCents)} per year` : "";
   const name = p.name.fr === p.name.en ? p.name.fr : `${p.name.fr} / ${p.name.en}`;
   if (!c.hasNumber) {

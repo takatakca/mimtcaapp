@@ -42,7 +42,7 @@ export async function verifyLiveSurfaces(expectedSha, fetchImpl = fetch) {
         signal: AbortSignal.timeout(12_000),
       });
       observedStatus = response.status;
-      if (!response.ok) {
+      if (response.status !== 200) {
         const reason = type !== "manifest" && response.status === 503 ? await apiUnavailableReason(response) : "HTTP " + response.status;
         return { name, ok: false, status: response.status, reason };
       }
@@ -52,13 +52,14 @@ export async function verifyLiveSurfaces(expectedSha, fetchImpl = fetch) {
           ? { name, ok: true, status: response.status, actual: "ok" }
           : { name, ok: false, status: response.status, reason: "API liveness failed" };
       }
+      // Diagnose readiness before the SHA: a stale build must not hide database/schema/provider health.
+      if (type === "api" && (json.ok !== true || json.db !== "up" || json.schema !== "current" || json.twilio !== true || json.stripe !== true)) {
+        return { name, ok: false, status: response.status, reason: "API readiness or providers not healthy" };
+      }
       const actual = type === "manifest" ? safeCommit(json?.commit, 40) : safeCommit(json?.build?.commit, 12);
       if (!actual) return { name, ok: false, status: response.status, reason: "Release commit unavailable or invalid" };
       const matching = type === "manifest" ? actual === expected : actual === expected.slice(0, 12);
       if (!matching) return { name, ok: false, status: response.status, actual, reason: "Stale deployment" };
-      if (type === "api" && (json.ok !== true || json.db !== "up" || json.schema !== "current" || json.twilio !== true || json.stripe !== true)) {
-        return { name, ok: false, status: response.status, actual, reason: "API readiness or providers not healthy" };
-      }
       return { name, ok: true, status: response.status, actual };
     } catch (error) {
       // Never output provider credentials, full response bodies, phone numbers or secrets.

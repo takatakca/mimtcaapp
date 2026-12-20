@@ -61,7 +61,7 @@ export function faqItems(lang: Lang): FaqItem[] {
           id: "gratuit",
           topic: "mobile",
           q: "Le forfait Gratuit est-il vraiment gratuit?",
-          a: `Oui, 0 $ par mois, avec des publicités dans l'app. Il fonctionne entre applications MIMT : textos illimités et ${free.onNetMinutes} minutes d'appels par mois. Il ne comprend pas de numéro de téléphone : pour appeler et texter n'importe quel numéro, choisissez Essentiel (${lock}/mois).`,
+          a: `Oui. Le forfait est gratuit, avec des publicités dans l'app. Il fonctionne entre applications MIMT : textos illimités et ${free.onNetMinutes} minutes d'appels par mois. Il ne comprend pas de numéro de téléphone : pour appeler et texter n'importe quel numéro, choisissez Essentiel (${lock}/mois).`,
         },
         {
           id: "garder-numero",
@@ -205,7 +205,7 @@ export function faqItems(lang: Lang): FaqItem[] {
           id: "gratuit",
           topic: "mobile",
           q: "Is the Free plan really free?",
-          a: `Yes, $0 per month, with in-app ads. It works between MIMT apps: unlimited texts and ${free.onNetMinutes} minutes of calls per month. It does not include a phone number: to call and text any number, choose Essential (${lock}/month).`,
+          a: `Yes. The plan is free, with in-app ads. It works between MIMT apps: unlimited texts and ${free.onNetMinutes} minutes of calls per month. It does not include a phone number: to call and text any number, choose Essential (${lock}/month).`,
         },
         {
           id: "garder-numero",
