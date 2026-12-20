@@ -12,7 +12,7 @@ function fakeFetch(opts = {}) {
     const path = new URL(url).pathname;
     requests.push({ url, path, method: options.method ?? "GET", body: options.body });
     if (opts.temporaryFailure && requests.length === 1) throw new Error("temporary network outage");
-    if (path === "/healthz") return reply(200, { ok: true });
+    if (path === "/healthz") return reply(opts.healthHttp ?? 200, { ok: true });
     if (path === "/readyz") return reply(opts.readyHttp ?? 200, {
       ok: true, db: "up", schema: opts.schema ?? "current", twilio: opts.twilio ?? true, stripe: true,
       build: { commit: opts.commit === undefined ? sha.slice(0, 12) : opts.commit },
@@ -73,4 +73,27 @@ test("temporary network failure may recover within the bounded window", async ()
 
 test("rejects any non-full SHA rather than accepting an arbitrary release label", async () => {
   await assert.rejects(verifyApiRelease({ expectedSha: "c773cfc", attempts: 1 }), /full Git commit SHA/);
+});
+
+test("non-200 success codes cannot certify health or readiness", async () => {
+  for (const status of [201, 202, 206]) {
+    for (const options of [{ healthHttp: status }, { readyHttp: status }]) {
+      const mock = fakeFetch(options);
+      await assert.rejects(check(mock), /API release not verified/);
+      assert.ok(mock.requests.every(r => r.method === "GET"));
+    }
+  }
+});
+
+test("raw transport or JSON errors cannot leak into the release diagnostic", async () => {
+  for (const fetchImpl of [
+    async () => { throw Error("private-host"); },
+    async () => new Response("private-body", { status: 200 }),
+  ]) {
+    await assert.rejects(check({ fetchImpl }), error => {
+      assert.match(error.message, /network or invalid response/);
+      assert.doesNotMatch(error.message, /private-/);
+      return true;
+    });
+  }
 });

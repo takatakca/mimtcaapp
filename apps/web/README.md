@@ -47,9 +47,7 @@ Corps JSON envoyé : `{ form: "waitlist" | "demo" | "contact", locale, fields: {
 
 ## Déploiement
 
-**MochaHost (cPanel)** : `pnpm --filter @mimt/web build`, puis téléverser **le contenu** de `apps/web/out/` dans `public_html/` (FTP ou Gestionnaire de fichiers; compresser en .zip puis « Extraire » est plus rapide). Ajouter `ErrorDocument 404 /404.html` au `.htaccess` si la page 404 n'apparaît pas.
-
-**Coolify** : nouvelle ressource « Static » (ou Nixpacks avec site statique) sur ce dépôt; commande de build `pnpm install --frozen-lockfile && pnpm --filter @mimt/web build`; répertoire publié `apps/web/out`. Définir les variables ci-dessus dans Coolify.
+Coolify construit `main` avec `pnpm install --frozen-lockfile && pnpm --filter @mimt/web build` et sert `apps/web/out`. Renseigner les variables de compilation dans Coolify. Après la CI, vérifier [le manifeste et la page française](../../docs/runbooks/mimt-reprise-web.md).
 
 ## À faire avant le lancement
 
@@ -92,8 +90,7 @@ No secrets: these values are public. The CASL marketing checkbox is optional, un
 
 ## Deploy
 
-- **MochaHost:** build, then upload the **contents** of `apps/web/out/` to `public_html/` (FTP or File Manager; upload a .zip and Extract is fastest). Add `ErrorDocument 404 /404.html` to `.htaccess` if needed.
-- **Coolify:** Static resource on this repo; build command `pnpm install --frozen-lockfile && pnpm --filter @mimt/web build`; publish directory `apps/web/out`; set the variables above.
+Coolify builds the static site from `main` with `pnpm install --frozen-lockfile && pnpm --filter @mimt/web build` and serves `apps/web/out`. Confirm both the [release manifest and French website](../../docs/runbooks/mimt-reprise-web.md) after CI.
 
 ## Before launch
 

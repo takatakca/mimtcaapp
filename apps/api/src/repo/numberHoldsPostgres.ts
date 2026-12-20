@@ -12,13 +12,26 @@ export class PostgresNumberHoldRepository implements NumberHoldRepository {
 
   async create(h: Parameters<NumberHoldRepository["create"]>[0]) {
     return this.sql.begin(async (tx) => {
+      // Serialize picker changes per visitor, including when there is no previous row to lock.
+      if (h.replaceHeld) await tx`select pg_advisory_xact_lock(hashtextextended(${h.ipHash}::text, 0))`;
       await tx`update number_holds set status = 'expired', updated_at = now()
         where e164 = ${h.e164} and status in ('held', 'checkout') and expires_at <= ${h.now}`;
-      return maybe<NumberHoldRow>(
+      // Only a same-number renewal needs its unique slot cleared before INSERT.
+      // A concurrent checkout changes the predicate and cannot be released by this update.
+      if (h.replaceHeld) {
+        await tx`update number_holds set status = 'released', updated_at = now()
+          where e164 = ${h.e164} and ip_hash = ${h.ipHash} and status = 'held' and expires_at > ${h.now}`;
+      }
+      const created = maybe<NumberHoldRow>(
         await tx`insert into number_holds (e164, token_hash, ip_hash, expires_at, created_at)
           values (${h.e164}, ${h.tokenHash}, ${h.ipHash}, ${h.expiresAt}, ${h.now})
           on conflict do nothing returning ${tx.unsafe(COLS)}`,
       );
+      if (created && h.replaceHeld) {
+        await tx`update number_holds set status = 'released', updated_at = now()
+          where ip_hash = ${h.ipHash} and id <> ${created.id} and status = 'held' and expires_at > ${h.now}`;
+      }
+      return created;
     }) as Promise<NumberHoldRow | null>;
   }
   async get(id: string) {
