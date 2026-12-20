@@ -73,10 +73,13 @@ test("download prompt: mobile sheet waits for half of the page, exit intent is t
 });
 
 test("plan card prices and limits come from PLANS", () => {
+  assert.equal(PLANS.free.monthlyPriceCents, 0, "the Free plan remains genuinely free");
   for (const code of Object.keys(PLANS) as PlanCode[]) {
     const p = PLANS[code];
     for (const lang of ["fr", "en"] as const) {
-      assert.equal(price(p, lang).amount, formatCad(p.monthlyPriceCents, lang), `${code}/${lang}`);
+      const expectedAmount = p.monthlyPriceCents === 0 ? (lang === "fr" ? "Gratuit" : "Free") : formatCad(p.monthlyPriceCents, lang);
+      assert.equal(price(p, lang).amount, expectedAmount, `${code}/${lang}`);
+      if (p.monthlyPriceCents === 0) assert.equal(price(p, lang).unit, lang === "fr" ? "avec publicités" : "with ads");
       if (p.yearlyPriceCents) assert.ok(yearly(p, lang)?.includes(formatCad(p.yearlyPriceCents, lang)));
       const lines = capLines(p, lang).join("\n");
       if (p.caps.hasNumber) {
@@ -95,9 +98,10 @@ test("SoftwareApplication JSON-LD: offers from PLANS, never a rating or review",
     const app = softwareApplicationLd(lang) as { offers: { price: string; priceCurrency: string }[] };
     assert.deepEqual(
       app.offers.map((o) => o.price),
-      (["free", "lock", "premium"] as PlanCode[]).map((c) => (PLANS[c].monthlyPriceCents / 100).toFixed(2)),
+      (["lock", "premium"] as PlanCode[]).map((c) => (PLANS[c].monthlyPriceCents / 100).toFixed(2)),
     );
     assert.ok(app.offers.every((o) => o.priceCurrency === "CAD"));
+    assert.doesNotMatch(JSON.stringify(app), /"price":"0\.00"/);
     const json = JSON.stringify(app);
     assert.ok(!/aggregateRating|"review"|ratingValue/.test(json));
   }
@@ -139,6 +143,18 @@ function siteSource(): { file: string; text: string }[] {
       .replace(/^\s*\/\/.*$/gm, ""),
   }));
 }
+
+test("public plan copy never displays a numeric zero price", () => {
+  const fr = faqItems("fr").find((item) => item.id === "gratuit")!.a;
+  const en = faqItems("en").find((item) => item.id === "gratuit")!.a;
+  assert.match(fr, /forfait est gratuit/);
+  assert.match(en, /plan is free/);
+  assert.doesNotMatch(fr + en, /(?:0\s*\$|\$\s*0)/);
+  const cards = readFileSync(join(web, "scripts", "og-cards.mjs"), "utf8");
+  assert.match(cards, /Forfait gratuit/);
+  assert.match(cards, /Free plan/);
+  assert.doesNotMatch(cards, /Dès 0 \$|From \$0/);
+});
 
 test("home hero: free @nom texts, and the Free plan app-to-app minute cap — calls are not unlimited", () => {
   for (const lang of ["fr", "en"] as const) {
@@ -208,4 +224,19 @@ test("Google Agenda add-on: price from the shared catalog on /forfaits and /affa
     assert.match(src, /inclus dans Affaires|Inclus dans Affaires/, page);
     assert.doesNotMatch(src, /3,95|3\.95/, page);
   }
+});
+
+test("homepage number hold copy is conditional on inventory availability in French and English", () => {
+  const home = readFileSync(join(web, "components", "pages", "HomePage.tsx"), "utf8");
+  assert.match(home, /Si un numéro est disponible, son choix est réservé pendant 10 minutes/);
+  assert.match(home, /If a number is available, your selection is held for 10 minutes/);
+  assert.doesNotMatch(home, /Choisissez-le ci-dessous : il est réservé 10 minutes|Pick it below: it is held for you for 10 minutes/);
+});
+
+test("Montréal search metadata does not promise online reservation", () => {
+  const meta = readFileSync(join(web, "lib", "meta.ts"), "utf8");
+  const city = meta.slice(meta.indexOf("cityMontreal:"), meta.indexOf("cityQuebec:"));
+  assert.match(city, /Découvrez les indicatifs de Montréal/);
+  assert.match(city, /Explore Montréal area codes/);
+  assert.doesNotMatch(city, /Réservez-le en ligne|Reserve it online/);
 });

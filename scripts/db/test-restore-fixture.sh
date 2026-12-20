@@ -31,5 +31,12 @@ expect_rejection "UPDATE public.users SET display_name = 'Different' WHERE displ
 expect_rejection "UPDATE public.mimt_schema_migrations SET name = 'unexpected.sql' WHERE name = (SELECT max(name) FROM public.mimt_schema_migrations);" \
   'fixture migration list differs from MIGRATION_ORDER'
 
+expect_rejection "UPDATE public.mimt_schema_migrations SET sha256 = repeat('0', 64) WHERE name = '0012_number_holds.sql';" \
+  'fixture migration digest mismatch'
+expect_rejection "UPDATE public.number_holds SET expires_at = expires_at + interval '1 minute' WHERE status = 'checkout';" \
+  'fixture hold data mismatch'
+expect_rejection "DROP INDEX public.number_holds_live_e164;" \
+  'fixture live hold exclusivity mismatch'
+
 # Finish with the original custom archive, proving a fresh restoration and cleanup.
 bash restore-drill.sh --fixture "$work/fixture.dump"

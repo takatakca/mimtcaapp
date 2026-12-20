@@ -10,6 +10,7 @@ import { ROUTES, SITE_URL, type RouteKey } from "../lib/site.ts";
 
 const KEYS = Object.keys(ROUTES) as RouteKey[];
 const CODES = Object.keys(PLANS) as PlanCode[];
+const PAID_CODES = CODES.filter((code) => PLANS[code].monthlyPriceCents > 0);
 
 test("every page has a French and English title and description of search-friendly length", () => {
   for (const key of KEYS) {
@@ -32,13 +33,14 @@ test("routes are unique, French at the root and English under /en/", () => {
 });
 
 test("JSON-LD offers use the shared plan prices, in CAD", () => {
-  for (const code of CODES) {
+  for (const code of PAID_CODES) {
     const offer = planOfferLd(code, "fr");
     assert.equal(offer.price, (PLANS[code].monthlyPriceCents / 100).toFixed(2));
     assert.equal(offer.priceCurrency, "CAD");
   }
   const mobile = serviceLd("en", "mobile") as { hasOfferCatalog: { itemListElement: unknown[] } };
-  assert.equal(mobile.hasOfferCatalog.itemListElement.length, 3);
+  assert.equal(mobile.hasOfferCatalog.itemListElement.length, 2);
+  assert.doesNotMatch(JSON.stringify(mobile), /"price":"0\.00"/);
   const business = serviceLd("fr", "business") as { hasOfferCatalog: { itemListElement: unknown[] } };
   assert.equal(business.hasOfferCatalog.itemListElement.length, 2);
 });
@@ -74,6 +76,8 @@ test("FAQ prices come from the shared plans", () => {
 test("llms.txt summarises MIMT with real prices and links to every page", () => {
   const txt = llmsTxt();
   assert.ok(txt.startsWith("# MIMT\n\n> "));
+  assert.match(txt, /Gratuit \/ Free: Free \(with ads\)/);
+  assert.doesNotMatch(txt, /CAD 0|(?:0\s*\$|\$\s*0)/);
   for (const code of CODES) {
     const cents = PLANS[code].monthlyPriceCents;
     if (cents > 0) assert.ok(txt.includes(`CAD ${(cents / 100).toFixed(2)}`), code);
