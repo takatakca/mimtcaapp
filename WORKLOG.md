@@ -1,4 +1,4 @@
-2026-12-19 | Codex | codex/mimt-reservations-20261219 → brouillon | done (code) | Réservation conservée sur 409, sélection concurrente, rollback PostgreSQL | Vérifier les jobs natifs sur la tête du brouillon avant revue. Aucune publication.
+2026-12-19 | Codex | codex/mimt-reservations-20261219 → PR #231 | PR #231 | Sélecteur FR/EN, réservation conservée sur 409, sélection concurrente, rollback PostgreSQL | Vérifier les jobs natifs sur la tête du brouillon avant revue. Aucune publication.
 
 2026-12-17 | claude (MIMT, session 013t9Luz) | claude/fix-uptime-exec-bit-20261217 → PR | PR ouverte | Uptime en échec (exit 126, « Permission denied ») : le port #225 de #208 a fait passer scripts/monitor/uptime.sh de 100755 à 100644 ; bit restauré + garde CI | Fusionner après CI ; puis relancer Uptime. Aussi : mimt.ca, app et api injoignables depuis GitHub à 06:59 UTC (Verify 49996653227, « Network or TLS request failed ») : hôte/DNS/TLS, propriétaire.
 

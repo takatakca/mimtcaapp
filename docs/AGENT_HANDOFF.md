@@ -1,5 +1,7 @@
 ## 19 décembre 2026 HNE — Réservations sur conflit, Codex
 
+[PR #231](https://github.com/takatakca/mimtcaapp/pull/231) — Le sélecteur web distingue recherche et libération. Le retour vérifie la réservation par GET avant de proposer le lien vers l’application. Tests Chromium FR/EN dans public-forms.spec.ts. Ne pas cumuler les changements API de #232.
+
 Base `92962bbdf0124f02933e5a91f249e886aefefddc`, branche `codex/mimt-reservations-20261219`. Correctif privé vérifié par empreinte et appliqué aux dépôts numberHolds, à la route numberPicker et aux deux suites Vitest. Un refus 409 de B doit conserver A et son échéance. Cas supplémentaires avec deux connexions, conflit entre visiteurs et échec SQL à la réinsertion. La clé reste liée à l’IP et au processus. Aucun changement de fournisseur, de schéma ou de paiement. Vérifier CI, Chromium et PostgreSQL 17 sur le commit candidat. Seule une base jetable convient à TEST_DATABASE_URL. Aucune publication. Suivi dans [#128](https://github.com/takatakca/mimtcaapp/issues/128).
 
 ## 15 décembre 2026 UTC — Dépendances et artefacts du portail
