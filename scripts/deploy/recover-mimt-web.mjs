@@ -13,6 +13,19 @@ const validId = value => typeof value === "number"
   : typeof value === "string" && /^[1-9][0-9]*$/.test(value);
 const unverified = reason => ({ state: "UNVERIFIED", reason });
 
+// Only a complete page can authorize a request. Unknown wrappers, pagination
+// markers and error payloads with an empty data array are ambiguous.
+function completeQueue(body, rows) {
+  if (!rows) return false;
+  if (Array.isArray(body) || Object.keys(body).every(k => /^\d+$/.test(k))) return true;
+  const key = Array.isArray(body.data) ? "data" : "deployments";
+  const allowed = [key, "total", "count", "current_page", "last_page", "next_page_url", "prev_page_url"];
+  return Object.keys(body).every(k => allowed.includes(k)) &&
+    ["count", "total"].every(k => !(k in body) || body[k] === rows.length) &&
+    ["current_page", "last_page"].every(k => !(k in body) || body[k] === 1) &&
+    body.next_page_url == null && body.prev_page_url == null;
+}
+
 // GET /deployments lists current work. A name, a UUID alias or a short SHA cannot
 // establish which revision is building. Ambiguity must never authorize another build.
 export function classifyActiveDeployments(body, application, expectedSha) {
@@ -20,11 +33,7 @@ export function classifyActiveDeployments(body, application, expectedSha) {
     return unverified("missing_expected_sha_or_application_id");
   }
   const rows = deploymentList(body);
-  if (!rows || (!Array.isArray(body) && (
-    ("data" in body && "deployments" in body) ||
-    (("data" in body || "deployments" in body) && Object.keys(body).some(k => /^\d+$/.test(k))) ||
-    body.next_page_url || body.total > rows.length
-  ))) return unverified("unrecognized_deployments_response");
+  if (!completeQueue(body, rows)) return unverified("unrecognized_deployments_response");
 
   const active = [];
   for (const row of rows) {
@@ -32,10 +41,15 @@ export function classifyActiveDeployments(body, application, expectedSha) {
     const target = String(row.application_id) === String(application.id);
     const uuids = [row.application_uuid, row.application?.uuid, row.resource_uuid].filter(v => v != null);
     if (uuids.some(id => (id === application.uuid) !== target) ||
-        (!target && row.application_name === "mimt-web")) {
+        (row.application_name != null && (row.application_name === application.name) !== target)) {
       return unverified("deployment_identity_conflict");
     }
-    if (target) active.push(row);
+    if (target) {
+      if (row.status != null && !/^(?:queued|pending|running|in_progress(?::[a-z_]+)?)$/.test(row.status)) {
+        return unverified("unexpected_active_status");
+      }
+      active.push(row);
+    }
   }
   if (!active.length) return { state: "NO_ACTIVE_DEPLOYMENT" };
   if (active.some(row => !sha40(row.commit))) return unverified("active_deployment_commit_missing_or_invalid");
@@ -49,7 +63,7 @@ export async function queueRecoveryIfSafe({ body, application, expectedSha, stil
   if (!validUuid(application.uuid)) return unverified("invalid_target");
   if (await stillCurrent() !== true) return { state: "SUPERSEDED" };
   const response = await enqueue({ applicationUuid: application.uuid, force: false });
-  const accepted = Array.isArray(response?.deployments) && response.deployments.some(item =>
+  const accepted = Array.isArray(response?.deployments) && response.deployments.length === 1 && response.deployments.every(item =>
     item?.resource_uuid === application.uuid &&
     typeof item.deployment_uuid === "string" && item.deployment_uuid.trim().length > 0);
   return accepted ? { state: "RECOVERY_QUEUED" } : unverified("coolify_queue_ack_missing");
@@ -64,22 +78,42 @@ function remoteMain() {
 }
 
 async function findApplication(api, pinned) {
+  let app, resources;
   if (!pinned) {
     try {
       const apps = await api("/applications");
-      const candidates = apps.filter(app => app?.name === "mimt-web" && matches(app, 0));
-      return candidates.length === 1 ? candidates[0] : null;
+      const candidates = apps.filter(item => item?.name === "mimt-web" && matches(item, 0));
+      if (candidates.length !== 1) return null;
+      app = candidates[0];
     } catch (error) {
       if (error.status !== 500) throw error;
+      resources = await api("/resources");
+      const candidates = resources.filter(r => r?.name === "mimt-web");
+      if (candidates.length !== 1) return null;
+      pinned = candidates[0].uuid;
     }
-    const resources = await api("/resources");
-    const candidates = resources.filter(r => r?.name === "mimt-web");
-    if (candidates.length !== 1) return null;
-    pinned = candidates[0].uuid;
   }
-  if (!validUuid(pinned)) return null;
-  const app = await api("/applications/" + pinned);
-  return app?.uuid === pinned && app.name === "mimt-web" && matches(app, 0) ? app : null;
+  if (!app) {
+    if (!validUuid(pinned)) return null;
+    app = await api("/applications/" + pinned);
+    if (app?.uuid !== pinned || app.name !== "mimt-web" || !matches(app, 0)) return null;
+  }
+  if (app.id != null) return app; // Invalid IDs are refused by classifyActiveDeployments.
+
+  // Some versions omit id from both application endpoints. Never guess it by
+  // name. Require the same UUID, type, name and domain in the resource list,
+  // then independently corroborate its ID against that UUID's own history.
+  resources ??= await api("/resources");
+  const linked = resources.filter(r => r?.uuid === app.uuid);
+  if (linked.length !== 1) return null;
+  const resource = linked[0];
+  if (resource.type !== "application" || resource.name !== app.name ||
+      resource.fqdn !== app.fqdn || !validId(resource.id)) return null;
+  const history = deploymentList(await api("/deployments/applications/" + app.uuid + "?skip=0&take=3"));
+  if (!history?.length || !history.every(row =>
+    row?.application_name === app.name && validId(row.application_id) &&
+    String(row.application_id) === String(resource.id))) return null;
+  return { ...app, id: resource.id };
 }
 
 async function recover(env, request, readMain) {

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds a synthetic MIMT backup for testing scripts/db/restore-drill.sh: a scratch database with the bootstrap
-# shim and every migration (MIGRATION_ORDER), one row of data, dumped in pg_dump custom format.
+# shim and every migration (MIGRATION_ORDER), a user and two synthetic hold records, dumped in pg_dump custom format.
 #
 #   DRILL_DATABASE_URL=postgresql://postgres:pw@127.0.0.1:5432/postgres scripts/db/drill-fixture.sh out.dump
 #
@@ -23,8 +23,14 @@ psql -q -v ON_ERROR_STOP=1 "$src_url" -f "$root/deploy/coolify/mimt-postgres-boo
 psql -q -v ON_ERROR_STOP=1 "$src_url" -c "create table mimt_schema_migrations (name text primary key, sha256 text not null, applied_at timestamptz not null default now())"
 for f in $(sed -n '/MIGRATION_ORDER = \[/,/\]/p' "$root/apps/api/src/jobs/migrateStandalone.ts" | grep -oE '[0-9]{4}_[a-z0-9_]+\.sql'); do
   psql -q -v ON_ERROR_STOP=1 "$src_url" -f "$root/supabase/migrations/$f" >/dev/null
-  psql -q -v ON_ERROR_STOP=1 "$src_url" -c "insert into mimt_schema_migrations(name, sha256) values ('$f', 'fixture')"
+  digest="$(sha256sum "$root/supabase/migrations/$f" | cut -d' ' -f1)"
+  psql -q -v ON_ERROR_STOP=1 "$src_url" -c "insert into mimt_schema_migrations(name, sha256) values ('$f', '$digest')"
 done
 psql -q -v ON_ERROR_STOP=1 "$src_url" -c "insert into users(locale, display_name) values ('fr-CA', 'Drill')"
+psql -X -q -v ON_ERROR_STOP=1 "$src_url" <<'SQL'
+INSERT INTO public.number_holds (e164, token_hash, ip_hash, status, expires_at) VALUES
+  ('+15145550101', repeat('a', 64), 'fixture-a', 'held', now() + interval '10 minutes'),
+  ('+14385550102', repeat('b', 64), 'fixture-b', 'checkout', now() + interval '30 minutes');
+SQL
 pg_dump --format=custom --no-owner --no-acl --file="$1" "$src_url"
 echo "fixture dump written: $1"

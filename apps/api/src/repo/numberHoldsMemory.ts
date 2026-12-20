@@ -9,7 +9,10 @@ export class MemoryNumberHoldRepository implements NumberHoldRepository {
   async create(h: Parameters<NumberHoldRepository["create"]>[0]) {
     for (const r of this.rows.values()) {
       if (r.e164 !== h.e164 || !LIVE_HOLD_STATES.has(r.status)) continue;
-      if (r.expiresAt > h.now) return null;
+      if (r.expiresAt > h.now) {
+        if (h.replaceHeld && r.status === "held" && r.ipHash === h.ipHash) continue;
+        return null;
+      }
       r.status = "expired";
     }
     const row: NumberHoldRow = {
@@ -23,6 +26,11 @@ export class MemoryNumberHoldRepository implements NumberHoldRepository {
       expiresAt: h.expiresAt,
       createdAt: h.now,
     };
+    if (h.replaceHeld) {
+      for (const r of this.rows.values()) {
+        if (r.ipHash === h.ipHash && r.status === "held" && r.expiresAt > h.now) r.status = "released";
+      }
+    }
     this.rows.set(row.id, row);
     return { ...row };
   }
