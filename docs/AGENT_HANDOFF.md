@@ -1,3 +1,16 @@
+## 2026-12-16 — Affichage public du forfait gratuit : correction en brouillon, aucune publication
+
+Le contrôle de la vitrine a révélé des montants publics numériques pour le forfait Gratuit : page /forfaits (via `price()`), FAQ FR/EN, `llms.txt`, JSON-LD (Offer à 0.00) et texte source des cartes OG. La branche `codex/mimt-no-public-zero-price-20261216` prépare uniquement le libellé « Gratuit / Free » et la mention « avec publicités / with ads ». Les valeurs de `PLANS`, les prix payants, taxes et calculs ne changent pas. Le forfait reste réellement gratuit; aucun tarif client payant n'est modifié.
+
+**Blocages avant fusion/publication :**
+- Les PNG `apps/web/public/og/plans-fr.png` et `plans-en.png` sont des artefacts commités et doivent être régénérés à partir de `apps/web/scripts/og-cards.mjs`; ils n'ont pas encore été remplacés dans cette branche.
+- La modification des cartes de prix/FAQ est visible. Brouillon seulement; Matt doit approuver explicitement chaque élément visuel avant fusion et toute publication. Aucun déploiement, merge ou prix modifié.
+- CI doit être relue sur la tête finale. Ne pas confondre le code source OG modifié avec les PNG publics déjà commités.
+
+Signé : OpenAI ChatGPT GPT-6.2 — 2026-12-16.
+
+---
+
 ## 15 décembre 2026 UTC — Santé du tableau de bord interne
 
 La branche `codex/mimt-dashboard-readiness-20261215` part de [#218](https://github.com/takatakca/mimtcaapp/pull/218), dernier commit de cette base vérifié sur GitHub `49bde352deea4682216a11ff2765ae83aac97e8b` (CI 49470800070 réussie). `apps/dashboard/app/sante/page.tsx` vérifie d’abord le droit d’accès. `lib/readiness.ts` refuse les réponses ambiguës et ne conserve aucun texte brut. Tests dans `apps/dashboard/test/`, procédure dans le README et CI mise à jour.

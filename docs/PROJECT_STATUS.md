@@ -1,3 +1,16 @@
+## 2026-12-16 — Affichage public du forfait gratuit : correction en brouillon, aucune publication
+
+Le contrôle de la vitrine a révélé des montants publics numériques pour le forfait Gratuit : page /forfaits (via `price()`), FAQ FR/EN, `llms.txt`, JSON-LD (Offer à 0.00) et texte source des cartes OG. La branche `codex/mimt-no-public-zero-price-20261216` prépare uniquement le libellé « Gratuit / Free » et la mention « avec publicités / with ads ». Les valeurs de `PLANS`, les prix payants, taxes et calculs ne changent pas. Le forfait reste réellement gratuit; aucun tarif client payant n'est modifié.
+
+**Blocages avant fusion/publication :**
+- Les PNG `apps/web/public/og/plans-fr.png` et `plans-en.png` sont des artefacts commités et doivent être régénérés à partir de `apps/web/scripts/og-cards.mjs`; ils n'ont pas encore été remplacés dans cette branche.
+- La modification des cartes de prix/FAQ est visible. Brouillon seulement; Matt doit approuver explicitement chaque élément visuel avant fusion et toute publication. Aucun déploiement, merge ou prix modifié.
+- CI doit être relue sur la tête finale. Ne pas confondre le code source OG modifié avec les PNG publics déjà commités.
+
+Signé : OpenAI ChatGPT GPT-6.2 — 2026-12-16.
+
+---
+
 ## 15 décembre 2026 UTC — Santé du tableau de bord interne
 
 La page Santé pouvait afficher « EN LIGNE » pour un objet JSON vide et reproduire les diagnostics de l’API. Le correctif est en revue. Le rendu local et les contrôles d’accès passent. La préproduction avec un rôle personnel réel, le SSO et la surveillance indépendante restent à valider.

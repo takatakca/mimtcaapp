@@ -12,7 +12,7 @@ const nf = (lang: Lang) => new Intl.NumberFormat(lang === "fr" ? "fr-CA" : "en-C
 export const num = (n: number, lang: Lang) => nf(lang).format(n);
 
 export function price(plan: Plan, lang: Lang): { amount: string; unit: string } {
-  if (plan.monthlyPriceCents === 0) return { amount: formatCad(0, lang), unit: lang === "fr" ? "pour toujours" : "forever" };
+  if (plan.monthlyPriceCents === 0) return { amount: lang === "fr" ? "Gratuit" : "Free", unit: lang === "fr" ? "avec publicités" : "with ads" };
   const unit = plan.perLine
     ? lang === "fr" ? "/ligne/mois" : "/line/month"
     : lang === "fr" ? "/mois" : "/month";

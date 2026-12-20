@@ -1,3 +1,24 @@
+## 2026-12-16 — Affichage public du forfait gratuit : correction en brouillon, aucune publication
+
+Le contrôle de la vitrine a révélé des montants publics numériques pour le forfait Gratuit : page /forfaits (via `price()`), FAQ FR/EN, `llms.txt`, JSON-LD (Offer à 0.00) et texte source des cartes OG. La branche `codex/mimt-no-public-zero-price-20261216` prépare uniquement le libellé « Gratuit / Free » et la mention « avec publicités / with ads ». Les valeurs de `PLANS`, les prix payants, taxes et calculs ne changent pas. Le forfait reste réellement gratuit; aucun tarif client payant n'est modifié.
+
+**Blocages avant fusion/publication :**
+- Les PNG `apps/web/public/og/plans-fr.png` et `plans-en.png` sont des artefacts commités et doivent être régénérés à partir de `apps/web/scripts/og-cards.mjs`; ils n'ont pas encore été remplacés dans cette branche.
+- La modification des cartes de prix/FAQ est visible. Brouillon seulement; Matt doit approuver explicitement chaque élément visuel avant fusion et toute publication. Aucun déploiement, merge ou prix modifié.
+- CI doit être relue sur la tête finale. Ne pas confondre le code source OG modifié avec les PNG publics déjà commités.
+
+Signé : OpenAI ChatGPT GPT-6.2 — 2026-12-16.
+
+---
+
+## Prochaines étapes — branche de correction du 0 $ public
+1. Exécuter CI complète sur la tête finale de la branche; corriger les régressions sans toucher aux prix.
+2. Régénérer et remplacer les PNG OG plans-fr/plans-en à partir du script modifié; vérifier dimensions et contenu.
+3. Obtenir l'approbation explicite de Matt pour chaque changement visuel (carte prix, FAQ, carte OG). Ne pas fusionner ni publier avant ces accords.
+4. Après approbation seulement, relire main/CI et préparer une publication autorisée; vérifier que le prix réel Gratuit et tous les prix payants restent inchangés.
+
+---
+
 ## 15 décembre 2026 UTC — Santé du tableau de bord interne
 
 Vérifier la CI du correctif de Santé après #217 et #218. Rejouer les commandes du [guide](../apps/dashboard/README.md). En préproduction privée, confirmer les rôles, la révocation de session et le comportement si la route antifraude échoue. Planifier le SSO avant toute extension d’accès.

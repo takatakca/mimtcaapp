@@ -1,3 +1,5 @@
+2026-12-16 | OpenAI ChatGPT GPT-6.2 | codex/mimt-no-public-zero-price-20261216 | active • PR brouillon à préparer | Retirer l’affichage public « 0 $ / $0 » sans changer le prix réel ni les tarifs payants; UI, FAQ, JSON-LD, llms.txt et cartes OG | Vérifier CI; régénérer les deux PNG OG; obtenir l’approbation Matt pour chaque changement visuel avant fusion/publication.
+
 2026-12-15 | OpenAI Codex | codex/mimt-dashboard-readiness-20261215 | done • branche de revue | Indicateur strict sans diagnostic brut, cinq tests de contrat et quinze scénarios HTTP locaux | Vérifier la CI de la branche, maintenir l’accès réservé au personnel.
 2026-12-20 | Taktak Codex écran 12 | PR #209 | brouillon | Journaux réconciliés, contrôles de main conservés et 14 tests de statut ajoutés à la commande de vérification. | Vérifier la CI et attendre la décision de publication.
 
