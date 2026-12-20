@@ -166,9 +166,8 @@ export async function numberPickerRoutes(app: FastifyInstance, deps: AppDeps) {
     const existing = await repo.getNumberByE164(e164);
     if (existing && existing.state !== "released") throw conflict("number_unavailable", "Ce numéro vient d'être pris. Choisissez-en un autre.");
 
-    // One live hold per visitor: picking another number lets the previous one go.
-    for (const h of await repo.numberHolds.liveByIp(ipHash, now)) if (h.status === "held") await repo.numberHolds.finish(h.id, "released");
-
+    // Create the replacement first. If another visitor already holds this number,
+    // preserve the visitor's current hold instead of releasing it before the conflict.
     const token = randomBytes(24).toString("base64url");
     const hold = await repo.numberHolds.create({
       e164,
@@ -178,6 +177,10 @@ export async function numberPickerRoutes(app: FastifyInstance, deps: AppDeps) {
       now,
     });
     if (!hold) throw conflict("number_held", "Quelqu'un réserve déjà ce numéro. Choisissez-en un autre.");
+    // Only release the previous live hold after the replacement is successfully created.
+    for (const previous of await repo.numberHolds.liveByIp(ipHash, now)) {
+      if (previous.id !== hold.id && previous.status === "held") await repo.numberHolds.finish(previous.id, "released");
+    }
     if (affiliateCode) await recordHoldTouch(deps, hold.id, affiliateCode, affiliateTouchedAt ? new Date(affiliateTouchedAt) : null);
     return reply.code(201).send(holdView(hold, now, token));
   });
