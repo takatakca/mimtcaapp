@@ -89,6 +89,7 @@ export function NumberPicker({ lang, plan: base = "lock", id = "numero" }: { lan
   const [q, setQ] = useState("");
   const [state, setState] = useState<State>({ kind: "idle" });
   const [hold, setHold] = useState<NumberHoldResponse | null>(null);
+  const [choosing, setChoosing] = useState(false);
   const [left, setLeft] = useState(0);
   const [busy, setBusy] = useState<string | null>(null);
   const [bizName, setBizName] = useState("");
@@ -191,6 +192,7 @@ export function NumberPicker({ lang, plan: base = "lock", id = "numero" }: { lan
       if (res.status !== 201 || !validHold(body, e164)) throw new Error("Unconfirmed number hold");
       setLeft(Math.ceil((Date.parse(body.expiresAt) - Date.now()) / 1000));
       setHold(body);
+      setChoosing(false);
       trackNumberHeld();
     } catch {
       setState({ kind: "error", message: fr
@@ -203,17 +205,67 @@ export function NumberPicker({ lang, plan: base = "lock", id = "numero" }: { lan
     }
   }
 
+  function chooseAnother() {
+    cancelSearch();
+    setQ("");
+    setState({ kind: "idle" });
+    setChoosing(true);
+  }
+
+  // Revalidate before offering the original handoff. A replacement response may have
+  // been lost, or the old reservation may have expired while the visitor was browsing.
+  async function resume() {
+    if (reserving.current || !hold?.token || left <= 0) return;
+    cancelSearch();
+    const controller = new AbortController();
+    reserving.current = controller;
+    const timeout = window.setTimeout(() => controller.abort(), 15000);
+    setBusy("resume");
+    setState({ kind: "idle" });
+    try {
+      const res = await fetch(`${API_URL}/v1/public/numbers/holds/${hold.id}`, {
+        headers: { "x-hold-token": hold.token },
+        signal: controller.signal,
+        redirect: "error",
+        cache: "no-store",
+      });
+      const body = await res.json().catch(() => null);
+      if ((res.status === 404 && body?.error === "hold_not_found") ||
+          (res.status === 200 && body?.id === hold.id && body.e164 === hold.e164 &&
+           ["expired", "released", "converted", "failed", "checkout"].includes(body.status))) {
+        setHold(null);
+        setChoosing(false);
+        setState({ kind: "error", message: fr ? "La réservation précédente n’est plus disponible." : "The previous hold is no longer available." });
+        return;
+      }
+      if (res.status !== 200 || body?.id !== hold.id || body.e164 !== hold.e164 ||
+          body.status !== "held" || body.expiresAt !== hold.expiresAt || Date.parse(hold.expiresAt) <= Date.now()) {
+        throw new Error("Unconfirmed hold");
+      }
+      setLeft(Math.ceil((Date.parse(hold.expiresAt) - Date.now()) / 1000));
+      setChoosing(false);
+    } catch {
+      setState({ kind: "error", message: fr ? "Impossible de confirmer votre réservation. Réessayez." : "Could not verify your hold. Try again." });
+    } finally {
+      window.clearTimeout(timeout);
+      reserving.current = null;
+      setBusy(null);
+    }
+  }
+
   function release() {
     if (hold?.token) {
       void fetch(`${API_URL}/v1/public/numbers/holds/${hold.id}`, { method: "DELETE", headers: { "x-hold-token": hold.token } }).catch(() => {});
     }
     setHold(null);
+    setQ("");
+    setState({ kind: "idle" });
   }
 
   const mm = Math.floor(left / 60);
   const ss = String(left % 60).padStart(2, "0");
 
-  if (hold) {
+  if (hold && !choosing) {
     const expired = left <= 0;
     return (
       <div className="picker picker--held" id={id} aria-live="polite">
@@ -291,8 +343,11 @@ export function NumberPicker({ lang, plan: base = "lock", id = "numero" }: { lan
               {fr ? "Créer mon compte" : "Create my account"}
               <span aria-hidden="true"> →</span>
             </a>
-            <button type="button" className="link-button picker__release" onClick={release}>
+            <button type="button" className="link-button picker__change" onClick={chooseAnother}>
               {fr ? "Choisir un autre numéro" : "Pick another number"}
+            </button>
+            <button type="button" className="link-button picker__release" onClick={release}>
+              {fr ? "Libérer ce numéro" : "Release this number"}
             </button>
           </>
         )}
@@ -306,6 +361,17 @@ export function NumberPicker({ lang, plan: base = "lock", id = "numero" }: { lan
         <p className="picker__eyebrow" role="status">
           {planLabel} {fr ? "avant taxes" : "before tax"}
         </p>
+      ) : null}
+      {hold && choosing ? (
+        left > 0 ? (
+          <div className="picker__timer">
+            <p>{fr ? "Un nouveau choix confirmé remplacera le précédent." : "A confirmed new choice will replace your previous one."}</p>
+            <button type="button" className="btn btn--outline-light" disabled={busy !== null} onClick={() => void resume()}>
+              {busy === "resume" ? (fr ? "Vérification…" : "Checking…") :
+                (fr ? "Revenir au " : "Return to ") + formatNanp(hold.e164, lang)}
+            </button>
+          </div>
+        ) : <p className="picker__timer">{fr ? "La réservation précédente a expiré." : "The previous hold has expired."}</p>
       ) : null}
       <form
         className="picker__form"

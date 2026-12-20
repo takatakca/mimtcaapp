@@ -73,7 +73,41 @@ if [[ "$fixture" == true ]]; then
   [[ "$applied" == "$expected" ]] || die "fixture migration list differs from MIGRATION_ORDER"
   witness="$(psql -X -At -v ON_ERROR_STOP=1 "$drill_url" -c "select count(*) from public.users where locale = 'fr-CA' and display_name = 'Drill'")"
   [[ "$witness" == 1 ]] || die "fixture witness missing or duplicated"
-  echo "fixture: exact migration list and one witness restored"
+  # Only exercise the disposable fixture. Compare the migration ledger to the
+  # checked-out SQL, then verify both data and behaviour of the unique index.
+  expected_hashes="$(while IFS= read -r name; do
+    digest="$(sha256sum "$root/supabase/migrations/$name" | cut -d' ' -f1)" || exit 1
+    printf '%s|%s\n' "$name" "$digest"
+  done <<<"$expected")" || die "cannot hash migration files"
+  restored_hashes="$(psql -X -At -v ON_ERROR_STOP=1 "$drill_url" -c 'select name, sha256 from public.mimt_schema_migrations' | sort)"
+  [[ "$restored_hashes" == "$expected_hashes" ]] || die "fixture migration digest mismatch"
+  holds="$(psql -X -At -v ON_ERROR_STOP=1 "$drill_url" <<'SQL'
+SELECT count(*), count(*) FILTER (WHERE
+  (e164 = '+15145550101' AND status = 'held' AND ip_hash = 'fixture-a' AND token_hash = repeat('a', 64)
+   AND expires_at - created_at = interval '10 minutes')
+  OR (e164 = '+14385550102' AND status = 'checkout' AND ip_hash = 'fixture-b' AND token_hash = repeat('b', 64)
+   AND expires_at - created_at = interval '30 minutes'))
+FROM public.number_holds;
+SQL
+)"
+  [[ "$holds" == '2|2' ]] || die "fixture hold data mismatch"
+  # A duplicate must be refused for both states. After release, both slots must reopen.
+  result="$(psql -X -qAt -v ON_ERROR_STOP=1 "$drill_url" <<'SQL'
+BEGIN;
+INSERT INTO public.number_holds (e164, token_hash, ip_hash, expires_at)
+  SELECT e164, repeat('c', 64), 'fixture-other', now() + interval '10 minutes'
+  FROM public.number_holds ON CONFLICT DO NOTHING;
+SELECT count(*) FROM public.number_holds;
+UPDATE public.number_holds SET status = 'released';
+INSERT INTO public.number_holds (e164, token_hash, ip_hash, expires_at)
+  SELECT DISTINCT e164, repeat('d', 64), 'fixture-next', now() + interval '10 minutes'
+  FROM public.number_holds ON CONFLICT DO NOTHING;
+SELECT count(*) FROM public.number_holds WHERE status = 'held';
+ROLLBACK;
+SQL
+)"
+  [[ "$result" == $'2\n2' ]] || die "fixture live hold exclusivity mismatch"
+  echo "fixture: exact migration list, digests, user and number hold checks passed"
 fi
 missing="$(comm -23 <(printf '%s\n' "$expected") <(printf '%s\n' "$applied"))"
 if [[ -n "$missing" ]]; then

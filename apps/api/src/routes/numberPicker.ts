@@ -166,11 +166,10 @@ export async function numberPickerRoutes(app: FastifyInstance, deps: AppDeps) {
     const existing = await repo.getNumberByE164(e164);
     if (existing && existing.state !== "released") throw conflict("number_unavailable", "Ce numéro vient d'être pris. Choisissez-en un autre.");
 
-    // One live hold per visitor: picking another number lets the previous one go.
-    for (const h of await repo.numberHolds.liveByIp(ipHash, now)) if (h.status === "held") await repo.numberHolds.finish(h.id, "released");
-
     const token = randomBytes(24).toString("base64url");
+    // Replace only on success. A conflict must leave the visitor's previous choice intact.
     const hold = await repo.numberHolds.create({
+      replaceHeld: true,
       e164,
       tokenHash: holdTokenHash(token),
       ipHash,

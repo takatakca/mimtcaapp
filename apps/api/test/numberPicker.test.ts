@@ -204,6 +204,19 @@ describe("live number picker: holds", () => {
     expect((await hold("+15145550101", "198.51.100.31")).statusCode).toBe(201);
   });
 
+  it("keeps the previous choice when a replacement number is already held", async () => {
+    const a = (await hold("+15145550101", "198.51.100.30")).json();
+    expect((await hold("+15145550102", "198.51.100.31")).statusCode).toBe(201);
+    const denied = await hold("+15145550102", "198.51.100.30");
+    expect(denied.statusCode).toBe(409);
+    expect(denied.json().error).toBe("number_held");
+    const view = await ctx.app.inject({
+      method: "GET", url: `/v1/public/numbers/holds/${a.id}`, headers: { "x-hold-token": a.token },
+    });
+    expect(view.json()).toMatchObject({ status: "held", expiresAt: a.expiresAt });
+    expect((await hold("+15145550101", "198.51.100.32")).statusCode).toBe(409);
+  });
+
   it("keeps one live hold per visitor: picking another number lets the first go", async () => {
     await hold("+15145550101");
     await hold("+15145550102");
