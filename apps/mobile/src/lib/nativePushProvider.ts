@@ -5,11 +5,12 @@
 //   amazon -> adm  (Amazon Device Messaging, Fire tablets)
 //   huawei -> hms  (Huawei Push Kit, AppGallery)
 //
-// ADM and HMS tokens come from a NATIVE module that this repo does not contain yet (it needs the Amazon device-messaging
-// SDK + api_key.txt, or the HMS Core Push SDK + agconnect-services.json, and a Gradle/config-plugin change that the CI
-// smoke builds must prove compiles: docs/store/AMAZON-HUAWEI.md § « Notifications natives »). Until it is installed
-// `getNonGoogleToken` returns null and the app simply does not register: no crash, no fake token. Twilio's own call invite
-// is NOT available on these stores; the server sends an « Appel entrant » alert instead (apps/api/src/services/nativePush.ts).
+// ADM/HMS Kotlin adapter sources and an Expo preparation plugin now exist under native-push/ and plugins/.
+// They are still staged: app.config.ts does not reference the plugin, so the generated app does not register either
+// NativeModule. Provider SDK/configuration, the ADM callback service, HMS message-to-UI bridge and real-device tests
+// remain required; see docs/store/AMAZON-HUAWEI.md § « Notifications natives ». Until those pieces are integrated,
+// `getNonGoogleToken` returns null and the app does not register: no crash, no fake token. Twilio's own call invite
+// is NOT available on these stores; the server's « Appel entrant » alert is not a Voice invitation.
 import type { StoreTarget } from "./storeMode";
 
 export type PushProvider = "fcm" | "apns" | "hms" | "adm";
