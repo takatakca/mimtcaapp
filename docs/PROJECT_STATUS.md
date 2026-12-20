@@ -2,6 +2,10 @@
 
 Le verrou de revue résout 38 des 46 alertes de l’audit initial. Les 2 hautes et 6 modérées restantes appartiennent à la chaîne mobile. Le portail de revue ne produit plus de cartes de source publiques. [Résultats locaux et limites](runbooks/mimt-dependances.md).
 
+## 19 décembre 2026 HNE — Exercice de restauration, Codex
+
+Le candidat [de restauration](MIMT-BACKUPS.md) qualifie le jeu synthétique. Une restauration hors hôte d’une copie réelle demeure à prouver. Aucun effet en production.
+
 ## 15 décembre 2026 UTC — Reprise de la vitrine et preuves de publication
 
 [#128](https://github.com/takatakca/mimtcaapp/issues/128) reste ouvert. Sur `31d97be6`, CI verte, confirmation automatique échouée. Lecture directe conforme à 05 h 11 UTC, délais expirés à 05 h 16, lectures conformes à 05 h 19, 05 h 24 et 05 h 26. [Détails et limites](runbooks/mimt-reprise-web.md). Le lancement télécom reste bloqué.

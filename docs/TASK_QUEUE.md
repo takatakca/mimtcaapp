@@ -4,6 +4,10 @@
 2. Traiter les avis Expo auprès des dépendances parentes, revérifier les liens entrants et les sept cibles. Confirmer la réception sur appareils physiques avant toute soumission.
 3. Relire le dernier état de #128 avant toute publication et contrôler les artefacts réellement servis.
 
+## 19 décembre 2026 HNE — P0 restauration, Codex
+
+Vérifier sur le brouillon de restauration le rejet des cinq copies altérées et le succès de l’archive témoin. L’opérateur doit ensuite documenter séparément la fraîcheur et la relecture d’une copie réelle hors hôte. Voir [le guide](MIMT-BACKUPS.md).
+
 ## 15 décembre 2026 UTC — Reprise de la vitrine et preuves de publication
 
 1. Vérifier la CI de `codex/mimt-recovery-sha-20261215` après corroboration de l’identifiant numérique par les trois entrées de l’historique Coolify. Confirmer le mode de reconstruction API avant fusion.
